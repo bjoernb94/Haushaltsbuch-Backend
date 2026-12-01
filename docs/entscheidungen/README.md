@@ -29,6 +29,9 @@ bekommt den Status *ersetzt durch …*.
 | [0021](0021-doku-im-repo.md)                         | Dokumentation im Repo, kein Wiki                        | angenommen |
 | [0022](0022-automatische-preiserhoehungen-speichern.md) | Automatische Preiserhöhungen als Preise speichern     | angenommen |
 | [0023](0023-unterbrechungen-statt-pausen-status.md)  | Unterbrechungen statt Pausen-Status                   | angenommen |
+| [0024](0024-validierung.md)                          | Validierung: Nur gültige Daten in der Datenbank       | angenommen |
+| [0025](0025-validierung-in-der-spa.md)               | Validierung in der SPA aus der OpenAPI (Frontend)     | angenommen |
+| [0026](0026-passwortrichtlinie-aus-keycloak.md)      | Passwortrichtlinie aus Keycloak                       | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.
