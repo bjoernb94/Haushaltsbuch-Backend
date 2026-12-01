@@ -24,6 +24,16 @@ Each topic lives in exactly one place; link instead of repeating. Update the doc
 python3 scripts/testdaten.py                        # local test accounts with contracts, see docs/entwicklung.md "Testkonten"
 ```
 
+Workflow scripts (`scripts/`, `--help` on each); use them instead of the individual steps:
+
+```bash
+scripts/ticket-starten.sh <typ> [<issue>] <kurzname>  # branch from fresh main (no upstream), show issue, comments, referenced issues
+scripts/ticket-starten.sh --zeigen <issue>            # only show the issue with comments and the state of referenced issues/PRs
+scripts/alles-pruefen.sh [-- <maven-args>]            # verify as in CI + generated docs committed, failed tests summary, log in target/pruefen
+scripts/pr-anlegen.sh [-x <stichwort>]… [-n <text>] <datei>  # push, PR with label by prefix, milestone from issue, Closes #n, checklist
+scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed steps and only the relevant log lines per job
+```
+
 - JDK 25 (`~/.jdks/graalvm-jdk-25` on this machine; no `java` on PATH, set `JAVA_HOME`).
 - The machine uses rootless Podman, not Docker: Testcontainers and Docker Compose support need
   `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. Spring-context tests fail with

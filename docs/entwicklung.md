@@ -469,6 +469,28 @@ kommt per Pull Request nach `main`, sobald der Build grün ist.
 - Die PR-Vorlage (`.github/pull_request_template.md`) erinnert an Tests, Doku und ADRs.
 - Branches nach dem Merge löschen.
 
+### Skripte für den Ablauf
+
+Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes erklärt sich mit `--help`.
+`ticket-starten.sh`, `pr-anlegen.sh` und `ci-fehler.sh` gibt es gleich im Frontend.
+
+- **`scripts/ticket-starten.sh <typ> [<issue>] <kurzname>`:** holt `main`, legt den Branch
+  `<typ>/<issue>-<kurzname>` ohne Upstream an (mit `origin/main` als Upstream ginge `git push` nach `main`)
+  und zeigt das Issue mit Kommentaren sowie den Stand aller darin genannten Issues und PRs, auch im
+  Frontend. `--zeigen <issue>` zeigt nur, ohne Branch.
+- **`scripts/alles-pruefen.sh`:** `./mvnw verify` wie in der CI und danach, ob die erzeugte Doku
+  (`docs/module`, `docs/openapi.json`, `docs/datenmodell.md`) committet ist; am Ende eine Übersicht mit den
+  fehlgeschlagenen Tests, die Ausgabe liegt in `target/pruefen/`. Setzt `JAVA_HOME` und `DOCKER_HOST`, wenn
+  sie fehlen. Maven-Argumente nach `--`, z.&nbsp;B. `-- -Dtest='Vertrag*'`.
+- **`scripts/pr-anlegen.sh [-x <stichwort>]… <datei>`:** pusht den Branch und legt den PR an: Label nach
+  Präfix, Milestone aus dem Issue (sonst `-m`), `Closes #<n>`, die Checkliste der Vorlage mit den per `-x`
+  abgehakten Punkten. Die Datei enthält den Text für „Worum geht es?“; `--trocken` zeigt nur, was
+  entstünde.
+- **`scripts/ci-fehler.sh [<pr>|<branch>]`:** woran die CI gescheitert ist, z.&nbsp;B. bei einem
+  Dependabot-PR: je fehlgeschlagenem Job der Schritt und nur die aussagekräftigen Zeilen (fehlgeschlagene
+  Tests mit Meldung, Compiler- und GitHub-Fehler), ohne die Stacktraces, die Tests absichtlich ins Log
+  schreiben. `-l <lauf-id>` wertet einen bestimmten Lauf aus; das ganze Log liegt in `target/ci-fehler/`.
+
 ## IntelliJ Run Configurations
 
 Unter `.run/` liegen gemeinsame Run Configurations (Spring-Boot-Start, „Umgebung starten“ und

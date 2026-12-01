@@ -166,6 +166,8 @@ Weitere Dateien:
 - `docs/`: Dokumentation, siehe [oben](#dokumentation)
 - `scripts/testdaten.py`: legt lokale Testkonten an, siehe [Testkonten](docs/entwicklung.md#testkonten)
 - `scripts/betrieb-paket.sh`: packt das Paket für den Betrieb per Compose, das am Release hängt
+- `scripts/ticket-starten.sh`, `alles-pruefen.sh`, `pr-anlegen.sh`, `ci-fehler.sh`: Ablauf eines Tickets, siehe
+  [Skripte für den Ablauf](docs/entwicklung.md#skripte-für-den-ablauf)
 - `.run/`: gemeinsame IntelliJ Run Configurations, siehe
   [IntelliJ Run Configurations](docs/entwicklung.md#intellij-run-configurations)
 - `.github/workflows/build.yml`: Build und Tests in GitHub Actions
