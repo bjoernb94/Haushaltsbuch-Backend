@@ -7,6 +7,7 @@ import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigungsart;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Monate;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsstatus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
@@ -626,12 +627,15 @@ class VertragServiceTests {
 		assertThat(vertrag.betrag()).isEqualTo(euro("11.00"));
 		assertThat(vertrag.betragErrechnet()).isFalse();
 		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(euro("11.00"));
-		assertThat(vertrag.berechnet().prognose()).containsExactly(new Prognosepreis(heute.plusMonths(3), euro("12.00")),
-				new Prognosepreis(heute.plusMonths(6), euro("13.00")), new Prognosepreis(heute.plusMonths(9), euro("14.00")));
+		// Termine wie in der Prognose: Ist heute ein Monatsletzter, bleiben sie es (30.11. → 28.02. → 31.05.).
+		assertThat(vertrag.berechnet().prognose()).containsExactly(
+				new Prognosepreis(Monate.plus(heute, 3), euro("12.00")),
+				new Prognosepreis(Monate.plus(heute, 6), euro("13.00")),
+				new Prognosepreis(Monate.plus(heute, 9), euro("14.00")));
 		assertThat(vertrag.berechnet().naechstePreisaenderung())
-				.isEqualTo(new Preisaenderung(heute.plusMonths(3), euro("12.00"), Preisaenderungsart.PROGNOSE));
+				.isEqualTo(new Preisaenderung(Monate.plus(heute, 3), euro("12.00"), Preisaenderungsart.PROGNOSE));
 		// Prognose im Jahr nur, wenn die nächste Erhöhung noch in dieses Jahr fällt.
-		boolean prognoseImJahr = heute.plusMonths(3).getYear() == heute.getYear();
+		boolean prognoseImJahr = Monate.plus(heute, 3).getYear() == heute.getYear();
 		assertThat(vertrag.berechnet().kostenImJahrMitPrognose()).isEqualTo(prognoseImJahr);
 		assertThat(vertrag.berechnet().preisverlauf()).extracting(Preispunkt::art).containsExactly(Preispunktart.GEZAHLT,
 				Preispunktart.GEZAHLT, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE);
