@@ -15,7 +15,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -43,7 +42,7 @@ import java.util.UUID;
 @GleicheWaehrung
 record VertragAenderung(
 		@NotNull Long version,
-		@NotBlank @Size(max = 200) String anbieter,
+		@NotNull @Size(max = 200) String anbieter,
 		@Size(max = 200) @Nullable String bezeichnung,
 		@NotNull UUID kategorieId,
 		@Size(max = 100) @Nullable String vertragsnummer,

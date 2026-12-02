@@ -22,6 +22,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -331,6 +332,27 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.berechnet.einmalkosten.waehrung").value("EUR"));
 	}
 
+	/** Pflichttexte aus Leerzeichen gelten als fehlend. */
+	@Test
+	void bereinigtTexte() throws Exception {
+		mockMvc.perform(anlegen(mitEinmalkosten(abo("13.99", null, null, 0), einmalkosten(" Router ", "10.00", "EUR", "2026-01-01"))
+						.replace("\"Streamingdienst\"", "\"  Streamingdienst \"")
+						.replace("\"vertragsnummer\": null", "\"vertragsnummer\": \"  \"")
+						.replace("\"Familien-Abo\"", "\" Familien-Abo\"")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.anbieter").value("Streamingdienst"))
+				.andExpect(jsonPath("$.bezeichnung").value(nullValue()))
+				.andExpect(jsonPath("$.vertragsnummer").value(nullValue()))
+				.andExpect(jsonPath("$.notiz").value("Familien-Abo"))
+				.andExpect(jsonPath("$.einmalkosten[0].bezeichnung").value("Router"));
+
+		mockMvc.perform(anlegen(abo("13.99", null, null, 0).replace("\"Streamingdienst\"", "\"  \"")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder", hasSize(1)))
+				.andExpect(jsonPath("$.felder[0].feld").value("anbieter"))
+				.andExpect(jsonPath("$.felder[0].code").value("NotNull"));
+	}
+
 	/** Ein {@code PUT} ohne das Feld löscht nicht still alle Einmalkosten, sondern wird abgelehnt. */
 	@Test
 	void einmalkostenPflicht() throws Exception {
@@ -351,7 +373,7 @@ class VertragControllerTests {
 		mockMvc.perform(anlegen(mitEinmalkosten(abo("13.99", null, null, 0), eintraege)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[0].bezeichnung')].code").value("NotBlank"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[0].bezeichnung')].code").value("NotNull"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[1].betrag')].code").value("PositiverBetrag"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[2].faelligAm')].code").value("NotNull"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[3].betrag.waehrung')].code")

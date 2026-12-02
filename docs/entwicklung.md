@@ -130,6 +130,10 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   `VertragVorschauAnfrage`) nimmt nur die Felder der Berechnung, über ein kleineres Interface
   (`Berechnungsangaben`), das auch die Bereinigung vor der Berechnung enthält; so rechnen Vorschau und
   gespeicherter Vertrag gleich. Ihre Prüfungen gleichen denen beim Anlegen, nur ohne `NotNull` (Test wie oben).
+- **Texte** bereinigt `shared.eingabe.Textbereinigung` zentral beim Lesen des JSON
+  ([API](api.md#texte)); Pflichttexte brauchen `@NotNull`, kein `@NotBlank`, und der Code trimmt nicht selbst.
+  Muss ein Text unverändert bleiben (Passwort), bekommt er `@Unbereinigt` und als Pflichtfeld `@NotEmpty`, weil
+  leer dort nicht zu `null` wird.
 - **Fach-Entities** erben von `shared.fachdaten.FachEntity`: UUID, Haushalt (siehe
   [Trennung der Haushalte](#trennung-der-haushalte)), `@Version` und Audit-Spalten (Spalten siehe
   [Datenbank](#datenbank)).

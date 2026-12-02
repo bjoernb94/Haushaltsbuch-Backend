@@ -150,12 +150,12 @@ class AnmeldungControllerTests {
 	@Test
 	void anmeldungOhneFelderUngueltig() throws Exception {
 		mockMvc.perform(post("/api/anmeldung").with(csrf())
-						.contentType(MediaType.APPLICATION_JSON).content("{\"email\": \"\"}"))
+						.contentType(MediaType.APPLICATION_JSON).content("{\"email\": \" \", \"passwort\": \"\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[*].feld").value(containsInAnyOrder("email", "passwort")))
-				.andExpect(jsonPath("$.felder[*].code").value(containsInAnyOrder("NotBlank", "NotBlank")));
+				.andExpect(jsonPath("$.felder[*].code").value(containsInAnyOrder("NotNull", "NotEmpty")));
 	}
 
 	@Test

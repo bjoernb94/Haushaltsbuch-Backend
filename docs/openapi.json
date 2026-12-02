@@ -852,8 +852,7 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string",
-            "minLength" : 1
+            "type" : "string"
           },
           "passwort" : {
             "type" : "string",
@@ -916,7 +915,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "description" : "Name der Regel, z. B. NotBlank, Size, Unbekannt."
+            "description" : "Name der Regel, z. B. NotNull, Size, Unbekannt."
           },
           "feld" : {
             "type" : [ "string", "null" ],

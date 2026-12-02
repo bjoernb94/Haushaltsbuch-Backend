@@ -89,6 +89,25 @@ class RegistrierungControllerTests {
 		verify(anmeldung).anmelden(eq("max@example.org"), eq("geheim123"), any(), any());
 	}
 
+	/** Name und E-Mail ohne Leerzeichen am Rand, das Passwort unverändert. */
+	@Test
+	void bereinigtTexteAusserPasswort() throws Exception {
+		when(identitaetsanbieter.benutzerAnlegen("rand@example.org", " geheim123 ", "Max", "Muster"))
+				.thenReturn(UUID.randomUUID());
+		doThrow(new IllegalStateException("ohne Anmeldung")).when(anmeldung).anmelden(any(), any(), any(), any());
+
+		mockMvc.perform(post("/api/registrierung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"email": " rand@example.org ", "passwort": " geheim123 ", "vorname": " Max", "name": "Muster ",
+								 "komponenten": ["PORTFOLIO"]}
+								"""))
+				.andExpect(status().isCreated());
+
+		verify(identitaetsanbieter).benutzerAnlegen("rand@example.org", " geheim123 ", "Max", "Muster");
+		verify(anmeldung).anmelden(eq("rand@example.org"), eq(" geheim123 "), any(), any());
+	}
+
 	/** Das Log nennt das Konto über die Keycloak-ID, nicht über die E-Mail (#124). */
 	@Test
 	@ExtendWith(OutputCaptureExtension.class)

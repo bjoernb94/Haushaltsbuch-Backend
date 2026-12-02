@@ -92,16 +92,12 @@ class VertragServiceTests {
 
 	@Test
 	void leertUnpassendeAngaben() {
-		var rundfunk = new VertragAnfrage("  Beitragsservice  ", " ", VERSICHERUNG, "", preis(LocalDate.of(2020, 1, 1), "55.08"),
+		var rundfunk = new VertragAnfrage("Beitragsservice", null, VERSICHERUNG, null, preis(LocalDate.of(2020, 1, 1), "55.08"),
 				Zahlweise.VIERTELJAEHRLICH, null, null, List.of(), null, null, true, false, LocalDate.of(2020, 1, 1), null,
-				Verlaengerung.MONATLICH, 3, null, "  ");
+				Verlaengerung.MONATLICH, 3, null, null);
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(rundfunk));
 
-		assertThat(vertrag.anbieter()).isEqualTo("Beitragsservice");
-		assertThat(vertrag.bezeichnung()).isNull();
-		assertThat(vertrag.vertragsnummer()).isNull();
-		assertThat(vertrag.notiz()).isNull();
 		// Nicht kündbar: keine Verlängerung und Frist; der Beginn bleibt.
 		assertThat(vertrag.verlaengerung()).isNull();
 		assertThat(vertrag.kuendigungsfristMonate()).isNull();
@@ -504,7 +500,7 @@ class VertragServiceTests {
 	void einmalkostenSortiertUndSummiert() {
 		int jahr = LocalDate.now(clock).getYear();
 		var router = einmal("Router", "99.99", LocalDate.of(jahr, 3, 1));
-		var anschluss = einmal("  Anschluss ", "49.00", LocalDate.of(jahr - 1, 3, 1));
+		var anschluss = einmal("Anschluss", "49.00", LocalDate.of(jahr - 1, 3, 1));
 		var anfrage = mitEinmalkosten(mitAnteil(monatlichImJahr("10.00"), "50"), router, anschluss, router);
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage));

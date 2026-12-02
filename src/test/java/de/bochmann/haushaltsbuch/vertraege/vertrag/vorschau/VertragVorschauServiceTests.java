@@ -67,7 +67,7 @@ class VertragVorschauServiceTests {
 		var preise = List.of(new VertragVorschauPreis(heute, euro("10.00"), null), new VertragVorschauPreis(heute.plusDays(5), null, null),
 				new VertragVorschauPreis(null, euro("11.00"), null));
 		var einmalkosten = List.of(new VertragVorschauEinmalkosten("Router", euro("99.99"), null),
-				new VertragVorschauEinmalkosten(" ", euro("5.00"), heute),
+				new VertragVorschauEinmalkosten(null, euro("5.00"), heute),
 				new VertragVorschauEinmalkosten("Anschluss", euro("49.00"), heute));
 		// Prozent ohne Prozentsatz; der Betrag gehört zur anderen Art und zählt nicht.
 		var steigerung = new VertragVorschauPreissteigerung(Steigerungsart.PROZENT, null, euro("1.00"),

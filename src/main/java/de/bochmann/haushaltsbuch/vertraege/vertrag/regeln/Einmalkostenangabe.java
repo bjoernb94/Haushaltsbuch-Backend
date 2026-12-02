@@ -19,7 +19,7 @@ public interface Einmalkostenangabe {
 
 	/** Ohne Bezeichnung, Betrag oder Fälligkeit unvollständig: Die Vorschau ignoriert die Zeile. */
 	default boolean vollstaendig() {
-		return bezeichnung() != null && !bezeichnung().isBlank() && betrag() != null && faelligAm() != null;
+		return bezeichnung() != null && betrag() != null && faelligAm() != null;
 	}
 
 	default Einmalkosten einmalkostenFuerBerechnung() {
