@@ -67,6 +67,16 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 		brichtAb(() -> identitaetsanbieter().benutzerLoeschen(UUID.randomUUID()));
 	}
 
+	@Test
+	void passwortrichtlinieBrichtAb() {
+		keycloak.antwortet(TOKEN, """
+				{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
+				""")
+				.haengt(ADMIN);
+
+		brichtAb(() -> identitaetsanbieter().passwortregeln());
+	}
+
 	private Identitaetsanbieter identitaetsanbieter() {
 		var registrierung = ClientRegistration.withRegistrationId(KeycloakAdminConfig.CLIENT_REGISTRATION_ID)
 				.clientId("haushaltsbuch-backend")

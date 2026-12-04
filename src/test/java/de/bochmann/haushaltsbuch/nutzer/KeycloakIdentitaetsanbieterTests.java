@@ -5,14 +5,20 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
@@ -27,6 +33,10 @@ class KeycloakIdentitaetsanbieterTests {
 
 	private static final String ADMIN_URI = "http://keycloak.test/admin/realms/haushaltsbuch";
 
+	private static final Instant JETZT = Instant.parse("2026-12-04T10:00:00Z");
+
+	private final Clock clock = mock(Clock.class);
+
 	private MockRestServiceServer server;
 
 	private KeycloakIdentitaetsanbieter identitaetsanbieter;
@@ -35,7 +45,8 @@ class KeycloakIdentitaetsanbieterTests {
 	void setUp() {
 		RestClient.Builder builder = RestClient.builder().baseUrl(ADMIN_URI);
 		server = MockRestServiceServer.bindTo(builder).build();
-		identitaetsanbieter = new KeycloakIdentitaetsanbieter(builder.build());
+		identitaetsanbieter = new KeycloakIdentitaetsanbieter(builder.build(), clock);
+		when(clock.instant()).thenReturn(JETZT);
 	}
 
 	@Test
@@ -122,6 +133,54 @@ class KeycloakIdentitaetsanbieterTests {
 
 		identitaetsanbieter.benutzerLoeschen(id);
 		server.verify();
+	}
+
+	@Test
+	void liestPasswortrichtlinieDesRealms() {
+		server.expect(requestTo(ADMIN_URI))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("{\"realm\": \"haushaltsbuch\", \"passwordPolicy\": \"length(12) and digits(2)\"}",
+						MediaType.APPLICATION_JSON));
+
+		assertThat(identitaetsanbieter.passwortregeln()).containsExactly(
+				new Passwortregel("Size", Map.of("min", 12)),
+				new Passwortregel("Ziffern", Map.of("min", 2)));
+		server.verify();
+	}
+
+	@Test
+	void ohnePasswortrichtlinieKeineRegeln() {
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"realm\": \"haushaltsbuch\"}", MediaType.APPLICATION_JSON));
+
+		assertThat(identitaetsanbieter.passwortregeln()).isEmpty();
+	}
+
+	/** Gelesen wird höchstens einmal je {@link KeycloakIdentitaetsanbieter#GUELTIGKEIT_RICHTLINIE}. */
+	@Test
+	void passwortrichtlinieZwischengespeichert() {
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"passwordPolicy\": \"length(8)\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"passwordPolicy\": \"length(10)\"}", MediaType.APPLICATION_JSON));
+
+		assertThat(identitaetsanbieter.passwortregeln()).containsExactly(new Passwortregel("Size", Map.of("min", 8)));
+
+		when(clock.instant()).thenReturn(JETZT.plus(KeycloakIdentitaetsanbieter.GUELTIGKEIT_RICHTLINIE).minusSeconds(1));
+		assertThat(identitaetsanbieter.passwortregeln()).containsExactly(new Passwortregel("Size", Map.of("min", 8)));
+
+		when(clock.instant()).thenReturn(JETZT.plus(KeycloakIdentitaetsanbieter.GUELTIGKEIT_RICHTLINIE));
+		assertThat(identitaetsanbieter.passwortregeln()).containsExactly(new Passwortregel("Size", Map.of("min", 10)));
+		server.verify();
+	}
+
+	/** Ohne Rolle {@code view-realm}: ein Konfigurationsfehler, keine abgelaufene Richtlinie als Ersatz. */
+	@Test
+	void passwortrichtlinieOhneRechtIstFehler() {
+		server.expect(requestTo(ADMIN_URI)).andRespond(withStatus(FORBIDDEN));
+
+		assertThatThrownBy(() -> identitaetsanbieter.passwortregeln())
+				.isInstanceOf(HttpClientErrorException.Forbidden.class);
 	}
 
 }

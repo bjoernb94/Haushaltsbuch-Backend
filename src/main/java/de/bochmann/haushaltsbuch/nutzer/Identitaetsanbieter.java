@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -26,5 +27,14 @@ interface Identitaetsanbieter {
 	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet
 	 */
 	void benutzerLoeschen(UUID id);
+
+	/**
+	 * Passwortrichtlinie des Realms, für die SPA vor dem Absenden. Maßgeblich bleibt die Prüfung beim Anlegen
+	 * bzw. Ändern des Passworts (ADR 0026).
+	 *
+	 * @return die Regeln, leer ohne Richtlinie; kurz zwischengespeichert
+	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet
+	 */
+	List<Passwortregel> passwortregeln();
 
 }
