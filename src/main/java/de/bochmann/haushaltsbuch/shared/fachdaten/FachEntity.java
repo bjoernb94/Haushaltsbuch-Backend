@@ -138,12 +138,15 @@ public abstract class FachEntity {
 	 * Vor jedem Schreiben: beim Anlegen schon bei {@code save}, beim Ändern erst beim Flush, auch wenn sich nur eine
 	 * {@code @ElementCollection} geändert hat (dann erhöht Hibernate die {@link #version}). Ein ungültiges Aggregat
 	 * wird nicht gespeichert, die Transaktion rollt zurück.
+	 * <p>
+	 * Unterklassen rufen sie auch selbst auf, bevor sie aus ihren Angaben etwas ableiten (z.&nbsp;B. fällige Stufen
+	 * beim Vertrag), damit die Berechnung nie mit ungültigen Angaben rechnet.
 	 *
 	 * @throws UngueltigeEingabeException mit allen Verstößen (400 {@code VALIDIERUNG})
 	 */
 	@PrePersist
 	@PreUpdate
-	void regelnPruefen() {
+	protected final void regelnPruefen() {
 		var verstoesse = regelverstoesse();
 		if (!verstoesse.isEmpty()) {
 			// Nur Pfade und Codes, keine Werte: Die Meldung landet womöglich im Log.

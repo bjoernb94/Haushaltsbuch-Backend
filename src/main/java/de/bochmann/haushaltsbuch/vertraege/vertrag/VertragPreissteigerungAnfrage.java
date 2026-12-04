@@ -5,9 +5,8 @@ import de.bochmann.haushaltsbuch.shared.geld.PositiverBetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GleicheWaehrung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.PassenderWert;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Steigerungsangabe;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -19,14 +18,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Die Regel „Preis steigt regelmäßig“ beim Anlegen und Ändern. Die Währung von {@code betrag} prüft
- * {@link GleicheWaehrung} am Vertrag (wie der erste Preis).
+ * Die Regel „Preis steigt regelmäßig“ beim Anlegen und Ändern. Ob der Wert zur Art passt und die Währung von
+ * {@code betrag} zu den Preisen, prüft {@link Vertragsregeln} am Vertrag.
  *
  * @param prozent nur bei {@link Steigerungsart#PROZENT}, z.&nbsp;B. 2,5
  * @param betrag nur bei {@link Steigerungsart#BETRAG}
  * @param naechsteAm Datum der nächsten Erhöhung, Anker im Rhythmus wie {@code beginn} für die Abbuchungen; darf vergangen sein
  */
-@PassenderWert
 record VertragPreissteigerungAnfrage(
 		@NotNull Steigerungsart art,
 		@DecimalMin(value = "0", inclusive = false) @DecimalMax("100") @Digits(integer = 3, fraction = 2)

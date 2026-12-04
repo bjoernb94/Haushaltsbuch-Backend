@@ -186,9 +186,18 @@ enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`).
   `{ "feld": "kategorieId", "code": "Unbekannt", "parameter": {} }`. Diese Codes stehen beim Endpunkt.
 - **Regeln über mehrere Felder** (z.&nbsp;B. Laufzeitende nach Beginn) hängen am Feld, das die SPA
   markieren soll; `code` ist der Name der Regel, z.&nbsp;B. `LaufzeitendeNachBeginn`. Sie gelten bei jedem Speichern,
-  auch wenn die Änderung den Verstoß nicht selbst verursacht hat (z.&nbsp;B. ältere Daten), und kommen alle auf einmal.
-  In Listen ist `feld` ein Pfad mit der Position in der Anfrage, z.&nbsp;B. `preise[2].gueltigAb`; ohne passendes
-  Feld ist `feld` `null`.
+  auch wenn die Änderung den Verstoß nicht selbst verursacht hat (z.&nbsp;B. ältere Daten), und kommen alle auf einmal,
+  aber erst, wenn jedes Feld für sich gültig ist: Eine Antwort enthält also entweder Fehler einzelner Felder oder
+  solche über mehrere. In Listen ist `feld` ein Pfad mit der Position in der Anfrage, z.&nbsp;B. `preise[2].gueltigAb`;
+  ohne passendes Feld ist `feld` `null`. `parameter` enthält, was die SPA für ihren Text braucht (z.&nbsp;B. den
+  Beginn, wenn ein Preis davor liegt); welche, steht beim Endpunkt.
+
+**Ein Code, eine Bedeutung:** Die SPA hat je `code` einen Text für alle Formulare (ADR
+[0025](entscheidungen/0025-validierung-in-der-spa.md)). Derselbe Code bedeutet daher überall dieselbe Regel und hat
+dieselben `parameter`, auch in anderen Modulen (`GleicheWaehrung` bei Verträgen wie später bei Buchungen); er ist
+nicht je Modul eindeutig, sondern je Bedeutung. Eine Regel mit anderer Bedeutung bekommt einen eigenen Namen. Ein
+Formular überschreibt den Text für ein Feld nur, um ihn genauer zu machen, nicht weil der Code dort etwas anderes
+meint.
 
 | `code`                 | Status | Bedeutung                                                     |
 |------------------------|--------|---------------------------------------------------------------|
@@ -354,7 +363,7 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 | `erinnerungSonderkuendigung` | ja | „Vor jeder Preiserhöhung daran erinnern“, im Formular standardmäßig `true`. Wird vorerst nur gespeichert, die Erinnerung selbst kommt mit den zentralen Meldungen ([Frontend #49](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/49)) |
 | `kuendbar` | ja | `false` z.&nbsp;B. für den Rundfunkbeitrag: `verlaengerung` und `kuendigungsfristMonate` werden nicht gespeichert, `beginn` und `laufzeitende` bleiben (z.&nbsp;B. „seit 2013“) |
 | `beginn` | ja | Vertragsbeginn und **Anker des Zahlungsrhythmus**: ab diesem Tag wird im Takt der Zahlweise abgebucht (wann der Anbieter genau abbucht, erfasst der Nutzer nicht); liegt er nach heute, ist der Vertrag `NICHT_BEGONNEN` |
-| `laufzeitende` | nein | nicht vor `beginn` (Feldfehler `LaufzeitendeNachBeginn` an `laufzeitende`) |
+| `laufzeitende` | nein | nicht vor `beginn` (Feldfehler `LaufzeitendeNachBeginn` an `laufzeitende`, `parameter.beginn`) |
 | `verlaengerung` | nein | nach dem Laufzeitende: `ZAHLUNGSINTERVALL`, `MONATLICH`, `ZWOELF_MONATE`, `KEINE` |
 | `kuendigungsfristMonate` | nein | 0–24 |
 | `gekuendigtZum` | nein | gesetzt = gekündigt; ein vergangenes Datum erfasst einen beendeten Vertrag, eines vor `beginn` einen stornierten (wird nicht abgelehnt, weil trotzdem Einmalkosten anfallen können) |
@@ -363,6 +372,15 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 Alle Datumsfelder zwischen `1900-01-01` und `2199-12-31` (Feldfehler `PlausiblesDatum`, siehe
 [Geldbeträge und Datum](#geldbeträge-und-datum)). Leere Texte werden `null` (siehe [Texte](#texte)). Einen **Status** schickt die SPA nicht mit; er wird
 berechnet (siehe unten).
+
+<a id="vertragsregeln"></a>**Regeln über mehrere Felder** (in den Tabellen zu [Preisen](#preise),
+[Einmalkosten](#einmalkosten), [Preissteigerung](#preissteigerung) und
+[Unterbrechungen](#vertrag-ändern)) prüft der Vertrag bei jedem Speichern: Anlegen, Ändern,
+[Wiederaufnahme](#wieder-aufnehmen) und beim Anlegen [fälliger Stufen](#faellige-stufen); die [Vorschau](#vorschau)
+prüft dieselben. Er prüft Preise und Einmalkosten sortiert, `feld` nennt trotzdem die Position in der Anfrage (bei
+gleichen Einträgen ist die spätere Wiederholung der Fehler). Verletzt eine Stufe, die erst dieses Speichern anlegt,
+eine Regel, hängt der Fehler am auslösenden Feld (`beginn` bzw. `preissteigerung.betrag.waehrung`). Verstöße in
+gespeicherten Angaben (Altdaten, neue Regel) fallen bei jedem Speichern auf, auch wenn sonst nichts geändert ist.
 
 #### Preise
 
@@ -387,10 +405,10 @@ und es gelten dieselben Regeln (z.&nbsp;B. `PreisNichtVorBeginn`, wenn der Begin
 | mindestens ein, höchstens 1200 Einträge (genug für automatische Stufen, vierteljährlich von 1900 bis 2199) | `NotEmpty` bzw. `Size` an `preise` |
 | `gueltigAb` bei jedem Eintrag | `NotNull` an `preise[i].gueltigAb` |
 | kein `gueltigAb` doppelt (die spätere Wiederholung ist der Fehler) | `GueltigAbEindeutig` an `preise[i].gueltigAb` |
-| kein `gueltigAb` vor `beginn`, auch wenn der Beginn später nach hinten verschoben wird | `PreisNichtVorBeginn` an `preise[i].gueltigAb` |
-| der früheste Eintrag gilt genau ab `beginn`, nicht später (davor meldet `PreisNichtVorBeginn`) | `ErsterPreisAbBeginn` an `preise[i].gueltigAb` dieses Eintrags |
+| kein `gueltigAb` vor `beginn`, auch wenn der Beginn später nach hinten verschoben wird | `PreisNichtVorBeginn` an `preise[i].gueltigAb`, `parameter.beginn` |
+| der früheste Eintrag gilt genau ab `beginn`, nicht später (davor meldet `PreisNichtVorBeginn`) | `ErsterPreisAbBeginn` an `preise[i].gueltigAb` dieses Eintrags, `parameter.beginn` |
 | `betrag` größer 0 | `PositiverBetrag` an `preise[i].betrag` |
-| alle Beträge in derselben Währung wie der erste (eine Währung am Vertrag kommt mit [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)) | `GleicheWaehrung` an `preise[i].betrag.waehrung` |
+| alle Beträge in derselben Währung wie der früheste (eine Währung am Vertrag kommt mit [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)) | `GleicheWaehrung` an `preise[i].betrag.waehrung`, `parameter.waehrung` (die erwartete, z.&nbsp;B. `EUR`) |
 
 Dazu wie bei jedem Datum `PlausiblesDatum` an `preise[i].gueltigAb`. Die Antwort liefert `preise` sortiert nach
 `gueltigAb`, jeden Eintrag mit `art`:
@@ -419,7 +437,7 @@ vorab bezahlte Hardware); gleiche Einträge auch (zwei Geräte am selben Tag).
 | Liste angegeben, höchstens 100 Einträge | `NotNull` bzw. `Size` an `einmalkosten` |
 | `bezeichnung` („Wofür“) angegeben, höchstens 200 Zeichen | `NotNull` bzw. `Size` an `einmalkosten[i].bezeichnung` |
 | `betrag` größer 0 | `PositiverBetrag` an `einmalkosten[i].betrag` |
-| `betrag` in derselben Währung wie der erste Preis | `GleicheWaehrung` an `einmalkosten[i].betrag.waehrung` |
+| `betrag` in derselben Währung wie der früheste Preis | `GleicheWaehrung` an `einmalkosten[i].betrag.waehrung`, `parameter.waehrung` |
 | `faelligAm` angegeben | `NotNull` an `einmalkosten[i].faelligAm` |
 
 Dazu `PlausiblesDatum` an `einmalkosten[i].faelligAm`. Die Antwort liefert `einmalkosten` sortiert nach
@@ -473,7 +491,7 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 | `art`, `rhythmus`, `naechsteAm` angegeben | `NotNull` |
 | zur `art` genau der passende Wert (`prozent` bzw. `betrag`), der andere leer | `PassenderWert` an `prozent` bzw. `betrag` |
 | `prozent` größer 0, höchstens 100, zwei Nachkommastellen | `DecimalMin`, `DecimalMax`, `Digits` an `prozent` |
-| `betrag` größer 0, Währung wie der erste Preis | `PositiverBetrag` an `betrag`, `GleicheWaehrung` an `betrag.waehrung` |
+| `betrag` größer 0, Währung wie der früheste Preis | `PositiverBetrag` an `betrag`, `GleicheWaehrung` an `betrag.waehrung` (`parameter.waehrung`) |
 
 Dazu `PlausiblesDatum` an `naechsteAm` und an `preisgarantieBis`.
 
@@ -669,9 +687,11 @@ Kündigung setzen, erneut wieder aufnehmen. Zu den verbleibenden Unterbrechungen
 | Regel | Feld | Wann |
 |---|---|---|
 | `Unbekannt` | `unterbrechungIds[i]` | der Vertrag hat keine Unterbrechung mit dieser ID |
-| `BeginnVorUnterbrechung` | `beginn` | `beginn` liegt nicht vor der ersten Unterbrechung |
-| `KuendigungNachUnterbrechung` | `gekuendigtZum` | vor `aktuellerBeginn` (die letzte Phase dauert mindestens einen Tag) |
-| `LaufzeitendeNachAktuellemBeginn` | `laufzeitende` | vor `aktuellerBeginn` |
+| `BeginnVorUnterbrechung` | `beginn` | `beginn` liegt nicht vor der ersten Unterbrechung; `parameter.von` ist ihr erster Tag |
+| `KuendigungNachUnterbrechung` | `gekuendigtZum` | vor `aktuellerBeginn` (die letzte Phase dauert mindestens einen Tag); `parameter.wiederAb` = `aktuellerBeginn` |
+| `LaufzeitendeNachAktuellemBeginn` | `laufzeitende` | vor `aktuellerBeginn`; `parameter.wiederAb` = `aktuellerBeginn` |
+
+Bis auf `Unbekannt` sind das [Regeln über mehrere Felder](#vertragsregeln) und kommen mit den übrigen auf einmal.
 
 Fehler: **400** `VALIDIERUNG` wie beim Anlegen, zusätzlich `version` und `unterbrechungIds` (`NotNull`); veraltete
 `version` → **409** `KONFLIKT`; unbekannte ID oder Vertrag eines anderen Haushalts → **404**
@@ -736,11 +756,16 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
   | `NachVertragsende` | `datum` | `datum` ≤ `vertragsende`; `parameter.vertragsende` für den Text |
   | `NotNull` | `verlaengerung` | fehlt bei einem kündbaren Vertrag |
   | `LaufzeitendeBeiEnde` | `verlaengerung` | `KEINE` ohne `laufzeitende` |
-  | `LaufzeitendeNachBeginn` | `laufzeitende` | vor `datum` |
-  | `GleicheWaehrung` | `betrag.waehrung` | andere Währung als die Preise |
-  | `GueltigAbEindeutig` | `betrag` | an `datum` gibt es schon einen eingetragenen Preis |
+  | `LaufzeitendeNachBeginn` | `laufzeitende` | vor `datum`; wie am Vertrag mit `parameter.beginn` (hier = `datum`) |
 
-  Die Regeln am gespeicherten Vertrag prüft das Backend nacheinander und meldet den ersten Verstoß.
+  Diese Vorbedingungen prüft das Backend nacheinander und meldet den ersten Verstoß. Danach die
+  [Regeln über mehrere Felder](#vertragsregeln) am wieder aufgenommenen Vertrag, alle auf einmal:
+
+  | Regel | Feld | Wann |
+  |---|---|---|
+  | `GleicheWaehrung` | `betrag.waehrung` | andere Währung als die Preise; `parameter.waehrung` |
+  | `GueltigAbEindeutig` | `betrag` | an `datum` gibt es schon einen eingetragenen Preis |
+  | jede andere | `null` | gespeicherte Angaben verletzen sie (Altdaten); korrigieren lässt sich das über [Ändern](#vertrag-ändern) |
 - **404** `NICHT_GEFUNDEN`: unbekannte ID oder Vertrag eines anderen Haushalts.
 
 ### Vertragsübersicht
@@ -864,8 +889,10 @@ speichern → **200** (ohne `Location`):
   `kostenImJahr`, `preisverlauf` und der Anteil am Jahr stehen nicht in der Vorschau. Das Objekt kann später weitere
   Werte bekommen; die SPA liest nur, was sie braucht.
 - **Fehler:** Vorhandene Werte prüft die Vorschau wie das Anlegen, nur ohne Pflicht: **400** `VALIDIERUNG` mit
-  `felder`, z.&nbsp;B. `LaufzeitendeNachBeginn`, `Max` bei `kuendigungsfristMonate` oder `PositiverBetrag` an
-  `preise[i].betrag`. Die Vorschau zeigt also nie Werte, die sich nicht speichern lassen; `PassenderWert` gibt es in
+  `felder`, z.&nbsp;B. `Max` bei `kuendigungsfristMonate` oder `PositiverBetrag` an `preise[i].betrag`, mit gültigen
+  Feldern dann die [Regeln über mehrere Felder](#vertragsregeln) wie `LaufzeitendeNachBeginn` oder
+  `GueltigAbEindeutig` an `preise[i].gueltigAb` (Positionen wie in der Anfrage; unvollständige Zeilen prüft keine
+  Regel). Die Vorschau zeigt also nie Werte, die sich nicht speichern lassen; `PassenderWert` gibt es in
   der Vorschau nicht (eine Regel ohne passenden Wert ist nur unvollständig). Unbekannter Enum-Wert oder kaputtes
   JSON: **400** `ANFRAGE_UNGUELTIG`. Ob ungültige Werte künftig nur die betroffenen Ergebnisse leeren, klärt
   [#79](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/79).

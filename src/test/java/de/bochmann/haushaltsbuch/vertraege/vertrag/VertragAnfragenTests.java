@@ -1,11 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.BeginnVorUnterbrechung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.KuendigungNachUnterbrechung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.LaufzeitendeNachAktuellemBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.PassenderWert;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.UnterbrechungenGetrennt;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauAnfrage;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauEinmalkosten;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauPreis;
@@ -15,7 +10,6 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.junit.jupiter.api.Test;
 
-import java.lang.annotation.Annotation;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
 import java.util.List;
@@ -38,7 +32,20 @@ class VertragAnfragenTests {
 		assertThat(aenderung.getFirst()).startsWith("version java.lang.Long [@jakarta.validation.constraints.NotNull");
 		assertThat(aenderung.getLast()).startsWith("unterbrechungIds java.util.List<java.util.UUID> [@jakarta.validation.constraints.NotNull");
 		assertThat(aenderung.subList(1, aenderung.size() - 1)).containsExactlyElementsOf(beschreibung(VertragAnfrage.class));
-		assertThat(VertragAenderung.class.getAnnotations()).isEqualTo(VertragAnfrage.class.getAnnotations());
+	}
+
+	/**
+	 * Die Anfragen haben nur Regeln für einzelne Felder; Regeln über mehrere Felder sind {@code Vertragsregeln}
+	 * (ADR 0024), daher keine Constraints an der Klasse.
+	 */
+	@Test
+	void keineRegelnUeberMehrereFelder() {
+		for (var anfrage : List.of(VertragAnfrage.class, VertragAenderung.class, VertragPreisAnfrage.class,
+				VertragEinmalkostenAnfrage.class, VertragPreissteigerungAnfrage.class, VertragWiederaufnahme.class,
+				VertragVorschauAnfrage.class, VertragVorschauPreis.class, VertragVorschauEinmalkosten.class,
+				VertragVorschauPreissteigerung.class, VertragVorschauUnterbrechung.class)) {
+			assertThat(anfrage.getAnnotations()).as(anfrage.getSimpleName()).isEmpty();
+		}
 	}
 
 	/**
@@ -51,15 +58,6 @@ class VertragAnfragenTests {
 		pruefeWieBeimAnlegen(VertragVorschauPreis.class, VertragPreisAnfrage.class);
 		pruefeWieBeimAnlegen(VertragVorschauEinmalkosten.class, VertragEinmalkostenAnfrage.class);
 		pruefeWieBeimAnlegen(VertragVorschauPreissteigerung.class, VertragPreissteigerungAnfrage.class);
-		// Dazu die Regeln zu den Unterbrechungen, die beim Ändern der Service gegen die gespeicherten prüft.
-		assertThat(VertragVorschauAnfrage.class.getAnnotations()).startsWith(VertragAnfrage.class.getAnnotations());
-		assertThat(Arrays.stream(VertragVorschauAnfrage.class.getAnnotations()).skip(VertragAnfrage.class.getAnnotations().length)
-				.map(Annotation::annotationType).toList())
-				.containsExactly(BeginnVorUnterbrechung.class, KuendigungNachUnterbrechung.class,
-						LaufzeitendeNachAktuellemBeginn.class);
-		// Eine Regel ohne passenden Wert ist in der Vorschau nur unvollständig, nicht ungültig.
-		assertThat(VertragVorschauPreissteigerung.class.getAnnotations()).isEmpty();
-		assertThat(VertragPreissteigerungAnfrage.class.getAnnotations()).singleElement().isInstanceOf(PassenderWert.class);
 	}
 
 	/** Die Zeilentypen der Vorschau statt der des Anlegens, für den Vergleich der Feldtypen. */
@@ -98,8 +96,6 @@ class VertragAnfragenTests {
 	void nurInDerVorschau() throws Exception {
 		assertThat(VertragVorschauAnfrage.class.getMethod("preissteigerungBetrachtetBis").getAnnotations())
 				.anyMatch(a -> a.annotationType() == PlausiblesDatum.class);
-		assertThat(VertragVorschauAnfrage.class.getMethod("unterbrechungen").getAnnotations())
-				.anyMatch(a -> a.annotationType() == UnterbrechungenGetrennt.class);
 		assertThat(VertragVorschauUnterbrechung.class.getMethod("von").getAnnotations())
 				.anyMatch(a -> a.annotationType() == PlausiblesDatum.class);
 		assertThat(VertragAnfrage.class.getRecordComponents()).extracting(RecordComponent::getName)

@@ -377,10 +377,10 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[1].betrag')].code").value("PositiverBetrag"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[2].faelligAm')].code").value("NotNull"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[3].betrag.waehrung')].code")
-						.value(containsInAnyOrder("ErlaubteWaehrung", "GleicheWaehrung")))
+						.value("ErlaubteWaehrung"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[4].bezeichnung')].code").value("Size"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[4].faelligAm')].code").value("PlausiblesDatum"))
-				.andExpect(jsonPath("$.felder", hasSize(7)));
+				.andExpect(jsonPath("$.felder", hasSize(6)));
 	}
 
 	@Test
@@ -432,13 +432,19 @@ class VertragControllerTests {
 		String falscherWert = """
 				{"art": "PROZENT", "prozent": null, "betrag": {"wert": 1.00, "waehrung": "EUR"}, "rhythmus": null,
 				 "naechsteAm": null}""";
+		// Erst die Feldregeln, mit gültigen Feldern dann die Regeln über mehrere Felder.
 		mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), falscherWert)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.rhythmus')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.naechsteAm')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder", hasSize(2)));
+		mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), falscherWert
+						.replace("\"rhythmus\": null", "\"rhythmus\": \"JAEHRLICH\"")
+						.replace("\"naechsteAm\": null", "\"naechsteAm\": \"2027-01-01\""))))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.prozent')].code").value("PassenderWert"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.betrag')].code").value("PassenderWert"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.rhythmus')].code").value("NotNull"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.naechsteAm')].code").value("NotNull"))
-				.andExpect(jsonPath("$.felder", hasSize(4)));
+				.andExpect(jsonPath("$.felder", hasSize(2)));
 
 		for (var fall : new String[][] {{"0", "DecimalMin"}, {"100.01", "DecimalMax"}, {"2.555", "Digits"}}) {
 			mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), """
@@ -455,8 +461,8 @@ class VertragControllerTests {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.betrag')].code").value("PositiverBetrag"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.betrag.waehrung')].code")
-						.value(containsInAnyOrder("ErlaubteWaehrung", "GleicheWaehrung")))
-				.andExpect(jsonPath("$.felder", hasSize(3)));
+						.value("ErlaubteWaehrung"))
+				.andExpect(jsonPath("$.felder", hasSize(2)));
 	}
 
 	/** Die Angaben des Abos aus {@link #abo} als Änderung: {@code version} und andere Werte. */
@@ -655,33 +661,50 @@ class VertragControllerTests {
 
 	@Test
 	void prueftFelder() throws Exception {
+		// Mit ungültigen Feldern nur die Feldregeln: Die Regeln über mehrere Felder prüft erst der Vertrag.
 		mockMvc.perform(anlegen(abo("0.00", "2026-05-01", "2026-04-30", 25)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[0].betrag')].code").value("PositiverBetrag"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'laufzeitende')].code").value("LaufzeitendeNachBeginn"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'kuendigungsfristMonate')].code").value("Max"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'kuendigungsfristMonate')].parameter.value").value(24));
+				.andExpect(jsonPath("$.felder[?(@.feld == 'kuendigungsfristMonate')].parameter.value").value(24))
+				.andExpect(jsonPath("$.felder", hasSize(2)));
+		mockMvc.perform(anlegen(abo("10.00", "2026-05-01", "2026-04-30", 1)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[0].feld").value("laufzeitende"))
+				.andExpect(jsonPath("$.felder[0].code").value("LaufzeitendeNachBeginn"))
+				.andExpect(jsonPath("$.felder[0].parameter.beginn").value("2026-05-01"))
+				.andExpect(jsonPath("$.felder", hasSize(1)));
 	}
 
-	/** Die Regeln der Preisliste; die Fehler hängen an der Zeile in der Reihenfolge der Anfrage. */
+	/**
+	 * Die Regeln der Preisliste; die Fehler hängen an der Zeile in der Reihenfolge der Anfrage, obwohl der Vertrag sie
+	 * sortiert prüft. Bei einer Wiederholung ist die spätere in der Anfrage der Fehler.
+	 */
 	@Test
 	void prueftPreise() throws Exception {
+		mockMvc.perform(anlegen(abo("10.00", "2020-01-01", null, 0).replaceFirst("\"preise\": \\[.*?\\],", """
+						"preise": [{"gueltigAb": null, "betrag": {"wert": 10.00, "waehrung": "EUR"}},
+						           {"gueltigAb": "2019-01-01", "betrag": {"wert": 14.00, "waehrung": "USD"}}],""")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[0].gueltigAb')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[1].betrag.waehrung')].code").value("ErlaubteWaehrung"))
+				.andExpect(jsonPath("$.felder", hasSize(2)));
+
 		String preise = """
-				"preise": [{"gueltigAb": null, "betrag": {"wert": 10.00, "waehrung": "EUR"}},
-				           {"gueltigAb": "2026-01-01", "betrag": {"wert": 12.00, "waehrung": "EUR"}},
+				"preise": [{"gueltigAb": "2026-01-01", "betrag": {"wert": 12.00, "waehrung": "EUR"}},
+				           {"gueltigAb": "2020-01-01", "betrag": {"wert": 10.00, "waehrung": "EUR"}},
 				           {"gueltigAb": "2026-01-01", "betrag": {"wert": 13.00, "waehrung": "EUR"}},
-				           {"gueltigAb": "2019-01-01", "betrag": {"wert": 14.00, "waehrung": "USD"}}],""";
+				           {"gueltigAb": "2019-01-01", "betrag": {"wert": 14.00, "waehrung": "EUR"}}],""";
 
 		mockMvc.perform(anlegen(abo("10.00", "2020-01-01", null, 0).replaceFirst("\"preise\": \\[.*?\\],", preise)))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[0].gueltigAb')].code").value("NotNull"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[2].gueltigAb')].code").value("GueltigAbEindeutig"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[3].gueltigAb')].code").value("PreisNichtVorBeginn"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[3].betrag.waehrung')].code")
-						.value(containsInAnyOrder("GleicheWaehrung", "ErlaubteWaehrung")))
-				.andExpect(jsonPath("$.felder", hasSize(5)));
+				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[3].gueltigAb')].parameter.beginn").value("2020-01-01"))
+				.andExpect(jsonPath("$.felder", hasSize(2)));
 	}
 
 	/** Der früheste Preis gilt genau ab Beginn, nicht später; der Fehler hängt an ihm, auch wenn er nicht vorne steht. */

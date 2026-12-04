@@ -7,7 +7,7 @@ import java.time.LocalDate;
 
 /**
  * Eine Unterbrechung, wie die Vorschau sie mitschickt ({@code VertragVorschauUnterbrechung}); die Regeln über die Liste
- * ({@link UnterbrechungenGetrennt}) prüfen sie. Gespeicherte Unterbrechungen legt nur die Wiederaufnahme an.
+ * ({@link Vertragsregeln}) prüfen sie. Gespeicherte Unterbrechungen legt nur die Wiederaufnahme an.
  */
 public interface Unterbrechungsangabe {
 

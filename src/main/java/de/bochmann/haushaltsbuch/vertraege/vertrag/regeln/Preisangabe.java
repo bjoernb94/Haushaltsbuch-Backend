@@ -9,7 +9,7 @@ import java.time.LocalDate;
 
 /**
  * Eine Zeile der Preisliste, beim Speichern ({@code VertragPreisAnfrage}) wie in der Vorschau
- * ({@code VertragVorschauPreis}); die Regeln über die Liste ({@link GueltigAbEindeutig} …) prüfen beide gleich.
+ * ({@code VertragVorschauPreis}); die {@link Vertragsregeln} prüfen beide gleich.
  */
 public interface Preisangabe {
 

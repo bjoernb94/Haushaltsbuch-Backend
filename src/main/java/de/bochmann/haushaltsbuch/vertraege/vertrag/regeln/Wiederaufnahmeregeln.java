@@ -2,15 +2,17 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
-import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
-import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisliste;
 
 import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Die Regeln der Wiederaufnahme (ADR 0023), die den gespeicherten Vertrag brauchen und daher kein Constraint an der
- * Anfrage sein können; die Codes stehen in {@code docs/api.md}.
+ * Die Vorbedingungen der Wiederaufnahme (ADR 0023): Sie gelten nur für diese Aktion, nicht für jeden gespeicherten
+ * Zustand, und sind daher keine {@link Vertragsregeln} (ADR 0024). {@code NachVertragsende} hängt über die
+ * Verlängerung von „heute“ ab; eine Verlängerung bzw. ein Laufzeitende verlangt nur die Wiederaufnahme, beim Anlegen
+ * und Ändern sind beide frei; und ohne Lücke entsteht keine Unterbrechung, sodass erst hier auffällt, wenn das
+ * Laufzeitende vor der Wiederaufnahme liegt. Gleiche Währung und kein zweiter Preis am Tag prüfen danach die
+ * {@link Vertragsregeln}. Die Codes stehen in {@code docs/api.md}.
  */
 public final class Wiederaufnahmeregeln {
 
@@ -21,12 +23,10 @@ public final class Wiederaufnahmeregeln {
 	 * Prüft in der Reihenfolge der Felder im Dialog.
 	 *
 	 * @param kuendbar wie am gespeicherten Vertrag
-	 * @param preise die gespeicherten Preise
 	 * @param vertragsende der letzte Tag vor der Wiederaufnahme
 	 * @throws UngueltigeEingabeException beim ersten Verstoß
 	 */
-	public static void pruefe(Wiederaufnahmeangabe wiederaufnahme, boolean kuendbar, Preisliste preise,
-			LocalDate vertragsende) {
+	public static void pruefe(Wiederaufnahmeangabe wiederaufnahme, boolean kuendbar, LocalDate vertragsende) {
 		LocalDate datum = wiederaufnahme.datum();
 		if (!datum.isAfter(vertragsende)) {
 			throw new UngueltigeEingabeException("datum", "NachVertragsende", Map.of("vertragsende", vertragsende),
@@ -43,22 +43,9 @@ public final class Wiederaufnahmeregeln {
 			}
 		}
 		if (wiederaufnahme.laufzeitende() != null && wiederaufnahme.laufzeitende().isBefore(datum)) {
-			throw new UngueltigeEingabeException("laufzeitende", "LaufzeitendeNachBeginn",
+			// Derselbe Code wie am Vertrag (Vertragsregeln), mit demselben Parameter: Beginn ist hier die Wiederaufnahme.
+			throw new UngueltigeEingabeException("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", datum),
 					"End of term %s is before the resumption %s.".formatted(wiederaufnahme.laufzeitende(), datum));
-		}
-		var betrag = wiederaufnahme.betrag();
-		if (betrag != null) {
-			var waehrung = preise.waehrung();
-			if (!betrag.waehrung().equals(waehrung)) {
-				throw new UngueltigeEingabeException("betrag.waehrung", "GleicheWaehrung",
-						"Currency %s differs from the prices (%s).".formatted(betrag.waehrung(), waehrung));
-			}
-			// Ein automatischer Preis an dem Tag wird ersetzt, ein eingetragener nicht.
-			if (preise.preise().stream().anyMatch(preis -> preis.gueltigAb().equals(datum)
-					&& preis.herkunft() == Preisherkunft.EINGETRAGEN)) {
-				throw new UngueltigeEingabeException("betrag", "GueltigAbEindeutig",
-						"There is already a price on %s.".formatted(datum));
-			}
 		}
 	}
 

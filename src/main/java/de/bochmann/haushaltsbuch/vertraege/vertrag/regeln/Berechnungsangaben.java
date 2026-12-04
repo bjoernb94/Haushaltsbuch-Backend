@@ -19,8 +19,8 @@ import java.util.Objects;
 /**
  * Die Angaben, aus denen die Berechnung rechnet: Teil der {@code Vertragsangaben} und die Anfrage der Vorschau
  * ({@code VertragVorschauAnfrage}). {@link #daten} und {@link #grundlage} bereinigen sie für beide gleich, damit die
- * Vorschau dasselbe ergibt wie der gespeicherte Vertrag. Die Regeln am Vertrag ({@link PreisNichtVorBeginn},
- * {@link ErsterPreisAbBeginn}, {@link GleicheWaehrung}) prüfen beide.
+ * Vorschau dasselbe ergibt wie der gespeicherte Vertrag. Die Regeln über mehrere Felder
+ * ({@link Vertragsregeln}) prüfen beide.
  */
 public interface Berechnungsangaben {
 

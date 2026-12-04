@@ -352,8 +352,11 @@ class VertragServiceTests {
 	/** {@code a} mit anderen Preisen, Zahlweise, Beginn und Kündigung. */
 	private static VertragAnfrage mit(VertragAnfrage a, List<VertragPreisAnfrage> preise, Zahlweise zahlweise,
 			LocalDate beginn, LocalDate gekuendigtZum) {
+		// Ein Jahr Laufzeit ab dem neuen Beginn, wenn das alte Laufzeitende davor läge (LaufzeitendeNachBeginn).
+		LocalDate laufzeitende = a.laufzeitende() != null && a.laufzeitende().isBefore(beginn)
+				? beginn.plusYears(1).minusDays(1) : a.laufzeitende();
 		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), preise, zahlweise,
-				a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), beginn, a.laufzeitende(), a.verlaengerung(),
+				a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), beginn, laufzeitende, a.verlaengerung(),
 				a.kuendigungsfristMonate(), gekuendigtZum, a.notiz());
 	}
 

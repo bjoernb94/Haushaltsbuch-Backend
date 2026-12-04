@@ -4,17 +4,9 @@ import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.BeginnVorUnterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Berechnungsangaben;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.ErsterPreisAbBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GleicheWaehrung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GueltigAbEindeutig;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.KuendigungNachUnterbrechung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.LaufzeitendeNachAktuellemBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.LaufzeitendeNachBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.PreisNichtVorBeginn;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.UnterbrechungenGetrennt;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -37,21 +29,15 @@ import java.util.Objects;
  * kann: Ein fehlender Wert ist kein Fehler, nur das Ergebnis, das ihn braucht, bleibt leer. Ohne {@code beginn} rechnet
  * sie ohne Preise, weil der erste ab dem Beginn gilt. Unvollständige Zeilen (Preis ohne Datum oder Betrag,
  * Einmalkosten ohne Bezeichnung, Betrag oder Fälligkeit, Preissteigerung ohne alle Angaben) ignoriert die Vorschau.
- * Ungültige Werte lehnt sie ab wie das Speichern, damit sie nichts für Werte zeigt, die sich nicht speichern lassen.
+ * Ungültige Werte lehnt sie ab wie das Speichern, damit sie nichts für Werte zeigt, die sich nicht speichern lassen:
+ * Feldregeln hier, Regeln über mehrere Felder der Service ({@link Vertragsregeln}).
  *
  * @param preissteigerungBetrachtetBis aus der Antwort des gespeicherten Vertrags, unverändert; leer bei einem neuen
  * @param unterbrechungen die verbleibenden des gespeicherten Vertrags, ohne die im Formular zum Entfernen markierten;
  *        leer bei einem neuen. Kündigung und Laufzeit zählen ab der letzten Wiederaufnahme
  */
-@LaufzeitendeNachBeginn
-@PreisNichtVorBeginn
-@ErsterPreisAbBeginn
-@GleicheWaehrung
-@BeginnVorUnterbrechung
-@KuendigungNachUnterbrechung
-@LaufzeitendeNachAktuellemBeginn
 public record VertragVorschauAnfrage(
-		@Size(max = Preisangabe.HOECHSTENS) @GueltigAbEindeutig @GleicheWaehrung
+		@Size(max = Preisangabe.HOECHSTENS)
 		@Nullable List<@Valid VertragVorschauPreis> preise,
 		@Nullable Zahlweise zahlweise,
 		@DecimalMin("1") @DecimalMax("100") @Digits(integer = 3, fraction = 1) @Nullable BigDecimal anteilProzent,
@@ -65,8 +51,23 @@ public record VertragVorschauAnfrage(
 		@Nullable Verlaengerung verlaengerung,
 		@Min(0) @Max(24) @Nullable Integer kuendigungsfristMonate,
 		@PlausiblesDatum @Nullable LocalDate gekuendigtZum,
-		@Size(max = 100) @UnterbrechungenGetrennt @Nullable List<@Valid VertragVorschauUnterbrechung> unterbrechungen)
+		@Size(max = 100) @Nullable List<@Valid VertragVorschauUnterbrechung> unterbrechungen)
 		implements Berechnungsangaben {
+
+	/**
+	 * Die Angaben für die {@link Vertragsregeln} als {@link Vertragsregeln.Regeldaten#entwurf Entwurf}, mit den
+	 * Positionen der Anfrage; unvollständige Zeilen als {@code null}, damit keine Regel sie prüft.
+	 */
+	Vertragsregeln.Regeldaten regeldaten() {
+		return new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum,
+				preise == null ? List.of() : preise.stream()
+						.map(preis -> preis != null && preis.vollstaendig() ? preis.preis() : null).toList(),
+				preissteigerung, einmalkosten == null ? List.of() : einmalkosten,
+				unterbrechungen == null ? List.of() : unterbrechungen.stream()
+						.map(unterbrechung -> unterbrechung != null && unterbrechung.vollstaendig()
+								? unterbrechung.unterbrechung() : null).toList(),
+				true);
+	}
 
 	/** Nur die vollständigen, sortiert nach {@code von}. */
 	@Override

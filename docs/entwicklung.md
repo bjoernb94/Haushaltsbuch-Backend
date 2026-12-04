@@ -34,9 +34,9 @@ vertraege
 ├── package-info.java   Modul-Deklaration; im Wurzelpaket nur, was andere Module nutzen dürfen
 ├── vertrag             Vertrag mit seinen Teilen (VertragPreis, VertragUnterbrechung …),
 │   │                   VertragRepository, VertragService, VertragController, Anfragen und Antworten
-│   ├── regeln          Constraints über mehrere Felder (GleicheWaehrung, LaufzeitendeNachBeginn …),
-│   │                   die Schnittstellen, gegen die sie prüfen (Berechnungsangaben, Preisangabe …), und
-│   │                   Regeln gegen den gespeicherten Vertrag (Unterbrechungsregeln, Wiederaufnahmeregeln)
+│   ├── regeln          Aggregatregeln (Vertragsregeln), Vorbedingungen der Wiederaufnahme
+│   │                   (Wiederaufnahmeregeln) und die Schnittstellen, die Speichern und Vorschau teilen
+│   │                   (Berechnungsangaben, Preisangabe …)
 │   └── vorschau        POST /api/vertraege/vorschau: Controller, Service, Anfrage und Antwort
 ├── kategorie           VertragKategorie, Repository, Service, Controller
 └── berechnung          Vertragsberechnung (Fassade: werte, wieGespeichert), Berechnungsgrundlage,
@@ -189,9 +189,12 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
 - **Fachliche Prüfungen im Service**, die Bean Validation nicht leisten kann (z.&nbsp;B. unbekannte
   oder fremde Kategorie), werfen `shared.fehler.UngueltigeEingabeException(feld, code, detail)`. Die
   Antwort hat dasselbe Format wie bei `@Valid`; `code` ist ein Name in PascalCase (`Unbekannt`).
-- **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln). Klassen-Constraints
-  an Anfragen (z.&nbsp;B. `LaufzeitendeNachBeginn`) sind die frühere Form und kommen nicht neu hinzu; ihr Validator
-  hängt den Verstoß per `addPropertyNode(...)` an ein Feld.
+- **Ein Code, eine Bedeutung:** Die SPA übersetzt `code` formularübergreifend. Ein Code (auch aus Bean Validation,
+  einer Prüfung im Service oder einer Aggregatregel) steht app-weit für genau eine Regel mit denselben `parameter`n;
+  vor einem neuen Code in [`api.md`](api.md#fehlerantworten) nachsehen, ob es ihn schon gibt. Gleiche Bedeutung:
+  denselben Code wiederverwenden, auch modulübergreifend. Andere Bedeutung: neuer Name, keine Modul-Präfixe.
+- **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln), keine
+  Klassen-Constraints an Anfragen. Anfragen tragen nur Regeln für einzelne Felder.
 - `detail` ist englisch und für Entwickler; Texte für Nutzer bildet die SPA aus `code`.
 
 ### Aggregatregeln
@@ -232,13 +235,20 @@ Beim Speichern ist zu beachten:
   vor der Antwort ([Version](#fachendpunkte-und-fach-entities)). Ohne Flush scheitert erst der Commit, Spring
   verpackt die Exception in eine `TransactionSystemException`; `FehlerBehandlung` packt sie aus, die Antwort bleibt
   400.
+- **Reihenfolge:** Erst die Feldregeln der Anfrage (Bean Validation), die Aggregatregeln nur bei sonst gültiger
+  Anfrage. Eine Antwort enthält also entweder Feldfehler oder Regelverstöße.
+- **Erst prüfen, dann ableiten:** Leitet das Entity beim Setzen etwas aus seinen Angaben ab (beim Vertrag die fälligen
+  Stufen), ruft es vorher selbst `regelnPruefen()` auf, damit die Berechnung nie mit ungültigen Angaben rechnet.
 - **Altdaten**, die eine neue Regel verletzen, lassen sich lesen. Beim nächsten Speichern fällt der Verstoß auf,
-  auch wenn die Änderung ihn nicht verursacht hat; migriert wird nicht.
+  auch wenn die Änderung ihn nicht verursacht hat; migriert wird nicht. Ändert ein Speichern nichts, schreibt
+  Hibernate nicht und der Hook läuft nicht; der Vertrag prüft trotzdem, siehe vorige Zeile.
 - **Jobs ohne Nutzer** überspringen ein ungültiges Aggregat: je Aggregat eine eigene Transaktion (nach einer
   Exception beim Flush ist die Hibernate-Session unbrauchbar), `UngueltigeEingabeException` fangen (beim Commit als
   Ursache einer `TransactionSystemException`), die ID des Aggregats mit den Pfaden und Codes protokollieren (keine
   Werte, siehe [Logs](#logs)) und nichts korrigieren.
-- Beispiel und Tests: `AggregatregelnTests` mit dem Test-Aggregat `RegelTestdaten`.
+- Beispiel und Tests: `AggregatregelnTests` mit dem Test-Aggregat `RegelTestdaten`; im Fachmodul `Vertragsregeln`
+  (`VertragsregelnTests`), die Zuordnung der Pfade in `VertragRegelpfade` und je Weg, der speichert, ein Test in
+  `VertragsregelnSpeichernTests`.
 
 ## Logs
 

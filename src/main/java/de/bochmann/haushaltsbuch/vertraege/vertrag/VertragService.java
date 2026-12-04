@@ -8,7 +8,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht.Vertragsuebersicht;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorie;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieService;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Unterbrechungsregeln;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,12 +51,21 @@ class VertragService {
 	}
 
 	/**
-	 * @throws UngueltigeEingabeException wenn die Kategorie unbekannt ist oder einem anderen Haushalt gehört
+	 * @throws UngueltigeEingabeException wenn die Kategorie unbekannt ist oder einem anderen Haushalt gehört, und bei
+	 *         Verstößen gegen die {@link Vertragsregeln} (Pfade wie in der Anfrage, siehe {@link VertragRegelpfade})
 	 */
 	@Transactional
 	VertragAntwort anlegen(VertragAnfrage anfrage) {
+		var kategorie = kategorie(anfrage.kategorieId());
 		var berechnung = berechnung();
-		var vertrag = repository.save(new Vertrag(anfrage, kategorie(anfrage.kategorieId()), berechnung));
+		var vertrag = new Vertrag();
+		try {
+			vertrag.setzen(anfrage, kategorie, berechnung);
+			repository.save(vertrag);
+		}
+		catch (UngueltigeEingabeException e) {
+			throw VertragRegelpfade.inAnfrage(e, vertrag, anfrage);
+		}
 		return VertragAntwort.aus(vertrag, berechnung);
 	}
 
@@ -72,12 +81,12 @@ class VertragService {
 	/**
 	 * Ersetzt alle Angaben des Vertrags und legt fällige Stufen der Preissteigerung an (siehe {@link Vertrag#setzen}).
 	 * Unterbrechungen, deren ID in {@code unterbrechungIds} fehlt, fallen weg; zu den verbleibenden müssen Beginn,
-	 * Kündigung und Laufzeitende passen ({@link Unterbrechungsregeln}).
+	 * Kündigung und Laufzeitende passen ({@link Vertragsregeln}).
 	 *
 	 * @throws NichtGefundenException wie bei {@link #abrufen}
 	 * @throws KonfliktException wenn {@code version} veraltet ist, also inzwischen jemand anderes geändert hat
 	 * @throws UngueltigeEingabeException wie bei {@link #anlegen}, bei einer unbekannten ID in
-	 *         {@code unterbrechungIds} und wenn die Angaben nicht zu den verbleibenden Unterbrechungen passen
+	 *         {@code unterbrechungIds} und bei Verstößen gegen die {@link Vertragsregeln}, auch in Altdaten
 	 */
 	@Transactional
 	VertragAntwort aendern(UUID id, VertragAenderung aenderung) {
@@ -89,11 +98,16 @@ class VertragService {
 					aenderung.unterbrechungIds().indexOf(unbekannt.getFirst())), "Unbekannt",
 					"Interruption %s not found in contract %s.".formatted(unbekannt.getFirst(), id));
 		}
-		Unterbrechungsregeln.pruefe(aenderung, vertrag.daten().unterbrechungen());
+		var kategorie = kategorie(aenderung.kategorieId());
 		var berechnung = berechnung();
-		vertrag.setzen(aenderung, kategorie(aenderung.kategorieId()), berechnung);
-		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
-		repository.flush();
+		try {
+			vertrag.setzen(aenderung, kategorie, berechnung);
+			// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
+			repository.flush();
+		}
+		catch (UngueltigeEingabeException e) {
+			throw VertragRegelpfade.inAnfrage(e, vertrag, aenderung);
+		}
 		return VertragAntwort.aus(vertrag, berechnung);
 	}
 
@@ -117,11 +131,16 @@ class VertragService {
 					"Contract %s with status %s cannot be resumed.".formatted(id, berechnung.laufzeit().status(daten)));
 		}
 		LocalDate vertragsende = berechnung.laufzeit().vertragsende(daten).orElseThrow();
-		Wiederaufnahmeregeln.pruefe(wiederaufnahme, vertrag.isKuendbar(), vertrag.preisliste(), vertragsende);
-		vertrag.wiederaufnehmen(wiederaufnahme.datum(), vertragsende, wiederaufnahme.laufzeitende(),
-				wiederaufnahme.verlaengerung(), wiederaufnahme.kuendigungsfristMonate(), wiederaufnahme.betrag(),
-				berechnung);
-		repository.flush();
+		Wiederaufnahmeregeln.pruefe(wiederaufnahme, vertrag.isKuendbar(), vertragsende);
+		try {
+			vertrag.wiederaufnehmen(wiederaufnahme.datum(), vertragsende, wiederaufnahme.laufzeitende(),
+					wiederaufnahme.verlaengerung(), wiederaufnahme.kuendigungsfristMonate(), wiederaufnahme.betrag(),
+					berechnung);
+			repository.flush();
+		}
+		catch (UngueltigeEingabeException e) {
+			throw VertragRegelpfade.inWiederaufnahme(e, vertrag, wiederaufnahme);
+		}
 		return VertragAntwort.aus(vertrag, berechnung);
 	}
 

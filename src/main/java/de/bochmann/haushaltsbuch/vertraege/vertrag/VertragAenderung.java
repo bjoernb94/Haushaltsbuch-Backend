@@ -3,11 +3,6 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.ErsterPreisAbBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GleicheWaehrung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GueltigAbEindeutig;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.LaufzeitendeNachBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.PreisNichtVorBeginn;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -36,17 +31,13 @@ import java.util.UUID;
  *        Pflicht, damit ein {@code PUT} ohne das Feld sie nicht still löscht. Neue entstehen nur über die
  *        Wiederaufnahme
  */
-@LaufzeitendeNachBeginn
-@PreisNichtVorBeginn
-@ErsterPreisAbBeginn
-@GleicheWaehrung
 record VertragAenderung(
 		@NotNull Long version,
 		@NotNull @Size(max = 200) String anbieter,
 		@Size(max = 200) @Nullable String bezeichnung,
 		@NotNull UUID kategorieId,
 		@Size(max = 100) @Nullable String vertragsnummer,
-		@NotEmpty @Size(max = Preisangabe.HOECHSTENS) @GueltigAbEindeutig @GleicheWaehrung
+		@NotEmpty @Size(max = Preisangabe.HOECHSTENS)
 		List<@NotNull @Valid VertragPreisAnfrage> preise,
 		@NotNull Zahlweise zahlweise,
 		@Nullable Zahlungsweg zahlungsweg,

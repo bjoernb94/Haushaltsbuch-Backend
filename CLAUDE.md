@@ -116,13 +116,16 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   access-denied handler delegate to `handlerExceptionResolver`). Module-specific errors stay as `@ExceptionHandler` in
   the module's controller with their own code. New codes go into the table in `docs/api.md`. Business checks in services
   (e.g. unknown/foreign category) throw `UngueltigeEingabeException(feld, code, detail)` → same `VALIDIERUNG` +
-  `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). Older cross-field rules are class-level
-  constraints whose validator attaches the violation to a field (`addPropertyNode`), otherwise `feld` is null.
-  New rules over several fields are aggregate rules (ADR 0024, `docs/entwicklung.md` "Aggregatregeln"): a Spring-free
+  `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). The SPA maps each field code to one
+  text across all forms, so a code means exactly one rule with the same `parameter` app-wide (reuse it across modules for
+  the same meaning, new name for a different one, no module prefixes). Request DTOs carry only single-field
+  constraints, no class-level ones. Rules over several fields are aggregate rules (ADR 0024, `docs/entwicklung.md` "Aggregatregeln"): a Spring-free
   rule class returns all `shared.fehler.Verstoss`es, the entity overrides `FachEntity.regelverstoesse()`, which runs
   before every insert/update (also collection-only changes) and throws `UngueltigeEingabeException` with all of them.
   Paths are aggregate paths; the saving service maps them to its request (lists by business key, e.g. `gueltigAb`).
-  Rules never depend on "today" or the DB; preconditions of an action stay in the action.
+  Rules never depend on "today" or the DB; preconditions of an action stay in the action. Field rules run first, rules only
+  on an otherwise valid request. An entity that derives data while setting (contract: due price steps) calls
+  `regelnPruefen()` itself before computing. Contracts: `Vertragsregeln`, paths mapped by `VertragRegelpfade`.
 - Logs never contain personal data (email, names, notes, request bodies), also not in exception messages
   that may get logged; name users by their Keycloak ID (`sub`). See `docs/entwicklung.md` "Logs".
 - Strings in request bodies are trimmed and empty ones become `null` centrally (`shared.eingabe.Textbereinigung`): required

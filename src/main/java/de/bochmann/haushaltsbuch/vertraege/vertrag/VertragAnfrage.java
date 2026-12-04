@@ -3,12 +3,8 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.ErsterPreisAbBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GleicheWaehrung;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.GueltigAbEindeutig;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.LaufzeitendeNachBeginn;
-import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.PreisNichtVorBeginn;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -31,7 +27,7 @@ import java.util.UUID;
  *
  * @param bezeichnung leer, wenn der Anbieter als Name genügt
  * @param preise Preise mit Gültigkeitsdatum in beliebiger Reihenfolge, der früheste ab {@code beginn}; der heute
- *        gültige ist der Betrag des Vertrags
+ *        gültige ist der Betrag des Vertrags. Regeln über mehrere Felder prüft {@link Vertragsregeln} am Vertrag
  * @param anteilProzent eigener Anteil an einem geteilten Vertrag (1–100, eine Nachkommastelle); leer = 100&nbsp;%.
  *        Übersichten zählen nur diesen Anteil der Kosten, Beträge und Abbuchungen bleiben die vollen
  * @param einmalkosten einmalige Kosten wie eine Anschlussgebühr in beliebiger Reihenfolge, auch leer; Pflicht, damit
@@ -45,16 +41,12 @@ import java.util.UUID;
  * @param beginn Vertragsbeginn und Anker des Zahlungsrhythmus: ab diesem Tag wird im Takt der Zahlweise abgebucht
  * @param gekuendigtZum gesetzt, wenn gekündigt; ein vergangenes Datum erfasst einen beendeten Vertrag
  */
-@LaufzeitendeNachBeginn
-@PreisNichtVorBeginn
-@ErsterPreisAbBeginn
-@GleicheWaehrung
 record VertragAnfrage(
 		@NotNull @Size(max = 200) String anbieter,
 		@Size(max = 200) @Nullable String bezeichnung,
 		@NotNull UUID kategorieId,
 		@Size(max = 100) @Nullable String vertragsnummer,
-		@NotEmpty @Size(max = Preisangabe.HOECHSTENS) @GueltigAbEindeutig @GleicheWaehrung
+		@NotEmpty @Size(max = Preisangabe.HOECHSTENS)
 		List<@NotNull @Valid VertragPreisAnfrage> preise,
 		@NotNull Zahlweise zahlweise,
 		@Nullable Zahlungsweg zahlungsweg,

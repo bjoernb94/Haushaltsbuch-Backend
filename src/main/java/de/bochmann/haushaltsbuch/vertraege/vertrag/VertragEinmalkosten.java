@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Einmalkostenangabe;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Embedded;
@@ -21,7 +22,7 @@ record VertragEinmalkosten(
 		@Embedded
 		Betrag betrag,
 		@Column(name = "faellig_am")
-		LocalDate faelligAm) {
+		LocalDate faelligAm) implements Einmalkostenangabe {
 
 	Einmalkosten einmalkosten() {
 		return new Einmalkosten(faelligAm, betrag);
