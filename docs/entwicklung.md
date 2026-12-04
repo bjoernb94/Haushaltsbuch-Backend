@@ -157,9 +157,12 @@ gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nic
 ([ADR 0013](entscheidungen/0013-openapi-als-vertrag-mit-der-spa.md)).
 
 - **Automatisch** (`shared.openapi.OpenApiConfig`): Anmeldung (Session-Cookie, bei schreibenden
-  Anfragen zusätzlich der CSRF-Header) und die allgemeinen Fehlerantworten als Schema `Problem`: 400
-  bei Request-Body, 401/403 bei geschützten Endpunkten, 404 bei Pfaden mit ID. Dafür keine
-  Annotationen an den Endpunkten.
+  Anfragen zusätzlich der CSRF-Header) und die Fehlerantworten: je Status alle möglichen Codes in der Beschreibung und
+  als `enum` von `code` (Schema `allOf` aus `Problem` und dem `enum`). Die allgemeinen Codes leitet `OpenApiConfig`
+  ab: 400 `VALIDIERUNG` bei Request-Body, `ANFRAGE_UNGUELTIG` bei Body oder Parametern, 401 bei geschützten
+  Endpunkten, 403 `KEIN_ZUGRIFF` unter den Pfaden der Komponenten (`Komponente.apiPfad()`), `CSRF_TOKEN_UNGUELTIG` bei
+  schreibenden, 404 bei Pfaden mit ID, 409 `KONFLIKT` bei `version` im Body oder als Parameter, 500 überall. Dafür
+  keine Annotationen, auch kein `@ApiResponse`.
 - **`null`:** Jedes Feld eines DTOs, das `null` sein kann, bekommt JSpecify-`@Nullable` (direkt vor dem
   Typ, in Anfragen und Antworten). Fehlt es, ist das Feld nie `null`; springdoc beschreibt die Felder
   entsprechend. In Erfolgsantworten ist zusätzlich jedes Feld Pflicht (`OpenApiConfig`), weil das Backend
@@ -182,8 +185,16 @@ gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nic
   (`VertragKategorieAntwort`, nicht `KategorieAntwort`), sonst überschreibt ein Schema still das andere.
 - **Methodennamen** der Controller werden zur `operationId` (z.&nbsp;B. `vertragAnlegen`) und damit zu
   Funktionsnamen in erzeugten Clients: sprechend und in der ganzen Anwendung eindeutig wählen.
-- Modulspezifische Fehlercodes stehen nur in [`api.md`](api.md#fehlerantworten) bzw. im Dokument des Fachmoduls
-  unter [`api/`](api/vertraege.md#fehlercodes), nicht in der OpenAPI-Beschreibung.
+- **Eigene Fehler eines Endpunkts** (alles, was nicht abgeleitet wird: Codes aus einem `@ExceptionHandler` des
+  Controllers, `KEYCLOAK_NICHT_ERREICHBAR`, `NICHT_GEFUNDEN` ohne ID im Pfad) bekommen `@Fehlerantwort(status, code)`
+  an der Controller-Methode, wiederholbar
+  ([ADR 0027](entscheidungen/0027-fehlercodes-in-der-openapi.md)). `code` ist eine Konstante, die auch der Handler
+  verwendet (z.&nbsp;B. `RegistrierungController.EMAIL_BEREITS_VERGEBEN`, allgemeine aus `Probleme`). Die
+  Annotation sagt nur, dass der Code vorkommen kann; dass der Handler ihn liefert, prüft der Test des Controllers.
+  Feldcodes in `felder` (`Unbekannt`, Aggregatregeln) stehen nicht dort, sondern beim Endpunkt in der Doku.
+- **Bedeutung der Codes** steht nur in [`api.md`](api.md#fehlerantworten) bzw. im Dokument des Fachmoduls unter
+  [`api/`](api/vertraege.md#fehlercodes). `OpenApiExportTests` prüft, dass jeder Code aus `openapi.json` dort
+  vorkommt.
 
 ## Fehler im Code
 
@@ -194,7 +205,8 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
   z.&nbsp;B. `NichtGefundenException` oder `KonfliktException`.
 - Modulspezifische Fehler beantworten die Controller des Moduls per `@ExceptionHandler` mit
   `Probleme.problem(status, code, detail)` und einem eigenen Code (`GROSSBUCHSTABEN_MIT_UNTERSTRICH`,
-  deutsch). Neue Codes gehören in die Tabelle der [API](api.md#fehlerantworten), die eines Fachmoduls in die
+  deutsch) als Konstante im Controller; die Endpunkte, die ihn liefern, tragen `@Fehlerantwort` mit derselben
+  Konstante (siehe [OpenAPI-Beschreibung](#openapi-beschreibung)). Neue Codes gehören in die Tabelle der [API](api.md#fehlerantworten), die eines Fachmoduls in die
   Tabelle „Fehlercodes“ seines Dokuments unter `docs/api/` (z.&nbsp;B. [Verträge](api/vertraege.md#fehlercodes)), und
   zum Endpunkt.
 - **Fachliche Prüfungen im Service**, die Bean Validation nicht leisten kann (z.&nbsp;B. unbekannte

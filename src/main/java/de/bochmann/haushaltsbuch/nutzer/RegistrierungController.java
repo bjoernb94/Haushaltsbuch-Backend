@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.nutzer;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
+import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,6 +30,10 @@ import java.util.UUID;
 @RequestMapping("/api/registrierung")
 class RegistrierungController {
 
+	static final String EMAIL_BEREITS_VERGEBEN = "EMAIL_BEREITS_VERGEBEN";
+
+	static final String REGISTRIERUNG_ABGELEHNT = "REGISTRIERUNG_ABGELEHNT";
+
 	private static final Logger log = LoggerFactory.getLogger(RegistrierungController.class);
 
 	private final RegistrierungService registrierungService;
@@ -43,6 +48,9 @@ class RegistrierungController {
 	@PostMapping
 	@SecurityRequirements // öffentlich
 	@ResponseStatus(HttpStatus.CREATED)
+	@Fehlerantwort(status = HttpStatus.BAD_REQUEST, code = REGISTRIERUNG_ABGELEHNT)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = EMAIL_BEREITS_VERGEBEN)
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = Probleme.KEYCLOAK_NICHT_ERREICHBAR)
 	void registrieren(@Valid @RequestBody RegistrierungAnfrage anfrage, HttpServletRequest request,
 			HttpServletResponse response) {
 		UUID id = registrierungService.registrieren(anfrage);
@@ -59,12 +67,12 @@ class RegistrierungController {
 
 	@ExceptionHandler
 	ProblemDetail emailBereitsVergeben(EmailBereitsVergebenException e) {
-		return Probleme.problem(HttpStatus.CONFLICT, "EMAIL_BEREITS_VERGEBEN", e.getMessage());
+		return Probleme.problem(HttpStatus.CONFLICT, EMAIL_BEREITS_VERGEBEN, e.getMessage());
 	}
 
 	@ExceptionHandler
 	ProblemDetail registrierungAbgelehnt(RegistrierungAbgelehntException e) {
-		return Probleme.problem(HttpStatus.BAD_REQUEST, "REGISTRIERUNG_ABGELEHNT", e.getMessage());
+		return Probleme.problem(HttpStatus.BAD_REQUEST, REGISTRIERUNG_ABGELEHNT, e.getMessage());
 	}
 
 }

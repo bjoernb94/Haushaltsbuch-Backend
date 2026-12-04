@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
+import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,8 @@ import java.util.UUID;
 @Tag(name = "Verträge")
 @RequestMapping("/api/vertraege")
 class VertragController {
+
+	static final String WIEDERAUFNAHME_NICHT_MOEGLICH = "WIEDERAUFNAHME_NICHT_MOEGLICH";
 
 	private final VertragService service;
 
@@ -72,6 +75,7 @@ class VertragController {
 	 * beendet: 409 {@code WIEDERAUFNAHME_NICHT_MOEGLICH}, unbekannte ID oder fremder Vertrag: 404.
 	 */
 	@PostMapping("/{id}/wiederaufnahme")
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = WIEDERAUFNAHME_NICHT_MOEGLICH)
 	VertragAntwort vertragWiederaufnehmen(@PathVariable UUID id,
 			@Valid @RequestBody VertragWiederaufnahme wiederaufnahme) {
 		return service.wiederaufnehmen(id, wiederaufnahme);
@@ -89,7 +93,7 @@ class VertragController {
 
 	@ExceptionHandler
 	ProblemDetail wiederaufnahmeNichtMoeglich(WiederaufnahmeNichtMoeglichException e) {
-		return Probleme.problem(HttpStatus.CONFLICT, "WIEDERAUFNAHME_NICHT_MOEGLICH", e.getMessage());
+		return Probleme.problem(HttpStatus.CONFLICT, WIEDERAUFNAHME_NICHT_MOEGLICH, e.getMessage());
 	}
 
 }

@@ -8,7 +8,7 @@ Closes #
 
 - [ ] Tests ergänzt bzw. angepasst, `./mvnw verify` grün (prüft die CI, auch ob `docs/openapi.json` und `docs/module` aktuell sind)
 - [ ] Doku angepasst, wo nötig: API für die SPA (`docs/api.md`, `docs/api/<modul>.md`), Konventionen (`docs/entwicklung.md`), Betrieb (`docs/betrieb.md`), `CLAUDE.md`
-- [ ] Neue Fehlercodes in der Tabelle in `docs/api.md` bzw. `docs/api/<modul>.md`
+- [ ] Neue Fehlercodes in der Tabelle in `docs/api.md` bzw. `docs/api/<modul>.md` und als `@Fehlerantwort` am Endpunkt
 - [ ] Architekturentscheidung? Dann neuer Eintrag unter `docs/entscheidungen/`
 - [ ] Neue Entity oder Spalte? Neue Migration, bestehende Migrationen unverändert
 - [ ] Neuer Fachendpunkt? Er liegt unter dem Modulpfad, und es gibt den Test „fremder Haushalt → 404“

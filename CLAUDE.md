@@ -117,7 +117,8 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   errors centrally: validation (`VALIDIERUNG` with `felder` = field, constraint name, non-default annotation attributes),
   Spring MVC errors, `NichtGefundenException`, catch-all 500, and the security chain's 401/403/CSRF (entry point and
   access-denied handler delegate to `handlerExceptionResolver`). Module-specific errors stay as `@ExceptionHandler` in
-  the module's controller with their own code. New general codes go into the table in `docs/api.md`, module codes into the "Fehlercodes" table of `docs/api/<modul>.md`. Business checks in services
+  the module's controller with their own code as a constant there, and each endpoint that can return it gets
+  `@Fehlerantwort(status, code)` with the same constant. New general codes go into the table in `docs/api.md`, module codes into the "Fehlercodes" table of `docs/api/<modul>.md`. Business checks in services
   (e.g. unknown/foreign category) throw `UngueltigeEingabeException(feld, code, detail)` → same `VALIDIERUNG` +
   `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). The SPA maps each field code to one
   text across all forms, so a code means exactly one rule with the same `parameter` app-wide (reuse it across modules for
@@ -187,8 +188,12 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   (code + parameter, same as in `felder` via `shared.fehler.Regelparameter`), `@Unbereinigt` as `x-unbereinigt`; own
   constraints expose fixed values as attributes with defaults (`PlausiblesDatum` `von`/`bis`), since all their
   attributes become parameters. `OpenApiExportTests` checks every constraint of every request is described.
-  `shared.openapi.OpenApiConfig` adds session/CSRF security and the generic `Problem` error responses centrally, so
-  no `@ApiResponse` annotations; controllers only get `@Tag(name = "<Fachbereich>")`, public endpoints an empty
+  `shared.openapi.OpenApiConfig` adds session/CSRF security and the error responses centrally, so
+  no `@ApiResponse` annotations: per status all possible codes (description and `enum` of `code`), the general ones
+  derived (400 body/params, 401 protected, 403 `KEIN_ZUGRIFF` under `Komponente.apiPfad()`/CSRF on writes, 404 path ID,
+  409 `version` in body or param, 500 always), endpoint-specific ones (handler codes, `KEYCLOAK_NICHT_ERREICHBAR`) from
+  repeatable `shared.openapi.@Fehlerantwort` on the controller method (ADR 0027). `OpenApiExportTests` checks every
+  code in `openapi.json` appears in `docs/api.md` or `docs/api/*.md`; controllers only get `@Tag(name = "<Fachbereich>")`, public endpoints an empty
   `@SecurityRequirements`. Controller method names become `operationId`s and DTO class names schema names: both
   descriptive and unique app-wide. `POST` returning `ResponseEntity.created(...)` also needs `@ResponseStatus(CREATED)`.
 - Dev runs PostgreSQL and Keycloak from `compose.yaml`, started separately ("Umgebung starten", `podman compose up -d`)

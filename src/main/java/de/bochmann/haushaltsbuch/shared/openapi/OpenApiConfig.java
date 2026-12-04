@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.shared.openapi;
 
+import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -15,16 +17,22 @@ import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import org.springdoc.core.customizers.OpenApiCustomizer;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.http.HttpStatus;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Currency;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * Ergänzt die von springdoc erzeugte OpenAPI-Beschreibung um das, was sich nicht aus den Controllern
@@ -35,8 +43,10 @@ import java.util.TreeMap;
  * Damit sich aus der Datei Typen erzeugen lassen: Felder mit {@code @Nullable} beschreibt springdoc als
  * nullable ({@code application.yml}), Enums als eigene Schemas, und in Antworten ist jedes Feld Pflicht.
  * <p>
- * Die Feldregeln jeder Anfrage beschreibt {@link Regelbeschreibung} ({@code x-regeln}). Die einzelnen Fehlercodes
- * stehen nur in {@code docs/api.md} und {@code docs/api/<modul>.md}, nicht in der OpenAPI-Beschreibung.
+ * Die Feldregeln jeder Anfrage beschreibt {@link Regelbeschreibung} ({@code x-regeln}). Je Fehlerstatus listet jede
+ * Operation alle möglichen Codes, in der Beschreibung und als {@code enum} von {@code code}: die allgemeinen leitet
+ * {@link #ergaenzen} aus Pfad, Methode, Anfrage und Anmeldung ab, eigene des Endpunkts kommen aus
+ * {@link Fehlerantwort}. Was die Codes bedeuten, steht in {@code docs/api.md} und {@code docs/api/<modul>.md}.
  * Öffentliche Endpunkte markiert der Controller mit {@code @SecurityRequirements} ohne Inhalt.
  */
 @Configuration(proxyBeanMethods = false)
@@ -49,6 +59,12 @@ class OpenApiConfig {
 	static final String PROBLEM = "Problem";
 
 	private static final String FELDFEHLER = "Feldfehler";
+
+	/**
+	 * Codes aus {@link Fehlerantwort} je Status, nur zwischen {@link #fehlerantworten()} und {@link #ergaenzen};
+	 * steht nicht in der fertigen Beschreibung.
+	 */
+	private static final String FEHLERANTWORTEN = "x-fehlerantworten";
 
 	private static final String DOKU = "https://github.com/bjoernb94/Haushaltsbuch-Backend/blob/main/docs/api.md";
 
@@ -76,7 +92,25 @@ class OpenApiConfig {
 			abmeldung(openApi);
 			antwortfelderPflicht(openApi);
 			openApi.getPaths().forEach((pfad, eintrag) -> eintrag.readOperationsMap()
-					.forEach((methode, operation) -> ergaenzen(pfad, methode, operation)));
+					.forEach((methode, operation) -> ergaenzen(pfad, methode, operation, openApi.getComponents())));
+		};
+	}
+
+	/**
+	 * Merkt sich die {@link Fehlerantwort}en der Controller-Methode an der Operation; nur hier ist die Methode
+	 * bekannt. Zusammengeführt mit den allgemeinen Fehlern wird später in {@link #ergaenzen}.
+	 */
+	@Bean
+	OperationCustomizer fehlerantworten() {
+		return (operation, handlerMethod) -> {
+			Map<String, List<String>> codes = new TreeMap<>();
+			AnnotatedElementUtils.findMergedRepeatableAnnotations(handlerMethod.getMethod(), Fehlerantwort.class)
+					.forEach(antwort -> codes.computeIfAbsent(String.valueOf(antwort.status().value()),
+							status -> new ArrayList<>()).add(antwort.code()));
+			if (!codes.isEmpty()) {
+				operation.addExtension(FEHLERANTWORTEN, codes);
+			}
+			return operation;
 		};
 	}
 
@@ -102,8 +136,9 @@ class OpenApiConfig {
 				"status", typ("integer"),
 				"detail", typ("string").description("Englisch, nur für Entwickler und Logs."),
 				"instance", typ("string"),
-				"code", typ("string").description("Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; "
-						+ "Tabellen in docs/api.md, Abschnitt Fehlerantworten, und docs/api/<modul>.md."),
+				"code", typ("string").description("Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; die möglichen "
+						+ "Werte stehen je Antwort als enum. Bedeutung: docs/api.md, Abschnitt Fehlerantworten, "
+						+ "und docs/api/<modul>.md."),
 				"felder", typ("array").items(new Schema<>().$ref(FELDFEHLER))
 						.description("Nur bei VALIDIERUNG: je Verstoß ein Eintrag.")))
 				.required(List.of("status", "code")));
@@ -162,10 +197,11 @@ class OpenApiConfig {
 	}
 
 	/**
-	 * Anmeldung und allgemeine Fehlerantworten je Operation. Antworten, die die Operation schon selbst
-	 * beschreibt, bleiben unverändert.
+	 * Anmeldung und Fehlerantworten je Operation: je Status alle möglichen Codes, die allgemeinen abgeleitet, dazu
+	 * die aus {@link Fehlerantwort}. Fehlerantworten beschreibt nur diese Methode.
 	 */
-	private static void ergaenzen(String pfad, PathItem.HttpMethod methode, Operation operation) {
+	@SuppressWarnings("unchecked")
+	private static void ergaenzen(String pfad, PathItem.HttpMethod methode, Operation operation, Components components) {
 		boolean oeffentlich = operation.getSecurity() != null && operation.getSecurity().isEmpty();
 		boolean schreibend = methode != PathItem.HttpMethod.GET && methode != PathItem.HttpMethod.HEAD
 				&& methode != PathItem.HttpMethod.OPTIONS;
@@ -179,45 +215,82 @@ class OpenApiConfig {
 		}
 		operation.setSecurity(anmeldung.isEmpty() ? List.of() : List.of(anmeldung));
 
-		ApiResponses antworten = operation.getResponses();
-		boolean mitId = pfad.contains("{");
+		Map<Integer, Set<String>> codes = new TreeMap<>();
 		if (operation.getRequestBody() != null) {
-			fehler(antworten, "400", mitId
-					? "Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG, z. B. ID kein UUID-Format)."
-					: "Ungültige Anfrage (VALIDIERUNG mit felder, ANFRAGE_UNGUELTIG).");
+			code(codes, HttpStatus.BAD_REQUEST, Probleme.VALIDIERUNG, Probleme.ANFRAGE_UNGUELTIG);
 		}
-		else if (mitId) {
-			fehler(antworten, "400", "Ungültige Anfrage, z. B. ID kein UUID-Format (ANFRAGE_UNGUELTIG).");
+		if (operation.getParameters() != null && !operation.getParameters().isEmpty()) {
+			// Pfad-ID kein UUID, Pflichtparameter fehlt, Wert passt nicht zum Typ.
+			code(codes, HttpStatus.BAD_REQUEST, Probleme.ANFRAGE_UNGUELTIG);
 		}
 		if (!oeffentlich) {
-			fehler(antworten, "401", "Nicht angemeldet (NICHT_ANGEMELDET).");
+			code(codes, HttpStatus.UNAUTHORIZED, Probleme.NICHT_ANGEMELDET);
 		}
-		if (!oeffentlich && schreibend) {
-			fehler(antworten, "403", "Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF), "
-					+ "oder CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG).");
+		if (Arrays.stream(Komponente.values()).anyMatch(komponente -> pfad.startsWith(komponente.apiPfad() + "/")
+				|| pfad.equals(komponente.apiPfad()))) {
+			code(codes, HttpStatus.FORBIDDEN, Probleme.KEIN_ZUGRIFF);
 		}
-		else if (!oeffentlich) {
-			fehler(antworten, "403", "Keine Berechtigung, z. B. Komponente nicht gebucht (KEIN_ZUGRIFF).");
+		if (schreibend) {
+			code(codes, HttpStatus.FORBIDDEN, Probleme.CSRF_TOKEN_UNGUELTIG);
 		}
-		else if (schreibend) {
-			fehler(antworten, "403", "CSRF-Token fehlt (CSRF_TOKEN_UNGUELTIG).");
+		if (pfad.contains("{")) {
+			code(codes, HttpStatus.NOT_FOUND, Probleme.NICHT_GEFUNDEN);
 		}
-		if (mitId) {
-			fehler(antworten, "404", "Nicht gefunden, auch Daten eines fremden Haushalts (NICHT_GEFUNDEN).");
+		if (versioniert(operation, components)) {
+			code(codes, HttpStatus.CONFLICT, Probleme.KONFLIKT);
 		}
-		if (methode == PathItem.HttpMethod.PUT || methode == PathItem.HttpMethod.DELETE) {
-			fehler(antworten, "409", "Inzwischen von jemand anderem geändert, version veraltet (KONFLIKT).");
+		code(codes, HttpStatus.INTERNAL_SERVER_ERROR, Probleme.INTERNER_FEHLER);
+		if (operation.getExtensions() != null
+				&& operation.getExtensions().remove(FEHLERANTWORTEN) instanceof Map<?, ?> eigene) {
+			((Map<String, List<String>>) eigene).forEach((status, liste) ->
+					codes.computeIfAbsent(Integer.valueOf(status), s -> new TreeSet<>()).addAll(liste));
+			if (operation.getExtensions().isEmpty()) {
+				operation.setExtensions(null);
+			}
 		}
+
+		ApiResponses antworten = operation.getResponses();
+		codes.forEach((status, liste) -> antworten.addApiResponse(String.valueOf(status), fehler(status, liste)));
 	}
 
-	private static void fehler(ApiResponses antworten, String status, String beschreibung) {
-		if (antworten.containsKey(status)) {
-			return;
+	private static void code(Map<Integer, Set<String>> codes, HttpStatus status, String... neue) {
+		codes.computeIfAbsent(status.value(), s -> new TreeSet<>()).addAll(List.of(neue));
+	}
+
+	/**
+	 * Mit Versionsprüfung (409 {@code KONFLIKT}): {@code version} im Request-Body ({@code PUT}, Aktionen wie die
+	 * Wiederaufnahme) oder als Parameter ({@code DELETE}).
+	 */
+	private static boolean versioniert(Operation operation, Components components) {
+		if (operation.getParameters() != null
+				&& operation.getParameters().stream().anyMatch(parameter -> "version".equals(parameter.getName()))) {
+			return true;
 		}
-		antworten.addApiResponse(status, new ApiResponse()
-				.description(beschreibung)
+		if (operation.getRequestBody() == null || operation.getRequestBody().getContent() == null) {
+			return false;
+		}
+		return operation.getRequestBody().getContent().values().stream().anyMatch(inhalt -> {
+			Schema<?> schema = inhalt.getSchema();
+			if (schema != null && schema.get$ref() != null) {
+				schema = components.getSchemas().get(schema.get$ref().substring(schema.get$ref().lastIndexOf('/') + 1));
+			}
+			return schema != null && schema.getProperties() != null && schema.getProperties().containsKey("version");
+		});
+	}
+
+	/**
+	 * {@code Problem} mit den möglichen Codes als {@code enum}, damit die SPA mit erzeugten Typen gezielt prüfen
+	 * kann; die Beschreibung nennt sie ebenfalls.
+	 */
+	private static ApiResponse fehler(int status, Set<String> codes) {
+		Schema<Object> code = typ("string");
+		code.setEnum(new ArrayList<>(codes));
+		Schema<Object> schema = new Schema<>();
+		schema.setAllOf(List.of(new Schema<>().$ref(PROBLEM), objekt(eigenschaften("code", code))));
+		return new ApiResponse()
+				.description(HttpStatus.valueOf(status).getReasonPhrase() + ": " + String.join(", ", codes) + ".")
 				.content(new Content().addMediaType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-						new MediaType().schema(new Schema<>().$ref(PROBLEM)))));
+						new MediaType().schema(schema)));
 	}
 
 	private static Map<String, Schema> eigenschaften(Object... nameUndSchema) {

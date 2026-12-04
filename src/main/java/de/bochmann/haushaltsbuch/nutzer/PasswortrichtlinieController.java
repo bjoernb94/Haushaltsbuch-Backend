@@ -1,7 +1,10 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
+import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
+import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -21,6 +24,7 @@ class PasswortrichtlinieController {
 
 	@GetMapping("/api/nutzer/passwortrichtlinie")
 	@SecurityRequirements // öffentlich
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = Probleme.KEYCLOAK_NICHT_ERREICHBAR)
 	PasswortrichtlinieAntwort passwortrichtlinie() {
 		return new PasswortrichtlinieAntwort(identitaetsanbieter.passwortregeln());
 	}
