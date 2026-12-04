@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.nutzer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -98,6 +99,61 @@ class KeycloakPasswortrichtlinieTests {
 				.containsExactly(
 						new Passwortregel("eigeneRegel", Map.of("wert", "42")),
 						new Passwortregel("andereRegel", Map.of()));
+	}
+
+	/** Keycloak nennt nur den Message-Key; die Parameter kommen aus der Richtlinie. */
+	@ParameterizedTest
+	@CsvSource({
+			"invalidPasswordMinLengthMessage, Size, min, 12",
+			"invalidPasswordMaxLengthMessage, Size, max, 40",
+			"invalidPasswordMinDigitsMessage, Ziffern, min, 2",
+			"invalidPasswordMinLowerCaseCharsMessage, Kleinbuchstaben, min, 3",
+			"invalidPasswordMinUpperCaseCharsMessage, Grossbuchstaben, min, 4",
+			"invalidPasswordMinSpecialCharsMessage, Sonderzeichen, min, 5",
+			"invalidPasswordHistoryMessage, PasswortHistorie, anzahl, 6",
+			"invalidPasswordGenericMessage, PasswortHistorieTage, tage, 7"})
+	void verletzteRegelMitWert(String fehler, String code, String parameter, int wert) {
+		String richtlinie = "length(12) and maxLength(40) and digits(2) and lowerCase(3) and upperCase(4)"
+				+ " and specialChars(5) and passwordHistory(6) and passwordAge(7)";
+
+		assertThat(KeycloakPasswortrichtlinie.verletzteRegel(richtlinie, fehler))
+				.contains(new Passwortregel(code, Map.of(parameter, wert)));
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+			"invalidPasswordNotUsernameMessage, NichtEmail",
+			"invalidPasswordNotEmailMessage, NichtEmail",
+			"invalidPasswordNotContainsUsernameMessage, EnthaeltNichtEmail",
+			"invalidPasswordBlacklistedMessage, NichtGesperrt"})
+	void verletzteRegelOhneWert(String fehler, String code) {
+		String richtlinie = "notUsername and notEmail(undefined) and notContainsUsername and passwordBlacklist(liste.txt)";
+
+		assertThat(KeycloakPasswortrichtlinie.verletzteRegel(richtlinie, fehler))
+				.contains(new Passwortregel(code, Map.of()));
+	}
+
+	@Test
+	void verletzterAusdruck() {
+		assertThat(KeycloakPasswortrichtlinie.verletzteRegel("length(8) and regexPattern([^ ]+)",
+				"invalidPasswordRegexPatternMessage"))
+				.contains(new Passwortregel("Pattern", Map.of("regexp", "[^ ]+")));
+	}
+
+	/** Z.&nbsp;B. weil die Richtlinie im Realm seit dem Lesen geändert wurde. */
+	@Test
+	void verletzteRegelNichtInDerRichtlinie() {
+		assertThat(KeycloakPasswortrichtlinie.verletzteRegel("length(8)", "invalidPasswordMinDigitsMessage"))
+				.isEmpty();
+		assertThat(KeycloakPasswortrichtlinie.verletzteRegel(null, "invalidPasswordMinDigitsMessage")).isEmpty();
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@ValueSource(strings = {"invalid_request", "unknown_error", "length"})
+	void keinPasswortfehler(String fehler) {
+		assertThat(KeycloakPasswortrichtlinie.istPasswortfehler(fehler)).isFalse();
+		assertThat(KeycloakPasswortrichtlinie.verletzteRegel("length(8)", fehler)).isEmpty();
 	}
 
 	@Test

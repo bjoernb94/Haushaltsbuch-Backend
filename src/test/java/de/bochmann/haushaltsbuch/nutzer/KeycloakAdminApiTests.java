@@ -9,6 +9,7 @@ import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.HttpClientErrorException;
 
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,11 +83,25 @@ class KeycloakAdminApiTests {
 		}
 	}
 
+	/**
+	 * Ohne Großbuchstaben und Sonderzeichen (Richtlinie im Realm): Keycloak nennt nur die erste verletzte Regel, mit
+	 * einem Message-Key, den {@link KeycloakPasswortrichtlinie} kennt.
+	 */
 	@Test
 	void passwortGegenRichtlinieAbgelehnt() {
-		// Ohne Großbuchstaben und Sonderzeichen (Richtlinie im Realm).
 		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen(neueEmail(), "geheim123", "Max", "Muster"))
-				.isInstanceOf(RegistrierungAbgelehntException.class);
+				.isInstanceOfSatisfying(PasswortAbgelehntException.class, e -> assertThat(e.regel())
+						.isEqualTo(new Passwortregel("Grossbuchstaben", Map.of("min", 1))));
+	}
+
+	/** Gleiches Passwort wie E-Mail-Adresse: eine Regel ohne Parameter. */
+	@Test
+	void passwortGleichEmailAlsFeldfehler() {
+		String email = neueEmail();
+
+		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen(email, email, "Max", "Muster"))
+				.isInstanceOfSatisfying(PasswortAbgelehntException.class, e -> assertThat(e.regel())
+						.isEqualTo(new Passwortregel("NichtEmail", Map.of())));
 	}
 
 	/** Braucht die Rolle {@code view-realm} des Service Accounts (Realm-Export). */

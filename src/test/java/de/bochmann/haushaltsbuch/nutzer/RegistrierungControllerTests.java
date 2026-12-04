@@ -18,6 +18,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -245,17 +246,37 @@ class RegistrierungControllerTests {
 				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
 	}
 
+	/** Verstoß gegen die Passwortrichtlinie als Feldfehler, wie eine Feldregel (ADR 0026). */
 	@Test
-	void abgelehntesPasswortUngueltig() throws Exception {
+	void abgelehntesPasswortAlsFeldfehler() throws Exception {
 		when(identitaetsanbieter.benutzerAnlegen(eq("kurz@example.org"), any(), any(), any()))
-				.thenThrow(new RegistrierungAbgelehntException("Invalid password: minimum length 12."));
+				.thenThrow(new PasswortAbgelehntException(new Passwortregel("Size", Map.of("min", 12)),
+						"Invalid password: minimum length 12."));
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(anfrage("kurz@example.org", "[\"PORTFOLIO\"]")))
 				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.detail").value("Invalid password: minimum length 12."))
+				.andExpect(jsonPath("$.felder.length()").value(1))
+				.andExpect(jsonPath("$.felder[0].feld").value("passwort"))
+				.andExpect(jsonPath("$.felder[0].code").value("Size"))
+				.andExpect(jsonPath("$.felder[0].parameter.min").value(12));
+	}
+
+	/** Ablehnungen, die sich keinem Feld zuordnen lassen. */
+	@Test
+	void abgelehnteRegistrierung() throws Exception {
+		when(identitaetsanbieter.benutzerAnlegen(eq("abgelehnt@example.org"), any(), any(), any()))
+				.thenThrow(new RegistrierungAbgelehntException("error-invalid-email"));
+
+		mockMvc.perform(post("/api/registrierung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(anfrage("abgelehnt@example.org", "[\"PORTFOLIO\"]")))
+				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("REGISTRIERUNG_ABGELEHNT"))
-				.andExpect(jsonPath("$.detail").value("Invalid password: minimum length 12."));
+				.andExpect(jsonPath("$.detail").value("error-invalid-email"));
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -39,9 +40,19 @@ class RegistrierungService {
 		this.clock = clock;
 	}
 
+	/**
+	 * @throws UngueltigeEingabeException wenn das Passwort gegen die Passwortrichtlinie verstößt, als Feldfehler an
+	 *         {@code passwort} mit Code und Parametern der Regel
+	 */
 	UUID registrieren(RegistrierungAnfrage anfrage) {
-		UUID id = identitaetsanbieter.benutzerAnlegen(anfrage.email(), anfrage.passwort(),
-				anfrage.vorname(), anfrage.name());
+		UUID id;
+		try {
+			id = identitaetsanbieter.benutzerAnlegen(anfrage.email(), anfrage.passwort(), anfrage.vorname(),
+					anfrage.name());
+		}
+		catch (PasswortAbgelehntException e) {
+			throw new UngueltigeEingabeException("passwort", e.regel().code(), e.regel().parameter(), e.getMessage());
+		}
 		try {
 			transaktion.executeWithoutResult(status -> {
 				nutzerRepository.saveAndFlush(new Nutzer(id, clock.instant()));

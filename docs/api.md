@@ -321,8 +321,9 @@ Regeln für alle Endpunkte der Fachmodule (Verträge, Buchungen …):
 }
 ```
 
-Antworten: **201** angelegt, **400** ungültige Daten (`VALIDIERUNG`) oder von Keycloak abgelehnt,
-z.&nbsp;B. wegen der Passwort-Richtlinie (`REGISTRIERUNG_ABGELEHNT`), **409** E-Mail bereits vergeben
+Antworten: **201** angelegt, **400** ungültige Daten (`VALIDIERUNG`, auch bei einem Verstoß gegen die
+[Passwortrichtlinie](#passwortrichtlinie)) oder von Keycloak aus einem anderen Grund abgelehnt
+(`REGISTRIERUNG_ABGELEHNT`), **409** E-Mail bereits vergeben
 (`EMAIL_BEREITS_VERGEBEN`), **503** Keycloak antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
 Nach 201 ist der Nutzer direkt angemeldet. Nach 503 kann das Konto in Keycloak trotzdem angelegt
 worden sein, siehe [Betrieb](betrieb.md#konten-und-registrierung).
@@ -374,6 +375,17 @@ Absenden. Regeln ohne Bezug zum Inhalt (Hashing, Ablauf des Passworts) fehlen. E
 kennt, kommt mit ihrer Keycloak-ID als `code` (und ihrem Wert als `wert`); sie gehört dann hier ergänzt. Das Backend
 liest die Richtlinie höchstens alle fünf Minuten neu, eine Änderung im Realm wirkt also nach spätestens fünf
 Minuten. Antworten: **200**, **503** Keycloak antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
+
+Lehnt Keycloak ein Passwort ab, antwortet das Backend mit **400** `VALIDIERUNG` und einem Feldfehler am Feld des
+Passworts (bei der Registrierung `passwort`), mit `code` und `parameter` der verletzten Regel wie oben:
+
+```json
+{ "feld": "passwort", "code": "Grossbuchstaben", "parameter": { "min": 1 } }
+```
+
+Keycloak nennt nur die **erste** verletzte Regel (in der Reihenfolge der Richtlinie), es gibt also höchstens einen
+solchen Feldfehler. Lässt sich die Ablehnung keiner Regel der Richtlinie zuordnen (z.&nbsp;B. weil sie gerade
+geändert wurde), bleibt es beim allgemeinen Code des Endpunkts (`REGISTRIERUNG_ABGELEHNT`).
 
 ## Verträge
 

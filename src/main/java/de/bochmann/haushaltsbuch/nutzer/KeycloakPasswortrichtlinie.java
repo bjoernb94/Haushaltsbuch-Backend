@@ -24,6 +24,10 @@ import java.util.Set;
  * Regeln, die nicht den Inhalt des Passworts betreffen (Hashing, Ablauf, Alter der Anmeldung), fallen weg.
  * Unbekannte Regeln werden mit ihrer Keycloak-ID als Code durchgereicht (Wert als {@code wert}) und geloggt: Die
  * SPA hat für sie keinen Text, sie gehören hier ergänzt.
+ * <p>
+ * Lehnt Keycloak ein Passwort ab, nennt es nur die erste verletzte Regel, und zwar als Message-Key ohne Wert
+ * (z.&nbsp;B. {@code invalidPasswordMinLengthMessage}). {@link #verletzteRegel} findet dazu die Regel samt Parametern
+ * in der Richtlinie.
  */
 final class KeycloakPasswortrichtlinie {
 
@@ -33,7 +37,52 @@ final class KeycloakPasswortrichtlinie {
 	private static final Set<String> OHNE_INHALT = Set.of("hashAlgorithm", "hashIterations",
 			"forceExpiredPasswordChange", "maxAuthAge", "recoveryCodesWarningThreshold");
 
+	/**
+	 * Message-Keys, mit denen Keycloak (26.8) ein Passwort ablehnt, je Keycloak-ID der Regel. {@code passwordAge}
+	 * hat keinen eigenen Key; den allgemeinen nutzt in Keycloak keine andere Regel.
+	 */
+	private static final Map<String, String> REGEL_JE_FEHLER = Map.ofEntries(
+			Map.entry("invalidPasswordMinLengthMessage", "length"),
+			Map.entry("invalidPasswordMaxLengthMessage", "maxLength"),
+			Map.entry("invalidPasswordMinDigitsMessage", "digits"),
+			Map.entry("invalidPasswordMinLowerCaseCharsMessage", "lowerCase"),
+			Map.entry("invalidPasswordMinUpperCaseCharsMessage", "upperCase"),
+			Map.entry("invalidPasswordMinSpecialCharsMessage", "specialChars"),
+			Map.entry("invalidPasswordNotUsernameMessage", "notUsername"),
+			Map.entry("invalidPasswordNotEmailMessage", "notEmail"),
+			Map.entry("invalidPasswordNotContainsUsernameMessage", "notContainsUsername"),
+			Map.entry("invalidPasswordRegexPatternMessage", "regexPattern"),
+			Map.entry("invalidPasswordHistoryMessage", "passwordHistory"),
+			Map.entry("invalidPasswordGenericMessage", "passwordAge"),
+			Map.entry("invalidPasswordBlacklistedMessage", "passwordBlacklist"));
+
 	private KeycloakPasswortrichtlinie() {
+	}
+
+	/** Ob Keycloak mit diesem Fehler ({@code error} der Antwort) ein Passwort wegen der Richtlinie ablehnt. */
+	static boolean istPasswortfehler(@Nullable String fehler) {
+		return fehler != null && REGEL_JE_FEHLER.containsKey(fehler);
+	}
+
+	/**
+	 * Die Regel, gegen die ein von Keycloak abgelehntes Passwort verstößt, mit den Parametern aus der Richtlinie.
+	 *
+	 * @param richtlinie {@code passwordPolicy} des Realms
+	 * @param fehler {@code error} aus der Antwort von Keycloak, z.&nbsp;B. {@code invalidPasswordMinLengthMessage}
+	 * @return leer, wenn der Fehler kein bekannter Passwortfehler ist oder die Regel nicht (mehr) in der Richtlinie
+	 *         steht
+	 */
+	static Optional<Passwortregel> verletzteRegel(@Nullable String richtlinie, @Nullable String fehler) {
+		String id = fehler == null ? null : REGEL_JE_FEHLER.get(fehler);
+		if (id == null || richtlinie == null) {
+			return Optional.empty();
+		}
+		for (String teil : richtlinie.split(" and ")) {
+			if (id(teil.trim()).equals(id)) {
+				return regel(teil.trim());
+			}
+		}
+		return Optional.empty();
 	}
 
 	/** @param richtlinie {@code passwordPolicy} des Realms; fehlt bei einem Realm ohne Richtlinie */
@@ -51,7 +100,7 @@ final class KeycloakPasswortrichtlinie {
 
 	private static Optional<Passwortregel> regel(String teil) {
 		int klammer = teil.indexOf('(');
-		String id = klammer < 0 ? teil : teil.substring(0, klammer).trim();
+		String id = id(teil);
 		String wert = klammer < 0 || !teil.endsWith(")") ? null : teil.substring(klammer + 1, teil.length() - 1).trim();
 		if (wert != null && (wert.isEmpty() || wert.equals("undefined"))) {
 			// Die Admin-Konsole speichert Regeln ohne Wert als "notUsername(undefined)".
@@ -78,6 +127,11 @@ final class KeycloakPasswortrichtlinie {
 				yield new Passwortregel(id, wert == null ? Map.of() : Map.of("wert", wert));
 			}
 		});
+	}
+
+	private static String id(String teil) {
+		int klammer = teil.indexOf('(');
+		return klammer < 0 ? teil : teil.substring(0, klammer).trim();
 	}
 
 	private static int zahl(@Nullable String wert, int standard) {
