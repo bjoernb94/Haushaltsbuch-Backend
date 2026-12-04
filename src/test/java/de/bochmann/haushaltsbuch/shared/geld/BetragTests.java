@@ -63,10 +63,11 @@ class BetragTests {
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
+	/** Wert und Währung prüft die Validierung ({@code NotNull}), nicht der Konstruktor (siehe BetragIntegrationTests). */
 	@Test
-	void wertUndWaehrungPflicht() {
-		assertThatThrownBy(() -> new Betrag(null, Betrag.EUR)).isInstanceOf(NullPointerException.class);
-		assertThatThrownBy(() -> new Betrag(BigDecimal.ONE, null)).isInstanceOf(NullPointerException.class);
+	void unvollstaendigBisZurValidierung() {
+		assertThat(new Betrag(null, Betrag.EUR).wert()).isNull();
+		assertThat(new Betrag(BigDecimal.ONE, null).wert()).isEqualTo(new BigDecimal("1.00"));
 	}
 
 }

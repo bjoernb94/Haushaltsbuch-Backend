@@ -238,7 +238,7 @@ class OpenApiExportTests {
 		}
 	}
 
-	/** Betrag steckt auch in Anfragen; seine Felder sind dort Pflicht, denn der Konstruktor lehnt null ab. */
+	/** Betrag steckt auch in Anfragen; seine Felder sind dort Pflicht ({@code @NotNull}). */
 	@Test
 	void inAnfragenIstNullableWasNichtPflichtIst() throws Exception {
 		Map<String, Object> api = beschreibung();
@@ -253,6 +253,47 @@ class OpenApiExportTests {
 						.isEqualTo(!pflicht.contains(feld)));
 			}
 		}
+	}
+
+	/**
+	 * Was {@code required} ist, prüft auch eine Regel ({@code NotNull} oder {@code NotEmpty}), damit ein fehlender Wert
+	 * ein Feldfehler ist und die SPA alle Pflichtfelder aus {@code x-regeln} kennt (#208).
+	 */
+	@Test
+	void jedesPflichtfeldEinerAnfrageHatEineRegel() throws Exception {
+		Map<String, Object> api = beschreibung();
+		Set<String> namen = new TreeSet<>();
+		sammleSchemas(JsonPath.read(api, "$.paths[*][*].requestBody"), schemas(api), namen);
+
+		assertThat(namen).contains("RegistrierungAnfrage", "VertragAnfrage", "Betrag");
+		for (String name : namen) {
+			var felder = (Map<String, Map<String, Object>>) schemas(api).get(name).get("properties");
+			for (String pflicht : (List<String>) schemas(api).get(name).getOrDefault("required", List.of())) {
+				assertThat(regeln(felder.get(pflicht))).as(name + "." + pflicht)
+						.extracting(regel -> regel.get("code"))
+						.containsAnyOf("NotNull", "NotEmpty");
+			}
+		}
+	}
+
+	/** Muster der E-Mail als Standardangabe und als Parameter der Regel, für die SPA (#208). */
+	@Test
+	void beschreibtMusterDerEmail() throws Exception {
+		Map<String, Object> email = JsonPath.read(beschreibung(), "$.components.schemas.RegistrierungAnfrage.properties.email");
+
+		assertThat((String) email.get("pattern")).startsWith("^").endsWith("$");
+		assertThat(regeln(email)).filteredOn(regel -> "Email".equals(regel.get("code")))
+				.extracting(regel -> ((Map<String, Object>) regel.get("parameter")).get("regexp"))
+				.containsExactly(email.get("pattern"));
+	}
+
+	/** {@code min = 0} von {@code @Size(max = …)} sagt nichts; springdoc schriebe es trotzdem. */
+	@Test
+	void keineMindestlaengeNull() throws Exception {
+		Map<String, Object> api = beschreibung();
+
+		assertThat(JsonPath.<List<Object>>read(api, "$..minLength")).doesNotContain(0);
+		assertThat(JsonPath.<List<Object>>read(api, "$..minItems")).doesNotContain(0);
 	}
 
 	/** Fällt auf, wenn an einem Feld {@code @Nullable} vergessen wurde: Die Beschreibung wäre dann falsch. */
@@ -348,14 +389,18 @@ class OpenApiExportTests {
 						.value(contains(Map.of("von", "1900-01-01", "bis", "2199-12-31"))))
 				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][*].code")
 						.value(contains("NotNull", "PositiverBetrag")))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung['x-regeln'][0].parameter.waehrungen")
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung['x-regeln'][?(@.code == 'ErlaubteWaehrung')].parameter.waehrungen[0]")
 						.value(contains("EUR")))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][0].parameter.integer").value(17))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][0].parameter.fraction").value(2))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][?(@.code == 'Digits')].parameter.integer")
+						.value(contains(17)))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][?(@.code == 'Digits')].parameter.fraction")
+						.value(contains(2)))
 				// @NotEmpty neben @Size(max = …): springdoc allein schriebe minItems 0.
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.preise.minItems").value(1))
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.preise.items['x-regeln'][0].code")
 						.value("NotNull"))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][*].code")
+						.value(contains("Digits", "NotNull")))
 				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.passwort['x-unbereinigt']").value(true))
 				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.email['x-unbereinigt']").doesNotExist());
 	}
@@ -370,7 +415,7 @@ class OpenApiExportTests {
 			case Max ignored -> List.of("maximum");
 			case DecimalMin min -> List.of(min.inclusive() ? "minimum" : "exclusiveMinimum");
 			case DecimalMax max -> List.of(max.inclusive() ? "maximum" : "exclusiveMaximum");
-			case Email ignored -> List.of("format");
+			case Email email -> ".*".equals(email.regexp()) ? List.of("format") : List.of("format", "pattern");
 			default -> List.of();
 		};
 		angaben.forEach(angabe -> assertThat(feld).as(pfad + " " + Regelparameter.code(constraint)).containsKey(angabe));
