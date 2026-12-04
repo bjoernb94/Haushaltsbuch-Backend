@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
@@ -63,8 +64,12 @@ class WiederaufnahmeregelnTests {
 	void laufzeitendeNichtVorDemDatum() {
 		var angabe = new Angabe(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 5, 31), Verlaengerung.MONATLICH);
 
-		verstoss(() -> Wiederaufnahmeregeln.pruefe(angabe, true, VERTRAGSENDE), "laufzeitende",
-				"LaufzeitendeNachBeginn");
+		var fehler = assertThrows(UngueltigeEingabeException.class,
+				() -> Wiederaufnahmeregeln.pruefe(angabe, true, VERTRAGSENDE));
+
+		// Wie LaufzeitendeNachBeginn am Vertrag, mit der Wiederaufnahme als Beginn.
+		assertThat(fehler.getVerstoesse()).containsExactly(new Verstoss("laufzeitende", "LaufzeitendeNachBeginn",
+				Map.of("beginn", angabe.datum())));
 	}
 
 }

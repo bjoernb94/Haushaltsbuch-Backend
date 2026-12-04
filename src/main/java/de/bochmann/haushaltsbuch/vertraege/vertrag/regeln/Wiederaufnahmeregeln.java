@@ -43,7 +43,8 @@ public final class Wiederaufnahmeregeln {
 			}
 		}
 		if (wiederaufnahme.laufzeitende() != null && wiederaufnahme.laufzeitende().isBefore(datum)) {
-			throw new UngueltigeEingabeException("laufzeitende", "LaufzeitendeNachBeginn",
+			// Derselbe Code wie am Vertrag (Vertragsregeln), mit demselben Parameter: Beginn ist hier die Wiederaufnahme.
+			throw new UngueltigeEingabeException("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", datum),
 					"End of term %s is before the resumption %s.".formatted(wiederaufnahme.laufzeitende(), datum));
 		}
 	}

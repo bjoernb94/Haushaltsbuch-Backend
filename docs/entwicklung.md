@@ -189,6 +189,10 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
 - **Fachliche Prüfungen im Service**, die Bean Validation nicht leisten kann (z.&nbsp;B. unbekannte
   oder fremde Kategorie), werfen `shared.fehler.UngueltigeEingabeException(feld, code, detail)`. Die
   Antwort hat dasselbe Format wie bei `@Valid`; `code` ist ein Name in PascalCase (`Unbekannt`).
+- **Ein Code, eine Bedeutung:** Die SPA übersetzt `code` formularübergreifend. Ein Code (auch aus Bean Validation,
+  einer Prüfung im Service oder einer Aggregatregel) steht app-weit für genau eine Regel mit denselben `parameter`n;
+  vor einem neuen Code in [`api.md`](api.md#fehlerantworten) nachsehen, ob es ihn schon gibt. Gleiche Bedeutung:
+  denselben Code wiederverwenden, auch modulübergreifend. Andere Bedeutung: neuer Name, keine Modul-Präfixe.
 - **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln), keine
   Klassen-Constraints an Anfragen. Anfragen tragen nur Regeln für einzelne Felder.
 - `detail` ist englisch und für Entwickler; Texte für Nutzer bildet die SPA aus `code`.

@@ -192,6 +192,13 @@ enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`).
   ohne passendes Feld ist `feld` `null`. `parameter` enthält, was die SPA für ihren Text braucht (z.&nbsp;B. den
   Beginn, wenn ein Preis davor liegt); welche, steht beim Endpunkt.
 
+**Ein Code, eine Bedeutung:** Die SPA hat je `code` einen Text für alle Formulare (ADR
+[0025](entscheidungen/0025-validierung-in-der-spa.md)). Derselbe Code bedeutet daher überall dieselbe Regel und hat
+dieselben `parameter`, auch in anderen Modulen (`GleicheWaehrung` bei Verträgen wie später bei Buchungen); er ist
+nicht je Modul eindeutig, sondern je Bedeutung. Eine Regel mit anderer Bedeutung bekommt einen eigenen Namen. Ein
+Formular überschreibt den Text für ein Feld nur, um ihn genauer zu machen, nicht weil der Code dort etwas anderes
+meint.
+
 | `code`                 | Status | Bedeutung                                                     |
 |------------------------|--------|---------------------------------------------------------------|
 | `VALIDIERUNG`          | 400    | Ungültige Felder im Request-Body, siehe `felder`              |
@@ -749,7 +756,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
   | `NachVertragsende` | `datum` | `datum` ≤ `vertragsende`; `parameter.vertragsende` für den Text |
   | `NotNull` | `verlaengerung` | fehlt bei einem kündbaren Vertrag |
   | `LaufzeitendeBeiEnde` | `verlaengerung` | `KEINE` ohne `laufzeitende` |
-  | `LaufzeitendeNachBeginn` | `laufzeitende` | vor `datum` |
+  | `LaufzeitendeNachBeginn` | `laufzeitende` | vor `datum`; wie am Vertrag mit `parameter.beginn` (hier = `datum`) |
 
   Diese Vorbedingungen prüft das Backend nacheinander und meldet den ersten Verstoß. Danach die
   [Regeln über mehrere Felder](#vertragsregeln) am wieder aufgenommenen Vertrag, alle auf einmal:

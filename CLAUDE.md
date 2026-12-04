@@ -116,7 +116,9 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   access-denied handler delegate to `handlerExceptionResolver`). Module-specific errors stay as `@ExceptionHandler` in
   the module's controller with their own code. New codes go into the table in `docs/api.md`. Business checks in services
   (e.g. unknown/foreign category) throw `UngueltigeEingabeException(feld, code, detail)` → same `VALIDIERUNG` +
-  `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). Request DTOs carry only single-field
+  `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). The SPA maps each field code to one
+  text across all forms, so a code means exactly one rule with the same `parameter` app-wide (reuse it across modules for
+  the same meaning, new name for a different one, no module prefixes). Request DTOs carry only single-field
   constraints, no class-level ones. Rules over several fields are aggregate rules (ADR 0024, `docs/entwicklung.md` "Aggregatregeln"): a Spring-free
   rule class returns all `shared.fehler.Verstoss`es, the entity overrides `FachEntity.regelverstoesse()`, which runs
   before every insert/update (also collection-only changes) and throws `UngueltigeEingabeException` with all of them.
