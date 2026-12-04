@@ -38,8 +38,9 @@ Die vollständige API-Beschreibung (OpenAPI 3.1) liegt als [`openapi.json`](open
 z.&nbsp;B. um daraus Typen und Feldregeln für die SPA zu erzeugen (siehe [Feldregeln](#feldregeln)); sie wird bei
 jedem Build neu erzeugt. Antworten
 enthalten immer alle Felder, was fehlt, ist `null`. Zur Laufzeit
-zeigt sie die Swagger UI (`/swagger-ui.html`, nur dev). Abläufe, Fehlercodes und Datenformate stehen
-nur hier und in den Dokumenten der Fachmodule.
+zeigt sie die Swagger UI (`/swagger-ui.html`, nur dev). Je Endpunkt und Fehlerstatus nennt sie alle möglichen
+Fehlercodes, auch als `enum` von `code` (siehe [Fehlerantworten](#fehlerantworten)). Abläufe, die Bedeutung der
+Fehlercodes und Datenformate stehen nur hier und in den Dokumenten der Fachmodule.
 
 ### Systemstatus
 
@@ -222,6 +223,12 @@ meint.
 | `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
 | `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung) |
+
+Welche Codes ein Endpunkt je Status liefern kann, steht in [`openapi.json`](openapi.json) an der Antwort: in der
+Beschreibung und als `enum` von `code` (z.&nbsp;B. 403 bei der Anmeldung: `ANMELDUNG_GESPERRT`,
+`ANMELDUNG_NICHT_EINGERICHTET`, `CSRF_TOKEN_UNGUELTIG`, `KONTO_UNVOLLSTAENDIG`). Mit erzeugten Typen kann die SPA so
+gezielt prüfen. `INTERNER_FEHLER` (500) steht an jedem Endpunkt; `METHODE_NICHT_ERLAUBT` und `NICHT_GEFUNDEN` für
+unbekannte Pfade gehören zu keinem Endpunkt und stehen nur hier.
 
 Dazu kommen die Codes der einzelnen Endpunkte: bei der [Anmeldung](#ablauf-für-die-spa) und
 [Registrierung](#registrierung) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments

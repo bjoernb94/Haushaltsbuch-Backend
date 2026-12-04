@@ -95,7 +95,9 @@ class OpenApiExportTests {
 				// Öffentlich, aber schreibend: nur CSRF-Token.
 				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.security[0].csrf").exists())
 				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.security[0].session").doesNotExist())
-				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.responses.401").doesNotExist())
+				// Öffentlich: 401 nur mit eigenem Code (falsches Passwort), nie NICHT_ANGEMELDET.
+				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.responses.401.content['application/problem+json'].schema.allOf[1].properties.code.enum")
+						.value(contains("ANMELDUNG_UNGUELTIG")))
 				// Lesend mit Anmeldung: nur Session.
 				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.security[0].session").exists())
 				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.security[0].csrf").doesNotExist())
@@ -110,17 +112,67 @@ class OpenApiExportTests {
 	void beschreibtFehlerantworten() throws Exception {
 		String problem = "#/components/schemas/Problem";
 		mockMvc.perform(get("/v3/api-docs"))
-				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.401.content['application/problem+json'].schema.$ref")
+				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.401.content['application/problem+json'].schema.allOf[0].$ref")
 						.value(problem))
-				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.403").exists())
+				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.401.content['application/problem+json'].schema.allOf[1].properties.code.enum")
+						.value(contains("NICHT_ANGEMELDET")))
+				// KEIN_ZUGRIFF nur unter den Pfaden der Komponenten, CSRF nur bei schreibenden Anfragen.
+				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.403").doesNotExist())
 				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.400").doesNotExist())
-				.andExpect(jsonPath("$.paths['/api/registrierung'].post.responses.400.content['application/problem+json'].schema.$ref")
+				.andExpect(jsonPath("$.paths['/api/nutzer/ich'].get.responses.500.description")
+						.value("Internal Server Error: INTERNER_FEHLER."))
+				.andExpect(jsonPath("$.paths['/api/vertraege'].get.responses.403.content['application/problem+json'].schema.allOf[1].properties.code.enum")
+						.value(contains("KEIN_ZUGRIFF")))
+				.andExpect(jsonPath("$.paths['/api/registrierung'].post.responses.400.content['application/problem+json'].schema.allOf[0].$ref")
 						.value(problem))
 				.andExpect(jsonPath("$.components.schemas.Problem.properties.code").exists())
 				.andExpect(jsonPath("$.components.schemas.Problem.properties.felder.items.$ref")
 						.value("#/components/schemas/Feldfehler"))
 				// Sonst erzeugt openapi-typescript Record<string, never> statt beliebiger Attribute.
 				.andExpect(jsonPath("$.components.schemas.Feldfehler.properties.parameter.additionalProperties").value(true));
+	}
+
+	/** Eigene Codes aus {@link Fehlerantwort} stehen neben den allgemeinen desselben Status. */
+	@Test
+	void beschreibtEigeneFehlercodes() throws Exception {
+		String codes = "content['application/problem+json'].schema.allOf[1].properties.code.enum";
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.responses.401." + codes).value(contains("ANMELDUNG_UNGUELTIG")))
+				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.responses.403." + codes).value(contains(
+						"ANMELDUNG_GESPERRT", "ANMELDUNG_NICHT_EINGERICHTET", "CSRF_TOKEN_UNGUELTIG", "KONTO_UNVOLLSTAENDIG")))
+				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.responses.403.description").value(
+						"Forbidden: ANMELDUNG_GESPERRT, ANMELDUNG_NICHT_EINGERICHTET, CSRF_TOKEN_UNGUELTIG, KONTO_UNVOLLSTAENDIG."))
+				.andExpect(jsonPath("$.paths['/api/anmeldung'].post.responses.503." + codes).value(contains("KEYCLOAK_NICHT_ERREICHBAR")))
+				.andExpect(jsonPath("$.paths['/api/registrierung'].post.responses.400." + codes)
+						.value(contains("ANFRAGE_UNGUELTIG", "REGISTRIERUNG_ABGELEHNT", "VALIDIERUNG")))
+				.andExpect(jsonPath("$.paths['/api/registrierung'].post.responses.409." + codes).value(contains("EMAIL_BEREITS_VERGEBEN")))
+				.andExpect(jsonPath("$.paths['/api/nutzer/passwortrichtlinie'].get.responses.503." + codes)
+						.value(contains("KEYCLOAK_NICHT_ERREICHBAR")))
+				.andExpect(jsonPath("$.paths['/api/nutzer/ich/komponenten'].get.responses.404." + codes).value(contains("NICHT_GEFUNDEN")))
+				.andExpect(jsonPath("$.paths['/api/vertraege/{id}/wiederaufnahme'].post.responses.409." + codes)
+						.value(contains("KONFLIKT", "WIEDERAUFNAHME_NICHT_MOEGLICH")))
+				// Nur intern, um die Annotationen bis zum Zusammenführen zu merken.
+				.andExpect(jsonPath("$.paths[*][*]['x-fehlerantworten']").isEmpty());
+	}
+
+	/**
+	 * Was ein Code bedeutet, steht nur in der Doku; jeder Code der Beschreibung muss dort vorkommen, sonst fehlt der
+	 * SPA die Erklärung.
+	 */
+	@Test
+	void jederFehlercodeIstDokumentiert() throws Exception {
+		Set<String> codes = new TreeSet<>(JsonPath.<List<String>>read(beschreibung(),
+				"$.paths[*][*].responses[*].content['application/problem+json'].schema.allOf[1].properties.code.enum[*]"));
+		StringBuilder doku = new StringBuilder(Files.readString(Path.of("docs/api.md")));
+		try (var dateien = Files.list(Path.of("docs/api"))) {
+			for (Path datei : dateien.filter(datei -> datei.toString().endsWith(".md")).toList()) {
+				doku.append(Files.readString(datei));
+			}
+		}
+
+		assertThat(codes).contains("VALIDIERUNG", "INTERNER_FEHLER", "EMAIL_BEREITS_VERGEBEN", "WIEDERAUFNAHME_NICHT_MOEGLICH");
+		assertThat(codes).allSatisfy(code -> assertThat(doku).as("`%s` in docs/api.md oder docs/api/*.md", code)
+				.contains("`" + code + "`"));
 	}
 
 	@Test
@@ -136,6 +188,10 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.paths['/api/vertraege/{id}'].delete.responses.204").exists())
 				.andExpect(jsonPath("$.paths['/api/vertraege/{id}'].delete.responses.200").doesNotExist())
 				.andExpect(jsonPath("$.paths['/api/vertraege/{id}'].delete.responses.409").exists())
+				// Version im Body: auch eine Aktion per POST kann veraltet sein, Anlegen nicht.
+				.andExpect(jsonPath("$.paths['/api/vertraege/{id}/wiederaufnahme'].post.responses.409").exists())
+				.andExpect(jsonPath("$.paths['/api/vertraege'].post.responses.409").doesNotExist())
+				.andExpect(jsonPath("$.paths['/api/vertraege/vorschau'].post.responses.409").doesNotExist())
 				.andExpect(jsonPath("$.paths['/api/vertraege/{id}'].delete.parameters[?(@.name == 'version')].required")
 						.value(contains(true)))
 				.andExpect(jsonPath("$.paths['/api/vertraege/{id}'].put.requestBody.content['application/json'].schema.$ref")

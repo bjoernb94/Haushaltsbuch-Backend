@@ -45,10 +45,9 @@ class SecurityConfig {
 			// Passwortrichtlinie für das Registrierungsformular (ADR 0026).
 			auth.requestMatchers(HttpMethod.GET, "/api/nutzer/passwortrichtlinie").permitAll();
 			// Fachbereiche nur mit gebuchter Komponente, sonst 403.
-			auth.requestMatchers("/api/buchungen/**").access(gebucht(Komponente.FINANZUEBERSICHT, komponentenAbfrage));
-			auth.requestMatchers("/api/vertraege/**").access(gebucht(Komponente.VERTRAGSUEBERSICHT, komponentenAbfrage));
-			auth.requestMatchers("/api/versorgung/**").access(gebucht(Komponente.VERSORGUNGSVERTRAEGE, komponentenAbfrage));
-			auth.requestMatchers("/api/portfolio/**").access(gebucht(Komponente.PORTFOLIO, komponentenAbfrage));
+			for (Komponente komponente : Komponente.values()) {
+				auth.requestMatchers(komponente.apiPfad() + "/**").access(gebucht(komponente, komponentenAbfrage));
+			}
 			auth.requestMatchers("/api/**").authenticated();
 			auth.anyRequest().authenticated();
 		});

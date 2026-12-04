@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
+import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -26,6 +27,14 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Anmeldung")
 @RequestMapping("/api/anmeldung")
 class AnmeldungController {
+
+	static final String ANMELDUNG_UNGUELTIG = "ANMELDUNG_UNGUELTIG";
+
+	static final String ANMELDUNG_GESPERRT = "ANMELDUNG_GESPERRT";
+
+	static final String ANMELDUNG_NICHT_EINGERICHTET = "ANMELDUNG_NICHT_EINGERICHTET";
+
+	static final String KONTO_UNVOLLSTAENDIG = "KONTO_UNVOLLSTAENDIG";
 
 	private final Anmeldung anmeldung;
 
@@ -46,6 +55,11 @@ class AnmeldungController {
 	@PostMapping
 	@SecurityRequirements // öffentlich
 	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Fehlerantwort(status = HttpStatus.UNAUTHORIZED, code = ANMELDUNG_UNGUELTIG)
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = ANMELDUNG_GESPERRT)
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = ANMELDUNG_NICHT_EINGERICHTET)
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = KONTO_UNVOLLSTAENDIG)
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = Probleme.KEYCLOAK_NICHT_ERREICHBAR)
 	void anmelden(@Valid @RequestBody AnmeldungAnfrage anfrage, HttpServletRequest request,
 			HttpServletResponse response) {
 		anmeldung.anmelden(anfrage.email(), anfrage.passwort(), request, response);
@@ -54,13 +68,13 @@ class AnmeldungController {
 	@ExceptionHandler
 	ProblemDetail anmeldungFehlgeschlagen(AnmeldungFehlgeschlagenException e) {
 		return switch (e.getGrund()) {
-			case UNGUELTIG -> Probleme.problem(HttpStatus.UNAUTHORIZED, "ANMELDUNG_UNGUELTIG",
+			case UNGUELTIG -> Probleme.problem(HttpStatus.UNAUTHORIZED, ANMELDUNG_UNGUELTIG,
 					"Invalid email or password.");
-			case GESPERRT -> Probleme.problem(HttpStatus.FORBIDDEN, "ANMELDUNG_GESPERRT",
+			case GESPERRT -> Probleme.problem(HttpStatus.FORBIDDEN, ANMELDUNG_GESPERRT,
 					"Account is disabled or temporarily locked.");
-			case NICHT_EINGERICHTET -> Probleme.problem(HttpStatus.FORBIDDEN, "ANMELDUNG_NICHT_EINGERICHTET",
+			case NICHT_EINGERICHTET -> Probleme.problem(HttpStatus.FORBIDDEN, ANMELDUNG_NICHT_EINGERICHTET,
 					"Account setup is not complete.");
-			case KONTO_UNVOLLSTAENDIG -> Probleme.problem(HttpStatus.FORBIDDEN, "KONTO_UNVOLLSTAENDIG",
+			case KONTO_UNVOLLSTAENDIG -> Probleme.problem(HttpStatus.FORBIDDEN, KONTO_UNVOLLSTAENDIG,
 					"Account has no household in the backend.");
 		};
 	}

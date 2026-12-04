@@ -1,6 +1,8 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
+import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -33,6 +35,7 @@ class KomponentenController {
 
 	/** Konto ohne Haushalt (nur nach Fehlern oder Eingriffen von Hand): 404. */
 	@GetMapping
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.NICHT_GEFUNDEN)
 	KomponentenAntwort meineKomponenten(Authentication authentication) {
 		return KomponentenAntwort.aus(haushaltService.komponenten(nutzerId(authentication)));
 	}
@@ -42,6 +45,7 @@ class KomponentenController {
 	 * {@code version}: 409, Konto ohne Haushalt: 404.
 	 */
 	@PutMapping
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.NICHT_GEFUNDEN)
 	KomponentenAntwort meineKomponentenAendern(Authentication authentication,
 			@Valid @RequestBody KomponentenAenderung aenderung) {
 		return KomponentenAntwort.aus(haushaltService.komponentenAendern(nutzerId(authentication),
