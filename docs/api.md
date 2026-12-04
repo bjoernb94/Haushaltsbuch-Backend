@@ -262,6 +262,8 @@ meldet nur das Backend (Vorschau oder Speichern).
   `Email` dasteht. Es bedeutet in JavaScript dasselbe (`RegExp` mit `u`- oder `v`-Flag, wie im HTML-Attribut
   `pattern`): nur ASCII, Domain mit Endung (`a@localhost` gilt nicht), vor dem `@` höchstens 64 Zeichen. Die SPA
   übernimmt es, statt die Regel von Hibernate nachzubauen.
+- **`x-bereinigt: true`:** Text, den das Backend vor der Prüfung bereinigt, siehe [Texte](#texte). Bei Listen von
+  Texten steht es an `items`.
 - **`x-unbereinigt: true`:** Text, den das Backend nicht bereinigt (Passwort), siehe [Texte](#texte).
 
 `OpenApiExportTests` prüft, dass jede Feldregel jeder Anfrage so beschrieben ist.
@@ -272,9 +274,12 @@ Das Backend bereinigt alle Texte in Anfragen, bevor es sie prüft: Leerraum am A
 Texte werden `null`. Ein Pflichttext aus Leerzeichen gilt damit als fehlend (Feldfehler `NotNull`), und
 Höchstlängen zählen den bereinigten Text. Nur das Passwort bleibt, wie es ist; ein leeres ergibt `NotEmpty`.
 
-Die SPA prüft Texte deshalb ebenso bereinigt: `required` bzw. `NotNull` an einem Text heißt „nicht leer und nicht
-nur Leerzeichen“, auch wenn die OpenAPI dafür kein `minLength` angibt, und `maxLength` gilt für den getrimmten Text.
-Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind.
+Welche Felder bereinigte Texte sind, steht in der OpenAPI als `x-bereinigt` an jedem solchen Feld einer Anfrage
+(auch an E-Mail-Adressen mit `format: email`). Die SPA prüft diese Felder ebenso bereinigt: `required` bzw. `NotNull`
+heißt dort „nicht leer und nicht nur Leerzeichen“, auch wenn die OpenAPI dafür kein `minLength` angibt, und
+`maxLength` gilt für den getrimmten Text. Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind. Andere
+`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. `Betrag.waehrung`, Datum und
+IDs; aus dem Fehlen eines `format` lässt sich das nicht ablesen. In Antworten steht `x-bereinigt` nicht.
 
 ## Geldbeträge und Datum
 

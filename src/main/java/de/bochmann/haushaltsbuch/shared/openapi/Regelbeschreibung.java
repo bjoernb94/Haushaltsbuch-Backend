@@ -15,6 +15,9 @@ import jakarta.validation.metadata.PropertyDescriptor;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -29,7 +32,11 @@ import java.util.Set;
  *   <li>{@value #REGELN}: alle Regeln des Felds als {@code code} und {@code parameter}, genau wie sie im Feldfehler
  *   stünden ({@link Regelparameter}), auch die, die JSON Schema nicht ausdrücken kann ({@code PlausiblesDatum},
  *   {@code PositiverBetrag}, {@code Digits} …). Regeln an Listeneinträgen stehen an {@code items}.</li>
- *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}; alle anderen bereinigt das Backend vor der Prüfung.</li>
+ *   <li>{@value #BEREINIGT}: Texte, die das Backend vor der Prüfung bereinigt ({@code Textbereinigung}), also jedes
+ *   {@code String}-Feld ohne {@link Unbereinigt}, bei Listen von Texten an {@code items}. Nicht etwa
+ *   {@code Betrag.waehrung}: In der OpenAPI auch ein {@code string}, in Java aber eine {@code Currency}. Nur in Anfragen
+ *   sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@code OpenApiConfig}.</li>
+ *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}, die das Backend so prüft, wie sie ankommen.</li>
  * </ul>
  * Außerdem ergänzt und korrigiert sie Standardangaben, die springdoc falsch oder gar nicht setzt:
  * <ul>
@@ -42,6 +49,8 @@ import java.util.Set;
 class Regelbeschreibung implements ModelConverter {
 
 	static final String REGELN = "x-regeln";
+
+	static final String BEREINIGT = "x-bereinigt";
 
 	static final String UNBEREINIGT = "x-unbereinigt";
 
@@ -89,8 +98,20 @@ class Regelbeschreibung implements ModelConverter {
 			});
 		}
 		for (Field feld : klasse.getDeclaredFields()) {
-			if (feld.isAnnotationPresent(Unbereinigt.class) && felder.containsKey(feld.getName())) {
-				felder.get(feld.getName()).addExtension(UNBEREINIGT, true);
+			Schema<?> schema = felder.get(feld.getName());
+			if (schema == null || Modifier.isStatic(feld.getModifiers())) {
+				continue;
+			}
+			if (feld.isAnnotationPresent(Unbereinigt.class)) {
+				schema.addExtension(UNBEREINIGT, true);
+			}
+			else if (feld.getType() == String.class) {
+				schema.addExtension(BEREINIGT, true);
+			}
+			else if (Collection.class.isAssignableFrom(feld.getType()) && schema.getItems() != null
+					&& feld.getGenericType() instanceof ParameterizedType liste
+					&& liste.getActualTypeArguments()[0] == String.class) {
+				schema.getItems().addExtension(BEREINIGT, true);
 			}
 		}
 	}
