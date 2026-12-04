@@ -182,20 +182,23 @@ class RegistrierungControllerTests {
 				.andExpect(jsonPath("$.felder[0].code").value("Email"));
 	}
 
+	/** Die Regeln für Passwörter prüft nur Keycloak (ADR 0026), das Backend nur die Höchstlänge. */
 	@Test
-	void zuKurzesPasswortUngueltig() throws Exception {
+	void zuLangesPasswortUngueltig() throws Exception {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": "kurz@example.org", "passwort": "kurz", "vorname": "Max", "name": "Muster",
+								{"email": "lang@example.org", "passwort": "%s", "vorname": "Max", "name": "Muster",
 								 "komponenten": ["PORTFOLIO"]}
-								"""))
+								""".formatted("Geheim123!".repeat(26))))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[0].feld").value("passwort"))
 				.andExpect(jsonPath("$.felder[0].code").value("Size"))
-				.andExpect(jsonPath("$.felder[0].parameter.min").value(8));
+				.andExpect(jsonPath("$.felder[0].parameter.max").value(255))
+				.andExpect(jsonPath("$.felder[0].parameter.min").doesNotExist());
+		verifyNoInteractions(identitaetsanbieter);
 	}
 
 	@Test

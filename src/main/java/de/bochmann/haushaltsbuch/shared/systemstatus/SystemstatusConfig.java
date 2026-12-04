@@ -22,7 +22,7 @@ class SystemstatusConfig {
 	private static final Duration TIMEOUT = Duration.ofSeconds(2);
 
 	@Bean
-	HealthIndicator keycloakHealthIndicator(@Value("${haushaltsbuch.keycloak.issuer-uri}") String issuerUri) {
+	HealthIndicator keycloakHealthIndicator(@Value("${haushaltsbuch.keycloak.issuer-uri}") String issuerUri, Clock clock) {
 		var requestFactory = new SimpleClientHttpRequestFactory();
 		requestFactory.setConnectTimeout(TIMEOUT);
 		requestFactory.setReadTimeout(TIMEOUT);
@@ -30,7 +30,7 @@ class SystemstatusConfig {
 				.baseUrl(issuerUri)
 				.requestFactory(requestFactory)
 				.build();
-		return new KeycloakHealthIndicator(restClient, Clock.systemUTC());
+		return new KeycloakHealthIndicator(restClient, clock);
 	}
 
 	/**

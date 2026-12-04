@@ -6,21 +6,38 @@ import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 
 import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Legt Benutzerkonten über die Keycloak Admin REST API an. Der übergebene {@link RestClient}
- * zeigt auf {@code .../admin/realms/<realm>} und authentifiziert sich als Service Account
- * (siehe {@link KeycloakAdminConfig}).
+ * Legt Benutzerkonten über die Keycloak Admin REST API an und liest die Passwortrichtlinie des Realms. Der
+ * übergebene {@link RestClient} zeigt auf {@code .../admin/realms/<realm>} und authentifiziert sich als Service
+ * Account (siehe {@link KeycloakAdminConfig}).
  */
 class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 
+	/**
+	 * So lange gilt die gelesene Passwortrichtlinie. Der Endpunkt ist öffentlich und wird bei jedem Öffnen der
+	 * Registrierung aufgerufen; eine Änderung im Realm darf dafür bis zu fünf Minuten brauchen.
+	 */
+	static final Duration GUELTIGKEIT_RICHTLINIE = Duration.ofMinutes(5);
+
 	private final RestClient restClient;
 
-	KeycloakIdentitaetsanbieter(RestClient restClient) {
+	private final Clock clock;
+
+	private volatile Richtlinie richtlinie;
+
+	private record Richtlinie(List<Passwortregel> regeln, Instant gelesenAm) {
+	}
+
+	KeycloakIdentitaetsanbieter(RestClient restClient, Clock clock) {
 		this.restClient = restClient;
+		this.clock = clock;
 	}
 
 	@Override
@@ -57,6 +74,28 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 	public void benutzerLoeschen(UUID id) {
 		KeycloakNichtErreichbarException.beiAufruf(
 				() -> restClient.delete().uri("/users/{id}", id).retrieve().toBodilessEntity());
+	}
+
+	/**
+	 * Liest die Richtlinie höchstens alle {@link #GUELTIGKEIT_RICHTLINIE} neu. Scheitert das, gibt es keine
+	 * abgelaufene Richtlinie als Ersatz, sondern den Fehler (ADR 0026).
+	 */
+	@Override
+	public List<Passwortregel> passwortregeln() {
+		Richtlinie gelesen = richtlinie;
+		Instant jetzt = clock.instant();
+		if (gelesen == null || !jetzt.isBefore(gelesen.gelesenAm().plus(GUELTIGKEIT_RICHTLINIE))) {
+			gelesen = new Richtlinie(KeycloakPasswortrichtlinie.regeln(richtlinieLesen()), jetzt);
+			richtlinie = gelesen;
+		}
+		return gelesen.regeln();
+	}
+
+	/** Braucht die Rolle {@code realm-management/view-realm}; ohne sie antwortet Keycloak mit 403. */
+	private String richtlinieLesen() {
+		Map<?, ?> realm = KeycloakNichtErreichbarException.beiAufruf(
+				() -> restClient.get().uri("").retrieve().body(Map.class));
+		return realm != null && realm.get("passwordPolicy") instanceof String richtlinie ? richtlinie : null;
 	}
 
 	/** Keycloak liefert die ID des neuen Kontos nur im Location-Header ({@code .../users/<id>}). */

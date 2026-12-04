@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.HttpClientErrorException;
 
@@ -13,7 +14,9 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -81,9 +84,27 @@ class KeycloakAdminApiTests {
 
 	@Test
 	void passwortGegenRichtlinieAbgelehnt() {
-		// Lang genug für unsere Validierung, aber ohne Großbuchstaben und Sonderzeichen (Richtlinie im Realm).
+		// Ohne Großbuchstaben und Sonderzeichen (Richtlinie im Realm).
 		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen(neueEmail(), "geheim123", "Max", "Muster"))
 				.isInstanceOf(RegistrierungAbgelehntException.class);
+	}
+
+	/** Braucht die Rolle {@code view-realm} des Service Accounts (Realm-Export). */
+	@Test
+	void liestPasswortrichtlinieDesRealms() throws Exception {
+		mockMvc.perform(get("/api/nutzer/passwortrichtlinie"))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"regeln": [
+						  {"code": "Size", "parameter": {"min": 8}},
+						  {"code": "NichtEmail", "parameter": {}},
+						  {"code": "Ziffern", "parameter": {"min": 1}},
+						  {"code": "Grossbuchstaben", "parameter": {"min": 1}},
+						  {"code": "Kleinbuchstaben", "parameter": {"min": 1}},
+						  {"code": "Sonderzeichen", "parameter": {"min": 1}},
+						  {"code": "PasswortHistorie", "parameter": {"anzahl": 3}}
+						]}
+						""", JsonCompareMode.STRICT));
 	}
 
 	private static String neueEmail() {

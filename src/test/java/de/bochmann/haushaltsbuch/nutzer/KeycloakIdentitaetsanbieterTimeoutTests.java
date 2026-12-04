@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.client.registration.InMemoryClientReg
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 
@@ -67,6 +68,16 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 		brichtAb(() -> identitaetsanbieter().benutzerLoeschen(UUID.randomUUID()));
 	}
 
+	@Test
+	void passwortrichtlinieBrichtAb() {
+		keycloak.antwortet(TOKEN, """
+				{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
+				""")
+				.haengt(ADMIN);
+
+		brichtAb(() -> identitaetsanbieter().passwortregeln());
+	}
+
 	private Identitaetsanbieter identitaetsanbieter() {
 		var registrierung = ClientRegistration.withRegistrationId(KeycloakAdminConfig.CLIENT_REGISTRATION_ID)
 				.clientId("haushaltsbuch-backend")
@@ -77,7 +88,7 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 		var registrierungen = new InMemoryClientRegistrationRepository(registrierung);
 		return new KeycloakAdminConfig().keycloakIdentitaetsanbieter(registrierungen,
 				new InMemoryOAuth2AuthorizedClientService(registrierungen), keycloak.uri() + ADMIN,
-				LangsamerServer.requestFactory());
+				LangsamerServer.requestFactory(), Clock.systemUTC());
 	}
 
 	private static void brichtAb(Executable aufruf) {

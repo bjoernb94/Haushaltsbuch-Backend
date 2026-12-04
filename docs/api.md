@@ -8,6 +8,7 @@ man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | Endpunkt                          | Zugriff         | Beschreibung                                    |
 |-----------------------------------|-----------------|-------------------------------------------------|
 | `POST /api/registrierung`         | öffentlich      | Konto in Keycloak und Nutzer anlegen            |
+| `GET /api/nutzer/passwortrichtlinie` | öffentlich   | Regeln für Passwörter, siehe [Passwortrichtlinie](#passwortrichtlinie) |
 | `GET /api/nutzer/ich`             | angemeldet      | Profil: `vorname`, `name`, `email`              |
 | `GET /api/nutzer/ich/komponenten` | angemeldet      | Gebuchte Komponenten, siehe [Komponenten](#komponenten) |
 | `PUT /api/nutzer/ich/komponenten` | angemeldet      | Komponenten ändern, siehe [Komponenten](#komponenten) |
@@ -117,7 +118,7 @@ Berechtigung (`KEIN_ZUGRIFF`) oder fehlendem CSRF-Token (`CSRF_TOKEN_UNGUELTIG`)
 [Fehlerantworten](#fehlerantworten).
 
 Öffentlich ohne Anmeldung sind nur `/actuator/health/**`, `/actuator/info`,
-`POST /api/registrierung`, `POST /api/anmeldung` und im dev-Profil die OpenAPI-Dokumentation.
+`POST /api/registrierung`, `POST /api/anmeldung`, `GET /api/nutzer/passwortrichtlinie` und im dev-Profil die OpenAPI-Dokumentation.
 
 ## Komponenten
 
@@ -172,7 +173,7 @@ ist englisch und nur für Entwickler und Logs gedacht.
   "instance": "/api/registrierung",
   "code": "VALIDIERUNG",
   "felder": [
-    { "feld": "passwort", "code": "Size", "parameter": { "min": 8, "max": 255 } },
+    { "feld": "vorname", "code": "Size", "parameter": { "max": 255 } },
     { "feld": "email", "code": "Email", "parameter": {} }
   ]
 }
@@ -326,11 +327,53 @@ z.&nbsp;B. wegen der Passwort-Richtlinie (`REGISTRIERUNG_ABGELEHNT`), **409** E-
 Nach 201 ist der Nutzer direkt angemeldet. Nach 503 kann das Konto in Keycloak trotzdem angelegt
 worden sein, siehe [Betrieb](betrieb.md#konten-und-registrierung).
 
-Alle Textfelder sind Pflicht und höchstens 255 Zeichen lang, das Passwort mindestens 8 Zeichen;
-die übrigen Regeln der Passwort-Richtlinie prüft Keycloak.
+Alle Textfelder sind Pflicht und höchstens 255 Zeichen lang. Welche Regeln für das Passwort gelten, liefert die
+[Passwortrichtlinie](#passwortrichtlinie); geprüft wird sie nur von Keycloak.
 
 Was bei der Registrierung intern passiert und was bei Fehlern zu tun ist, steht unter
 [Betrieb](betrieb.md#konten-und-registrierung).
+
+### Passwortrichtlinie
+
+Die Regeln für Passwörter legt die Passwortrichtlinie des Realms in Keycloak fest
+([ADR 0026](entscheidungen/0026-passwortrichtlinie-aus-keycloak.md)). `GET /api/nutzer/passwortrichtlinie`
+(öffentlich) liefert sie im Format der [Feldregeln](#feldregeln), damit die SPA vor dem Absenden prüft, ohne die
+Regeln fest einzutragen. Gilt für die Registrierung und später für das Ändern des Passworts.
+
+```json
+{
+  "regeln": [
+    { "code": "Size", "parameter": { "min": 8 } },
+    { "code": "NichtEmail", "parameter": {} },
+    { "code": "Ziffern", "parameter": { "min": 1 } },
+    { "code": "Grossbuchstaben", "parameter": { "min": 1 } },
+    { "code": "Kleinbuchstaben", "parameter": { "min": 1 } },
+    { "code": "Sonderzeichen", "parameter": { "min": 1 } },
+    { "code": "PasswortHistorie", "parameter": { "anzahl": 3 } }
+  ]
+}
+```
+
+| `code`                 | `parameter` | Regel (Keycloak)                                                  | Vorab prüfbar |
+|------------------------|-------------|-------------------------------------------------------------------|---------------|
+| `Size`                 | `min`       | mindestens so viele Zeichen (`length`)                            | ja            |
+| `Size`                 | `max`       | höchstens so viele Zeichen (`maxLength`)                          | ja            |
+| `Ziffern`              | `min`       | mindestens so viele Ziffern (`digits`)                            | ja            |
+| `Kleinbuchstaben`      | `min`       | mindestens so viele Kleinbuchstaben (`lowerCase`)                 | ja            |
+| `Grossbuchstaben`      | `min`       | mindestens so viele Großbuchstaben (`upperCase`)                  | ja            |
+| `Sonderzeichen`        | `min`       | mindestens so viele Zeichen, die weder Buchstabe noch Ziffer sind (`specialChars`) | ja |
+| `Pattern`              | `regexp`    | das ganze Passwort passt auf den Ausdruck (`regexPattern`)        | ja            |
+| `NichtEmail`           | –           | nicht gleich der E-Mail-Adresse (`notUsername`, `notEmail`)       | ja            |
+| `EnthaeltNichtEmail`   | –           | enthält die E-Mail-Adresse nicht (`notContainsUsername`)          | ja            |
+| `PasswortHistorie`     | `anzahl`    | keines der letzten Passwörter (`passwordHistory`)                 | nein          |
+| `PasswortHistorieTage` | `tage`      | kein Passwort der letzten Tage (`passwordAge`)                    | nein          |
+| `NichtGesperrt`        | –           | nicht auf der Sperrliste des Servers (`passwordBlacklist`)        | nein          |
+
+Regeln, die nicht vorab prüfbar sind, kann die SPA als Hinweis zeigen; verletzt meldet sie nur Keycloak beim
+Absenden. Regeln ohne Bezug zum Inhalt (Hashing, Ablauf des Passworts) fehlen. Eine Regel, die das Backend nicht
+kennt, kommt mit ihrer Keycloak-ID als `code` (und ihrem Wert als `wert`); sie gehört dann hier ergänzt. Das Backend
+liest die Richtlinie höchstens alle fünf Minuten neu, eine Änderung im Realm wirkt also nach spätestens fünf
+Minuten. Antworten: **200**, **503** Keycloak antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
 
 ## Verträge
 

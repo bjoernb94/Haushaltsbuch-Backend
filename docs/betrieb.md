@@ -140,9 +140,9 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
    - *Duplicate emails* **aus**: Die Registrierung erkennt vergebene E-Mail-Adressen an der
      Antwort 409 von Keycloak.
 3. **Passwort-Richtlinie:** *Authentication* → Reiter *Policies* → *Password policy*.
-   Mindestlänge nicht unter 8, das Backend prüft selbst nur diese Länge. Strengere Regeln
-   (Ziffern, Sonderzeichen usw.) prüft Keycloak; Verstöße gibt die Registrierung als 400 mit
-   der Meldung von Keycloak zurück.
+   Die Richtlinie ist maßgeblich: Das Backend prüft Passwörter nicht selbst, sondern liefert die Regeln an die SPA
+   aus ([Passwortrichtlinie](api.md#passwortrichtlinie)); eine Änderung wirkt nach spätestens fünf Minuten, ohne
+   Release. Verstöße gibt die Registrierung als 400 mit der Meldung von Keycloak zurück.
 4. **Client anlegen:** *Clients* → *Create client*:
    - *Client type* `OpenID Connect`, *Client ID* `haushaltsbuch-backend`
    - *Client authentication* **an** (Confidential Client)
@@ -150,9 +150,10 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
      über das Backend), *Service accounts roles* **an** (Registrierung), *Standard flow* **aus**
      (es gibt keine Weiterleitung zu Keycloak, Redirect-URIs werden daher nicht gebraucht)
 5. **Rolle für den Service Account:** *Clients* → `haushaltsbuch-backend` → Reiter
-   *Service account roles* → *Assign role* → Filter *Filter by clients* → `manage-users` von
-   `realm-management` zuweisen. Ohne diese Rolle schlägt die Registrierung mit einem Fehler der
-   Admin API fehl. Die Rolle deckt auch das Löschen ab (siehe [Konten und Registrierung](#konten-und-registrierung)).
+   *Service account roles* → *Assign role* → Filter *Filter by clients* → `manage-users` und `view-realm` von
+   `realm-management` zuweisen. Ohne `manage-users` schlägt die Registrierung mit einem Fehler der
+   Admin API fehl; die Rolle deckt auch das Löschen ab (siehe [Konten und Registrierung](#konten-und-registrierung)).
+   Ohne `view-realm` kann das Backend die Passwortrichtlinie nicht lesen (500, im Log 403 der Admin API).
 6. **Client-Scope für die Admin API:** *Clients* → `haushaltsbuch-backend` → Reiter *Client scopes* →
    *Add client scope* → `kc-admin-api` als **Optional** hinzufügen. Ab Keycloak 26.8.2 lehnt die Admin API Tokens
    ohne diesen Scope mit 401 ab. Das Backend fordert ihn nur für den Service Account an (`scope: kc-admin-api` an der
@@ -194,6 +195,24 @@ $K get clients/$CID/optional-client-scopes -r haushaltsbuch --fields name --form
 
 Die letzte Zeile muss `kc-admin-api` enthalten. Danach klappt die Registrierung wieder; ein Neustart ist nicht
 nötig.
+
+### Rolle `view-realm` nachtragen
+
+Für eine bestehende Instanz nach dem Update auf v0.3.0 (Schritt 5 oben, ohne Admin-Konsole); der Import ergänzt die
+Rolle nur in neuen Realms. Ohne sie antwortet `GET /api/nutzer/passwortrichtlinie` mit 500 und die SPA kann das
+Registrierungsformular nicht prüfen. Wie oben im Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort
+`admin`:
+
+```bash
+set -a; . ./.env; set +a
+K="podman compose exec keycloak /opt/keycloak/bin/kcadm.sh"
+$K config credentials --server http://localhost:8080 --realm master --user admin --password "$KEYCLOAK_ADMIN_PASSWORD"
+$K add-roles -r haushaltsbuch --uusername service-account-haushaltsbuch-backend --cclientid realm-management --rolename view-realm
+$K get-roles -r haushaltsbuch --uusername service-account-haushaltsbuch-backend --cclientid realm-management --effective --fields name --format csv --noquotes
+```
+
+Die Ausgabe muss `view-realm` enthalten. Ein Neustart ist nicht nötig, das nächste Token des Service Accounts hat die
+Rolle (spätestens nach dessen Ablauf, Standard 5 Minuten).
 
 ### Konten und Registrierung
 

@@ -17,12 +17,15 @@ import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpReq
 import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
+
 /**
  * Zugriff auf die Keycloak Admin REST API über die Client-Registrierung
  * {@value #CLIENT_REGISTRATION_ID} (Client Credentials, siehe application.yml).
  * <p>
- * Der Client braucht in Keycloak einen Service Account mit der Rolle
- * {@code realm-management/manage-users} und den optionalen Client-Scope {@code kc-admin-api}, den die
+ * Der Client braucht in Keycloak einen Service Account mit den Rollen
+ * {@code realm-management/manage-users} (Konten anlegen und löschen) und {@code realm-management/view-realm}
+ * (Passwortrichtlinie lesen) sowie den optionalen Client-Scope {@code kc-admin-api}, den die
  * Registrierung anfordert: Ab Keycloak 26.8.2 lehnt die Admin API Tokens ohne ihn mit 401 ab.
  */
 @Configuration(proxyBeanMethods = false)
@@ -37,11 +40,12 @@ class KeycloakAdminConfig {
 	/**
 	 * @param requestFactory von Boot, mit den Timeouts aus {@code spring.http.clients.*}; gilt auch für
 	 *        das Token des Service Accounts
+	 * @param clock Uhr der Anwendung, für den Cache der Passwortrichtlinie
 	 */
 	@Bean
 	Identitaetsanbieter keycloakIdentitaetsanbieter(ClientRegistrationRepository clientRegistrations,
 			OAuth2AuthorizedClientService authorizedClients,
-			@Value("${haushaltsbuch.keycloak.admin-uri}") String adminUri, ClientHttpRequestFactory requestFactory) {
+			@Value("${haushaltsbuch.keycloak.admin-uri}") String adminUri, ClientHttpRequestFactory requestFactory, Clock clock) {
 		// Bewusst kein eigenes OAuth2AuthorizedClientManager-Bean, um das von Spring Security
 		// registrierte nicht zu ersetzen.
 		var clientManager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrations,
@@ -58,7 +62,7 @@ class KeycloakAdminConfig {
 				.baseUrl(adminUri)
 				.requestInterceptor(oauth2)
 				.build();
-		return new KeycloakIdentitaetsanbieter(restClient);
+		return new KeycloakIdentitaetsanbieter(restClient, clock);
 	}
 
 	/**
