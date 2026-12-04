@@ -91,9 +91,9 @@ class OpenApiConfig {
 				.name("X-XSRF-TOKEN")
 				.description("Wert des Cookies XSRF-TOKEN; Pflicht bei jeder schreibenden Anfrage."));
 		components.addSchemas(FELDFEHLER, objekt(eigenschaften(
-				"feld", typ("string", "null").description("Feld, z. B. passwort oder preis.wert; leer bei Regeln ohne Feld."),
+				"feld", typ("string", "null").description("Pfad des Feldes wie in der Anfrage, z. B. passwort, preis.wert oder preise[2].gueltigAb; leer bei Regeln ohne Feld."),
 				"code", typ("string").description("Name der Regel, z. B. NotNull, Size, Unbekannt."),
-				"parameter", typ("object").additionalProperties(true).description("Gesetzte Attribute der Regel, z. B. {\"min\": 8}.")))
+				"parameter", typ("object").additionalProperties(true).description("Werte für den Text, z. B. gesetzte Attribute der Regel wie {\"min\": 8}.")))
 				.required(List.of("code", "parameter")));
 		components.addSchemas(PROBLEM, objekt(eigenschaften(
 				"type", typ("string"),

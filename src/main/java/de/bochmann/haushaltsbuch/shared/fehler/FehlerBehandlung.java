@@ -14,6 +14,7 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -23,7 +24,6 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.lang.annotation.Annotation;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -64,12 +64,26 @@ class FehlerBehandlung extends ResponseEntityExceptionHandler {
 		return handleExceptionInternal(ex, problem, headers, status, request);
 	}
 
-	/** Fachliche Prüfung im Service, im selben Format wie {@code @Valid}. */
+	/** Prüfung im Service oder Aggregatregeln vor dem Speichern, im selben Format wie {@code @Valid}. */
 	@ExceptionHandler
 	ProblemDetail ungueltigeEingabe(UngueltigeEingabeException e) {
 		ProblemDetail problem = Probleme.problem(HttpStatus.BAD_REQUEST, Probleme.VALIDIERUNG, e.getMessage());
-		problem.setProperty("felder", List.of(new Feldfehler(e.getFeld(), e.getCode(), e.getParameter())));
+		problem.setProperty("felder", e.getVerstoesse());
 		return problem;
+	}
+
+	/**
+	 * Verstößt ein Aggregat erst beim Commit gegen seine Regeln (Service ohne {@code flush()}), verpackt Spring die
+	 * {@link UngueltigeEingabeException}; sie ergibt trotzdem 400. Andere Fehler beim Commit sind unerwartet.
+	 */
+	@ExceptionHandler
+	ProblemDetail commitFehlgeschlagen(TransactionSystemException e, HttpServletRequest request) {
+		for (Throwable ursache = e.getCause(); ursache != null; ursache = ursache.getCause()) {
+			if (ursache instanceof UngueltigeEingabeException ungueltig) {
+				return ungueltigeEingabe(ungueltig);
+			}
+		}
+		return unerwartet(e, request);
 	}
 
 	/**
@@ -127,18 +141,15 @@ class FehlerBehandlung extends ResponseEntityExceptionHandler {
 	}
 
 	/**
-	 * Ein Verstoß; {@code feld} ist bei Constraints auf der ganzen Klasse {@code null}, außer der
-	 * Validator hängt den Verstoß an ein Feld ({@code addPropertyNode}).
+	 * {@code feld} ist bei Constraints auf der ganzen Klasse {@code null}, außer der Validator hängt den Verstoß an ein
+	 * Feld ({@code addPropertyNode}).
 	 */
-	record Feldfehler(String feld, String code, Map<String, Object> parameter) {
-	}
-
-	private static Feldfehler feldfehler(ObjectError fehler) {
+	private static Verstoss feldfehler(ObjectError fehler) {
 		String feld = fehler instanceof FieldError feldFehler ? feldFehler.getField() : null;
 		Map<String, Object> parameter = fehler.contains(ConstraintViolation.class)
 				? parameter(fehler.unwrap(ConstraintViolation.class).getConstraintDescriptor())
 				: Map.of();
-		return new Feldfehler(feld, fehler.getCode(), parameter);
+		return new Verstoss(feld, fehler.getCode(), parameter);
 	}
 
 	/** Nur Attribute, die von ihrem Standardwert abweichen, z.&nbsp;B. {@code min} bei {@code @Size(min = 8)}. */

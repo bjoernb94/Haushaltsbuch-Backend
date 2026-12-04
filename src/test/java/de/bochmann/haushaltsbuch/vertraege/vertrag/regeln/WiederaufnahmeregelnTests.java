@@ -40,8 +40,8 @@ class WiederaufnahmeregelnTests {
 
 	private static void verstoss(Executable pruefung, String feld, String code) {
 		var fehler = assertThrows(UngueltigeEingabeException.class, pruefung);
-		assertThat(fehler.getFeld()).isEqualTo(feld);
-		assertThat(fehler.getCode()).isEqualTo(code);
+		assertThat(fehler.getVerstoesse().getFirst().feld()).isEqualTo(feld);
+		assertThat(fehler.getVerstoesse().getFirst().code()).isEqualTo(code);
 	}
 
 	@Test
@@ -49,9 +49,9 @@ class WiederaufnahmeregelnTests {
 		var fehler = assertThrows(UngueltigeEingabeException.class,
 				() -> Wiederaufnahmeregeln.pruefe(am("2026-05-31"), true, PREISE, VERTRAGSENDE));
 
-		assertThat(fehler.getFeld()).isEqualTo("datum");
-		assertThat(fehler.getCode()).isEqualTo("NachVertragsende");
-		assertThat(fehler.getParameter()).isEqualTo(Map.of("vertragsende", VERTRAGSENDE));
+		assertThat(fehler.getVerstoesse().getFirst().feld()).isEqualTo("datum");
+		assertThat(fehler.getVerstoesse().getFirst().code()).isEqualTo("NachVertragsende");
+		assertThat(fehler.getVerstoesse().getFirst().parameter()).isEqualTo(Map.of("vertragsende", VERTRAGSENDE));
 		assertThatCode(() -> Wiederaufnahmeregeln.pruefe(am("2026-06-01"), true, PREISE, VERTRAGSENDE))
 				.doesNotThrowAnyException();
 	}

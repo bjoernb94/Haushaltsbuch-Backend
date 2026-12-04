@@ -1,6 +1,8 @@
 package de.bochmann.haushaltsbuch.shared.fachdaten;
 
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.GeneratedValue;
@@ -8,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PostPersist;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Version;
 import org.hibernate.annotations.TenantId;
 import org.springframework.data.annotation.CreatedBy;
@@ -17,6 +21,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -44,6 +49,9 @@ import java.util.UUID;
  * {@link #version} schützt vor dem stillen Überschreiben gleichzeitiger Änderungen (optimistic
  * locking): Das DTO liefert die Version aus, {@code PUT} schickt sie zurück, und der Service prüft
  * sie mit {@link #pruefeVersion(long)}, bevor er Felder ändert.
+ * <p>
+ * <b>Aggregatregeln</b> (ADR 0024): Vor jedem Schreiben prüft {@link #regelnPruefen()} die Regeln aus
+ * {@link #regelverstoesse()}, gleich welcher Code speichert.
  */
 @MappedSuperclass
 @EntityListeners(AuditingEntityListener.class)
@@ -111,6 +119,37 @@ public abstract class FachEntity {
 		if (haushaltId == null || HaushaltKontext.KEIN_HAUSHALT.equals(haushaltId)) {
 			throw new IllegalStateException("%s cannot be saved without a household (HaushaltKontext)."
 					.formatted(getClass().getSimpleName()));
+		}
+	}
+
+	/**
+	 * Die Regeln über mehrere Felder des Aggregats, auch über seine Listen (ADR 0024); ohne Regeln keine Verstöße.
+	 * Unterklassen rufen hier ihre Spring-freie Regelklasse auf (z.&nbsp;B. {@code Vertragsregeln}).
+	 * <p>
+	 * Regeln hängen nur von den Daten ab, nie von „heute“, und brauchen keine Datenbank (das prüft der Service). Sie
+	 * melden alle Verstöße auf einmal, mit Pfaden im Aggregat ({@link Verstoss#pfad}); weicht die Anfrage davon ab
+	 * (andere Reihenfolge, Einträge, die nicht aus der Anfrage stammen), übersetzt der Service sie.
+	 */
+	protected List<Verstoss> regelverstoesse() {
+		return List.of();
+	}
+
+	/**
+	 * Vor jedem Schreiben: beim Anlegen schon bei {@code save}, beim Ändern erst beim Flush, auch wenn sich nur eine
+	 * {@code @ElementCollection} geändert hat (dann erhöht Hibernate die {@link #version}). Ein ungültiges Aggregat
+	 * wird nicht gespeichert, die Transaktion rollt zurück.
+	 *
+	 * @throws UngueltigeEingabeException mit allen Verstößen (400 {@code VALIDIERUNG})
+	 */
+	@PrePersist
+	@PreUpdate
+	void regelnPruefen() {
+		var verstoesse = regelverstoesse();
+		if (!verstoesse.isEmpty()) {
+			// Nur Pfade und Codes, keine Werte: Die Meldung landet womöglich im Log.
+			throw new UngueltigeEingabeException(verstoesse, "%s %s violates its rules: %s".formatted(
+					getClass().getSimpleName(), id,
+					verstoesse.stream().map(verstoss -> verstoss.feld() + " " + verstoss.code()).toList()));
 		}
 	}
 

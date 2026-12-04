@@ -189,12 +189,56 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
 - **Fachliche Prüfungen im Service**, die Bean Validation nicht leisten kann (z.&nbsp;B. unbekannte
   oder fremde Kategorie), werfen `shared.fehler.UngueltigeEingabeException(feld, code, detail)`. Die
   Antwort hat dasselbe Format wie bei `@Valid`; `code` ist ein Name in PascalCase (`Unbekannt`).
-- **Regeln über mehrere Felder** (z.&nbsp;B. Laufzeitende nach Beginn) sind eigene Constraints auf dem
-  Record. Der Validator hängt den Verstoß an das Feld, das die SPA markieren soll
-  (`disableDefaultConstraintViolation()`, `buildConstraintViolationWithTemplate(...).addPropertyNode("laufzeitende")`);
-  sonst ist `feld` leer. `code` ist der Name der Annotation, z.&nbsp;B. `LaufzeitendeNachBeginn`.
-  Beispiel: `FehlerBehandlungTests`.
+- **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln). Klassen-Constraints
+  an Anfragen (z.&nbsp;B. `LaufzeitendeNachBeginn`) sind die frühere Form und kommen nicht neu hinzu; ihr Validator
+  hängt den Verstoß per `addPropertyNode(...)` an ein Feld.
 - `detail` ist englisch und für Entwickler; Texte für Nutzer bildet die SPA aus `code`.
+
+### Aggregatregeln
+
+Wo welche Regel liegt, entscheidet [ADR 0024](entscheidungen/0024-validierung.md): ein Feld für sich an der Anfrage
+(Bean Validation), mehrere Felder des Aggregats als Aggregatregel, alles mit Datenbank im Service. Aggregatregeln
+prüft `FachEntity` vor jedem Schreiben (`@PrePersist`/`@PreUpdate`), gleich welcher Code speichert, auch wenn sich
+nur eine `@ElementCollection` geändert hat.
+
+Eine neue Regel anlegen:
+
+1. **Regel in die Regelklasse des Aggregats**, Spring-frei, z.&nbsp;B. `Vertragsregeln` im Unterpaket `regeln` des
+   Themas. Sie bekommt die Daten des Aggregats und liefert **alle** Verstöße als Liste von `shared.fehler.Verstoss`
+   (Feldpfad, `code` in PascalCase, `parameter` für den Text der SPA), nicht nur den ersten. Pfade in Listen mit
+   `Verstoss.pfad("preise", 2, "gueltigAb")`; ohne passendes Feld ist `feld` `null`.
+2. **Das Entity überschreibt `regelverstoesse()`** und ruft die Regelklasse auf (einmal je Aggregat). Ein Verstoß
+   wirft `UngueltigeEingabeException` mit allen Verstößen (400 `VALIDIERUNG`); nichts wird gespeichert.
+3. **Pfade übersetzen**, wo die Anfrage anders aussieht als das Aggregat: Die Regel meldet Pfade im Aggregat
+   (sortierte Liste, auch automatisch angelegte Einträge). Der Service, der speichert, ordnet sie der Anfrage zu,
+   bei Listen über einen fachlichen Schlüssel (bei Preisen `gueltigAb`), nicht über den Index. Einträge, die nicht
+   aus der Anfrage stammen, und Aktionen mit eigener Anfrage (z.&nbsp;B. Wiederaufnahme) hängen den Verstoß an das
+   Feld, das ihn ausgelöst hat, sonst an keines.
+4. **Vorschau:** Sie ruft dieselbe Regelklasse auf, ohne zu speichern, und antwortet ebenfalls mit 400.
+5. **Code und Parameter** in die Tabelle des Endpunkts in [`api.md`](api.md); je Weg, der speichert, ein Test, der
+   die Regel auslöst.
+
+Was keine Aggregatregel ist:
+
+- **Abhängig von „heute“:** Eine Regel prüft nur die Daten, sonst würden gespeicherte Daten allein durch Zeitablauf
+  ungültig.
+- **Vorbedingungen einer Aktion** (z.&nbsp;B. Wiederaufnahme erst nach dem Vertragsende, das von heute abhängt)
+  gelten nicht für jeden gespeicherten Zustand. Sie prüft die Aktion bzw. ihr Service vorher.
+- **Mit Datenbank** (z.&nbsp;B. Kategorie gehört zum Haushalt): `UngueltigeEingabeException` im Service.
+
+Beim Speichern ist zu beachten:
+
+- **Zeitpunkt:** Beim Anlegen fliegt der Fehler schon bei `save`, beim Ändern erst beim Flush. Services flushen ohnehin
+  vor der Antwort ([Version](#fachendpunkte-und-fach-entities)). Ohne Flush scheitert erst der Commit, Spring
+  verpackt die Exception in eine `TransactionSystemException`; `FehlerBehandlung` packt sie aus, die Antwort bleibt
+  400.
+- **Altdaten**, die eine neue Regel verletzen, lassen sich lesen. Beim nächsten Speichern fällt der Verstoß auf,
+  auch wenn die Änderung ihn nicht verursacht hat; migriert wird nicht.
+- **Jobs ohne Nutzer** überspringen ein ungültiges Aggregat: je Aggregat eine eigene Transaktion (nach einer
+  Exception beim Flush ist die Hibernate-Session unbrauchbar), `UngueltigeEingabeException` fangen (beim Commit als
+  Ursache einer `TransactionSystemException`), die ID des Aggregats mit den Pfaden und Codes protokollieren (keine
+  Werte, siehe [Logs](#logs)) und nichts korrigieren.
+- Beispiel und Tests: `AggregatregelnTests` mit dem Test-Aggregat `RegelTestdaten`.
 
 ## Logs
 

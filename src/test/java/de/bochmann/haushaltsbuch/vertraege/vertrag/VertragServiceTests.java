@@ -108,8 +108,8 @@ class VertragServiceTests {
 	void unbekannteKategorieUngueltig() {
 		assertThatThrownBy(() -> HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage(UUID.randomUUID()))))
 				.isInstanceOfSatisfying(UngueltigeEingabeException.class, e -> {
-					assertThat(e.getFeld()).isEqualTo("kategorieId");
-					assertThat(e.getCode()).isEqualTo("Unbekannt");
+					assertThat(e.getVerstoesse().getFirst().feld()).isEqualTo("kategorieId");
+					assertThat(e.getVerstoesse().getFirst().code()).isEqualTo("Unbekannt");
 				});
 	}
 

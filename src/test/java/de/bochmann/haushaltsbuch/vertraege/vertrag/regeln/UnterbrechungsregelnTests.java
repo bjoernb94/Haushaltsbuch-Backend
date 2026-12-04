@@ -74,7 +74,7 @@ class UnterbrechungsregelnTests {
 
 	private static String code(Angaben angaben) {
 		return assertThrows(UngueltigeEingabeException.class, () -> Unterbrechungsregeln.pruefe(angaben, MAERZ))
-				.getCode();
+				.getVerstoesse().getFirst().code();
 	}
 
 	@Test

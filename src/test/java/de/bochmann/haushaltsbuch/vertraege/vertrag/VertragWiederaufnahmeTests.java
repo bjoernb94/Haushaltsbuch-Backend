@@ -113,8 +113,8 @@ class VertragWiederaufnahmeTests {
 
 	private static void feldfehler(Runnable aufruf, String feld, String code) {
 		assertThatThrownBy(aufruf::run).isInstanceOfSatisfying(UngueltigeEingabeException.class, e -> {
-			assertThat(e.getFeld()).isEqualTo(feld);
-			assertThat(e.getCode()).isEqualTo(code);
+			assertThat(e.getVerstoesse().getFirst().feld()).isEqualTo(feld);
+			assertThat(e.getVerstoesse().getFirst().code()).isEqualTo(code);
 		});
 	}
 
@@ -248,9 +248,9 @@ class VertragWiederaufnahmeTests {
 
 		assertThatThrownBy(() -> wiederaufnehmen(vertrag, ende, null))
 				.isInstanceOfSatisfying(UngueltigeEingabeException.class, e -> {
-					assertThat(e.getFeld()).isEqualTo("datum");
-					assertThat(e.getCode()).isEqualTo("NachVertragsende");
-					assertThat(e.getParameter()).containsEntry("vertragsende", ende);
+					assertThat(e.getVerstoesse().getFirst().feld()).isEqualTo("datum");
+					assertThat(e.getVerstoesse().getFirst().code()).isEqualTo("NachVertragsende");
+					assertThat(e.getVerstoesse().getFirst().parameter()).containsEntry("vertragsende", ende);
 				});
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
 				vertrag.version(), wieder, wieder.minusDays(1), Verlaengerung.MONATLICH, 1, null))),
