@@ -18,7 +18,7 @@ import java.time.LocalDate;
 /**
  * Angaben des Dialogs „Wieder aufnehmen“ für einen gekündigten oder beendeten Vertrag. Die Vorbedingungen (nach dem
  * Vertragsende, Laufzeit bei kündbaren) prüft {@link Wiederaufnahmeregeln}, danach der Vertrag seine
- * {@link Vertragsregeln} (gleiche Währung, kein zweiter eingetragener Preis am Tag); siehe {@code docs/api.md}.
+ * {@link Vertragsregeln} (gleiche Währung, kein zweiter eingetragener Preis am Tag); siehe {@code docs/api/vertraege.md}.
  *
  * @param version wie beim Ändern
  * @param datum erster Tag nach der Unterbrechung; liegt er direkt nach dem Vertragsende, geht es ohne Unterbrechung

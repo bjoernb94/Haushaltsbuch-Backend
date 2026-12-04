@@ -90,7 +90,7 @@ public class Laufzeitberechnung {
 		return vertrag.unterbrechungen().stream().filter(unterbrechung -> unterbrechung.enthaelt(heute)).findFirst();
 	}
 
-	/** Art und Termine der Kündigung; die Regeln stehen in {@code docs/api.md}, Abschnitt Verträge. */
+	/** Art und Termine der Kündigung; die Regeln stehen in {@code docs/api/vertraege.md}. */
 	public Kuendigung kuendigung(Vertragsdaten vertrag) {
 		Integer frist = vertrag.kuendigungsfristMonate();
 		switch (status(vertrag)) {

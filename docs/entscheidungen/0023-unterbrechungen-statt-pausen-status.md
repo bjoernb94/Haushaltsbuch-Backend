@@ -39,4 +39,4 @@ braucht die Berechnung aber für jede Abbuchung, auch rückwirkend.
   passen; die Vorschau bekommt die Unterbrechungen als Werte mit, weil das Formular sie entfernen kann.
 - Ein unterbrochener Vertrag zählt wie ein beendeter nicht als laufend, hat keine nächste Preisänderung und keine
   Prognose; die Liste sortiert ihn zwischen gekündigten und beendeten.
-- Die Regeln stehen in `docs/api.md`, Abschnitt „Wieder aufnehmen“.
+- Die Regeln stehen in `docs/api/vertraege.md`, Abschnitt „Wieder aufnehmen“.

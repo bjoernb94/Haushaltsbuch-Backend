@@ -34,13 +34,13 @@ class VertragController {
 		this.service = service;
 	}
 
-	/** Sortiert nach Dringlichkeit der Kündigung, siehe {@code docs/api.md}. */
+	/** Sortiert nach Dringlichkeit der Kündigung, siehe {@code docs/api/vertraege.md}. */
 	@GetMapping
 	List<VertragAntwort> vertraegeAuflisten() {
 		return service.auflisten();
 	}
 
-	/** Laufende Verträge, Kosten je Währung und die nächsten Kündigungsfristen, siehe {@code docs/api.md}. */
+	/** Laufende Verträge, Kosten je Währung und die nächsten Kündigungsfristen, siehe {@code docs/api/vertraege.md}. */
 	@GetMapping("/uebersicht")
 	VertragsuebersichtAntwort vertragsuebersichtAbrufen() {
 		return service.uebersicht();

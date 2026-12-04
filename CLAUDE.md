@@ -7,7 +7,8 @@ Backend of a household-budget app ("Haushaltsbuch"). Docs, comments and the READ
 ## Documentation
 
 `README.md` is the entry point (setup, start, module overview with the Mermaid diagram). Details live in `docs/`:
-`docs/api.md` (contract for the SPA: login, endpoints, error codes, money/date format, business endpoint rules),
+`docs/api.md` (contract for the SPA: login, endpoints, error codes, money/date format, business endpoint rules;
+the endpoints of each business module in `docs/api/<modul>.md`, e.g. `docs/api/vertraege.md`),
 `docs/entwicklung.md` (conventions: modules, household separation, entities, errors, DB, tests, Git),
 `docs/betrieb.md` (Docker Compose, Keycloak setup, configuration, prod, system status) and
 `docs/entscheidungen/` (ADRs, also those of the frontend; add a new one for architecture decisions instead of
@@ -116,7 +117,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   errors centrally: validation (`VALIDIERUNG` with `felder` = field, constraint name, non-default annotation attributes),
   Spring MVC errors, `NichtGefundenException`, catch-all 500, and the security chain's 401/403/CSRF (entry point and
   access-denied handler delegate to `handlerExceptionResolver`). Module-specific errors stay as `@ExceptionHandler` in
-  the module's controller with their own code. New codes go into the table in `docs/api.md`. Business checks in services
+  the module's controller with their own code. New general codes go into the table in `docs/api.md`, module codes into the "Fehlercodes" table of `docs/api/<modul>.md`. Business checks in services
   (e.g. unknown/foreign category) throw `UngueltigeEingabeException(feld, code, detail)` → same `VALIDIERUNG` +
   `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). The SPA maps each field code to one
   text across all forms, so a code means exactly one rule with the same `parameter` app-wide (reuse it across modules for

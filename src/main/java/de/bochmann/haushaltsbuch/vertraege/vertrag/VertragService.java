@@ -118,7 +118,7 @@ class VertragService {
 	 * @throws KonfliktException wenn {@code version} veraltet ist
 	 * @throws WiederaufnahmeNichtMoeglichException wenn der Vertrag weder gekündigt noch beendet ist oder kein
 	 *         Vertragsende hat
-	 * @throws UngueltigeEingabeException wenn eine Angabe nicht passt, siehe {@code docs/api.md}
+	 * @throws UngueltigeEingabeException wenn eine Angabe nicht passt, siehe {@code docs/api/vertraege.md}
 	 */
 	@Transactional
 	VertragAntwort wiederaufnehmen(UUID id, VertragWiederaufnahme wiederaufnahme) {

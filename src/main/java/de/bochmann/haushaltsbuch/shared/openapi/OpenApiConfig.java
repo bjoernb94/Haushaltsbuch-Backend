@@ -36,7 +36,7 @@ import java.util.TreeMap;
  * nullable ({@code application.yml}), Enums als eigene Schemas, und in Antworten ist jedes Feld Pflicht.
  * <p>
  * Die Feldregeln jeder Anfrage beschreibt {@link Regelbeschreibung} ({@code x-regeln}). Die einzelnen Fehlercodes
- * stehen nur in {@code docs/api.md}, nicht in der OpenAPI-Beschreibung.
+ * stehen nur in {@code docs/api.md} und {@code docs/api/<modul>.md}, nicht in der OpenAPI-Beschreibung.
  * Öffentliche Endpunkte markiert der Controller mit {@code @SecurityRequirements} ohne Inhalt.
  */
 @Configuration(proxyBeanMethods = false)
@@ -103,7 +103,7 @@ class OpenApiConfig {
 				"detail", typ("string").description("Englisch, nur für Entwickler und Logs."),
 				"instance", typ("string"),
 				"code", typ("string").description("Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; "
-						+ "Tabelle in docs/api.md, Abschnitt Fehlerantworten."),
+						+ "Tabellen in docs/api.md, Abschnitt Fehlerantworten, und docs/api/<modul>.md."),
 				"felder", typ("array").items(new Schema<>().$ref(FELDFEHLER))
 						.description("Nur bei VALIDIERUNG: je Verstoß ein Eintrag.")))
 				.required(List.of("status", "code")));

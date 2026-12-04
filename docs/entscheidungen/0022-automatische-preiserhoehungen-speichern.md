@@ -27,7 +27,7 @@ Versionskonflikt (ADR [0012](0012-konflikterkennung-per-version.md)) treffen. Da
 ## Folgen
 
 - Gespeicherte Preise sind keine reinen Eingaben mehr; die Herkunft steht in `vertrag_preis.automatisch`. Die
-  Rechenregeln stehen in `docs/api.md` (Preissteigerung, fällige Stufen).
+  Rechenregeln stehen in `docs/api/vertraege.md` (Preissteigerung, fällige Stufen).
 - Ob ein Eintrag automatisch bleibt, prüft das Backend gegen den gespeicherten Stand, nicht die SPA.
 - Bestehende Verträge werden nicht migriert: Ihre Stufen sind bis zum nächsten Speichern errechnet.
 - Ein gelöschter automatischer Preis heißt „an diesem Termin keine Erhöhung“. Damit er nicht beim nächsten Speichern

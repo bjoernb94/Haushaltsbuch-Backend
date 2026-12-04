@@ -30,4 +30,4 @@ Die OpenAPI-Beschreibung, die springdoc aus den Controllern erzeugt, ist der Ver
   nicht erst im Betrieb.
 - Schemanamen und `operationId` kommen aus DTO- und Methodennamen und müssen in der ganzen Anwendung
   eindeutig sein (Konventionen in [`entwicklung.md`](../entwicklung.md#openapi-beschreibung)).
-- Modulspezifische Fehlercodes stehen nicht in der Beschreibung, sondern in [`api.md`](../api.md).
+- Modulspezifische Fehlercodes stehen nicht in der Beschreibung, sondern in [`api.md`](../api.md) und den Dokumenten der Fachmodule unter `docs/api/`.
