@@ -6,7 +6,7 @@ import jakarta.validation.ConstraintValidatorContext;
 import jakarta.validation.Payload;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -73,7 +73,7 @@ class FehlerBehandlungTests {
 				.andExpect(jsonPath("$.felder[?(@.feld == 'email')].code").value("Email"))
 				// Ein leeres Passwort verletzt beide Constraints.
 				.andExpect(jsonPath("$.felder[?(@.feld == 'passwort')].code")
-						.value(containsInAnyOrder("NotBlank", "Size")))
+						.value(containsInAnyOrder("NotEmpty", "Size")))
 				// Nur gesetzte Attribute, nicht max, message, groups …
 				.andExpect(jsonPath("$.felder[?(@.code == 'Size')].parameter").value(
 						containsInAnyOrder(Map.of("min", 8))))
@@ -142,7 +142,7 @@ class FehlerBehandlungTests {
 	@RestController
 	static class TestController {
 
-		record Anfrage(@NotBlank @Email String email, @NotBlank @Size(min = 8) String passwort) {
+		record Anfrage(@NotEmpty @Email String email, @NotEmpty @Size(min = 8) String passwort) {
 		}
 
 		@EndeNachBeginn

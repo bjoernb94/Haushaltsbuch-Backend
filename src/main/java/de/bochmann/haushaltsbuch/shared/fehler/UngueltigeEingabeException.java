@@ -8,7 +8,7 @@ import java.util.Map;
  * wie bei {@code @Valid}. Die SPA behandelt beide Fälle gleich.
  * <p>
  * {@code code} ist wie bei Constraints ein Name in PascalCase (z.&nbsp;B. {@code Unbekannt}), damit
- * er sich in {@code felder} nicht von Annotationsnamen wie {@code NotBlank} unterscheidet.
+ * er sich in {@code felder} nicht von Annotationsnamen wie {@code NotNull} unterscheidet.
  */
 public class UngueltigeEingabeException extends RuntimeException {
 

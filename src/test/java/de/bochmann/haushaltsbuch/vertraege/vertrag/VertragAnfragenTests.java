@@ -11,7 +11,6 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauEinma
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauPreis;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauPreissteigerung;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauUnterbrechung;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.junit.jupiter.api.Test;
@@ -43,8 +42,7 @@ class VertragAnfragenTests {
 	}
 
 	/**
-	 * Die Vorschau prüft ihre Felder wie das Anlegen, nur ohne Pflicht ({@code NotNull}, {@code NotEmpty},
-	 * {@code NotBlank}) außer bei {@code kuendbar}; sonst zeigte sie Werte, die sich nicht speichern lassen. Für die
+	 * Die Vorschau prüft ihre Felder wie das Anlegen, nur ohne Pflicht ({@code NotNull}, {@code NotEmpty}) außer bei {@code kuendbar}; sonst zeigte sie Werte, die sich nicht speichern lassen. Für die
 	 * Zeilen (Preise, Einmalkosten, Preissteigerung) gilt dasselbe mit eigenen Typen der Vorschau.
 	 */
 	@Test
@@ -108,7 +106,7 @@ class VertragAnfragenTests {
 				.doesNotContainAnyElementsOf(NUR_VORSCHAU);
 	}
 
-	private static final Set<Class<?>> PFLICHT = Set.of(NotNull.class, NotEmpty.class, NotBlank.class);
+	private static final Set<Class<?>> PFLICHT = Set.of(NotNull.class, NotEmpty.class);
 
 	/** Je Feld Name, Typ und Annotationen (inkl. ihrer Attribute). */
 	private static List<String> beschreibung(Class<? extends Record> record) {

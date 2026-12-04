@@ -177,10 +177,10 @@ class Vertrag extends FachEntity {
 	 * bleiben, wie sie sind, und Termine bis {@link #preissteigerungBetrachtetBis} entstehen nicht neu.
 	 */
 	void setzen(Vertragsangaben anfrage, VertragKategorie kategorie, Vertragsberechnung berechnung) {
-		this.anbieter = anfrage.anbieter().strip();
-		this.bezeichnung = text(anfrage.bezeichnung());
+		this.anbieter = anfrage.anbieter();
+		this.bezeichnung = anfrage.bezeichnung();
 		this.kategorie = kategorie;
-		this.vertragsnummer = text(anfrage.vertragsnummer());
+		this.vertragsnummer = anfrage.vertragsnummer();
 		this.preissteigerung = anfrage.preissteigerung() != null ? anfrage.preissteigerung().preissteigerung() : null;
 		this.preisgarantieBis = anfrage.preisgarantieBis();
 		this.erinnerungSonderkuendigung = anfrage.erinnerungSonderkuendigung();
@@ -203,7 +203,7 @@ class Vertrag extends FachEntity {
 		this.verlaengerung = daten.verlaengerung();
 		this.kuendigungsfristMonate = daten.kuendigungsfristMonate();
 		this.gekuendigtZum = anfrage.gekuendigtZum();
-		this.notiz = text(anfrage.notiz());
+		this.notiz = anfrage.notiz();
 		// Zuletzt, weil die fälligen Stufen von Regel, Garantie und Vertragsende abhängen.
 		var bisher = getPreise();
 		preiseSpeichern(anfrage.preise().stream().map(preis -> preis.vertragPreis(bisher)).toList(), berechnung);
@@ -280,10 +280,6 @@ class Vertrag extends FachEntity {
 		var stufen = berechnung.preise().faelligeStufen(daten(), new Preisliste(preise.stream().map(VertragPreis::preis).toList()),
 				preisprognose());
 		return Stream.concat(preise.stream(), stufen.stream().map(VertragPreis::stufe)).sorted(REIHENFOLGE).toList();
-	}
-
-	private static String text(String wert) {
-		return wert == null || wert.isBlank() ? null : wert.strip();
 	}
 
 	/** Die Angaben für die Berechnung. */

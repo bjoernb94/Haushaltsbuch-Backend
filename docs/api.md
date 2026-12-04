@@ -83,7 +83,7 @@ Session-Cookie. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das
   - **403**, `code` `KONTO_UNVOLLSTAENDIG`: Passwort stimmt, aber das Konto hat im Backend keinen
     Haushalt (z.&nbsp;B. nach einem Abbruch bei der Registrierung). Erneutes Anmelden hilft nicht, nur
     der Support ([Betrieb](betrieb.md#konten-und-registrierung)); die SPA verweist darauf.
-  - **400**, `code` `VALIDIERUNG`: Felder fehlen
+  - **400**, `code` `VALIDIERUNG`: Felder fehlen oder sind leer
   - **503**, `code` `KEYCLOAK_NICHT_ERREICHBAR`: Keycloak antwortet nicht rechtzeitig
 - **Registrierung:** Nach **201** ist der Nutzer direkt angemeldet. Scheitert nur die automatische
   Anmeldung, bleibt es bei 201 und die SPA zeigt die Login-Seite (erkennbar an der 401 beim
@@ -178,7 +178,7 @@ ist englisch und nur für Entwickler und Logs gedacht.
 ```
 
 Bei `VALIDIERUNG` listet `felder` jeden Verstoß einzeln (ein Feld kann mehrere haben): `code` ist
-der Name der Bean-Validation-Annotation (`NotBlank`, `NotEmpty`, `Size`, `Email` …), `parameter`
+der Name der Bean-Validation-Annotation (`NotNull`, `NotEmpty`, `Size`, `Email` …), `parameter`
 enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`).
 
 - **Fachliche Prüfungen** (z.&nbsp;B. unbekannte oder fremde Kategorie) kommen im selben Format,
@@ -203,6 +203,12 @@ enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`).
 
 Dazu kommen die Codes der einzelnen Endpunkte (siehe [Anmeldung](#ablauf-für-die-spa) und
 [Registrierung](#registrierung)).
+
+## Texte
+
+Das Backend bereinigt alle Texte in Anfragen, bevor es sie prüft: Leerraum am Anfang und Ende fällt weg, leere
+Texte werden `null`. Ein Pflichttext aus Leerzeichen gilt damit als fehlend (Feldfehler `NotNull`), und
+Höchstlängen zählen den bereinigten Text. Nur das Passwort bleibt, wie es ist; ein leeres ergibt `NotEmpty`.
 
 ## Geldbeträge und Datum
 
@@ -352,7 +358,7 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 | `notiz` | nein | höchstens 1000 Zeichen |
 
 Alle Datumsfelder zwischen `1900-01-01` und `2199-12-31` (Feldfehler `PlausiblesDatum`, siehe
-[Geldbeträge und Datum](#geldbeträge-und-datum)). Leere Texte speichert das Backend als `null`. Einen **Status** schickt die SPA nicht mit; er wird
+[Geldbeträge und Datum](#geldbeträge-und-datum)). Leere Texte werden `null` (siehe [Texte](#texte)). Einen **Status** schickt die SPA nicht mit; er wird
 berechnet (siehe unten).
 
 #### Preise
@@ -408,7 +414,7 @@ vorab bezahlte Hardware); gleiche Einträge auch (zwei Geräte am selben Tag).
 | Regel | Feldfehler (an `einmalkosten[i]…`, `i` = Position in der Anfrage) |
 |---|---|
 | Liste angegeben, höchstens 100 Einträge | `NotNull` bzw. `Size` an `einmalkosten` |
-| `bezeichnung` („Wofür“) angegeben, höchstens 200 Zeichen | `NotBlank` bzw. `Size` an `einmalkosten[i].bezeichnung` |
+| `bezeichnung` („Wofür“) angegeben, höchstens 200 Zeichen | `NotNull` bzw. `Size` an `einmalkosten[i].bezeichnung` |
 | `betrag` größer 0 | `PositiverBetrag` an `einmalkosten[i].betrag` |
 | `betrag` in derselben Währung wie der erste Preis | `GleicheWaehrung` an `einmalkosten[i].betrag.waehrung` |
 | `faelligAm` angegeben | `NotNull` an `einmalkosten[i].faelligAm` |
@@ -608,7 +614,7 @@ nicht zurückgeschickt:
     bestimmbar“.
   - `fristMonate` ist die hinterlegte Frist (`null`, wenn keine angegeben ist; gerechnet wird dann mit 0).
 
-Fehler: **400** `VALIDIERUNG` mit den Feldfehlern aus der Tabelle (und den üblichen wie `NotBlank`,
+Fehler: **400** `VALIDIERUNG` mit den Feldfehlern aus der Tabelle (und den üblichen wie `NotNull`,
 `Size`, `Max`, `DecimalMin`, `DecimalMax`, `Digits`).
 
 ### Verträge auflisten

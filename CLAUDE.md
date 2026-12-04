@@ -120,6 +120,8 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   constraints whose validator attaches the violation to a field (`addPropertyNode`), otherwise `feld` is null.
 - Logs never contain personal data (email, names, notes, request bodies), also not in exception messages
   that may get logged; name users by their Keycloak ID (`sub`). See `docs/entwicklung.md` "Logs".
+- Strings in request bodies are trimmed and empty ones become `null` centrally (`shared.eingabe.Textbereinigung`): required
+  texts use `@NotNull`, never `@NotBlank`; `@Unbereinigt` exempts a field (password), which then needs `@NotEmpty`.
 - Money is always `shared.geld.Betrag` (value + `Currency`, `@Embedded`, columns `<feld>_wert NUMERIC(19, 2)` and
   `<feld>_waehrung VARCHAR(3)` via `ImplicitNamingStrategyComponentPathImpl`; JSON `{"wert": 12.34, "waehrung": "EUR"}`,
   value as number). Only EUR is allowed for now (`ErlaubteWaehrung`, foreign currencies in #30), but never assume

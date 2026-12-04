@@ -5,7 +5,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -31,7 +33,7 @@ class AnmeldungController {
 		this.anmeldung = anmeldung;
 	}
 
-	record AnmeldungAnfrage(@NotBlank String email, @NotBlank String passwort) {
+	record AnmeldungAnfrage(@NotNull String email, @NotEmpty @Unbereinigt String passwort) {
 
 		@Override
 		public String toString() {
