@@ -140,6 +140,25 @@ class VertragVorschauControllerTests {
 				.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
 	}
 
+	/** Ein Preis nach dem letzten Vertragstag gilt nie; am letzten Tag noch (#188). */
+	@Test
+	void vorschauPreisNichtNachVertragsende() throws Exception {
+		String vertrag = """
+				{"kuendbar": true, "zahlweise": "MONATLICH", "beginn": "2025-01-01", "gekuendigtZum": "2025-06-30",
+				 "preise": [{"gueltigAb": "2025-01-01", "betrag": {"wert": 10.00, "waehrung": "EUR"}},
+				            {"gueltigAb": "%s", "betrag": {"wert": 11.00, "waehrung": "EUR"}}]}
+				""";
+
+		mockMvc.perform(vorschau(vertrag.formatted("2025-06-30")))
+				.andExpect(status().isOk());
+		mockMvc.perform(vorschau(vertrag.formatted("2025-07-01")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("preise[1].gueltigAb"))
+				.andExpect(jsonPath("$.felder[0].code").value("PreisNichtNachVertragsende"))
+				.andExpect(jsonPath("$.felder[0].parameter.vertragsende").value("2025-06-30"))
+				.andExpect(jsonPath("$.felder", hasSize(1)));
+	}
+
 	@Test
 	void vorschauMitUnterbrechungen() throws Exception {
 		String unterbrechungen = """

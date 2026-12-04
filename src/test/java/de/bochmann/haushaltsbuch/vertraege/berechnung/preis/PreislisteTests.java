@@ -4,7 +4,6 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,9 +48,9 @@ class PreislisteTests {
 
 	@Test
 	void naechsteAenderungIstDerEintragNachDemHeutigen() {
-		assertThat(preise.naechsteAenderung(HEUTE, Optional.empty()))
+		assertThat(preise.naechsteAenderung(HEUTE))
 				.contains(new Preisaenderung(d("2027-01-01"), euro("15.00"), Preisaenderungsart.ANGEKUENDIGT));
-		assertThat(preise.naechsteAenderung(d("2027-01-01"), Optional.empty())).isEmpty();
+		assertThat(preise.naechsteAenderung(d("2027-01-01"))).isEmpty();
 	}
 
 	/** Beginnt der Vertrag erst in der Zukunft, ist der erste Eintrag schon der Betrag, keine Änderung. */
@@ -61,14 +60,7 @@ class PreislisteTests {
 				new Preis(d("2027-07-01"), euro("11.00"))));
 
 		assertThat(kuenftig.am(HEUTE)).isEqualTo(euro("10.00"));
-		assertThat(kuenftig.naechsteAenderung(HEUTE, Optional.empty())).map(Preisaenderung::ab).contains(d("2027-07-01"));
-	}
-
-	/** Eine Änderung nach dem Vertragsende ist unlogisch (#79) und zählt nicht; am letzten Tag schon. */
-	@Test
-	void aenderungNachDemEndeZaehltNicht() {
-		assertThat(preise.naechsteAenderung(HEUTE, Optional.of(d("2026-12-31")))).isEmpty();
-		assertThat(preise.naechsteAenderung(HEUTE, Optional.of(d("2027-01-01")))).isPresent();
+		assertThat(kuenftig.naechsteAenderung(HEUTE)).map(Preisaenderung::ab).contains(d("2027-07-01"));
 	}
 
 	@Test

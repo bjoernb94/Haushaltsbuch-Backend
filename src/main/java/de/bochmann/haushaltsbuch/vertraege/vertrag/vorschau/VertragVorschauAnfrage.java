@@ -59,7 +59,7 @@ public record VertragVorschauAnfrage(
 	 * Positionen der Anfrage; unvollständige Zeilen als {@code null}, damit keine Regel sie prüft.
 	 */
 	Vertragsregeln.Regeldaten regeldaten() {
-		return new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum,
+		return new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum, daten().vertragsende().orElse(null),
 				preise == null ? List.of() : preise.stream()
 						.map(preis -> preis != null && preis.vollstaendig() ? preis.preis() : null).toList(),
 				preissteigerung, einmalkosten == null ? List.of() : einmalkosten,

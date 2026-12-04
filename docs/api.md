@@ -385,11 +385,12 @@ gespeicherten Angaben (Altdaten, neue Regel) fallen bei jedem Speichern auf, auc
 #### Preise
 
 Ein Vertrag hat eine Liste von Preisen mit Gültigkeitsdatum, z.&nbsp;B. frühere Preise, angekündigte
-Erhöhungen oder Aktionspreise. Jeder Eintrag hat ein `gueltigAb`, der früheste genau den `beginn`. Ein Preis gilt
-von seinem `gueltigAb` bis zum nächsten Eintrag.
+Erhöhungen oder Aktionspreise. Jeder Eintrag hat ein `gueltigAb`, der früheste genau den `beginn`, keiner nach dem
+letzten Vertragstag. Ein Preis gilt von seinem `gueltigAb` bis zum nächsten Eintrag. So hat jede Abbuchung einen
+Preis: Abbuchungen beginnen am `beginn`, und Preise gelten nach Kalender, auch in Unterbrechungen.
 
 `betrag` in der [Antwort](#antwort) ist der **aktuelle Preis**: der heute gültige, bei einem beendeten Vertrag der
-an seinem letzten Tag gültige (ein Eintrag nach dem Vertragsende wurde nie gezahlt); beginnt der Vertrag erst in
+an seinem letzten Tag gültige; beginnt der Vertrag erst in
 der Zukunft, der erste Eintrag. Ist seit dem letzten Speichern eine Stufe der Preissteigerung fällig geworden, ist
 es diese (`betragErrechnet`, siehe [Fällige Stufen](#faellige-stufen)).
 
@@ -406,6 +407,7 @@ und es gelten dieselben Regeln (z.&nbsp;B. `PreisNichtVorBeginn`, wenn der Begin
 | `gueltigAb` bei jedem Eintrag | `NotNull` an `preise[i].gueltigAb` |
 | kein `gueltigAb` doppelt (die spätere Wiederholung ist der Fehler) | `GueltigAbEindeutig` an `preise[i].gueltigAb` |
 | kein `gueltigAb` vor `beginn`, auch wenn der Beginn später nach hinten verschoben wird | `PreisNichtVorBeginn` an `preise[i].gueltigAb`, `parameter.beginn` |
+| kein `gueltigAb` nach dem letzten Vertragstag (`gekuendigtZum` bzw. Laufzeitende bei Verlängerung `KEINE`, das frühere; am letzten Tag gilt ein Preis noch), auch wenn die Kündigung später vor bestehende Preise rückt, auch automatische; der Nutzer entfernt sie dann. Ein stornierter Vertrag behält seinen Preis ab `beginn` | `PreisNichtNachVertragsende` an `preise[i].gueltigAb`, `parameter.vertragsende` |
 | der früheste Eintrag gilt genau ab `beginn`, nicht später (davor meldet `PreisNichtVorBeginn`) | `ErsterPreisAbBeginn` an `preise[i].gueltigAb` dieses Eintrags, `parameter.beginn` |
 | `betrag` größer 0 | `PositiverBetrag` an `preise[i].betrag` |
 | alle Beträge in derselben Währung wie der früheste (eine Währung am Vertrag kommt mit [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)) | `GleicheWaehrung` an `preise[i].betrag.waehrung`, `parameter.waehrung` (die erwartete, z.&nbsp;B. `EUR`) |
@@ -418,10 +420,9 @@ Dazu wie bei jedem Datum `PlausiblesDatum` an `preise[i].gueltigAb`. Die Antwort
 | `FRUEHER` | vor dem aktuellen |
 | `AKTUELL` | genau einer: der, aus dem `betrag` stammt (ist `betrag` errechnet, der, auf dem er aufbaut) |
 | `ANGEKUENDIGT` | nach dem aktuellen, beginnt spätestens am letzten Vertragstag |
-| `NACH_ENDE` | beginnt nach dem letzten Vertragstag (`gekuendigtZum` bzw. Laufzeitende ohne Verlängerung, das frühere), gilt also nie |
 
 Damit trennt die SPA im Formular „Betrag“ von den übrigen Preisen und beschriftet die Preisliste („aktuell“,
-„angekündigt“, „nach Vertragsende“), ohne mit dem Datum des Browsers zu vergleichen. Bei einem beendeten Vertrag
+„angekündigt“), ohne mit dem Datum des Browsers zu vergleichen. Bei einem beendeten Vertrag
 ist der zuletzt gezahlte `AKTUELL`. `art` wird beim Ändern ignoriert.
 
 #### Einmalkosten
@@ -591,8 +592,7 @@ nicht zurückgeschickt:
   `ANGEKUENDIGT`. Beginnt der Vertrag erst in der Zukunft, ist der erste Eintrag keine Änderung (er ist schon
   `betrag`). Sonst der erste Preis der [Prognose](#prognose) mit `art` `PROGNOSE`; ein angekündigter Eintrag kommt
   immer zuerst, weil die Prognose erst danach beginnt. Eine errechnete Stufe ist keine Änderung, sie ist schon
-  `betrag`. `null`, wenn keine bekannt ist, der Vertrag beendet, storniert oder unterbrochen ist oder der Eintrag
-  nach dem Vertragsende liegt.
+  `betrag`. `null`, wenn keine bekannt ist oder der Vertrag beendet, storniert oder unterbrochen ist.
 - <a id="prognose"></a>**`prognose`:** die nächsten drei Preise `{ ab, betrag }` aus der
   [Preissteigerung](#preissteigerung) nach heute; leer ohne Regel oder bei einem beendeten, stornierten oder
   unterbrochenen Vertrag.
@@ -603,7 +603,7 @@ nicht zurückgeschickt:
   dort weiter. `betrag` und `kostenProMonat` rechnen nicht mit der Prognose.
 - **`preisverlauf`:** die Punkte für das Diagramm `{ ab, betrag, art }`, sortiert nach `ab`: die Einträge der
   [Preisliste](#preise) (`FRUEHER` und `AKTUELL` als `GEZAHLT`, auch automatische; `ANGEKUENDIGT` als
-  `ANGEKUENDIGT`; `NACH_ENDE` fallen weg), die seit dem letzten Speichern fälligen Stufen (`ERRECHNET`, siehe
+  `ANGEKUENDIGT`), die seit dem letzten Speichern fälligen Stufen (`ERRECHNET`, siehe
   [Fällige Stufen](#faellige-stufen)) und die drei aus `prognose` (`PROGNOSE`). Die SPA zeichnet nur.
 - **Kündigung:** `art` ist die erste passende Zeile:
 
@@ -739,8 +739,8 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 - `gekuendigtZum` wird geleert, `laufzeitende`, `verlaengerung` und `kuendigungsfristMonate` werden übernommen; sie
   zählen ab `aktuellerBeginn`.
 - `betrag` wird ein eingetragener Preis ab `datum`. Ein automatischer Preis an diesem Tag
-  ([ADR 0022](entscheidungen/0022-automatische-preiserhoehungen-speichern.md), schon gespeichert oder in diesem
-  Speichern fällig) wird ersetzt und entsteht nicht wieder ([Gelöschte Stufen bleiben gelöscht](#betrachtet-bis)).
+  ([ADR 0022](entscheidungen/0022-automatische-preiserhoehungen-speichern.md), in diesem Speichern fällig; gespeichert
+  nur in Altdaten, weil kein Preis nach dem Vertragsende liegt) wird ersetzt und entsteht nicht wieder ([Gelöschte Stufen bleiben gelöscht](#betrachtet-bis)).
 - [Fällige Stufen](#faellige-stufen) werden gespeichert wie beim Ändern, auch die in der Unterbrechung.
 - Liegt `datum` in der Zukunft, ist der Vertrag bis dahin `UNTERBROCHEN` (Kündigung `WIEDER_AB`) und zählt wie ein
   beendeter nicht in „Laufende Verträge“ und „Kosten pro Monat“.
@@ -764,7 +764,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
   | Regel | Feld | Wann |
   |---|---|---|
   | `GleicheWaehrung` | `betrag.waehrung` | andere Währung als die Preise; `parameter.waehrung` |
-  | `GueltigAbEindeutig` | `betrag` | an `datum` gibt es schon einen eingetragenen Preis |
+  | `GueltigAbEindeutig` | `betrag` | an `datum` gibt es schon einen eingetragenen Preis (nur in Altdaten, siehe `PreisNichtNachVertragsende` unter [Preise](#preise)) |
   | jede andere | `null` | gespeicherte Angaben verletzen sie (Altdaten); korrigieren lässt sich das über [Ändern](#vertrag-ändern) |
 - **404** `NICHT_GEFUNDEN`: unbekannte ID oder Vertrag eines anderen Haushalts.
 

@@ -49,7 +49,7 @@ public class Laufzeitberechnung {
 		if (vertrag.gekuendigtZum() != null) {
 			return vertrag.gekuendigtZum().isBefore(heute) ? Vertragsstatus.BEENDET : Vertragsstatus.GEKUENDIGT;
 		}
-		if (endetMitLaufzeitende(vertrag) && vertrag.laufzeitende().isBefore(heute)) {
+		if (vertrag.endetMitLaufzeitende() && vertrag.laufzeitende().isBefore(heute)) {
 			return Vertragsstatus.BEENDET;
 		}
 		return Vertragsstatus.AKTIV;
@@ -65,16 +65,9 @@ public class Laufzeitberechnung {
 				|| status == Vertragsstatus.UNTERBROCHEN;
 	}
 
-	/**
-	 * Letzter Tag des Vertrags: {@code gekuendigtZum} oder das Laufzeitende, wenn er damit endet (kündbar, ohne
-	 * Verlängerung), bei beiden das frühere; leer, wenn er nicht endet.
-	 */
+	/** Letzter Tag des Vertrags, siehe {@link Vertragsdaten#vertragsende}. */
 	public Optional<LocalDate> vertragsende(Vertragsdaten vertrag) {
-		LocalDate ende = vertrag.gekuendigtZum();
-		if (endetMitLaufzeitende(vertrag) && (ende == null || vertrag.laufzeitende().isBefore(ende))) {
-			ende = vertrag.laufzeitende();
-		}
-		return Optional.ofNullable(ende);
+		return vertrag.vertragsende();
 	}
 
 	/**
@@ -156,11 +149,6 @@ public class Laufzeitberechnung {
 		}
 		boolean dringend = ChronoUnit.DAYS.between(heute, kuendigenBis) <= DRINGEND_TAGE;
 		return new Kuendigung(Kuendigungsart.KUENDIGEN_BIS, kuendigenBis, ende, frist, dringend);
-	}
-
-	/** Kündbar, ohne Verlängerung und mit Laufzeitende: Der Vertrag endet dann von selbst. */
-	private static boolean endetMitLaufzeitende(Vertragsdaten vertrag) {
-		return vertrag.kuendbar() && vertrag.verlaengerung() == Verlaengerung.KEINE && vertrag.laufzeitende() != null;
 	}
 
 	/**

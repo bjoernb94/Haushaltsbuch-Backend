@@ -20,6 +20,7 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauUnter
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -47,6 +48,9 @@ class VertragWiederaufnahmeTests {
 
 	@Autowired
 	private Clock clock;
+
+	@Autowired
+	private JdbcClient jdbcClient;
 
 	private final UUID haushalt = UUID.randomUUID();
 
@@ -264,11 +268,19 @@ class VertragWiederaufnahmeTests {
 		assertThat(imHaushalt(() -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
+	/** Kündigt Vertrag {@code id} direkt in der Datenbank: Altdaten, die heute {@code PreisNichtNachVertragsende} verletzen. */
+	private void gekuendigtInAltdaten(UUID id, LocalDate gekuendigtZum) {
+		jdbcClient.sql("UPDATE vertrag SET gekuendigt_zum = :zum WHERE id = :id")
+				.param("zum", gekuendigtZum).param("id", id).update();
+	}
+
+	/** Ein eingetragener Preis nach dem Vertragsende ist ungültig, am Tag der Wiederaufnahme also nur in Altdaten. */
 	@Test
 	void eingetragenerPreisAmDatumBleibtEindeutig() {
 		var preise = List.of(new VertragPreisAnfrage(beginn, euro("10.00"), null),
 				new VertragPreisAnfrage(wieder, euro("11.00"), null));
-		var vertrag = anlegen(abo(true, ende, preise, null));
+		var vertrag = anlegen(abo(true, null, preise, null));
+		gekuendigtInAltdaten(vertrag.id(), ende);
 
 		feldfehler(() -> wiederaufnehmen(vertrag, wieder, euro("12.00")), "betrag", "GueltigAbEindeutig");
 		// Ohne neuen Betrag gilt der eingetragene.
@@ -310,7 +322,7 @@ class VertragWiederaufnahmeTests {
 
 	@Test
 	void neuerBetragErsetztGespeichertenAutomatischenPreis() {
-		// Läuft zunächst, die Stufe am Tag der späteren Wiederaufnahme ist gespeichert; dann zum Ende gekündigt.
+		// Läuft zunächst, die Stufe am Tag der späteren Wiederaufnahme ist gespeichert; dann zum Ende gekündigt (Altdaten).
 		var anfrage = abo(true, null, VertragServiceTests.preis(beginn, "10.00"), steigerungAb(wieder));
 		var laufend = anlegen(anfrage);
 		assertThat(laufend.preise()).extracting(VertragPreisAntwort::automatisch).containsExactly(false, true);
@@ -320,7 +332,11 @@ class VertragWiederaufnahmeTests {
 		var gekuendigt = new VertragAnfrage(anfrage.anbieter(), null, anfrage.kategorieId(), null, preise,
 				anfrage.zahlweise(), null, null, List.of(), anfrage.preissteigerung(), null, true, true, beginn, null,
 				Verlaengerung.ZAHLUNGSINTERVALL, 0, ende, null);
-		var beendet = imHaushalt(() -> service.aendern(laufend.id(), aenderung(laufend.version(), gekuendigt, List.of())));
+		// Die Stufe läge nach dem Vertragsende: Kündigen geht erst, wenn der Nutzer sie entfernt.
+		feldfehler(() -> imHaushalt(() -> service.aendern(laufend.id(), aenderung(laufend.version(), gekuendigt,
+				List.of()))), "preise[1].gueltigAb", "PreisNichtNachVertragsende");
+		gekuendigtInAltdaten(laufend.id(), ende);
+		var beendet = imHaushalt(() -> service.abrufen(laufend.id()));
 		assertThat(beendet.preise()).extracting(VertragPreisAntwort::automatisch).containsExactly(false, true);
 
 		var wiederaufgenommen = wiederaufnehmen(beendet, wieder, euro("12.00"));

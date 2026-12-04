@@ -480,8 +480,8 @@ im dev-Profil). Ein zweites Konto zeigt auch, dass Verträge eines fremden Haush
   `GEKUENDIGT`, `BEENDET` (`gekuendigtZum` vorbei, Verlängerung `KEINE` mit vergangenem Laufzeitende), `STORNIERT`.
 - **Status:** `NICHT_BEGONNEN` (kündbar, schon gekündigt, gekündigt genau zum Beginn), `STORNIERT` (vor dem Beginn
   gekündigt, mit Einmalkosten), dazu `AKTIV`, `GEKUENDIGT` und `BEENDET`.
-- **Preisliste:** frühere, aktuelle und angekündigte Preise, eine Erhöhung nach dem Vertragsende (`NACH_ENDE`) und ein
-  beendeter Vertrag, dessen aktueller Preis der am letzten Tag ist.
+- **Preisliste:** frühere, aktuelle und angekündigte Preise, eine Erhöhung am letzten Vertragstag und ein beendeter
+  Vertrag, dessen aktueller Preis der am letzten Tag ist.
 - **Felder:** alle Zahlweisen, Kategorien und Zahlungswege; Frist keine, 0, 1 und 3 Monate; mit und ohne
   Bezeichnung; Höchstlängen; optionale Felder alle gefüllt und alle leer.
 - **Beginn als Anker:** Beginn am 31. (Abbuchungen am 31. bzw. Monatsletzten; monatlich kündbar zum 30., im

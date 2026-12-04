@@ -35,7 +35,6 @@ import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisprognose
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart.AKTUELL;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart.ANGEKUENDIGT;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart.FRUEHER;
-import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart.NACH_ENDE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Stichtag ist immer der 01.11.2026; die Beispiele entsprechen den Verträgen im Design. */
@@ -93,30 +92,32 @@ class VertragsberechnungTests {
 			aktuellIst(daten, preise, "2027-01-01", "10.00", AKTUELL, ANGEKUENDIGT);
 		}
 
-		/** Ein Eintrag nach dem Ende wurde nie gezahlt; am letzten Tag gilt er schon. */
+		/**
+		 * Ein beendeter Vertrag hat den an seinem letzten Tag gültigen Preis; ein Eintrag, der genau am letzten Tag
+		 * beginnt, gilt schon. Einträge nach dem Ende gibt es nicht ({@code PreisNichtNachVertragsende}).
+		 */
 		@Test
 		void beendetDerAmLetztenTagGueltige() {
 			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-07-01"), euro("12.00")),
 					new Preis(d("2026-09-01"), euro("15.00")));
 
-			aktuellIst(gekuendigtZum("2026-06-30"), preise, "2025-11-15", "10.00", AKTUELL, NACH_ENDE, NACH_ENDE);
-			aktuellIst(gekuendigtZum("2026-07-01"), preise, "2026-07-01", "12.00", FRUEHER, AKTUELL, NACH_ENDE);
+			aktuellIst(gekuendigtZum("2026-09-01"), preise, "2026-09-01", "15.00", FRUEHER, FRUEHER, AKTUELL);
 			aktuellIst(gekuendigtZum("2026-10-31"), preise, "2026-09-01", "15.00", FRUEHER, FRUEHER, AKTUELL);
-			aktuellIst(mit(Zahlweise.MONATLICH, "2025-11-15", "2026-08-31", Verlaengerung.KEINE, null), preise,
-					"2026-07-01", "12.00", FRUEHER, AKTUELL, NACH_ENDE);
+			aktuellIst(mit(Zahlweise.MONATLICH, "2025-11-15", "2026-09-01", Verlaengerung.KEINE, null), preise,
+					"2026-09-01", "15.00", FRUEHER, FRUEHER, AKTUELL);
 		}
 
 		@Test
 		void beendetKostenProMonatMitDemAktuellenPreis() {
-			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-09-01"), euro("15.00")));
+			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-03-01"), euro("15.00")));
 
 			assertThat(berechnung.werte(new Berechnungsgrundlage(gekuendigtZum("2026-06-30"), preise, KEINE, Anteil.GANZ,
-					List.of())).kostenProMonat()).isEqualTo(euro("10.00"));
+					List.of())).kostenProMonat()).isEqualTo(euro("15.00"));
 		}
 
 		/**
-		 * Ein gekündigter, noch laufender Vertrag hat den heute gültigen Preis; ein späterer ist angekündigt, wenn er
-		 * spätestens am letzten Tag beginnt, sonst nach dem Ende.
+		 * Ein gekündigter, noch laufender Vertrag hat den heute gültigen Preis; ein späterer, der spätestens am letzten
+		 * Tag beginnt, ist angekündigt.
 		 */
 		@Test
 		void gekuendigtDerHeuteGueltige() {
@@ -124,7 +125,6 @@ class VertragsberechnungTests {
 					new Preis(d("2027-03-01"), euro("15.00")));
 
 			aktuellIst(gekuendigtZum("2027-03-01"), preise, "2026-10-01", "12.00", FRUEHER, AKTUELL, ANGEKUENDIGT);
-			aktuellIst(gekuendigtZum("2027-02-28"), preise, "2026-10-01", "12.00", FRUEHER, AKTUELL, NACH_ENDE);
 		}
 
 	}

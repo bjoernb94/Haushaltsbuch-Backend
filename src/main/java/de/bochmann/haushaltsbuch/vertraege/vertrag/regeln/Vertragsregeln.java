@@ -36,6 +36,7 @@ public final class Vertragsregeln {
 	/**
 	 * Die Angaben, die die Regeln prüfen.
 	 *
+	 * @param vertragsende letzter Tag des Vertrags ({@code Vertragsdaten#vertragsende}); leer, wenn er nicht endet
 	 * @param preise in der Reihenfolge, auf die sich die Pfade beziehen; {@code null} für eine unvollständige Zeile
 	 *        (nur in der Vorschau), die keine Regel prüft
 	 * @param einmalkosten wie {@code preise}; nur ihre Beträge zählen
@@ -47,6 +48,7 @@ public final class Vertragsregeln {
 			@Nullable LocalDate beginn,
 			@Nullable LocalDate laufzeitende,
 			@Nullable LocalDate gekuendigtZum,
+			@Nullable LocalDate vertragsende,
 			List<@Nullable Preis> preise,
 			@Nullable Steigerungsangabe preissteigerung,
 			List<? extends @Nullable Einmalkostenangabe> einmalkosten,
@@ -59,6 +61,7 @@ public final class Vertragsregeln {
 		var verstoesse = new ArrayList<Verstoss>();
 		laufzeitendeNachBeginn(daten, verstoesse);
 		preiseAbBeginn(daten, verstoesse);
+		preiseBisVertragsende(daten, verstoesse);
 		gueltigAbEindeutig(daten, verstoesse);
 		gleicheWaehrung(daten, verstoesse);
 		passenderWert(daten, verstoesse);
@@ -100,6 +103,27 @@ public final class Vertragsregeln {
 		if (frueheste >= 0 && daten.preise().get(frueheste).gueltigAb().isAfter(beginn)) {
 			verstoesse.add(new Verstoss(Verstoss.pfad("preise", frueheste, "gueltigAb"), "ErsterPreisAbBeginn",
 					parameter));
+		}
+	}
+
+	/**
+	 * {@code PreisNichtNachVertragsende}: Kein Preis gilt erst nach dem letzten Vertragstag, er würde nie gezahlt; am
+	 * letzten Tag gilt er noch. Ein stornierter Vertrag (Ende vor dem Beginn) behält seinen Preis ab dem Beginn.
+	 * Parameter {@code vertragsende}.
+	 */
+	private static void preiseBisVertragsende(Regeldaten daten, List<Verstoss> verstoesse) {
+		LocalDate ende = daten.vertragsende();
+		if (ende == null) {
+			return;
+		}
+		LocalDate erlaubtBis = daten.beginn() != null && daten.beginn().isAfter(ende) ? daten.beginn() : ende;
+		var parameter = Map.<String, Object>of("vertragsende", ende);
+		for (int i = 0; i < daten.preise().size(); i++) {
+			var preis = daten.preise().get(i);
+			if (preis != null && preis.gueltigAb().isAfter(erlaubtBis)) {
+				verstoesse.add(new Verstoss(Verstoss.pfad("preise", i, "gueltigAb"), "PreisNichtNachVertragsende",
+						parameter));
+			}
 		}
 	}
 

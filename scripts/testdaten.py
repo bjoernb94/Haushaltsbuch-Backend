@@ -573,18 +573,18 @@ def faelle_alles(heute):
                  {"gueltigAb": tage(-400).isoformat(), "betrag": {"wert": 7.99, "waehrung": "EUR"}},
                  {"gueltigAb": tage(-100).isoformat(), "betrag": {"wert": 9.99, "waehrung": "EUR"}},
                  {"gueltigAb": tage(30).isoformat(), "betrag": {"wert": 11.99, "waehrung": "EUR"}}]}),
-        # Eine Erhöhung nach dem Vertragsende gilt nie: NACH_ENDE, keine nächste Preisänderung.
-        Fall("Preise – Erhöhung nach Vertragsende", "GEKUENDIGT", preis_arten=["AKTUELL", "NACH_ENDE"],
+        # Eine Erhöhung am letzten Vertragstag gilt noch (danach wäre sie ungültig: PreisNichtNachVertragsende).
+        Fall("Preise – Erhöhung am letzten Tag", "GEKUENDIGT", preis_arten=["AKTUELL", "ANGEKUENDIGT"],
              felder={"gekuendigtZum": tage(60), "preise": [
                  {"gueltigAb": standardbeginn(heute).isoformat(), "betrag": {"wert": 9.99, "waehrung": "EUR"}},
-                 {"gueltigAb": tage(90).isoformat(), "betrag": {"wert": 11.99, "waehrung": "EUR"}}]}),
-        # Beendet: aktuell ist der Preis am letzten Tag, die Erhöhung danach wurde nie gezahlt.
-        Fall("Preise – beendet nach Preiserhöhung", "BEENDET", preis_arten=["FRUEHER", "AKTUELL", "NACH_ENDE"],
-             aktueller_preis=Decimal("9.99"),
+                 {"gueltigAb": tage(60).isoformat(), "betrag": {"wert": 11.99, "waehrung": "EUR"}}]}),
+        # Beendet: aktuell ist der Preis am letzten Tag, auch wenn er erst an diesem Tag gilt.
+        Fall("Preise – beendet mit Erhöhung am letzten Tag", "BEENDET", preis_arten=["FRUEHER", "FRUEHER", "AKTUELL"],
+             aktueller_preis=Decimal("11.99"),
              felder={"beginn": tage(-400), "gekuendigtZum": tage(-30), "preise": [
                  {"gueltigAb": tage(-400).isoformat(), "betrag": {"wert": 7.99, "waehrung": "EUR"}},
                  {"gueltigAb": tage(-100).isoformat(), "betrag": {"wert": 9.99, "waehrung": "EUR"}},
-                 {"gueltigAb": tage(-10).isoformat(), "betrag": {"wert": 11.99, "waehrung": "EUR"}}]}),
+                 {"gueltigAb": tage(-30).isoformat(), "betrag": {"wert": 11.99, "waehrung": "EUR"}}]}),
         # Geteilte Verträge: Übersichten zählen nur den Anteil; 100 % zählt wie ohne Anteil.
         Fall("Geteilt – 50 %", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS", felder={"anteilProzent": 50}),
         Fall("Geteilt – 33,3 %", "KEINE_LAUFZEIT", kategorie="MOBILFUNK_INTERNET", zahlweise="VIERTELJAEHRLICH",

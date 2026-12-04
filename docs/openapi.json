@@ -1037,7 +1037,7 @@
       },
       "Preiszeilenart" : {
         "type" : "string",
-        "enum" : [ "FRUEHER", "AKTUELL", "ANGEKUENDIGT", "NACH_ENDE" ]
+        "enum" : [ "FRUEHER", "AKTUELL", "ANGEKUENDIGT" ]
       },
       "Problem" : {
         "type" : "object",

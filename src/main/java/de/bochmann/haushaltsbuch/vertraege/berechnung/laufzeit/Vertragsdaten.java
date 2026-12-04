@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Die Angaben eines Vertrags, die die Berechnung braucht. Alle Werte dürfen fehlen, damit auch die
@@ -40,6 +41,24 @@ public record Vertragsdaten(
 	 */
 	public LocalDate aktuellerBeginn() {
 		return unterbrechungen.isEmpty() ? beginn : unterbrechungen.getLast().wiederAb();
+	}
+
+	/**
+	 * Letzter Tag des Vertrags: {@code gekuendigtZum} oder das Laufzeitende, wenn er damit endet
+	 * ({@link #endetMitLaufzeitende}), bei beiden das frühere; leer, wenn er nicht endet. Hängt nur von den Angaben
+	 * ab, nicht von „heute“, daher auch für die Regeln des Vertrags.
+	 */
+	public Optional<LocalDate> vertragsende() {
+		LocalDate ende = gekuendigtZum;
+		if (endetMitLaufzeitende() && (ende == null || laufzeitende.isBefore(ende))) {
+			ende = laufzeitende;
+		}
+		return Optional.ofNullable(ende);
+	}
+
+	/** Kündbar, ohne Verlängerung und mit Laufzeitende: Der Vertrag endet dann von selbst. */
+	public boolean endetMitLaufzeitende() {
+		return kuendbar && verlaengerung == Verlaengerung.KEINE && laufzeitende != null;
 	}
 
 }
