@@ -169,8 +169,9 @@ gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nic
   auch `null`-Felder ausliefert. `OpenApiExportTests` prüft das und schlägt bei einem vergessenen
   `@Nullable` fehl, soweit ein Testfall das Feld als `null` liefert.
 - **Feldregeln** beschreibt `shared.openapi.Regelbeschreibung` automatisch: jede Bean-Validation-Regel eines Felds als
-  `x-regeln` mit denselben `parameter`n wie im Feldfehler (`shared.fehler.Regelparameter`), `@Unbereinigt` als
-  `x-unbereinigt` ([Feldregeln in api.md](api.md#feldregeln)). Eine eigene Regel gibt ihre festen Werte als
+  `x-regeln` mit denselben `parameter`n wie im Feldfehler (`shared.fehler.Regelparameter`), bereinigte Texte
+  (`String` ohne `@Unbereinigt`) als `x-bereinigt`, nur in Schemas von Anfragen, `@Unbereinigt` als `x-unbereinigt`
+  ([Feldregeln in api.md](api.md#feldregeln)). Eine eigene Regel gibt ihre festen Werte als
   Attribute mit Standardwert an (z.&nbsp;B. `von`/`bis` bei `PlausiblesDatum`), damit sie als `parameter` erscheinen;
   bei eigenen Regeln zählen alle Attribute, bei denen von Bean Validation nur die gesetzten.
   `OpenApiExportTests` prüft für alle Anfragen der Controller, dass jede Regel beschrieben ist.

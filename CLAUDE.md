@@ -185,7 +185,8 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   springdoc turns that into nullable types, enums become named schemas (`ModelResolver.enumsAsRef`), and all fields of
   2xx responses are `required` (nulls are always serialized).
   Field rules are described automatically (`shared.openapi.Regelbeschreibung`): every constraint as `x-regeln`
-  (code + parameter, same as in `felder` via `shared.fehler.Regelparameter`), `@Unbereinigt` as `x-unbereinigt`; own
+  (code + parameter, same as in `felder` via `shared.fehler.Regelparameter`), `@Unbereinigt` as `x-unbereinigt`,
+  every other `String` as `x-bereinigt` (only in request schemas, `OpenApiConfig` strips it elsewhere); own
   constraints expose fixed values as attributes with defaults (`PlausiblesDatum` `von`/`bis`), since all their
   attributes become parameters. `OpenApiExportTests` checks every constraint of every request is described.
   `shared.openapi.OpenApiConfig` adds session/CSRF security and the error responses centrally, so

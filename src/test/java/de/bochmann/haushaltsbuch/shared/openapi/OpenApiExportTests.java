@@ -5,7 +5,6 @@ import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
-import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.DecimalMax;
@@ -75,6 +74,10 @@ class OpenApiExportTests {
 
 	@Autowired
 	private Validator validator;
+
+	/** Der von Spring Boot, mit {@code Textbereinigung}. */
+	@Autowired
+	private JsonMapper jsonMapper;
 
 	@Autowired
 	@Qualifier("requestMappingHandlerMapping")
@@ -372,13 +375,6 @@ class OpenApiExportTests {
 							.containsExactlyInAnyOrderElementsOf(regeln(eintrag.getConstraintDescriptors()));
 				}
 			}
-			for (Field feld : klasse.getDeclaredFields()) {
-				if (Modifier.isStatic(feld.getModifiers())) {
-					continue;
-				}
-				assertThat(felder.get(feld.getName()).get("x-unbereinigt")).as(klasse.getSimpleName() + "." + feld.getName())
-						.isEqualTo(feld.isAnnotationPresent(Unbereinigt.class) ? true : null);
-			}
 		}
 	}
 
@@ -403,6 +399,69 @@ class OpenApiExportTests {
 						.value(contains("Digits", "NotNull")))
 				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.passwort['x-unbereinigt']").value(true))
 				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.email['x-unbereinigt']").doesNotExist());
+	}
+
+	/**
+	 * Die SPA bereinigt genau die Texte, die das Backend bereinigt (#210). Ob es das tut, ermittelt der Test an Jackson
+	 * selbst: Ein Text mit Leerraum je Feld der Anfrage, ankommen muss er getrimmt ({@code x-bereinigt}), unverändert
+	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. {@code Currency}).
+	 */
+	@Test
+	void jederBereinigteTextIstGekennzeichnet() throws Exception {
+		Map<String, Map<String, Object>> schemas = schemas(beschreibung());
+		Set<String> bereinigt = new TreeSet<>();
+
+		for (Class<?> klasse : anfrageklassen()) {
+			var felder = (Map<String, Map<String, Object>>) schemas.get(klasse.getSimpleName()).get("properties");
+			for (Field feld : klasse.getDeclaredFields()) {
+				if (Modifier.isStatic(feld.getModifiers())) {
+					continue;
+				}
+				String pfad = klasse.getSimpleName() + "." + feld.getName();
+				Map<String, Object> schema = felder.get(feld.getName());
+				boolean liste = typen(schema).contains("array");
+				Object gelesen = gelesen(klasse, feld, liste ? List.of("  x  ") : "  x  ");
+				Object text = liste ? gelesen instanceof List<?> eintraege && eintraege.size() == 1 ? eintraege.getFirst() : null
+						: gelesen;
+				Map<String, Object> markiert = liste ? (Map<String, Object>) schema.get("items") : schema;
+				assertThat(markiert.get("x-bereinigt")).as(pfad).isEqualTo("x".equals(text) ? true : null);
+				assertThat(schema.get("x-unbereinigt")).as(pfad).isEqualTo("  x  ".equals(text) ? true : null);
+				if ("x".equals(text)) {
+					bereinigt.add(pfad);
+				}
+			}
+		}
+
+		assertThat(bereinigt).contains("VertragAnfrage.notiz", "RegistrierungAnfrage.email", "AnmeldungAnfrage.email")
+				.doesNotContain("Betrag.waehrung", "AnmeldungAnfrage.passwort");
+	}
+
+	/** Nur Anfragen werden bereinigt; in Schemas, die nur in Antworten vorkommen, wäre die Angabe irreführend. */
+	@Test
+	void bereinigtNurInAnfragen() throws Exception {
+		Map<String, Object> api = beschreibung();
+		Set<String> anfragen = new TreeSet<>();
+		sammleSchemas(JsonPath.read(api, "$.paths[*][*].requestBody"), schemas(api), anfragen);
+		Set<String> nurAntworten = new TreeSet<>(schemas(api).keySet());
+		nurAntworten.removeAll(anfragen);
+
+		assertThat(nurAntworten).contains("VertragAntwort", "ProfilAntwort");
+		for (String name : nurAntworten) {
+			assertThat(JsonPath.<List<Object>>read(schemas(api).get(name), "$..['x-bereinigt']")).as(name).isEmpty();
+		}
+	}
+
+	/** Wert des Felds, nachdem Jackson {@code {"feld": wert}} gelesen hat; {@code null}, wenn das nicht geht. */
+	private Object gelesen(Class<?> klasse, Field feld, Object wert) throws Exception {
+		Object anfrage;
+		try {
+			anfrage = jsonMapper.readValue(JSON.writeValueAsString(Map.of(feld.getName(), wert)), klasse);
+		}
+		catch (tools.jackson.core.JacksonException e) {
+			return null;
+		}
+		feld.setAccessible(true);
+		return feld.get(anfrage);
 	}
 
 	/** Was JSON Schema ausdrücken kann, steht zusätzlich als Standardangabe da (Werte prüft springdoc selbst). */

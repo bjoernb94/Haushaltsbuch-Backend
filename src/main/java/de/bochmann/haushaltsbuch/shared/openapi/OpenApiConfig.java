@@ -43,7 +43,8 @@ import java.util.TreeSet;
  * Damit sich aus der Datei Typen erzeugen lassen: Felder mit {@code @Nullable} beschreibt springdoc als
  * nullable ({@code application.yml}), Enums als eigene Schemas, und in Antworten ist jedes Feld Pflicht.
  * <p>
- * Die Feldregeln jeder Anfrage beschreibt {@link Regelbeschreibung} ({@code x-regeln}). Je Fehlerstatus listet jede
+ * Die Feldregeln jeder Anfrage beschreibt {@link Regelbeschreibung} ({@code x-regeln}, {@code x-bereinigt} nur in
+ * Anfragen, siehe {@link #bereinigtNurInAnfragen}). Je Fehlerstatus listet jede
  * Operation alle möglichen Codes, in der Beschreibung und als {@code enum} von {@code code}: die allgemeinen leitet
  * {@link #ergaenzen} aus Pfad, Methode, Anfrage und Anmeldung ab, eigene des Endpunkts kommen aus
  * {@link Fehlerantwort}. Was die Codes bedeuten, steht in {@code docs/api.md} und {@code docs/api/<modul>.md}.
@@ -91,6 +92,7 @@ class OpenApiConfig {
 			komponenten(openApi.getComponents());
 			abmeldung(openApi);
 			antwortfelderPflicht(openApi);
+			bereinigtNurInAnfragen(openApi);
 			openApi.getPaths().forEach((pfad, eintrag) -> eintrag.readOperationsMap()
 					.forEach((methode, operation) -> ergaenzen(pfad, methode, operation, openApi.getComponents())));
 		};
@@ -193,6 +195,66 @@ class OpenApiConfig {
 		if (schema.getProperties() != null) {
 			schema.setRequired(schema.getProperties().keySet().stream().sorted().toList());
 			schema.getProperties().values().forEach(feld -> allePflicht(feld, components, gesehen));
+		}
+	}
+
+	/**
+	 * {@link Regelbeschreibung} kennt nur die Klasse, nicht ob sie gelesen oder geschrieben wird, und kennzeichnet daher
+	 * jeden Text als bereinigt. Das gilt aber nur für Anfragen: Aus Schemas, die von keinem Request-Body aus erreichbar
+	 * sind, fällt {@value Regelbeschreibung#BEREINIGT} wieder weg.
+	 */
+	private static void bereinigtNurInAnfragen(OpenAPI openApi) {
+		Components components = openApi.getComponents();
+		if (components.getSchemas() == null) {
+			return;
+		}
+		Set<String> anfragen = new HashSet<>();
+		openApi.getPaths().values().forEach(eintrag -> eintrag.readOperations().forEach(operation -> {
+			if (operation.getRequestBody() != null && operation.getRequestBody().getContent() != null) {
+				operation.getRequestBody().getContent().values()
+						.forEach(inhalt -> erreichbar(inhalt.getSchema(), components, anfragen));
+			}
+		}));
+		components.getSchemas().forEach((name, schema) -> {
+			Map<String, Schema> felder = schema.getProperties();
+			if (!anfragen.contains(name) && felder != null) {
+				felder.values().forEach(feld -> {
+					ohneBereinigt(feld);
+					ohneBereinigt(feld.getItems());
+				});
+			}
+		});
+	}
+
+	/** Namen aller Schemas, die von {@code schema} aus über {@code $ref} erreichbar sind. */
+	private static void erreichbar(Schema<?> schema, Components components, Set<String> namen) {
+		if (schema == null) {
+			return;
+		}
+		if (schema.get$ref() != null) {
+			String name = schema.get$ref().substring(schema.get$ref().lastIndexOf('/') + 1);
+			if (namen.add(name)) {
+				erreichbar(components.getSchemas().get(name), components, namen);
+			}
+			return;
+		}
+		erreichbar(schema.getItems(), components, namen);
+		for (List<Schema> varianten : Arrays.asList(schema.getOneOf(), schema.getAnyOf(), schema.getAllOf())) {
+			if (varianten != null) {
+				varianten.forEach(variante -> erreichbar(variante, components, namen));
+			}
+		}
+		if (schema.getProperties() != null) {
+			schema.getProperties().values().forEach(feld -> erreichbar(feld, components, namen));
+		}
+	}
+
+	private static void ohneBereinigt(Schema<?> schema) {
+		if (schema != null && schema.getExtensions() != null) {
+			schema.getExtensions().remove(Regelbeschreibung.BEREINIGT);
+			if (schema.getExtensions().isEmpty()) {
+				schema.setExtensions(null);
+			}
 		}
 	}
 
