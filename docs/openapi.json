@@ -1118,7 +1118,7 @@
         "properties" : {
           "code" : {
             "type" : "string",
-            "description" : "Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; Tabelle in docs/api.md, Abschnitt Fehlerantworten."
+            "description" : "Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; Tabellen in docs/api.md, Abschnitt Fehlerantworten, und docs/api/<modul>.md."
           },
           "detail" : {
             "type" : "string",

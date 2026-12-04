@@ -25,7 +25,7 @@ import java.util.stream.IntStream;
  * Aktion (z.&nbsp;B. der Wiederaufnahme) prüft die Aktion selbst ({@link Wiederaufnahmeregeln}).
  * <p>
  * Liefert alle Verstöße, mit Pfaden in den übergebenen Listen (z.&nbsp;B. {@code preise[2].gueltigAb}); Codes und
- * Parameter stehen in {@code docs/api.md}. Fehlende Werte sind hier kein Verstoß (das prüfen die Feldregeln der
+ * Parameter stehen in {@code docs/api/vertraege.md}. Fehlende Werte sind hier kein Verstoß (das prüfen die Feldregeln der
  * Anfrage), eine Regel ohne die Werte, die sie braucht, prüft nichts.
  */
 public final class Vertragsregeln {

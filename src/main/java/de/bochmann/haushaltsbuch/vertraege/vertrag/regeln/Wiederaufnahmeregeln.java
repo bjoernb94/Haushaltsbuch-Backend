@@ -12,7 +12,7 @@ import java.util.Map;
  * Verlängerung von „heute“ ab; eine Verlängerung bzw. ein Laufzeitende verlangt nur die Wiederaufnahme, beim Anlegen
  * und Ändern sind beide frei; und ohne Lücke entsteht keine Unterbrechung, sodass erst hier auffällt, wenn das
  * Laufzeitende vor der Wiederaufnahme liegt. Gleiche Währung und kein zweiter Preis am Tag prüfen danach die
- * {@link Vertragsregeln}. Die Codes stehen in {@code docs/api.md}.
+ * {@link Vertragsregeln}. Die Codes stehen in {@code docs/api/vertraege.md}.
  */
 public final class Wiederaufnahmeregeln {
 

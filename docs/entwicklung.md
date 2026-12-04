@@ -48,6 +48,9 @@ vertraege
     └── uebersicht      Vertragsuebersicht: Kennzahlen über alle Verträge (Summen je Währung, Fristen)
 ```
 
+- Die Endpunkte eines Fachmoduls beschreibt ein eigenes Dokument `docs/api/<modul>.md` (z.&nbsp;B.
+  [`api/vertraege.md`](api/vertraege.md)), eingetragen in der Tabelle am Anfang von [`api.md`](api.md); was für
+  alle Module gilt, bleibt in `api.md`.
 - Klassen, die nur im eigenen Unterpaket gebraucht werden, bleiben package-private; was ein anderes
   Unterpaket braucht, ist `public`. Von außerhalb des Moduls sind Unterpakete trotzdem nicht
   erreichbar, das prüft `ModularityTests`.
@@ -179,8 +182,8 @@ gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nic
   (`VertragKategorieAntwort`, nicht `KategorieAntwort`), sonst überschreibt ein Schema still das andere.
 - **Methodennamen** der Controller werden zur `operationId` (z.&nbsp;B. `vertragAnlegen`) und damit zu
   Funktionsnamen in erzeugten Clients: sprechend und in der ganzen Anwendung eindeutig wählen.
-- Modulspezifische Fehlercodes stehen nur in [`api.md`](api.md#fehlerantworten), nicht in der
-  OpenAPI-Beschreibung.
+- Modulspezifische Fehlercodes stehen nur in [`api.md`](api.md#fehlerantworten) bzw. im Dokument des Fachmoduls
+  unter [`api/`](api/vertraege.md#fehlercodes), nicht in der OpenAPI-Beschreibung.
 
 ## Fehler im Code
 
@@ -191,13 +194,16 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
   z.&nbsp;B. `NichtGefundenException` oder `KonfliktException`.
 - Modulspezifische Fehler beantworten die Controller des Moduls per `@ExceptionHandler` mit
   `Probleme.problem(status, code, detail)` und einem eigenen Code (`GROSSBUCHSTABEN_MIT_UNTERSTRICH`,
-  deutsch). Neue Codes gehören in die Tabelle der [API](api.md#fehlerantworten) bzw. zum Endpunkt.
+  deutsch). Neue Codes gehören in die Tabelle der [API](api.md#fehlerantworten), die eines Fachmoduls in die
+  Tabelle „Fehlercodes“ seines Dokuments unter `docs/api/` (z.&nbsp;B. [Verträge](api/vertraege.md#fehlercodes)), und
+  zum Endpunkt.
 - **Fachliche Prüfungen im Service**, die Bean Validation nicht leisten kann (z.&nbsp;B. unbekannte
   oder fremde Kategorie), werfen `shared.fehler.UngueltigeEingabeException(feld, code, detail)`. Die
   Antwort hat dasselbe Format wie bei `@Valid`; `code` ist ein Name in PascalCase (`Unbekannt`).
 - **Ein Code, eine Bedeutung:** Die SPA übersetzt `code` formularübergreifend. Ein Code (auch aus Bean Validation,
   einer Prüfung im Service oder einer Aggregatregel) steht app-weit für genau eine Regel mit denselben `parameter`n;
-  vor einem neuen Code in [`api.md`](api.md#fehlerantworten) nachsehen, ob es ihn schon gibt. Gleiche Bedeutung:
+  vor einem neuen Code in [`api.md`](api.md#fehlerantworten) und den Dokumenten unter `docs/api/` nachsehen, ob es
+  ihn schon gibt. Gleiche Bedeutung:
   denselben Code wiederverwenden, auch modulübergreifend. Andere Bedeutung: neuer Name, keine Modul-Präfixe.
 - **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln), keine
   Klassen-Constraints an Anfragen. Anfragen tragen nur Regeln für einzelne Felder.
@@ -228,7 +234,7 @@ Eine neue Regel anlegen:
    aus der Anfrage stammen, und Aktionen mit eigener Anfrage (z.&nbsp;B. Wiederaufnahme) hängen den Verstoß an das
    Feld, das ihn ausgelöst hat, sonst an keines.
 4. **Vorschau:** Sie ruft dieselbe Regelklasse auf, ohne zu speichern, und antwortet ebenfalls mit 400.
-5. **Code und Parameter** in die Tabelle des Endpunkts in [`api.md`](api.md); je Weg, der speichert, ein Test, der
+5. **Code und Parameter** in die Tabelle des Endpunkts im Dokument des Moduls unter `docs/api/`; je Weg, der speichert, ein Test, der
    die Regel auslöst.
 
 Was keine Aggregatregel ist:

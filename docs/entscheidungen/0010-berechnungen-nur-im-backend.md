@@ -29,7 +29,7 @@ Fachliche Berechnungen macht nur das Backend, in Spring-freien Paketen je Modul 
 ## Folgen
 
 - Eine Quelle der Wahrheit: Liste, Kennzahlen, Vorschau und gespeicherter Vertrag zeigen dasselbe; die
-  Regeln sind einmal getestet und in `docs/api.md` beschrieben.
+  Regeln sind einmal getestet und in `docs/api/vertraege.md` beschrieben.
 - Mehr Anfragen (Vorschau beim Tippen); die SPA entprellt sie. Ohne Backend gibt es keine Vorschau.
 - Prüfungen in der SPA dienen nur der Bedienung (z.&nbsp;B. Pflichtfelder markieren); maßgeblich sind die
   Feldfehler des Backends.
