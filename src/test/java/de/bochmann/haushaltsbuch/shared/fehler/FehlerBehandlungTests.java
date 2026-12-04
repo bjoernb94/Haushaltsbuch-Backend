@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,6 +24,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -93,6 +95,33 @@ class FehlerBehandlungTests {
 				.andExpect(jsonPath("$.felder[0].code").value("Unbekannt"))
 				.andExpect(jsonPath("$.felder[0].parameter").isMap())
 				.andExpect(jsonPath("$.felder[0].parameter").isEmpty());
+	}
+
+	/** Ohne flush() im Service verstößt das Aggregat erst beim Commit; das bleibt 400. */
+	@Test
+	void verstossBeimCommitWieValidierung() throws Exception {
+		mockMvc.perform(get("/test/commit-ungueltig"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[0].feld").value("laufzeitende"));
+		mockMvc.perform(get("/test/commit-fehlgeschlagen"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.code").value("INTERNER_FEHLER"));
+	}
+
+	/** Aggregatregeln melden alle Verstöße auf einmal, mit Pfaden in Listen und ohne Feld. */
+	@Test
+	void mehrereVerstoesseMitPfadenUndParametern() throws Exception {
+		mockMvc.perform(get("/test/aggregatregeln"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder.length()").value(3))
+				.andExpect(jsonPath("$.felder[0].feld").value("preise[2].gueltigAb"))
+				.andExpect(jsonPath("$.felder[0].code").value("NachVertragsende"))
+				.andExpect(jsonPath("$.felder[0].parameter.vertragsende").value("2026-12-31"))
+				.andExpect(jsonPath("$.felder[1].feld").value("laufzeitende"))
+				.andExpect(jsonPath("$.felder[2].feld").doesNotExist())
+				.andExpect(jsonPath("$.felder[2].code").value("OhneFeld"));
 	}
 
 	@Test
@@ -176,6 +205,26 @@ class FehlerBehandlungTests {
 		@GetMapping("/test/ungueltige-eingabe")
 		void ungueltigeEingabe() {
 			throw new UngueltigeEingabeException("kategorieId", "Unbekannt", "Category 42 not found.");
+		}
+
+		@GetMapping("/test/commit-ungueltig")
+		void commitUngueltig() {
+			throw new TransactionSystemException("Could not commit JPA transaction", new RuntimeException(
+					new UngueltigeEingabeException("laufzeitende", "LaufzeitendeNachBeginn", "Invalid.")));
+		}
+
+		@GetMapping("/test/commit-fehlgeschlagen")
+		void commitFehlgeschlagen() {
+			throw new TransactionSystemException("Could not commit JPA transaction", new IllegalStateException());
+		}
+
+		@GetMapping("/test/aggregatregeln")
+		void aggregatregeln() {
+			throw new UngueltigeEingabeException(List.of(
+					new Verstoss(Verstoss.pfad("preise", 2, "gueltigAb"), "NachVertragsende",
+							Map.of("vertragsende", LocalDate.of(2026, 12, 31))),
+					new Verstoss("laufzeitende", "LaufzeitendeNachBeginn"),
+					new Verstoss(null, "OhneFeld")), "Contract violates its rules.");
 		}
 
 		@PostMapping("/test/zeitraum")

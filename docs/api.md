@@ -185,7 +185,10 @@ enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`).
   `code` ist ebenfalls ein Name in PascalCase, z.&nbsp;B.
   `{ "feld": "kategorieId", "code": "Unbekannt", "parameter": {} }`. Diese Codes stehen beim Endpunkt.
 - **Regeln über mehrere Felder** (z.&nbsp;B. Laufzeitende nach Beginn) hängen am Feld, das die SPA
-  markieren soll; `code` ist der Name der Regel, z.&nbsp;B. `LaufzeitendeNachBeginn`.
+  markieren soll; `code` ist der Name der Regel, z.&nbsp;B. `LaufzeitendeNachBeginn`. Sie gelten bei jedem Speichern,
+  auch wenn die Änderung den Verstoß nicht selbst verursacht hat (z.&nbsp;B. ältere Daten), und kommen alle auf einmal.
+  In Listen ist `feld` ein Pfad mit der Position in der Anfrage, z.&nbsp;B. `preise[2].gueltigAb`; ohne passendes
+  Feld ist `feld` `null`.
 
 | `code`                 | Status | Bedeutung                                                     |
 |------------------------|--------|---------------------------------------------------------------|

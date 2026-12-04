@@ -919,12 +919,12 @@
           },
           "feld" : {
             "type" : [ "string", "null" ],
-            "description" : "Feld, z. B. passwort oder preis.wert; leer bei Regeln ohne Feld."
+            "description" : "Pfad des Feldes wie in der Anfrage, z. B. passwort, preis.wert oder preise[2].gueltigAb; leer bei Regeln ohne Feld."
           },
           "parameter" : {
             "type" : "object",
             "additionalProperties" : true,
-            "description" : "Gesetzte Attribute der Regel, z. B. {\"min\": 8}."
+            "description" : "Werte für den Text, z. B. gesetzte Attribute der Regel wie {\"min\": 8}."
           }
         },
         "required" : [ "code", "parameter" ]
