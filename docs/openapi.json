@@ -852,11 +852,20 @@
         "type" : "object",
         "properties" : {
           "email" : {
-            "type" : "string"
+            "type" : "string",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "passwort" : {
             "type" : "string",
-            "minLength" : 1
+            "minLength" : 1,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            } ],
+            "x-unbereinigt" : true
           }
         },
         "required" : [ "email", "passwort" ]
@@ -898,10 +907,23 @@
         "type" : "object",
         "properties" : {
           "waehrung" : {
-            "type" : "string"
+            "type" : "string",
+            "x-regeln" : [ {
+              "code" : "ErlaubteWaehrung",
+              "parameter" : {
+                "waehrungen" : [ "EUR" ]
+              }
+            } ]
           },
           "wert" : {
-            "type" : "number"
+            "type" : "number",
+            "x-regeln" : [ {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            } ]
           }
         },
         "required" : [ "waehrung", "wert" ]
@@ -924,7 +946,7 @@
           "parameter" : {
             "type" : "object",
             "additionalProperties" : true,
-            "description" : "Werte für den Text, z. B. gesetzte Attribute der Regel wie {\"min\": 8}."
+            "description" : "Werte für den Text, z. B. gesetzte Attribute der Regel wie {\"min\": 8}; bei Feldregeln dieselben wie in x-regeln."
           }
         },
         "required" : [ "code", "parameter" ]
@@ -942,11 +964,19 @@
               "$ref" : "#/components/schemas/Komponente"
             },
             "minItems" : 1,
-            "uniqueItems" : true
+            "uniqueItems" : true,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            } ]
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           }
         },
         "required" : [ "komponenten", "version" ]
@@ -1107,7 +1137,19 @@
             "type" : "string",
             "format" : "email",
             "maxLength" : 255,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Email",
+              "parameter" : { }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 255
+              }
+            } ]
           },
           "komponenten" : {
             "type" : "array",
@@ -1115,22 +1157,55 @@
               "$ref" : "#/components/schemas/Komponente"
             },
             "minItems" : 1,
-            "uniqueItems" : true
+            "uniqueItems" : true,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            } ]
           },
           "name" : {
             "type" : "string",
             "maxLength" : 255,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 255
+              }
+            } ]
           },
           "passwort" : {
             "type" : "string",
             "maxLength" : 255,
-            "minLength" : 8
+            "minLength" : 8,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 255,
+                "min" : 8
+              }
+            } ],
+            "x-unbereinigt" : true
           },
           "vorname" : {
             "type" : "string",
             "maxLength" : 255,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 255
+              }
+            } ]
           }
         },
         "required" : [ "email", "komponenten", "name", "passwort", "vorname" ]
@@ -1153,70 +1228,188 @@
           "anbieter" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
           },
           "anteilProzent" : {
             "type" : [ "number", "null" ],
             "maximum" : 100,
-            "minimum" : 1
+            "minimum" : 1,
+            "x-regeln" : [ {
+              "code" : "DecimalMax",
+              "parameter" : {
+                "value" : "100"
+              }
+            }, {
+              "code" : "DecimalMin",
+              "parameter" : {
+                "value" : "1"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 1,
+                "integer" : 3
+              }
+            } ]
           },
           "beginn" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "bezeichnung" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
           },
           "einmalkosten" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/VertragEinmalkostenAnfrage"
+              "$ref" : "#/components/schemas/VertragEinmalkostenAnfrage",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             },
             "maxItems" : 100,
-            "minItems" : 0
+            "minItems" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
           },
           "erinnerungSonderkuendigung" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "gekuendigtZum" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "kategorieId" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "kuendbar" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "kuendigungsfristMonate" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
             "maximum" : 24,
-            "minimum" : 0
+            "minimum" : 0,
+            "x-regeln" : [ {
+              "code" : "Max",
+              "parameter" : {
+                "value" : 24
+              }
+            }, {
+              "code" : "Min",
+              "parameter" : {
+                "value" : 0
+              }
+            } ]
           },
           "laufzeitende" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "notiz" : {
             "type" : [ "string", "null" ],
             "maxLength" : 1000,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 1000
+              }
+            } ]
           },
           "preise" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/VertragPreisAnfrage"
+              "$ref" : "#/components/schemas/VertragPreisAnfrage",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             },
             "maxItems" : 1200,
-            "minItems" : 0
+            "minItems" : 1,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 1200
+              }
+            } ]
           },
           "preisgarantieBis" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "preissteigerung" : {
             "oneOf" : [ {
@@ -1229,8 +1422,16 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "format" : "uuid"
-            }
+              "format" : "uuid",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
+            },
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "verlaengerung" : {
             "oneOf" : [ {
@@ -1241,12 +1442,22 @@
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "vertragsnummer" : {
             "type" : [ "string", "null" ],
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
           },
           "zahlungsweg" : {
             "oneOf" : [ {
@@ -1256,7 +1467,11 @@
             } ]
           },
           "zahlweise" : {
-            "$ref" : "#/components/schemas/Zahlweise"
+            "$ref" : "#/components/schemas/Zahlweise",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           }
         },
         "required" : [ "anbieter", "beginn", "einmalkosten", "erinnerungSonderkuendigung", "kategorieId", "kuendbar", "preise", "unterbrechungIds", "version", "zahlweise" ]
@@ -1267,70 +1482,188 @@
           "anbieter" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
           },
           "anteilProzent" : {
             "type" : [ "number", "null" ],
             "maximum" : 100,
-            "minimum" : 1
+            "minimum" : 1,
+            "x-regeln" : [ {
+              "code" : "DecimalMax",
+              "parameter" : {
+                "value" : "100"
+              }
+            }, {
+              "code" : "DecimalMin",
+              "parameter" : {
+                "value" : "1"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 1,
+                "integer" : 3
+              }
+            } ]
           },
           "beginn" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "bezeichnung" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
           },
           "einmalkosten" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/VertragEinmalkostenAnfrage"
+              "$ref" : "#/components/schemas/VertragEinmalkostenAnfrage",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             },
             "maxItems" : 100,
-            "minItems" : 0
+            "minItems" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
           },
           "erinnerungSonderkuendigung" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "gekuendigtZum" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "kategorieId" : {
             "type" : "string",
-            "format" : "uuid"
+            "format" : "uuid",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "kuendbar" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "kuendigungsfristMonate" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
             "maximum" : 24,
-            "minimum" : 0
+            "minimum" : 0,
+            "x-regeln" : [ {
+              "code" : "Max",
+              "parameter" : {
+                "value" : 24
+              }
+            }, {
+              "code" : "Min",
+              "parameter" : {
+                "value" : 0
+              }
+            } ]
           },
           "laufzeitende" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "notiz" : {
             "type" : [ "string", "null" ],
             "maxLength" : 1000,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 1000
+              }
+            } ]
           },
           "preise" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/VertragPreisAnfrage"
+              "$ref" : "#/components/schemas/VertragPreisAnfrage",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             },
             "maxItems" : 1200,
-            "minItems" : 0
+            "minItems" : 1,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 1200
+              }
+            } ]
           },
           "preisgarantieBis" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "preissteigerung" : {
             "oneOf" : [ {
@@ -1349,7 +1682,13 @@
           "vertragsnummer" : {
             "type" : [ "string", "null" ],
             "maxLength" : 100,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
           },
           "zahlungsweg" : {
             "oneOf" : [ {
@@ -1359,7 +1698,11 @@
             } ]
           },
           "zahlweise" : {
-            "$ref" : "#/components/schemas/Zahlweise"
+            "$ref" : "#/components/schemas/Zahlweise",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           }
         },
         "required" : [ "anbieter", "beginn", "einmalkosten", "erinnerungSonderkuendigung", "kategorieId", "kuendbar", "preise", "zahlweise" ]
@@ -1565,16 +1908,42 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "$ref" : "#/components/schemas/Betrag",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
+            } ]
           },
           "bezeichnung" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
           },
           "faelligAm" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           }
         },
         "required" : [ "betrag", "bezeichnung", "faelligAm" ]
@@ -1626,11 +1995,28 @@
             "type" : [ "boolean", "null" ]
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "$ref" : "#/components/schemas/Betrag",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
+            } ]
           },
           "gueltigAb" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           }
         },
         "required" : [ "betrag", "gueltigAb" ]
@@ -1658,26 +2044,66 @@
         "type" : "object",
         "properties" : {
           "art" : {
-            "$ref" : "#/components/schemas/Steigerungsart"
+            "$ref" : "#/components/schemas/Steigerungsart",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "betrag" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Betrag"
             }, {
               "type" : "null"
+            } ],
+            "x-regeln" : [ {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
             } ]
           },
           "naechsteAm" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "prozent" : {
             "type" : [ "number", "null" ],
             "exclusiveMinimum" : 0,
-            "maximum" : 100
+            "maximum" : 100,
+            "x-regeln" : [ {
+              "code" : "DecimalMax",
+              "parameter" : {
+                "value" : "100"
+              }
+            }, {
+              "code" : "DecimalMin",
+              "parameter" : {
+                "inclusive" : false,
+                "value" : "0"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 3
+              }
+            } ]
           },
           "rhythmus" : {
-            "$ref" : "#/components/schemas/Erhoehungsrhythmus"
+            "$ref" : "#/components/schemas/Erhoehungsrhythmus",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           }
         },
         "required" : [ "art", "naechsteAm", "rhythmus" ]
@@ -1735,11 +2161,35 @@
           "anteilProzent" : {
             "type" : [ "number", "null" ],
             "maximum" : 100,
-            "minimum" : 1
+            "minimum" : 1,
+            "x-regeln" : [ {
+              "code" : "DecimalMax",
+              "parameter" : {
+                "value" : "100"
+              }
+            }, {
+              "code" : "DecimalMin",
+              "parameter" : {
+                "value" : "1"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 1,
+                "integer" : 3
+              }
+            } ]
           },
           "beginn" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "einmalkosten" : {
             "type" : [ "array", "null" ],
@@ -1747,24 +2197,59 @@
               "$ref" : "#/components/schemas/VertragVorschauEinmalkosten"
             },
             "maxItems" : 100,
-            "minItems" : 0
+            "minItems" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
           },
           "gekuendigtZum" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "kuendbar" : {
-            "type" : "boolean"
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           },
           "kuendigungsfristMonate" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
             "maximum" : 24,
-            "minimum" : 0
+            "minimum" : 0,
+            "x-regeln" : [ {
+              "code" : "Max",
+              "parameter" : {
+                "value" : 24
+              }
+            }, {
+              "code" : "Min",
+              "parameter" : {
+                "value" : 0
+              }
+            } ]
           },
           "laufzeitende" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "preise" : {
             "type" : [ "array", "null" ],
@@ -1772,11 +2257,24 @@
               "$ref" : "#/components/schemas/VertragVorschauPreis"
             },
             "maxItems" : 1200,
-            "minItems" : 0
+            "minItems" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 1200
+              }
+            } ]
           },
           "preisgarantieBis" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "preissteigerung" : {
             "oneOf" : [ {
@@ -1787,7 +2285,14 @@
           },
           "preissteigerungBetrachtetBis" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "unterbrechungen" : {
             "type" : [ "array", "null" ],
@@ -1795,7 +2300,13 @@
               "$ref" : "#/components/schemas/VertragVorschauUnterbrechung"
             },
             "maxItems" : 100,
-            "minItems" : 0
+            "minItems" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
           },
           "verlaengerung" : {
             "oneOf" : [ {
@@ -1898,16 +2409,33 @@
               "$ref" : "#/components/schemas/Betrag"
             }, {
               "type" : "null"
+            } ],
+            "x-regeln" : [ {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
             } ]
           },
           "bezeichnung" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
-            "minLength" : 0
+            "minLength" : 0,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
           },
           "faelligAm" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           }
         }
       },
@@ -1922,11 +2450,22 @@
               "$ref" : "#/components/schemas/Betrag"
             }, {
               "type" : "null"
+            } ],
+            "x-regeln" : [ {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
             } ]
           },
           "gueltigAb" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           }
         }
       },
@@ -1967,16 +2506,45 @@
               "$ref" : "#/components/schemas/Betrag"
             }, {
               "type" : "null"
+            } ],
+            "x-regeln" : [ {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
             } ]
           },
           "naechsteAm" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "prozent" : {
             "type" : [ "number", "null" ],
             "exclusiveMinimum" : 0,
-            "maximum" : 100
+            "maximum" : 100,
+            "x-regeln" : [ {
+              "code" : "DecimalMax",
+              "parameter" : {
+                "value" : "100"
+              }
+            }, {
+              "code" : "DecimalMin",
+              "parameter" : {
+                "inclusive" : false,
+                "value" : "0"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 3
+              }
+            } ]
           },
           "rhythmus" : {
             "oneOf" : [ {
@@ -1999,11 +2567,25 @@
           },
           "bis" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "von" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           }
         }
       },
@@ -2015,21 +2597,53 @@
               "$ref" : "#/components/schemas/Betrag"
             }, {
               "type" : "null"
+            } ],
+            "x-regeln" : [ {
+              "code" : "PositiverBetrag",
+              "parameter" : { }
             } ]
           },
           "datum" : {
             "type" : "string",
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "kuendigungsfristMonate" : {
             "type" : [ "integer", "null" ],
             "format" : "int32",
             "maximum" : 24,
-            "minimum" : 0
+            "minimum" : 0,
+            "x-regeln" : [ {
+              "code" : "Max",
+              "parameter" : {
+                "value" : 24
+              }
+            }, {
+              "code" : "Min",
+              "parameter" : {
+                "value" : 0
+              }
+            } ]
           },
           "laufzeitende" : {
             "type" : [ "string", "null" ],
-            "format" : "date"
+            "format" : "date",
+            "x-regeln" : [ {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
           },
           "verlaengerung" : {
             "oneOf" : [ {
@@ -2040,7 +2654,11 @@
           },
           "version" : {
             "type" : "integer",
-            "format" : "int64"
+            "format" : "int64",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
           }
         },
         "required" : [ "datum", "version" ]

@@ -27,7 +27,8 @@ man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `GET /actuator/info`              | öffentlich      | Version und Umgebung, siehe [Version und Umgebung](#version-und-umgebung) |
 
 Die vollständige API-Beschreibung (OpenAPI 3.1) liegt als [`openapi.json`](openapi.json) im Repo,
-z.&nbsp;B. um daraus Typen für die SPA zu erzeugen; sie wird bei jedem Build neu erzeugt. Antworten
+z.&nbsp;B. um daraus Typen und Feldregeln für die SPA zu erzeugen (siehe [Feldregeln](#feldregeln)); sie wird bei
+jedem Build neu erzeugt. Antworten
 enthalten immer alle Felder, was fehlt, ist `null`. Zur Laufzeit
 zeigt sie die Swagger UI (`/swagger-ui.html`, nur dev). Abläufe, Fehlercodes und Datenformate stehen
 nur hier.
@@ -179,7 +180,9 @@ ist englisch und nur für Entwickler und Logs gedacht.
 
 Bei `VALIDIERUNG` listet `felder` jeden Verstoß einzeln (ein Feld kann mehrere haben): `code` ist
 der Name der Bean-Validation-Annotation (`NotNull`, `NotEmpty`, `Size`, `Email` …), `parameter`
-enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`).
+enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`), bei eigenen Regeln alle (z.&nbsp;B. `von` und `bis` bei
+`PlausiblesDatum`). Dieselben Regeln mit denselben `parameter`n stehen je Feld in der OpenAPI, siehe
+[Feldregeln](#feldregeln).
 
 - **Fachliche Prüfungen** (z.&nbsp;B. unbekannte oder fremde Kategorie) kommen im selben Format,
   `code` ist ebenfalls ein Name in PascalCase, z.&nbsp;B.
@@ -216,11 +219,42 @@ meint.
 Dazu kommen die Codes der einzelnen Endpunkte (siehe [Anmeldung](#ablauf-für-die-spa) und
 [Registrierung](#registrierung)).
 
+## Feldregeln
+
+Jede Regel an einem einzelnen Feld einer Anfrage steht in [`openapi.json`](openapi.json) am Feld, damit die SPA sie
+vor dem Absenden prüfen kann, ohne sie nachzubauen
+([ADR 0025](entscheidungen/0025-validierung-in-der-spa.md)). Regeln über mehrere Felder stehen dort nicht, sie
+meldet nur das Backend (Vorschau oder Speichern).
+
+- **`x-regeln`:** alle Regeln des Felds als Liste aus `code` und `parameter`, genau wie sie im Feldfehler stünden.
+  Die SPA braucht je `code` eine Prüfung und einen Text, für Vorabprüfung und Fehler des Backends dieselben. Regeln an
+  den Einträgen einer Liste (z.&nbsp;B. `NotNull` an jedem Preis) stehen an `items`.
+  ```json
+  "gueltigAb": {
+    "type": "string", "format": "date",
+    "x-regeln": [
+      { "code": "NotNull", "parameter": {} },
+      { "code": "PlausiblesDatum", "parameter": { "bis": "2199-12-31", "von": "1900-01-01" } }
+    ]
+  }
+  ```
+- **Standardangaben von JSON Schema** stehen zusätzlich, wo sie die Regel ausdrücken können: `required`,
+  `maxLength`/`minLength`, `maxItems`/`minItems`, `minimum`/`maximum`/`exclusiveMinimum`, `format: email`, Enums
+  als `enum`. Maßgeblich ist `x-regeln`; eigene Regeln wie `PlausiblesDatum`, `PositiverBetrag`,
+  `ErlaubteWaehrung` und `Digits` stehen nur dort.
+- **`x-unbereinigt: true`:** Text, den das Backend nicht bereinigt (Passwort), siehe [Texte](#texte).
+
+`OpenApiExportTests` prüft, dass jede Feldregel jeder Anfrage so beschrieben ist.
+
 ## Texte
 
 Das Backend bereinigt alle Texte in Anfragen, bevor es sie prüft: Leerraum am Anfang und Ende fällt weg, leere
 Texte werden `null`. Ein Pflichttext aus Leerzeichen gilt damit als fehlend (Feldfehler `NotNull`), und
 Höchstlängen zählen den bereinigten Text. Nur das Passwort bleibt, wie es ist; ein leeres ergibt `NotEmpty`.
+
+Die SPA prüft Texte deshalb ebenso bereinigt: `required` bzw. `NotNull` an einem Text heißt „nicht leer und nicht
+nur Leerzeichen“, auch wenn die OpenAPI dafür kein `minLength` angibt, und `maxLength` gilt für den getrimmten Text.
+Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind.
 
 ## Geldbeträge und Datum
 
@@ -240,11 +274,13 @@ Geldbeträge haben überall dasselbe Format mit Wert und Währung:
   Betrag je Abbuchung, umgerechnete Werte und Summen können um wenige Cent abweichen
   ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
 - Ungültige Beträge erscheinen in `felder`, z.&nbsp;B.
-  `{ "feld": "preis.wert", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }` oder `{ "feld": "preis.waehrung", "code": "ErlaubteWaehrung" }`.
+  `{ "feld": "preis.wert", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }` oder
+  `{ "feld": "preis.waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR"] } }`.
 
 Fachliche Daten (Buchungsdatum, Vertragsbeginn) sind Datumswerte ohne Uhrzeit, im JSON ISO-8601
 (`2026-10-31`). „Heute“ bestimmt das Backend in der Zeitzone Europe/Berlin. Fachliche Datumswerte in
-Anfragen liegen zwischen `1900-01-01` und `2199-12-31`, sonst Feldfehler `PlausiblesDatum`. Zeitstempel sind
+Anfragen liegen zwischen `1900-01-01` und `2199-12-31`, sonst Feldfehler `PlausiblesDatum` mit diesen Grenzen als
+`parameter.von` und `parameter.bis`. Zeitstempel sind
 ISO-8601 in UTC (`2026-10-31T19:21:54Z`).
 
 ## Fachendpunkte

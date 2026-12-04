@@ -2,7 +2,6 @@ package de.bochmann.haushaltsbuch.shared.fehler;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
-import jakarta.validation.metadata.ConstraintDescriptor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -23,11 +22,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-import java.lang.annotation.Annotation;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * Zentrale Fehlerbehandlung: beantwortet allgemeine Fehler aller Module als {@link ProblemDetail}
@@ -44,12 +39,9 @@ class FehlerBehandlung extends ResponseEntityExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(FehlerBehandlung.class);
 
-	/** Attribute jeder Constraint-Annotation, die für die Anzeige keine Rolle spielen. */
-	private static final Set<String> KEINE_PARAMETER = Set.of("message", "groups", "payload");
-
 	/**
 	 * Ungültiger Request-Body ({@code @Valid}): je Verstoß Feld, Constraint (z.&nbsp;B. {@code Size})
-	 * und die gesetzten Attribute der Annotation (z.&nbsp;B. {@code min}), aus denen die SPA den Text
+	 * und ihre {@link Regelparameter} (z.&nbsp;B. {@code min}), aus denen die SPA den Text
 	 * bildet. Ein Feld kann mehrere Einträge haben.
 	 */
 	@Override
@@ -147,30 +139,9 @@ class FehlerBehandlung extends ResponseEntityExceptionHandler {
 	private static Verstoss feldfehler(ObjectError fehler) {
 		String feld = fehler instanceof FieldError feldFehler ? feldFehler.getField() : null;
 		Map<String, Object> parameter = fehler.contains(ConstraintViolation.class)
-				? parameter(fehler.unwrap(ConstraintViolation.class).getConstraintDescriptor())
+				? Regelparameter.parameter(fehler.unwrap(ConstraintViolation.class).getConstraintDescriptor())
 				: Map.of();
 		return new Verstoss(feld, fehler.getCode(), parameter);
-	}
-
-	/** Nur Attribute, die von ihrem Standardwert abweichen, z.&nbsp;B. {@code min} bei {@code @Size(min = 8)}. */
-	private static Map<String, Object> parameter(ConstraintDescriptor<?> constraint) {
-		Map<String, Object> parameter = new TreeMap<>();
-		constraint.getAttributes().forEach((name, wert) -> {
-			if (!KEINE_PARAMETER.contains(name)
-					&& !Objects.deepEquals(wert, standardwert(constraint.getAnnotation(), name))) {
-				parameter.put(name, wert);
-			}
-		});
-		return parameter;
-	}
-
-	private static Object standardwert(Annotation annotation, String attribut) {
-		try {
-			return annotation.annotationType().getMethod(attribut).getDefaultValue();
-		}
-		catch (NoSuchMethodException e) {
-			return null;
-		}
 	}
 
 }
