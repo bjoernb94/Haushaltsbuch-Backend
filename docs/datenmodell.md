@@ -112,3 +112,33 @@ erDiagram
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `nutzer` | `nutzer` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
+
+## Regeln in der Datenbank
+
+Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-validierung.md)): `CHECK` und
+`UNIQUE` über mehrere Spalten. `NOT VALID`: Bestehende Zeilen wurden beim Anlegen der Regel nicht geprüft,
+jede neue und geänderte Zeile schon.
+
+| Tabelle | Name | Regel |
+|---------|------|-------|
+| `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
+| `vertrag` | `vertrag_anbieter_nicht_leer` | `CHECK ((btrim((anbieter)::text) <> ''::text)) NOT VALID` |
+| `vertrag` | `vertrag_anteil_prozent_bereich` | `CHECK (((anteil_prozent > (0)::numeric) AND (anteil_prozent <= (100)::numeric))) NOT VALID` |
+| `vertrag` | `vertrag_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text)) NOT VALID` |
+| `vertrag` | `vertrag_kuendigungsfrist_nicht_negativ` | `CHECK ((kuendigungsfrist_monate >= 0)) NOT VALID` |
+| `vertrag` | `vertrag_laufzeitende_nach_beginn` | `CHECK ((laufzeitende >= beginn)) NOT VALID` |
+| `vertrag` | `vertrag_nicht_kuendbar_ohne_frist` | `CHECK ((kuendbar OR ((verlaengerung IS NULL) AND (kuendigungsfrist_monate IS NULL)))) NOT VALID` |
+| `vertrag` | `vertrag_notiz_nicht_leer` | `CHECK ((btrim((notiz)::text) <> ''::text)) NOT VALID` |
+| `vertrag` | `vertrag_preissteigerung_betrag_mit_waehrung` | `CHECK (((preissteigerung_betrag_wert IS NULL) = (preissteigerung_betrag_waehrung IS NULL))) NOT VALID` |
+| `vertrag` | `vertrag_preissteigerung_betrag_positiv` | `CHECK ((preissteigerung_betrag_wert > (0)::numeric)) NOT VALID` |
+| `vertrag` | `vertrag_preissteigerung_ein_wert` | `CHECK ( CASE WHEN (preissteigerung_art IS NULL) THEN ((preissteigerung_prozent IS NULL) AND (preissteigerung_betrag_wert IS NULL)) ELSE ((preissteigerung_prozent IS NULL) <> (preissteigerung_betrag_wert IS NULL)) END) NOT VALID` |
+| `vertrag` | `vertrag_preissteigerung_prozent_bereich` | `CHECK (((preissteigerung_prozent > (0)::numeric) AND (preissteigerung_prozent <= (100)::numeric))) NOT VALID` |
+| `vertrag` | `vertrag_preissteigerung_vollstaendig` | `CHECK ((((preissteigerung_art IS NULL) = (preissteigerung_rhythmus IS NULL)) AND ((preissteigerung_art IS NULL) = (preissteigerung_naechste_am IS NULL)))) NOT VALID` |
+| `vertrag` | `vertrag_vertragsnummer_nicht_leer` | `CHECK ((btrim((vertragsnummer)::text) <> ''::text)) NOT VALID` |
+| `vertrag_einmalkosten` | `vertrag_einmalkosten_betrag_positiv` | `CHECK ((betrag_wert > (0)::numeric)) NOT VALID` |
+| `vertrag_einmalkosten` | `vertrag_einmalkosten_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text)) NOT VALID` |
+| `vertrag_kategorie` | `vertrag_kategorie_check` | `CHECK (((schluessel IS NULL) <> (name IS NULL)))` |
+| `vertrag_kategorie` | `vertrag_kategorie_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
+| `vertrag_preis` | `vertrag_preis_betrag_positiv` | `CHECK ((betrag_wert > (0)::numeric)) NOT VALID` |
+| `vertrag_preis` | `vertrag_preis_vertrag_id_gueltig_ab_key` | `UNIQUE (vertrag_id, gueltig_ab)` |
+| `vertrag_unterbrechung` | `vertrag_unterbrechung_bis_nicht_vor_von` | `CHECK ((bis >= von)) NOT VALID` |

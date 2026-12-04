@@ -69,7 +69,9 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   modules without topics (`nutzer`) stay flat. See `docs/entwicklung.md` "Aufbau eines Fachmoduls".
 - Schema is managed only by Flyway (`src/main/resources/db/migration`); Hibernate runs with
   `ddl-auto: validate`, so every new entity needs a migration. Enums: `VARCHAR(40)` + `@Enumerated(STRING)`, no
-  `CHECK` constraint.
+  `CHECK` constraint. The DB is the last safeguard (#192): `NOT NULL`, `UNIQUE`, named `CHECK ... NOT VALID` only for
+  what always holds (non-empty texts, fixed ranges, rules within one row), not for the app's chosen limits; see
+  `docs/entwicklung.md` "Regeln in der Datenbank". DB-only violations: `UNIQUE` → 409 `KONFLIKT`, others → 500.
 - Config is YAML-only (`application.yml`, profiles `dev` = default, `prod`). Keycloak settings are
   centralised under `haushaltsbuch.keycloak.*` and fed from env vars; `prod` has no defaults.
 - Keycloak is always on, also in dev and tests: there is no `keycloak` profile and no open (permitAll) chain.

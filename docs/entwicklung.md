@@ -201,6 +201,10 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
   denselben Code wiederverwenden, auch modulübergreifend. Andere Bedeutung: neuer Name, keine Modul-Präfixe.
 - **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln), keine
   Klassen-Constraints an Anfragen. Anfragen tragen nur Regeln für einzelne Felder.
+- **Verstöße, die nur die Datenbank bemerkt** ([Regeln in der Datenbank](#regeln-in-der-datenbank)):
+  `FehlerBehandlung` macht aus einem verletzten `UNIQUE` **409** `KONFLIKT` (zwei haben gleichzeitig dasselbe angelegt).
+  Jeder andere verletzte Constraint (`CHECK`, `NOT NULL`, Fremdschlüssel) heißt, dass die Regel in der Anwendung
+  fehlt: **500** und ERROR mit dem Namen des Constraints. Dann die Regel in der Anwendung ergänzen.
 - `detail` ist englisch und für Entwickler; Texte für Nutzer bildet die SPA aus `code`.
 
 ### Aggregatregeln
@@ -264,6 +268,8 @@ Beim Speichern ist zu beachten:
 - Das gilt auch für Texte von Exceptions, die geloggt werden können: nur IDs und technische Angaben
   hineinschreiben. Wo ein Text Eingaben des Nutzers enthält (z.&nbsp;B. `EmailBereitsVergebenException`),
   geht er nur als `detail` an den Absender selbst, nicht ins Log.
+- Fehlermeldungen von PostgreSQL kommen ohne „Detail“ (`logServerErrorDetail: false` in `application.yml`): Dort
+  stünden bei einem verletzten Constraint die Werte der Zeile.
 - Was Keycloak, Reverse Proxy und nginx loggen und wie lange das aufbewahrt wird, ist Sache des
   Betriebs (#83).
 
@@ -340,6 +346,21 @@ Nutzers (leer ohne Anmeldung). Sie werden gespeichert, aber noch nicht ausgelief
 
 Die Tabelle `nutzer` speichert nur die Keycloak-ID; E-Mail, Name und Passwort liegen
 ausschließlich in Keycloak, die gebuchten Komponenten beim [Haushalt](#haushalte).
+
+### Regeln in der Datenbank
+
+Die Datenbank ist die letzte Absicherung der Regeln ([ADR 0024](entscheidungen/0024-validierung.md)); geprüft wird
+zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. Eine Liste aller Regeln steht in
+[`docs/datenmodell.md`](datenmodell.md#regeln-in-der-datenbank).
+
+- `NOT NULL` für jede Pflichtangabe, `UNIQUE` für alles, was eindeutig sein muss (auch über mehrere Spalten).
+- `CHECK` nur für das, was immer gilt: Texte nicht leer (`btrim(x) <> ''`), feste Wertebereiche (Betrag größer 0,
+  Prozent bis 100) und Regeln innerhalb einer Zeile (`bis >= von`, Wert und Währung nur gemeinsam). Fachlich gewählte
+  Grenzen (Kündigungsfrist höchstens 24 Monate, Datum 1900–2199) bleiben nur in der Anwendung, sonst bräuchte jede
+  Änderung eine Migration. Regeln über mehrere Tabellen bleiben in der Anwendung, Enums ohne `CHECK`.
+- Name `<tabelle>_<regel>`, z.&nbsp;B. `vertrag_anbieter_nicht_leer`; er steht im Log, wenn die Regel greift.
+- Neue `CHECK`s `NOT VALID`: Bestandsdaten werden nicht migriert, die Regel gilt für jede neue und geänderte Zeile.
+- Test: `DatenbankregelnMigrationTests`, je Regel ein Verstoß, den sie ablehnt.
 
 ## Build und Tests
 

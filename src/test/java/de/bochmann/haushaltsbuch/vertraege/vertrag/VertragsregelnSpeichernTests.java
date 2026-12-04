@@ -173,21 +173,24 @@ class VertragsregelnSpeichernTests {
 		var vertrag = imHaushalt(() -> service.anlegen(abo(VertragServiceTests.preis(beginn, "10.00"), List.of(),
 				steigerung, null, null)));
 		assertThat(vertrag.preise()).hasSize(1);
-		// Altdaten: Laufzeitende vor dem Beginn; die Erhöhung ist inzwischen fällig.
+		// Altdaten: Der erste Preis gilt erst nach dem Beginn (eine Regel über zwei Tabellen, die die Datenbank nicht
+		// absichert); die Erhöhung ist inzwischen fällig.
 		LocalDate termin = heute.minusMonths(1);
+		LocalDate spaeter = beginn.plusMonths(1);
+		jdbcClient.sql("UPDATE vertrag_preis SET gueltig_ab = :tag WHERE vertrag_id = :id")
+				.param("tag", spaeter).param("id", vertrag.id()).update();
 		jdbcClient.sql("""
-						UPDATE vertrag SET laufzeitende = :laufzeitende, preissteigerung_naechste_am = :termin,
-						                   preissteigerung_betrachtet_bis = NULL
+						UPDATE vertrag SET preissteigerung_naechste_am = :termin, preissteigerung_betrachtet_bis = NULL
 						WHERE id = :id""")
-				.param("laufzeitende", beginn.minusDays(1)).param("termin", termin).param("id", vertrag.id()).update();
+				.param("termin", termin).param("id", vertrag.id()).update();
 		var faellig = new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, euro("1.00"),
 				Erhoehungsrhythmus.JAEHRLICH, termin);
 
 		// Unverändert zurückgeschickt, wie die SPA es tut.
 		assertThat(verstoesse(() -> imHaushalt(() -> service.aendern(vertrag.id(), aenderung(vertrag.version(),
-				abo(VertragServiceTests.preis(beginn, "10.00"), List.of(), faellig, beginn.minusDays(1), null),
+				abo(VertragServiceTests.preis(spaeter, "10.00"), List.of(), faellig, null, null),
 				List.of()))))).containsExactly(
-						new Verstoss("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", beginn)));
+						new Verstoss("preise[0].gueltigAb", "ErsterPreisAbBeginn", Map.of("beginn", beginn)));
 		var unveraendert = imHaushalt(() -> service.abrufen(vertrag.id()));
 		assertThat(unveraendert.version()).isEqualTo(vertrag.version());
 		assertThat(unveraendert.preise()).hasSize(1);
