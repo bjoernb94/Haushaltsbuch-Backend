@@ -16,9 +16,6 @@ public enum Preiszeilenart {
 	AKTUELL,
 
 	/** Nach dem aktuellen Eintrag, gilt noch innerhalb der Vertragszeit. */
-	ANGEKUENDIGT,
-
-	/** Gilt ab einem Tag nach dem Vertragsende, also nie. */
-	NACH_ENDE
+	ANGEKUENDIGT
 
 }

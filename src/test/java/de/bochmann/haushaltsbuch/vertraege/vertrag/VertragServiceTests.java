@@ -5,6 +5,7 @@ import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Monate;
@@ -37,6 +38,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
@@ -311,21 +313,31 @@ class VertragServiceTests {
 		assertThat(vertrag.berechnet().naechstePreisaenderung().ab()).isEqualTo(heute.plusMonths(2));
 	}
 
-	/** Ein Preis nach dem Vertragsende wurde nie gezahlt: Betrag ist der am letzten Tag gültige (#104). */
+	/**
+	 * Ein beendeter Vertrag hat den an seinem letzten Tag gültigen Preis (#104). Ein Preis nach dem Vertragsende würde
+	 * nie gezahlt und ist ungültig (#188).
+	 */
 	@Test
 	void beendeterVertragHatDenPreisAmLetztenTag() {
 		LocalDate heute = LocalDate.now(clock);
+		LocalDate ende = heute.minusDays(20);
 		var preise = List.of(new VertragPreisAnfrage(heute.minusMonths(3), euro("10.00"), null),
-				new VertragPreisAnfrage(heute.minusDays(10), euro("12.00"), null));
+				new VertragPreisAnfrage(ende, euro("12.00"), null));
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), preise,
-				Zahlweise.MONATLICH, heute.minusMonths(3), heute.minusDays(20))));
+				Zahlweise.MONATLICH, heute.minusMonths(3), ende)));
 
 		assertThat(vertrag.berechnet().status()).isEqualTo(Vertragsstatus.BEENDET);
-		assertThat(vertrag.betrag()).isEqualTo(euro("10.00"));
-		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(euro("10.00"));
+		assertThat(vertrag.betrag()).isEqualTo(euro("12.00"));
 		assertThat(vertrag.preise()).extracting(VertragPreisAntwort::art)
-				.containsExactly(Preiszeilenart.AKTUELL, Preiszeilenart.NACH_ENDE);
+				.containsExactly(Preiszeilenart.FRUEHER, Preiszeilenart.AKTUELL);
+
+		var danach = List.of(preise.getFirst(), new VertragPreisAnfrage(ende.plusDays(1), euro("12.00"), null));
+		assertThatThrownBy(() -> HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), danach,
+				Zahlweise.MONATLICH, heute.minusMonths(3), ende))))
+				.isInstanceOfSatisfying(UngueltigeEingabeException.class, e -> assertThat(e.getVerstoesse())
+						.containsExactly(new Verstoss("preise[1].gueltigAb", "PreisNichtNachVertragsende",
+								Map.of("vertragsende", ende))));
 	}
 
 	/** Dieselben Preise in anderer Reihenfolge sind keine Änderung. */

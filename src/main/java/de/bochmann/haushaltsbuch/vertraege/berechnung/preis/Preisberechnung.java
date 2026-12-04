@@ -73,19 +73,17 @@ public class Preisberechnung {
 
 	/**
 	 * Die gespeicherten Einträge der Preisliste, sortiert, mit ihrer Art: {@link Preiszeilenart#AKTUELL} ist der heute
-	 * (bzw. am letzten Tag) gültige, auch wenn {@link #aktuellerPreis} eine errechnete Stufe darauf ist; davor {@link Preiszeilenart#FRUEHER}, danach {@link Preiszeilenart#ANGEKUENDIGT} oder,
-	 * ab einem Tag nach dem Vertragsende, {@link Preiszeilenart#NACH_ENDE} (am letzten Tag gilt ein Preis noch).
+	 * (bzw. am letzten Tag) gültige, auch wenn {@link #aktuellerPreis} eine errechnete Stufe darauf ist; davor {@link Preiszeilenart#FRUEHER}, danach {@link Preiszeilenart#ANGEKUENDIGT}. Einen Eintrag nach dem
+	 * Vertragsende gibt es nicht ({@code PreisNichtNachVertragsende}, ADR 0024).
 	 */
 	public List<Preiszeile> preiszeilen(Vertragsdaten vertrag, Preisliste preise) {
 		var liste = preise.preise();
 		int aktuell = preise.index(preisstichtag(vertrag));
-		Optional<LocalDate> ende = laufzeit.vertragsende(vertrag);
 		return IntStream.range(0, liste.size())
 				.mapToObj(i -> {
 					Preis preis = liste.get(i);
 					Preiszeilenart art = i == aktuell ? Preiszeilenart.AKTUELL
 							: i < aktuell ? Preiszeilenart.FRUEHER
-							: ende.isPresent() && preis.gueltigAb().isAfter(ende.get()) ? Preiszeilenart.NACH_ENDE
 							: Preiszeilenart.ANGEKUENDIGT;
 					return new Preiszeile(preis.gueltigAb(), preis.betrag(), art,
 							preis.herkunft() == Preisherkunft.AUTOMATISCH);
@@ -113,7 +111,7 @@ public class Preisberechnung {
 			return Optional.empty();
 		}
 		var ende = laufzeit.vertragsende(vertrag);
-		return preise.naechsteAenderung(heute, ende)
+		return preise.naechsteAenderung(heute)
 				.or(() -> prognose.preise(mitErrechneten(vertrag, preise, prognose), heute, ende, LocalDate.MAX, 1)
 						.stream()
 						.findFirst()
@@ -137,8 +135,7 @@ public class Preisberechnung {
 
 	/**
 	 * Die Punkte für das Diagramm des Preisverlaufs, sortiert: die {@link #preiszeilen} ({@link Preiszeilenart#FRUEHER}
-	 * und {@link Preiszeilenart#AKTUELL} als {@link Preispunktart#GEZAHLT}, {@link Preiszeilenart#NACH_ENDE} fallen
-	 * weg), die seit dem letzten Speichern fälligen Stufen ({@link Preispunktart#ERRECHNET}) und die {@link #prognose}.
+	 * und {@link Preiszeilenart#AKTUELL} als {@link Preispunktart#GEZAHLT}), die seit dem letzten Speichern fälligen Stufen ({@link Preispunktart#ERRECHNET}) und die {@link #prognose}.
 	 */
 	public List<Preispunkt> preisverlauf(Vertragsdaten vertrag, Preisliste preise, Preisprognose prognose) {
 		List<Preispunkt> punkte = new ArrayList<>();
@@ -146,8 +143,6 @@ public class Preisberechnung {
 			switch (zeile.art()) {
 				case FRUEHER, AKTUELL -> punkte.add(new Preispunkt(zeile.gueltigAb(), zeile.betrag(), Preispunktart.GEZAHLT));
 				case ANGEKUENDIGT -> punkte.add(new Preispunkt(zeile.gueltigAb(), zeile.betrag(), Preispunktart.ANGEKUENDIGT));
-				case NACH_ENDE -> {
-				}
 			}
 		}
 		prognose.faellige(preise, preisstichtag(vertrag), Preisherkunft.ERRECHNET)

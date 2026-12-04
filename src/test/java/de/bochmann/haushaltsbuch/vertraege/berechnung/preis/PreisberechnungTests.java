@@ -1,6 +1,9 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechungsart;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -166,33 +169,33 @@ class PreisberechnungTests {
 					new Preispunkt(d("2029-06-01"), euro("15.97"), Preispunktart.PROGNOSE));
 		}
 
-		/** Nach dem Vertragsende nichts. */
+		/** Ein angekündigter Preis am letzten Vertragstag gilt noch; danach gibt es keinen (PreisNichtNachVertragsende). */
 		@Test
 		void preisverlaufBisZumVertragsende() {
 			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00")),
 					new Preis(d("2027-06-01"), euro("11.00"))));
 
-			assertThat(berechnung.preisverlauf(vertrag(), preise, KEINE)).extracting(Preispunkt::ab)
-					.containsExactly(d("2025-11-15"), d("2027-06-01"));
-			assertThat(berechnung.preisverlauf(gekuendigtZum("2027-05-31"), preise, KEINE)).extracting(Preispunkt::art)
-					.containsExactly(Preispunktart.GEZAHLT);
+			assertThat(berechnung.preisverlauf(gekuendigtZum("2027-06-01"), preise, KEINE)).extracting(Preispunkt::art)
+					.containsExactly(Preispunktart.GEZAHLT, Preispunktart.ANGEKUENDIGT);
 		}
 
 	}
 
-	/** Ein beendeter oder stornierter Vertrag hat keine Preisänderung mehr. */
+	/** Ein angekündigter Preis gilt bis zum letzten Tag; ein unterbrochener Vertrag zeigt keine Preisänderung. */
 	@Nested
-	class NachDemEnde {
+	class BisZumEnde {
 
 		@Test
-		void keinePreisaenderungBeiBeendetemVertrag() {
+		void preisaenderungBisZumLetztenTag() {
 			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00")),
 					new Preis(d("2027-01-01"), euro("12.00"))));
 
 			assertThat(berechnung.naechstePreisaenderung(vertrag(), preise, KEINE)).isPresent();
-			assertThat(berechnung.naechstePreisaenderung(gekuendigtZum("2026-12-31"), preise, KEINE)).isEmpty();
-			assertThat(berechnung.naechstePreisaenderung(gekuendigtZum("2026-10-31"), preise, KEINE)).isEmpty();
-			assertThat(berechnung.naechstePreisaenderung(gekuendigt("2027-02-01", "2027-01-31"), preise, KEINE)).isEmpty();
+			assertThat(berechnung.naechstePreisaenderung(gekuendigtZum("2027-01-01"), preise, KEINE)).isPresent();
+			// Unterbrochen: Der Preis gilt nach Kalender, angezeigt wird aber „Wieder ab“, keine Preisänderung.
+			var unterbrochen = new Vertragsdaten(Zahlweise.MONATLICH, true, d("2025-11-15"), null, null, 1, null,
+					List.of(new Unterbrechung(d("2026-10-01"), d("2027-02-28"), Unterbrechungsart.KUENDIGUNG)));
+			assertThat(berechnung.naechstePreisaenderung(unterbrochen, preise, KEINE)).isEmpty();
 		}
 
 	}

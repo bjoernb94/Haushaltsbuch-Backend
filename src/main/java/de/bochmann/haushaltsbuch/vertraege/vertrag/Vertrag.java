@@ -294,6 +294,7 @@ class Vertrag extends FachEntity {
 	@Override
 	protected List<Verstoss> regelverstoesse() {
 		return Vertragsregeln.pruefe(new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum,
+				daten().vertragsende().orElse(null),
 				getPreise().stream().map(VertragPreis::preis).toList(), preissteigerung, getEinmalkosten(),
 				getUnterbrechungen().stream().map(VertragUnterbrechung::unterbrechung).toList(), false));
 	}

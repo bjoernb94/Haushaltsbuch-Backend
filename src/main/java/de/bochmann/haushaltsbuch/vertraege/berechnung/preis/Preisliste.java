@@ -47,20 +47,15 @@ public final class Preisliste {
 
 	/**
 	 * Die nächste angekündigte Änderung nach {@code heute}: der Eintrag nach dem heute gültigen. Beginnt der Vertrag
-	 * erst in der Zukunft, ist der erste Eintrag keine Änderung (er ist schon der aktuelle Betrag). Einträge nach
-	 * {@code ende} zählen nicht.
-	 *
-	 * @param ende letzter Tag des Vertrags; leer, wenn er nicht endet
+	 * erst in der Zukunft, ist der erste Eintrag keine Änderung (er ist schon der aktuelle Betrag). Einträge nach dem
+	 * Vertragsende gibt es nicht ({@code PreisNichtNachVertragsende}).
 	 */
-	public Optional<Preisaenderung> naechsteAenderung(LocalDate heute, Optional<LocalDate> ende) {
+	public Optional<Preisaenderung> naechsteAenderung(LocalDate heute) {
 		int naechster = index(heute) + 1;
 		if (naechster >= preise.size()) {
 			return Optional.empty();
 		}
 		Preis preis = preise.get(naechster);
-		if (ende.isPresent() && preis.gueltigAb().isAfter(ende.get())) {
-			return Optional.empty();
-		}
 		return Optional.of(new Preisaenderung(preis.gueltigAb(), preis.betrag(), Preisaenderungsart.ANGEKUENDIGT));
 	}
 
