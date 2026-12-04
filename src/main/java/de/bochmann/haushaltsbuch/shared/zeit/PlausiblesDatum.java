@@ -15,18 +15,25 @@ import java.time.LocalDate;
  * Fachliches Datum zwischen {@link #VON} und {@link #BIS}, z.&nbsp;B. Vertragsbeginn oder Buchungsdatum. Ohne die
  * Grenze ergäben Werte wie {@code +999999999-12-31} beim Weiterzählen einen Überlauf oder ließen sich in Postgres
  * nicht speichern (500 statt 400). Leere Werte prüft {@code @NotNull}. In Fehlerantworten erscheint der Name als
- * {@code code} in {@code felder}.
+ * {@code code} in {@code felder}, die Grenzen als {@code parameter} {@code von} und {@code bis}; dieselben stehen in
+ * der OpenAPI ({@code x-regeln}). Deshalb sind sie Attribute, gedacht sind sie für alle Felder gleich.
  */
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER, ElementType.TYPE_USE})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = PlausiblesDatum.Pruefung.class)
 public @interface PlausiblesDatum {
 
-	LocalDate VON = LocalDate.of(1900, 1, 1);
+	String VON = "1900-01-01";
 
-	LocalDate BIS = LocalDate.of(2199, 12, 31);
+	String BIS = "2199-12-31";
 
-	String message() default "Datum muss zwischen 1900-01-01 und 2199-12-31 liegen";
+	String message() default "Datum muss zwischen {von} und {bis} liegen";
+
+	/** Frühestes erlaubtes Datum, ISO-8601. */
+	String von() default VON;
+
+	/** Spätestes erlaubtes Datum, ISO-8601. */
+	String bis() default BIS;
 
 	Class<?>[] groups() default {};
 
@@ -34,9 +41,19 @@ public @interface PlausiblesDatum {
 
 	class Pruefung implements ConstraintValidator<PlausiblesDatum, LocalDate> {
 
+		private LocalDate von;
+
+		private LocalDate bis;
+
+		@Override
+		public void initialize(PlausiblesDatum regel) {
+			von = LocalDate.parse(regel.von());
+			bis = LocalDate.parse(regel.bis());
+		}
+
 		@Override
 		public boolean isValid(LocalDate datum, ConstraintValidatorContext context) {
-			return datum == null || (!datum.isBefore(VON) && !datum.isAfter(BIS));
+			return datum == null || (!datum.isBefore(von) && !datum.isAfter(bis));
 		}
 
 	}

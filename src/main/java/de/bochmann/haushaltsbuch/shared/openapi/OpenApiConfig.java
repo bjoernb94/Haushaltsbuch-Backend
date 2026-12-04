@@ -35,7 +35,8 @@ import java.util.TreeMap;
  * Damit sich aus der Datei Typen erzeugen lassen: Felder mit {@code @Nullable} beschreibt springdoc als
  * nullable ({@code application.yml}), Enums als eigene Schemas, und in Antworten ist jedes Feld Pflicht.
  * <p>
- * Die einzelnen Fehlercodes stehen nur in {@code docs/api.md}, nicht in der OpenAPI-Beschreibung.
+ * Die Feldregeln jeder Anfrage beschreibt {@link Regelbeschreibung} ({@code x-regeln}). Die einzelnen Fehlercodes
+ * stehen nur in {@code docs/api.md}, nicht in der OpenAPI-Beschreibung.
  * Öffentliche Endpunkte markiert der Controller mit {@code @SecurityRequirements} ohne Inhalt.
  */
 @Configuration(proxyBeanMethods = false)
@@ -93,7 +94,7 @@ class OpenApiConfig {
 		components.addSchemas(FELDFEHLER, objekt(eigenschaften(
 				"feld", typ("string", "null").description("Pfad des Feldes wie in der Anfrage, z. B. passwort, preis.wert oder preise[2].gueltigAb; leer bei Regeln ohne Feld."),
 				"code", typ("string").description("Name der Regel, z. B. NotNull, Size, Unbekannt."),
-				"parameter", typ("object").additionalProperties(true).description("Werte für den Text, z. B. gesetzte Attribute der Regel wie {\"min\": 8}.")))
+				"parameter", typ("object").additionalProperties(true).description("Werte für den Text, z. B. gesetzte Attribute der Regel wie {\"min\": 8}; bei Feldregeln dieselben wie in x-regeln.")))
 				.required(List.of("code", "parameter")));
 		components.addSchemas(PROBLEM, objekt(eigenschaften(
 				"type", typ("string"),

@@ -5,15 +5,36 @@ import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
+import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
+import jakarta.validation.Validator;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.metadata.ConstraintDescriptor;
+import jakarta.validation.metadata.ContainerElementTypeDescriptor;
+import jakarta.validation.metadata.PropertyDescriptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,6 +62,8 @@ class OpenApiExportTests {
 	/** Standardkategorie {@code VERSICHERUNG} aus der Migration. */
 	private static final String KATEGORIE = "7cb7a2b8-38a6-432d-8546-03b3d74f76ec";
 
+	private static final JsonMapper JSON = JsonMapper.builder().build();
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -49,6 +72,13 @@ class OpenApiExportTests {
 
 	@Autowired
 	private Clock clock;
+
+	@Autowired
+	private Validator validator;
+
+	@Autowired
+	@Qualifier("requestMappingHandlerMapping")
+	private RequestMappingHandlerMapping handlerMapping;
 
 	/** Schreibt die Beschreibung nach {@code docs/openapi.json}; ändert sich die API, zeigt der Diff das. */
 	@Test
@@ -216,6 +246,128 @@ class OpenApiExportTests {
 					.andReturn().getResponse().getContentAsString();
 			pruefeNull(JsonPath.read(vorschau, "$"), Map.of("$ref", "#/components/schemas/VertragVorschauAntwort"),
 					schemas(api), "VertragVorschauAntwort");
+		}
+	}
+
+	/**
+	 * Jede Feldregel jeder Anfrage steht in der OpenAPI, damit die SPA sie vorab prüfen kann (ADR 0025): in
+	 * {@code x-regeln} mit denselben {@code parameter}n wie im Feldfehler, Regeln an Listeneinträgen an {@code items}.
+	 * Die Anfragen kommen aus den Controllern, nicht aus der Beschreibung, damit auch eine fehlende auffällt.
+	 */
+	@Test
+	void jedeFeldregelIstBeschrieben() throws Exception {
+		Map<String, Map<String, Object>> schemas = schemas(beschreibung());
+		Set<Class<?>> klassen = anfrageklassen();
+		assertThat(klassen).extracting(Class::getSimpleName)
+				.contains("VertragAnfrage", "VertragPreisAnfrage", "VertragVorschauPreis", "Betrag", "RegistrierungAnfrage");
+
+		for (Class<?> klasse : klassen) {
+			var felder = (Map<String, Map<String, Object>>) schemas.get(klasse.getSimpleName()).get("properties");
+			for (PropertyDescriptor eigenschaft : validator.getConstraintsForClass(klasse).getConstrainedProperties()) {
+				String pfad = klasse.getSimpleName() + "." + eigenschaft.getPropertyName();
+				Map<String, Object> feld = felder.get(eigenschaft.getPropertyName());
+				assertThat(feld).as(pfad).isNotNull();
+				assertThat(regeln(feld)).as(pfad).containsExactlyInAnyOrderElementsOf(
+						regeln(eigenschaft.getConstraintDescriptors()));
+				eigenschaft.getConstraintDescriptors().forEach(constraint -> pruefeStandardangabe(feld, constraint, pfad));
+				for (var eintrag : eigenschaft.getConstrainedContainerElementTypes()) {
+					assertThat(regeln((Map<String, Object>) feld.get("items"))).as(pfad + "[]")
+							.containsExactlyInAnyOrderElementsOf(regeln(eintrag.getConstraintDescriptors()));
+				}
+			}
+			for (Field feld : klasse.getDeclaredFields()) {
+				if (Modifier.isStatic(feld.getModifiers())) {
+					continue;
+				}
+				assertThat(felder.get(feld.getName()).get("x-unbereinigt")).as(klasse.getSimpleName() + "." + feld.getName())
+						.isEqualTo(feld.isAnnotationPresent(Unbereinigt.class) ? true : null);
+			}
+		}
+	}
+
+	@Test
+	void beschreibtEigeneRegelnMitParametern() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.gueltigAb['x-regeln'][?(@.code == 'PlausiblesDatum')].parameter")
+						.value(contains(Map.of("von", "1900-01-01", "bis", "2199-12-31"))))
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][*].code")
+						.value(contains("NotNull", "PositiverBetrag")))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung['x-regeln'][0].parameter.waehrungen")
+						.value(contains("EUR")))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][0].parameter.integer").value(17))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][0].parameter.fraction").value(2))
+				// @NotEmpty neben @Size(max = …): springdoc allein schriebe minItems 0.
+				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.preise.minItems").value(1))
+				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.preise.items['x-regeln'][0].code")
+						.value("NotNull"))
+				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.passwort['x-unbereinigt']").value(true))
+				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.email['x-unbereinigt']").doesNotExist());
+	}
+
+	/** Was JSON Schema ausdrücken kann, steht zusätzlich als Standardangabe da (Werte prüft springdoc selbst). */
+	private static void pruefeStandardangabe(Map<String, Object> feld, ConstraintDescriptor<?> constraint, String pfad) {
+		boolean liste = typen(feld).contains("array");
+		List<String> angaben = switch (constraint.getAnnotation()) {
+			case NotEmpty ignored -> List.of(liste ? "minItems" : "minLength");
+			case Size size -> List.of(liste ? "maxItems" : "maxLength");
+			case Min ignored -> List.of("minimum");
+			case Max ignored -> List.of("maximum");
+			case DecimalMin min -> List.of(min.inclusive() ? "minimum" : "exclusiveMinimum");
+			case DecimalMax max -> List.of(max.inclusive() ? "maximum" : "exclusiveMaximum");
+			case Email ignored -> List.of("format");
+			default -> List.of();
+		};
+		angaben.forEach(angabe -> assertThat(feld).as(pfad + " " + Regelparameter.code(constraint)).containsKey(angabe));
+		if (constraint.getAnnotation() instanceof NotEmpty) {
+			assertThat(((Number) feld.get(angaben.getFirst())).intValue()).as(pfad).isPositive();
+		}
+	}
+
+	private static List<String> typen(Map<String, Object> feld) {
+		return switch (feld.get("type")) {
+			case List<?> liste -> (List<String>) liste;
+			case String typ -> List.of(typ);
+			case null, default -> List.of();
+		};
+	}
+
+	private static List<Map<String, Object>> regeln(Map<String, Object> feld) {
+		return (List<Map<String, Object>>) feld.getOrDefault("x-regeln", List.of());
+	}
+
+	/** Wie im Feldfehler; über JSON, damit Zahlen und Listen so verglichen werden, wie sie in der Datei stehen. */
+	private static List<Map<String, Object>> regeln(Set<ConstraintDescriptor<?>> constraints) {
+		return constraints.stream()
+				.map(constraint -> Map.of("code", Regelparameter.code(constraint), "parameter",
+						JsonPath.<Map<String, Object>>read(JSON.writeValueAsString(Regelparameter.parameter(constraint)), "$")))
+				.distinct()
+				.toList();
+	}
+
+	/** Request-Bodys aller Controller und alles, was die Validierung von dort aus prüft ({@code @Valid}). */
+	private Set<Class<?>> anfrageklassen() {
+		Set<Class<?>> klassen = new HashSet<>();
+		handlerMapping.getHandlerMethods().values().forEach(methode -> {
+			for (MethodParameter parameter : methode.getMethodParameters()) {
+				if (parameter.hasParameterAnnotation(RequestBody.class)) {
+					sammleKlassen(parameter.getParameterType(), klassen);
+				}
+			}
+		});
+		return klassen;
+	}
+
+	private void sammleKlassen(Class<?> klasse, Set<Class<?>> klassen) {
+		if (!klasse.getName().startsWith("de.bochmann.haushaltsbuch.") || !klassen.add(klasse)) {
+			return;
+		}
+		for (PropertyDescriptor eigenschaft : validator.getConstraintsForClass(klasse).getConstrainedProperties()) {
+			if (eigenschaft.isCascaded()) {
+				sammleKlassen(eigenschaft.getElementClass(), klassen);
+			}
+			eigenschaft.getConstrainedContainerElementTypes().stream()
+					.filter(ContainerElementTypeDescriptor::isCascaded)
+					.forEach(eintrag -> sammleKlassen(eintrag.getElementClass(), klassen));
 		}
 	}
 
