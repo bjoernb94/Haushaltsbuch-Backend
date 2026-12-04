@@ -60,7 +60,7 @@ class DatenmodellExportTests {
 	void schreibtDatenmodell() throws IOException {
 		Map<String, List<Spalte>> tabellen = tabellen();
 		List<Beziehung> beziehungen = beziehungen(tabellen);
-		Files.writeString(DATEI, markdown(tabellen, beziehungen));
+		Files.writeString(DATEI, markdown(tabellen, beziehungen, regeln()));
 	}
 
 	@Test
@@ -130,6 +130,22 @@ class DatenmodellExportTests {
 		return beziehungen;
 	}
 
+	/**
+	 * {@code CHECK}s und {@code UNIQUE} über mehrere Spalten (einspaltige zeigt das Diagramm als {@code UK}), nach
+	 * Tabelle und Name sortiert.
+	 */
+	private static List<Regel> regeln() {
+		return jdbc.query("""
+				SELECT c.relname AS tabelle, k.conname AS name, pg_get_constraintdef(k.oid) AS definition
+				FROM pg_constraint k
+				JOIN pg_class c ON c.oid = k.conrelid
+				JOIN pg_namespace n ON n.oid = c.relnamespace
+				WHERE n.nspname = 'public' AND (k.contype = 'c' OR (k.contype = 'u' AND cardinality(k.conkey) > 1))
+				ORDER BY c.relname, k.conname
+				""", (zeile, nr) -> new Regel(zeile.getString("tabelle"), zeile.getString("name"),
+				zeile.getString("definition")));
+	}
+
 	/** Ob die Spalten genau einen Primärschlüssel oder eindeutigen Index bilden (dann höchstens ein Datensatz je Ziel). */
 	private static boolean eindeutig(String tabelle, List<String> spalten) {
 		Set<String> gesucht = Set.copyOf(spalten);
@@ -154,7 +170,8 @@ class DatenmodellExportTests {
 				.orElse(null);
 	}
 
-	private static String markdown(Map<String, List<Spalte>> tabellen, List<Beziehung> beziehungen) {
+	private static String markdown(Map<String, List<Spalte>> tabellen, List<Beziehung> beziehungen,
+			List<Regel> regeln) {
 		var md = new StringBuilder("""
 				# Datenmodell
 
@@ -190,7 +207,23 @@ class DatenmodellExportTests {
 				.collect(Collectors.groupingBy(DatenmodellExportTests::modul, TreeMap::new, Collectors.toList()));
 		jeModul.forEach((modul, namen) -> md.append("| `").append(modul).append("` | ")
 				.append(namen.stream().map(n -> "`" + n + "`").collect(Collectors.joining(", "))).append(" |\n"));
+		md.append("""
+
+				## Regeln in der Datenbank
+
+				Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-validierung.md)): `CHECK` und
+				`UNIQUE` über mehrere Spalten. `NOT VALID`: Bestehende Zeilen wurden beim Anlegen der Regel nicht geprüft,
+				jede neue und geänderte Zeile schon.
+
+				| Tabelle | Name | Regel |
+				|---------|------|-------|
+				""");
+		regeln.forEach(regel -> md.append("| `").append(regel.tabelle()).append("` | `").append(regel.name())
+				.append("` | `").append(regel.definition().replaceAll("\\s+", " ").replace("|", "\\|")).append("` |\n"));
 		return md.toString();
+	}
+
+	record Regel(String tabelle, String name, String definition) {
 	}
 
 	record Spalte(String name, String sqlTyp, boolean nullbar, boolean pk, boolean fk, boolean uk) {

@@ -212,7 +212,7 @@ meint.
 | `CSRF_TOKEN_UNGUELTIG` | 403    | CSRF-Token fehlt oder ist ungültig                            |
 | `NICHT_GEFUNDEN`       | 404    | Unbekannter Pfad oder Datensatz, auch eines fremden Haushalts |
 | `METHODE_NICHT_ERLAUBT`| 405    | HTTP-Methode nicht unterstützt                                |
-| `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`)        |
+| `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
 | `WIEDERAUFNAHME_NICHT_MOEGLICH` | 409 | Vertrag ist weder gekündigt noch beendet, siehe [Wieder aufnehmen](#wieder-aufnehmen) |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
 | `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung) |

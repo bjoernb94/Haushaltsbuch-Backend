@@ -8,13 +8,17 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,6 +27,7 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -168,8 +173,49 @@ class FehlerBehandlungTests {
 				.andExpect(jsonPath("$.code").value("KONFLIKT"));
 	}
 
+	/** Gleichzeitiges Anlegen, das nur die Datenbank bemerkt (ADR 0024), auch erst beim Commit. */
+	@Test
+	void eindeutigkeitVerletztIstKonflikt() throws Exception {
+		mockMvc.perform(get("/test/datenbankregel/UNIQUE"))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("KONFLIKT"));
+		mockMvc.perform(get("/test/datenbankregel-beim-commit/UNIQUE"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("KONFLIKT"));
+	}
+
+	/** Lässt die Anwendung durch, was ein CHECK ablehnt, fehlt dort eine Regel: ein Fehler im Programm. */
+	@Test
+	void andereDatenbankregelVerletztIstInternerFehler() throws Exception {
+		mockMvc.perform(get("/test/datenbankregel/CHECK"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.code").value("INTERNER_FEHLER"))
+				.andExpect(jsonPath("$.detail").value("An unexpected error occurred."));
+		mockMvc.perform(get("/test/datenbankregel-beim-commit/NOT_NULL"))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.code").value("INTERNER_FEHLER"));
+	}
+
 	@RestController
 	static class TestController {
+
+		private static DataIntegrityViolationException datenbankregel(ConstraintKind art) {
+			return new DataIntegrityViolationException("could not execute statement",
+					new ConstraintViolationException("could not execute statement", new SQLException("Interna"),
+							art, "tabelle_regel"));
+		}
+
+		@GetMapping("/test/datenbankregel/{art}")
+		void datenbankregelVerletzt(@PathVariable ConstraintKind art) {
+			throw datenbankregel(art);
+		}
+
+		@GetMapping("/test/datenbankregel-beim-commit/{art}")
+		void datenbankregelBeimCommit(@PathVariable ConstraintKind art) {
+			throw new TransactionSystemException("Could not commit JPA transaction",
+					new RuntimeException(datenbankregel(art).getCause()));
+		}
 
 		record Anfrage(@NotEmpty @Email String email, @NotEmpty @Size(min = 8) String passwort) {
 		}

@@ -2,8 +2,12 @@ package de.bochmann.haushaltsbuch.shared.fehler;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolation;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -75,7 +79,47 @@ class FehlerBehandlung extends ResponseEntityExceptionHandler {
 				return ungueltigeEingabe(ungueltig);
 			}
 		}
+		if (verletzteRegel(e) != null) {
+			return datenbankregel(e, request);
+		}
 		return unerwartet(e, request);
+	}
+
+	/**
+	 * Die Datenbank lehnt ab, was die Anwendung durchgelassen hat (ADR 0024: letzte Absicherung). Ein
+	 * {@code UNIQUE}-Verstoß entsteht, wenn zwei gleichzeitig dasselbe anlegen; die Anwendung kann das nicht sehen,
+	 * daher 409 {@code KONFLIKT}. Jeder andere Verstoß ({@code CHECK}, {@code NOT NULL}, Fremdschlüssel) heißt, dass
+	 * eine Regel in der Anwendung fehlt: 500 und ERROR mit dem Namen des Constraints. Die Werte der Zeile stehen nicht
+	 * in der Meldung ({@code logServerErrorDetail: false} in {@code application.yml}), sie können persönliche Daten
+	 * enthalten.
+	 */
+	@ExceptionHandler
+	ProblemDetail datenbankregelVerletzt(DataIntegrityViolationException e, HttpServletRequest request) {
+		return datenbankregel(e, request);
+	}
+
+	private ProblemDetail datenbankregel(Exception e, HttpServletRequest request) {
+		ConstraintViolationException regel = verletzteRegel(e);
+		if (regel != null && regel.getKind() == ConstraintKind.UNIQUE) {
+			log.info("Eindeutigkeit {} verletzt bei {} {}", regel.getConstraintName(), request.getMethod(),
+					request.getRequestURI());
+			return Probleme.problem(HttpStatus.CONFLICT, Probleme.KONFLIKT,
+					"The data was created or modified in the meantime.");
+		}
+		log.error("Datenbankregel {} ({}) verletzt bei {} {}, die Prüfung in der Anwendung fehlt",
+				regel != null ? regel.getConstraintName() : null, regel != null ? regel.getKind() : null,
+				request.getMethod(), request.getRequestURI(), e);
+		return Probleme.problem(HttpStatus.INTERNAL_SERVER_ERROR, Probleme.INTERNER_FEHLER,
+				"An unexpected error occurred.");
+	}
+
+	private static @Nullable ConstraintViolationException verletzteRegel(Throwable e) {
+		for (Throwable ursache = e; ursache != null; ursache = ursache.getCause()) {
+			if (ursache instanceof ConstraintViolationException regel) {
+				return regel;
+			}
+		}
+		return null;
 	}
 
 	/**

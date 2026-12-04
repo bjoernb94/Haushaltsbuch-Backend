@@ -5,6 +5,8 @@ import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.security.KomponentenAbfrage;
+import org.hibernate.exception.ConstraintViolationException;
+import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,8 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -64,8 +68,14 @@ class HaushaltTests {
 		UUID nutzerId = UUID.randomUUID();
 		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
 
+		// Als UNIQUE erkannt (FehlerBehandlung antwortet 409), ohne die Werte der Zeile, die ins Log gingen.
 		assertThatThrownBy(() -> haushaltService.anlegen(nutzerId, Set.of(Komponente.FINANZUEBERSICHT)))
-				.isInstanceOf(DataIntegrityViolationException.class);
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.satisfies(e -> assertThat(stackTrace(e)).doesNotContain(nutzerId.toString()))
+				.cause().isInstanceOfSatisfying(ConstraintViolationException.class, regel -> {
+					assertThat(regel.getKind()).isEqualTo(ConstraintKind.UNIQUE);
+					assertThat(regel.getConstraintName()).isEqualTo("haushalt_mitglied_nutzer_id_key");
+				});
 	}
 
 	@Test
@@ -145,6 +155,12 @@ class HaushaltTests {
 	private static void anmelden(UUID id) {
 		var nutzer = new DefaultOidcUser(List.of(), OidcIdToken.withTokenValue("token").subject(id.toString()).build());
 		SecurityContextHolder.getContext().setAuthentication(new OAuth2AuthenticationToken(nutzer, List.of(), "keycloak"));
+	}
+
+	private static String stackTrace(Throwable e) {
+		var text = new StringWriter();
+		e.printStackTrace(new PrintWriter(text));
+		return text.toString();
 	}
 
 }
