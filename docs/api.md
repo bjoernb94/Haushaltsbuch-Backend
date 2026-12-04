@@ -182,7 +182,7 @@ ist englisch und nur für Entwickler und Logs gedacht.
   "code": "VALIDIERUNG",
   "felder": [
     { "feld": "vorname", "code": "Size", "parameter": { "max": 255 } },
-    { "feld": "email", "code": "Email", "parameter": {} }
+    { "feld": "email", "code": "Email", "parameter": { "regexp": "^(?=[^@]{1,64}@)…$" } }
   ]
 }
 ```
@@ -254,9 +254,14 @@ meldet nur das Backend (Vorschau oder Speichern).
   }
   ```
 - **Standardangaben von JSON Schema** stehen zusätzlich, wo sie die Regel ausdrücken können: `required`,
-  `maxLength`/`minLength`, `maxItems`/`minItems`, `minimum`/`maximum`/`exclusiveMinimum`, `format: email`, Enums
-  als `enum`. Maßgeblich ist `x-regeln`; eigene Regeln wie `PlausiblesDatum`, `PositiverBetrag`,
-  `ErlaubteWaehrung` und `Digits` stehen nur dort.
+  `maxLength`/`minLength`, `maxItems`/`minItems`, `minimum`/`maximum`/`exclusiveMinimum`, `format: email` und
+  `pattern`, Enums als `enum`. Ein `minLength`/`minItems` von 0 fehlt, es sagt nichts. Maßgeblich ist `x-regeln`;
+  eigene Regeln wie `PlausiblesDatum`, `PositiverBetrag`, `ErlaubteWaehrung` und `Digits` stehen nur dort. Jedes Feld
+  in `required` hat dort auch `NotNull` oder `NotEmpty`.
+- **E-Mail-Adressen** prüft das Backend mit einem Muster, das als `pattern` und als `parameter.regexp` der Regel
+  `Email` dasteht. Es bedeutet in JavaScript dasselbe (`RegExp` mit `u`- oder `v`-Flag, wie im HTML-Attribut
+  `pattern`): nur ASCII, Domain mit Endung (`a@localhost` gilt nicht), vor dem `@` höchstens 64 Zeichen. Die SPA
+  übernimmt es, statt die Regel von Hibernate nachzubauen.
 - **`x-unbereinigt: true`:** Text, den das Backend nicht bereinigt (Passwort), siehe [Texte](#texte).
 
 `OpenApiExportTests` prüft, dass jede Feldregel jeder Anfrage so beschrieben ist.
@@ -289,7 +294,8 @@ Geldbeträge haben überall dasselbe Format mit Wert und Währung:
   Betrag je Abbuchung, umgerechnete Werte und Summen können um wenige Cent abweichen
   ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
 - Ungültige Beträge erscheinen in `felder`, z.&nbsp;B.
-  `{ "feld": "preis.wert", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }` oder
+  `{ "feld": "preis.wert", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }`,
+  `{ "feld": "preis.wert", "code": "NotNull", "parameter": {} }` (Wert fehlt) oder
   `{ "feld": "preis.waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR"] } }`.
 
 Fachliche Daten (Buchungsdatum, Vertragsbeginn) sind Datumswerte ohne Uhrzeit, im JSON ISO-8601

@@ -368,7 +368,10 @@ class VertragControllerTests {
 		String eintraege = String.join(", ", einmalkosten(" ", "10.00", "EUR", "2026-01-01"),
 				einmalkosten("Router", "0.00", "EUR", "2026-01-01"), einmalkosten("Router", "10.00", "EUR", null),
 				einmalkosten("Router", "10.00", "USD", "2026-01-01"), einmalkosten("x".repeat(201), "10.00", "EUR",
-						"1899-12-31"));
+						"1899-12-31"),
+				// Unvollständiger Betrag: Feldfehler, nicht ANFRAGE_UNGUELTIG (#208).
+				einmalkosten("Router", "null", "EUR", "2026-01-01"),
+				einmalkosten("Router", "10.00", "EUR", "2026-01-01").replace("\"EUR\"", "null"));
 
 		mockMvc.perform(anlegen(mitEinmalkosten(abo("13.99", null, null, 0), eintraege)))
 				.andExpect(status().isBadRequest())
@@ -380,7 +383,9 @@ class VertragControllerTests {
 						.value("ErlaubteWaehrung"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[4].bezeichnung')].code").value("Size"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[4].faelligAm')].code").value("PlausiblesDatum"))
-				.andExpect(jsonPath("$.felder", hasSize(6)));
+				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[5].betrag.wert')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[6].betrag.waehrung')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder", hasSize(8)));
 	}
 
 	@Test

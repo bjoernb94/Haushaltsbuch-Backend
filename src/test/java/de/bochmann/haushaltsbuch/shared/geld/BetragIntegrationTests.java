@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionOperations;
-import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
@@ -16,7 +15,6 @@ import java.util.Currency;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 /** {@link Betrag} mit der Konfiguration der Anwendung: JSON, Validierung, Datenbank. */
@@ -49,11 +47,20 @@ class BetragIntegrationTests {
 				.isEqualTo(Betrag.euro("0.10"));
 	}
 
+	/** Lesbar, damit ein fehlender Wert ein Feldfehler wird und nicht 400 ANFRAGE_UNGUELTIG (#208). */
 	@Test
-	void jsonOhneWertNichtLesbar() {
-		// Wird zu 400 ANFRAGE_UNGUELTIG; ein fehlender Betrag insgesamt fällt unter @NotNull.
-		assertThatThrownBy(() -> jsonMapper.readValue("{\"waehrung\": \"EUR\"}", Betrag.class))
-				.isInstanceOf(DatabindException.class);
+	void ohneWertOderWaehrungUngueltig() {
+		var ohneWert = jsonMapper.readValue("{\"waehrung\": \"EUR\"}", Betrag.class);
+		var ohneWaehrung = jsonMapper.readValue("{\"wert\": 1, \"waehrung\": null}", Betrag.class);
+
+		assertThat(validator.validate(new Anfrage(ohneWert)))
+				.extracting(v -> v.getPropertyPath().toString(),
+						v -> v.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName())
+				.containsExactly(tuple("betrag.wert", "NotNull"));
+		assertThat(validator.validate(new Anfrage(ohneWaehrung)))
+				.extracting(v -> v.getPropertyPath().toString(),
+						v -> v.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName())
+				.containsExactly(tuple("betrag.waehrung", "NotNull"));
 	}
 
 	@Test

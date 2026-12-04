@@ -8,6 +8,7 @@ import io.swagger.v3.core.converter.ModelConverterContext;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.metadata.ConstraintDescriptor;
 import jakarta.validation.metadata.PropertyDescriptor;
@@ -30,8 +31,12 @@ import java.util.Set;
  *   {@code PositiverBetrag}, {@code Digits} …). Regeln an Listeneinträgen stehen an {@code items}.</li>
  *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}; alle anderen bereinigt das Backend vor der Prüfung.</li>
  * </ul>
- * Außerdem korrigiert sie {@code minItems}/{@code minLength} bei {@code @NotEmpty} zusammen mit {@code @Size(max = …)}:
- * springdoc übernimmt dort das {@code min = 0} von {@code @Size} statt der 1 von {@code @NotEmpty}.
+ * Außerdem ergänzt und korrigiert sie Standardangaben, die springdoc falsch oder gar nicht setzt:
+ * <ul>
+ *   <li>{@code minItems}/{@code minLength}: springdoc übernimmt das {@code min = 0} von {@code @Size(max = …)}, auch
+ *   neben {@code @NotEmpty} (dort gilt 1). Eine 0 sagt nichts und entfällt.</li>
+ *   <li>{@code pattern} bei {@code @Email(regexp = …)}: springdoc setzt nur {@code format: email}.</li>
+ * </ul>
  */
 @Component
 class Regelbeschreibung implements ModelConverter {
@@ -75,7 +80,8 @@ class Regelbeschreibung implements ModelConverter {
 				continue;
 			}
 			regeln(feld, eigenschaft.getConstraintDescriptors());
-			nichtLeer(feld, eigenschaft.getConstraintDescriptors());
+			mindestlaenge(feld, eigenschaft.getConstraintDescriptors());
+			muster(feld, eigenschaft.getConstraintDescriptors());
 			eigenschaft.getConstrainedContainerElementTypes().forEach(eintrag -> {
 				if (feld.getItems() != null) {
 					regeln(feld.getItems(), eintrag.getConstraintDescriptors());
@@ -89,16 +95,31 @@ class Regelbeschreibung implements ModelConverter {
 		}
 	}
 
-	private static void nichtLeer(Schema<?> feld, Set<ConstraintDescriptor<?>> constraints) {
-		if (constraints.stream().noneMatch(constraint -> constraint.getAnnotation() instanceof NotEmpty)) {
-			return;
+	private static void mindestlaenge(Schema<?> feld, Set<ConstraintDescriptor<?>> constraints) {
+		if (constraints.stream().anyMatch(constraint -> constraint.getAnnotation() instanceof NotEmpty)) {
+			if (feld.getMinItems() != null && feld.getMinItems() < 1) {
+				feld.setMinItems(1);
+			}
+			if (feld.getMinLength() != null && feld.getMinLength() < 1) {
+				feld.setMinLength(1);
+			}
 		}
-		if (feld.getMinItems() != null && feld.getMinItems() < 1) {
-			feld.setMinItems(1);
+		if (feld.getMinItems() != null && feld.getMinItems() == 0) {
+			feld.setMinItems(null);
 		}
-		if (feld.getMinLength() != null && feld.getMinLength() < 1) {
-			feld.setMinLength(1);
+		if (feld.getMinLength() != null && feld.getMinLength() == 0) {
+			feld.setMinLength(null);
 		}
+	}
+
+	private static void muster(Schema<?> feld, Set<ConstraintDescriptor<?>> constraints) {
+		constraints.stream()
+				.map(ConstraintDescriptor::getAnnotation)
+				.filter(Email.class::isInstance)
+				.map(email -> ((Email) email).regexp())
+				.filter(regexp -> !".*".equals(regexp))
+				.findFirst()
+				.ifPresent(feld::setPattern);
 	}
 
 	/** Sortiert, damit die eingecheckte Datei nicht von der Reihenfolge der Metadaten abhängt. */

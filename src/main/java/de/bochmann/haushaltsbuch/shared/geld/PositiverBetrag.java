@@ -30,7 +30,8 @@ public @interface PositiverBetrag {
 
 		@Override
 		public boolean isValid(Betrag betrag, ConstraintValidatorContext context) {
-			return betrag == null || betrag.wert().signum() > 0;
+			// Fehlt der Wert, meldet das @NotNull am Betrag.
+			return betrag == null || betrag.wert() == null || betrag.wert().signum() > 0;
 		}
 
 	}

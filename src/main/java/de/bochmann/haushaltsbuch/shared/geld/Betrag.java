@@ -3,11 +3,11 @@ package de.bochmann.haushaltsbuch.shared.geld;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Currency;
-import java.util.Objects;
 
 /**
  * Geldbetrag mit Währung, z.&nbsp;B. für Buchungen und Vertragspreise.
@@ -17,7 +17,10 @@ import java.util.Objects;
  *   <li><b>JSON:</b> {@code {"wert": 12.34, "waehrung": "EUR"}}; der Wert ist eine Zahl. Summen und
  *   andere Berechnungen macht das Backend, die SPA formatiert nur.</li>
  *   <li><b>Validierung:</b> Request-DTOs markieren das Feld mit {@code @NotNull @Valid}; dann prüft
- *   die Validierung Nachkommastellen ({@code Digits}) und Währung ({@code ErlaubteWaehrung}).</li>
+ *   die Validierung, dass Wert und Währung da sind ({@code NotNull}), Nachkommastellen ({@code Digits}) und Währung
+ *   ({@code ErlaubteWaehrung}). Der Konstruktor lehnt {@code null} deshalb nicht ab: Sonst schlüge schon das Lesen
+ *   des JSON fehl, ohne Feldfehler (#208). Vollständig ist ein Betrag also erst nach der Validierung; Berechnungen
+ *   brechen mit einem unvollständigen ab.</li>
  * </ul>
  * Vorerst ist nur {@link #EUR} erlaubt; der Typ ist aber für weitere Währungen ausgelegt (Issue #30).
  * Rechnen geht deshalb nur mit Beträgen derselben Währung, Summen gruppieren nach Währung. Beträge
@@ -25,9 +28,10 @@ import java.util.Objects;
  */
 @Embeddable
 public record Betrag(
-		@Digits(integer = 17, fraction = NACHKOMMASTELLEN) @Column(precision = 19, scale = NACHKOMMASTELLEN)
+		@NotNull @Digits(integer = 17, fraction = NACHKOMMASTELLEN)
+		@Column(precision = 19, scale = NACHKOMMASTELLEN)
 		BigDecimal wert,
-		@ErlaubteWaehrung @Column(length = 3)
+		@NotNull @ErlaubteWaehrung @Column(length = 3)
 		Currency waehrung) {
 
 	public static final Currency EUR = Currency.getInstance("EUR");
@@ -43,9 +47,7 @@ public record Betrag(
 	 * runden selbst (siehe {@link #mal}).
 	 */
 	public Betrag {
-		Objects.requireNonNull(wert, "wert");
-		Objects.requireNonNull(waehrung, "waehrung");
-		if (wert.scale() < NACHKOMMASTELLEN) {
+		if (wert != null && wert.scale() < NACHKOMMASTELLEN) {
 			wert = wert.setScale(NACHKOMMASTELLEN);
 		}
 	}

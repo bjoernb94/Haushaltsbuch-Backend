@@ -1802,6 +1802,9 @@
               "parameter" : {
                 "waehrungen" : [ "EUR" ]
               }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
             } ]
           },
           "wert" : {
@@ -1812,6 +1815,9 @@
                 "fraction" : 2,
                 "integer" : 17
               }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
             } ]
           }
         },
@@ -2051,10 +2057,12 @@
             "type" : "string",
             "format" : "email",
             "maxLength" : 255,
-            "minLength" : 0,
+            "pattern" : "^(?=[^@]{1,64}@)[A-Za-z0-9_%+\\-]+(?:\\.[A-Za-z0-9_%+\\-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$",
             "x-regeln" : [ {
               "code" : "Email",
-              "parameter" : { }
+              "parameter" : {
+                "regexp" : "^(?=[^@]{1,64}@)[A-Za-z0-9_%+\\-]+(?:\\.[A-Za-z0-9_%+\\-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9\\-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,63}$"
+              }
             }, {
               "code" : "NotNull",
               "parameter" : { }
@@ -2080,7 +2088,6 @@
           "name" : {
             "type" : "string",
             "maxLength" : 255,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -2109,7 +2116,6 @@
           "vorname" : {
             "type" : "string",
             "maxLength" : 255,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -2141,7 +2147,6 @@
           "anbieter" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -2191,7 +2196,6 @@
           "bezeichnung" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -2209,7 +2213,6 @@
               } ]
             },
             "maxItems" : 100,
-            "minItems" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -2284,7 +2287,6 @@
           "notiz" : {
             "type" : [ "string", "null" ],
             "maxLength" : 1000,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -2364,7 +2366,6 @@
           "vertragsnummer" : {
             "type" : [ "string", "null" ],
             "maxLength" : 100,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -2395,7 +2396,6 @@
           "anbieter" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -2445,7 +2445,6 @@
           "bezeichnung" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -2463,7 +2462,6 @@
               } ]
             },
             "maxItems" : 100,
-            "minItems" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -2538,7 +2536,6 @@
           "notiz" : {
             "type" : [ "string", "null" ],
             "maxLength" : 1000,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -2595,7 +2592,6 @@
           "vertragsnummer" : {
             "type" : [ "string", "null" ],
             "maxLength" : 100,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -2833,7 +2829,6 @@
           "bezeichnung" : {
             "type" : "string",
             "maxLength" : 200,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "NotNull",
               "parameter" : { }
@@ -3110,7 +3105,6 @@
               "$ref" : "#/components/schemas/VertragVorschauEinmalkosten"
             },
             "maxItems" : 100,
-            "minItems" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -3170,7 +3164,6 @@
               "$ref" : "#/components/schemas/VertragVorschauPreis"
             },
             "maxItems" : 1200,
-            "minItems" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -3213,7 +3206,6 @@
               "$ref" : "#/components/schemas/VertragVorschauUnterbrechung"
             },
             "maxItems" : 100,
-            "minItems" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
@@ -3331,7 +3323,6 @@
           "bezeichnung" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
-            "minLength" : 0,
             "x-regeln" : [ {
               "code" : "Size",
               "parameter" : {
