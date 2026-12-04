@@ -42,7 +42,10 @@ class VertragVorschauControllerTests {
 				.content(body);
 	}
 
-	/** Halb ausgefüllte Zeilen ignoriert die Vorschau; ungültige Werte darin lehnt sie ab wie das Speichern. */
+	/**
+	 * Halb ausgefüllte Zeilen ignoriert die Vorschau; ungültige Werte darin lehnt sie ab wie das Speichern: erst die
+	 * Feldregeln, mit gültigen Feldern die Regeln über mehrere Felder (Positionen wie in der Anfrage).
+	 */
 	@Test
 	void vorschauMitZeilen() throws Exception {
 		mockMvc.perform(vorschau("""
@@ -63,19 +66,30 @@ class VertragVorschauControllerTests {
 
 		mockMvc.perform(vorschau("""
 						{"kuendbar": true,
-						 "preise": [{"gueltigAb": "2027-01-01", "betrag": {"wert": 0.00, "waehrung": "EUR"}},
-						            {"gueltigAb": "2027-01-01", "betrag": {"wert": 11.00, "waehrung": "EUR"}}],
+						 "preise": [{"gueltigAb": "2027-01-01", "betrag": {"wert": 0.00, "waehrung": "EUR"}}],
 						 "einmalkosten": [{"bezeichnung": "Router", "betrag": {"wert": 5.00, "waehrung": "USD"}}],
 						 "preissteigerung": {"art": "PROZENT", "prozent": 101}}
 						"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[0].betrag')].code").value("PositiverBetrag"))
-				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[1].gueltigAb')].code").value("GueltigAbEindeutig"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'einmalkosten[0].betrag.waehrung')].code")
-						.value(containsInAnyOrder("ErlaubteWaehrung", "GleicheWaehrung")))
+						.value("ErlaubteWaehrung"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preissteigerung.prozent')].code").value("DecimalMax"))
-				.andExpect(jsonPath("$.felder", hasSize(5)));
+				.andExpect(jsonPath("$.felder", hasSize(3)));
+
+		mockMvc.perform(vorschau("""
+						{"kuendbar": true, "beginn": "2025-01-01",
+						 "preise": [{"gueltigAb": null, "betrag": {"wert": 9.00, "waehrung": "EUR"}},
+						            {"gueltigAb": "2025-01-01", "betrag": {"wert": 10.00, "waehrung": "EUR"}},
+						            {"gueltigAb": "2025-01-01", "betrag": {"wert": 11.00, "waehrung": "EUR"}}],
+						 "preissteigerung": {"art": "PROZENT", "betrag": {"wert": 1.00, "waehrung": "EUR"}}}
+						"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("preise[2].gueltigAb"))
+				.andExpect(jsonPath("$.felder[0].code").value("GueltigAbEindeutig"))
+				// PassenderWert prüft erst das Speichern; in der Vorschau ist die Preissteigerung nur unvollständig.
+				.andExpect(jsonPath("$.felder", hasSize(1)));
 	}
 
 	/**
@@ -113,8 +127,14 @@ class VertragVorschauControllerTests {
 						"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
-				.andExpect(jsonPath("$.felder[*].feld").value(containsInAnyOrder("kuendbar", "laufzeitende",
-						"kuendigungsfristMonate")));
+				.andExpect(jsonPath("$.felder[*].feld").value(containsInAnyOrder("kuendbar", "kuendigungsfristMonate")));
+		mockMvc.perform(vorschau("""
+						{"kuendbar": true, "beginn": "2025-01-01", "laufzeitende": "2024-12-31"}
+						"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("laufzeitende"))
+				.andExpect(jsonPath("$.felder[0].code").value("LaufzeitendeNachBeginn"))
+				.andExpect(jsonPath("$.felder[0].parameter.beginn").value("2025-01-01"));
 		mockMvc.perform(vorschau("{\"kuendbar\": true, \"zahlweise\": \"WOECHENTLICH\"}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
@@ -135,7 +155,9 @@ class VertragVorschauControllerTests {
 						+ unterbrechungen.replace("2025-04-01", "2025-04-02") + "}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[*].code").value(containsInAnyOrder("BeginnVorUnterbrechung",
-						"KuendigungNachUnterbrechung")));
+						"KuendigungNachUnterbrechung")))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'beginn')].parameter.von").value("2025-03-01"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'gekuendigtZum')].parameter.wiederAb").value("2025-05-01"));
 	}
 
 }

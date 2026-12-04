@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preissteigerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Steigerungsangabe;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.Embedded;
@@ -27,7 +28,7 @@ record VertragPreissteigerung(
 		Betrag betrag,
 		@Enumerated(EnumType.STRING) @Column(length = 40)
 		Erhoehungsrhythmus rhythmus,
-		LocalDate naechsteAm) {
+		LocalDate naechsteAm) implements Steigerungsangabe {
 
 	Preissteigerung preissteigerung() {
 		return new Preissteigerung(art, prozent, betrag, rhythmus, naechsteAm);

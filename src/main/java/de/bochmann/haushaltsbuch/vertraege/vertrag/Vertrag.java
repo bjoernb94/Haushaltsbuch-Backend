@@ -1,6 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
@@ -12,6 +14,8 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisliste;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisprognose;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorie;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -49,6 +53,9 @@ import java.util.stream.Stream;
  * <p>
  * Angaben, die nicht zum Vertrag passen, leert {@link #setzen}: Ein nicht kündbarer Vertrag hat weder
  * Verlängerung noch Kündigungsfrist; leere Texte werden {@code null}.
+ * <p>
+ * Die Regeln über mehrere Felder ({@link Vertragsregeln}) prüft {@link FachEntity} vor jedem Speichern; ihre Pfade
+ * beziehen sich auf die sortierten Listen ({@link #getPreise}, {@link #getEinmalkosten}, {@link #getUnterbrechungen}).
  */
 @Entity
 @Table(name = "vertrag")
@@ -163,11 +170,8 @@ class Vertrag extends FachEntity {
 			.thenComparing(VertragEinmalkosten::bezeichnung)
 			.thenComparing(einmalkosten -> einmalkosten.betrag().wert());
 
-	protected Vertrag() {
-	}
-
-	Vertrag(Vertragsangaben anfrage, VertragKategorie kategorie, Vertragsberechnung berechnung) {
-		setzen(anfrage, kategorie, berechnung);
+	/** Leer; beim Anlegen füllt ihn {@link #setzen}. */
+	Vertrag() {
 	}
 
 	/**
@@ -175,6 +179,8 @@ class Vertrag extends FachEntity {
 	 * fälligen Stufen der Preissteigerung als automatische Preise an
 	 * ({@link Vertragsberechnung#faelligeStufen}). Eine geänderte Regel wirkt so nur nach vorn: Gespeicherte Stufen
 	 * bleiben, wie sie sind, und Termine bis {@link #preissteigerungBetrachtetBis} entstehen nicht neu.
+	 *
+	 * @throws UngueltigeEingabeException wenn die Angaben eine der {@link Vertragsregeln} verletzen
 	 */
 	void setzen(Vertragsangaben anfrage, VertragKategorie kategorie, Vertragsberechnung berechnung) {
 		this.anbieter = anfrage.anbieter();
@@ -230,7 +236,8 @@ class Vertrag extends FachEntity {
 	 * Nimmt den gekündigten oder beendeten Vertrag am {@code datum} wieder auf (ADR 0023): Die Zeit nach dem
 	 * {@code vertragsende} bis davor wird eine Unterbrechung (ohne Lücke keine), die Kündigung fällt weg, Laufzeit und
 	 * Verlängerung gelten ab dann neu, ein neuer Betrag wird ein eingetragener Preis ab {@code datum} und ersetzt eine
-	 * automatische Stufe an diesem Tag. Fällige Stufen legt es an wie {@link #setzen}. Geprüft hat der Service.
+	 * automatische Stufe an diesem Tag. Fällige Stufen legt es an wie {@link #setzen}. Die Vorbedingungen hat der Service
+	 * geprüft ({@link Wiederaufnahmeregeln}), die {@link Vertragsregeln} prüft es wie {@link #setzen}.
 	 *
 	 * @param vertragsende der letzte Tag vor der Wiederaufnahme, siehe {@link Vertragsberechnung#vertragsende}
 	 * @param laufzeitende wie beim Ändern auch bei nicht kündbaren Verträgen gespeichert
@@ -259,20 +266,36 @@ class Vertrag extends FachEntity {
 
 	/**
 	 * Speichert die Preise samt den bis heute fälligen Stufen ({@link Vertragsberechnung#faelligeStufen}) und merkt
-	 * sich, bis wann die Termine betrachtet sind.
+	 * sich, bis wann die Termine betrachtet sind. Prüft vorher die {@link Vertragsregeln}, weil die Berechnung sich
+	 * auf gültige Angaben verlässt; so fallen auch Verstöße in Altdaten auf, wenn sich sonst nichts ändert.
+	 *
+	 * @throws UngueltigeEingabeException wenn die Angaben ohne die neuen Stufen eine Regel verletzen
 	 */
 	private void preiseSpeichern(List<VertragPreis> angefragt, Vertragsberechnung berechnung) {
-		var bisher = getPreise();
-		var preise = mitFaelligenStufen(angefragt, berechnung);
+		preiseErsetzen(angefragt.stream().sorted(REIHENFOLGE).toList());
+		regelnPruefen();
+		var preise = mitFaelligenStufen(getPreise(), berechnung);
 		if (preissteigerung != null) {
 			this.preissteigerungBetrachtetBis = preisprognose().betrachtetBis(berechnung.preise().faelligBis(daten()))
 					.betrachtetBis();
 		}
-		// Nur bei einer Änderung ersetzen, sonst erhöht Hibernate die Version ohne Grund.
-		if (!bisher.equals(preise)) {
+		preiseErsetzen(preise);
+	}
+
+	/** Nur bei einer Änderung, sonst erhöht Hibernate die Version ohne Grund. */
+	private void preiseErsetzen(List<VertragPreis> preise) {
+		if (!getPreise().equals(preise)) {
 			this.preise.clear();
 			this.preise.addAll(preise);
 		}
+	}
+
+	/** Die {@link Vertragsregeln} über die sortierten Listen, siehe Klassenbeschreibung. */
+	@Override
+	protected List<Verstoss> regelverstoesse() {
+		return Vertragsregeln.pruefe(new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum,
+				getPreise().stream().map(VertragPreis::preis).toList(), preissteigerung, getEinmalkosten(),
+				getUnterbrechungen().stream().map(VertragUnterbrechung::unterbrechung).toList(), false));
 	}
 
 	/** Die Preise ergänzt um die fälligen Stufen, sortiert. */

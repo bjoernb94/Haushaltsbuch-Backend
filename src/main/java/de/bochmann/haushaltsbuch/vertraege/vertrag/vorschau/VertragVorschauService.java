@@ -1,6 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau;
 
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -22,8 +24,16 @@ public class VertragVorschauService {
 	/**
 	 * Die berechneten Werte zu den Formularwerten; dieselbe Berechnung wie für gespeicherte Verträge, mit den Preisen,
 	 * wie sie nach dem Speichern wären (samt den Stufen, die das Speichern anlegt).
+	 *
+	 * @throws UngueltigeEingabeException bei Verstößen gegen die {@link Vertragsregeln} wie beim Speichern, mit den
+	 *         Positionen in der Anfrage
 	 */
 	public VertragVorschauAntwort vorschau(VertragVorschauAnfrage anfrage) {
+		var verstoesse = Vertragsregeln.pruefe(anfrage.regeldaten());
+		if (!verstoesse.isEmpty()) {
+			throw new UngueltigeEingabeException(verstoesse, "Contract preview violates the contract rules: %s"
+					.formatted(verstoesse.stream().map(verstoss -> verstoss.feld() + " " + verstoss.code()).toList()));
+		}
 		var berechnung = new Vertragsberechnung(LocalDate.now(clock));
 		var grundlage = berechnung.wieGespeichert(anfrage.grundlage());
 		return VertragVorschauAntwort.aus(berechnung.werte(grundlage), grundlage, anfrage);

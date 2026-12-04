@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.shared.geld.PositiverBetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeangabe;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
 import jakarta.validation.Valid;
@@ -15,9 +16,9 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 
 /**
- * Angaben des Dialogs „Wieder aufnehmen“ für einen gekündigten oder beendeten Vertrag. Die Regeln, die den
- * gespeicherten Vertrag brauchen (nach dem Vertragsende, Laufzeit bei kündbaren, gleiche Währung, kein zweiter
- * eingetragener Preis am Tag), prüft {@link Wiederaufnahmeregeln}; siehe {@code docs/api.md}.
+ * Angaben des Dialogs „Wieder aufnehmen“ für einen gekündigten oder beendeten Vertrag. Die Vorbedingungen (nach dem
+ * Vertragsende, Laufzeit bei kündbaren) prüft {@link Wiederaufnahmeregeln}, danach der Vertrag seine
+ * {@link Vertragsregeln} (gleiche Währung, kein zweiter eingetragener Preis am Tag); siehe {@code docs/api.md}.
  *
  * @param version wie beim Ändern
  * @param datum erster Tag nach der Unterbrechung; liegt er direkt nach dem Vertragsende, geht es ohne Unterbrechung

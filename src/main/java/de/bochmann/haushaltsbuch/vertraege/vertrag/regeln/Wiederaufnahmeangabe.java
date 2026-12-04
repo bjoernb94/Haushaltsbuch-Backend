@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 
 import java.time.LocalDate;
@@ -13,7 +12,5 @@ public interface Wiederaufnahmeangabe {
 	LocalDate laufzeitende();
 
 	Verlaengerung verlaengerung();
-
-	Betrag betrag();
 
 }
