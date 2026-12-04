@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoCon
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import java.time.Clock;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +20,8 @@ class StageTests {
 			.withInitializer(new ConfigDataApplicationContextInitializer())
 			.withConfiguration(AutoConfigurations.of(PropertyPlaceholderAutoConfiguration.class))
 			.withUserConfiguration(SystemstatusConfig.class)
+			// Der Health-Indikator braucht die Uhr der Anwendung (shared.zeit).
+			.withBean(Clock.class, Clock::systemUTC)
 			.withPropertyValues("KEYCLOAK_ISSUER_URI=http://keycloak.test/realms/haushaltsbuch");
 
 	@Test

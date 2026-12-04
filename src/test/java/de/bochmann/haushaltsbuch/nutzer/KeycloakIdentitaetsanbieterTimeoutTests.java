@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.client.registration.InMemoryClientReg
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.UUID;
 
@@ -87,7 +88,7 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 		var registrierungen = new InMemoryClientRegistrationRepository(registrierung);
 		return new KeycloakAdminConfig().keycloakIdentitaetsanbieter(registrierungen,
 				new InMemoryOAuth2AuthorizedClientService(registrierungen), keycloak.uri() + ADMIN,
-				LangsamerServer.requestFactory());
+				LangsamerServer.requestFactory(), Clock.systemUTC());
 	}
 
 	private static void brichtAb(Executable aufruf) {

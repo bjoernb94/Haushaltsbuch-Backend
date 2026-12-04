@@ -40,11 +40,12 @@ class KeycloakAdminConfig {
 	/**
 	 * @param requestFactory von Boot, mit den Timeouts aus {@code spring.http.clients.*}; gilt auch für
 	 *        das Token des Service Accounts
+	 * @param clock Uhr der Anwendung, für den Cache der Passwortrichtlinie
 	 */
 	@Bean
 	Identitaetsanbieter keycloakIdentitaetsanbieter(ClientRegistrationRepository clientRegistrations,
 			OAuth2AuthorizedClientService authorizedClients,
-			@Value("${haushaltsbuch.keycloak.admin-uri}") String adminUri, ClientHttpRequestFactory requestFactory) {
+			@Value("${haushaltsbuch.keycloak.admin-uri}") String adminUri, ClientHttpRequestFactory requestFactory, Clock clock) {
 		// Bewusst kein eigenes OAuth2AuthorizedClientManager-Bean, um das von Spring Security
 		// registrierte nicht zu ersetzen.
 		var clientManager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrations,
@@ -61,7 +62,7 @@ class KeycloakAdminConfig {
 				.baseUrl(adminUri)
 				.requestInterceptor(oauth2)
 				.build();
-		return new KeycloakIdentitaetsanbieter(restClient, Clock.systemUTC());
+		return new KeycloakIdentitaetsanbieter(restClient, clock);
 	}
 
 	/**
