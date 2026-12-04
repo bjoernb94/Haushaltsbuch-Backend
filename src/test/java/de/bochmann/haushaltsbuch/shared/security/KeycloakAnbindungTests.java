@@ -107,7 +107,9 @@ class KeycloakAnbindungTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(registrierung(neueEmail(), "geheim123")))
 				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("REGISTRIERUNG_ABGELEHNT"));
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[0].feld").value("passwort"))
+				.andExpect(jsonPath("$.felder[0].code").value("Grossbuchstaben"));
 	}
 
 	@Test

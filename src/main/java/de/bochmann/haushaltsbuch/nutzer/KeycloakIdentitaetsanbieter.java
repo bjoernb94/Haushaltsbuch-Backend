@@ -1,6 +1,9 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
@@ -20,6 +23,8 @@ import java.util.UUID;
  */
 class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 
+	private static final Logger log = LoggerFactory.getLogger(KeycloakIdentitaetsanbieter.class);
+
 	/**
 	 * So lange gilt die gelesene Passwortrichtlinie. Der Endpunkt ist öffentlich und wird bei jedem Öffnen der
 	 * Registrierung aufgerufen; eine Änderung im Realm darf dafür bis zu fünf Minuten brauchen.
@@ -32,7 +37,20 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 
 	private volatile Richtlinie richtlinie;
 
-	private record Richtlinie(List<Passwortregel> regeln, Instant gelesenAm) {
+	/** @param text {@code passwordPolicy} des Realms, {@code null} ohne Richtlinie */
+	private record Richtlinie(@Nullable String text, List<Passwortregel> regeln, Instant gelesenAm) {
+	}
+
+	/** Antwort 400 von Keycloak, {@code fehler} ist dessen {@code error}, z.&nbsp;B. ein Message-Key. */
+	private static final class Abgelehnt extends RuntimeException {
+
+		private final @Nullable String fehler;
+
+		Abgelehnt(@Nullable String fehler, String meldung) {
+			super(meldung, null, false, false);
+			this.fehler = fehler;
+		}
+
 	}
 
 	KeycloakIdentitaetsanbieter(RestClient restClient, Clock clock) {
@@ -50,6 +68,15 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 				"enabled", true,
 				"credentials", List.of(Map.of("type", "password", "value", passwort, "temporary", false)));
 
+		try {
+			return anlegen(benutzer, email);
+		}
+		catch (Abgelehnt e) {
+			throw ablehnung(e);
+		}
+	}
+
+	private UUID anlegen(Map<String, Object> benutzer, String email) {
 		return KeycloakNichtErreichbarException.beiAufruf(() -> restClient.post()
 				.uri("/users")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -59,7 +86,9 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 						throw new EmailBereitsVergebenException(email);
 					}
 					if (response.getStatusCode().isSameCodeAs(HttpStatus.BAD_REQUEST)) {
-						throw new RegistrierungAbgelehntException(fehlermeldung(response.bodyTo(Map.class)));
+						Map<?, ?> fehler = response.bodyTo(Map.class);
+						throw new Abgelehnt(fehler != null && fehler.get("error") instanceof String f ? f : null,
+								fehlermeldung(fehler));
 					}
 					if (!response.getStatusCode().is2xxSuccessful()) {
 						throw new IllegalStateException(
@@ -68,6 +97,22 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 					}
 					return idAusLocation(response.getHeaders().getLocation());
 				}));
+	}
+
+	/**
+	 * Wegen der Passwortrichtlinie abgelehnt, wenn Keycloak eine Regel nennt, die in der Richtlinie steht; sonst
+	 * eine allgemeine Ablehnung. Den Key loggen wir dann, er enthält keine personenbezogenen Daten.
+	 */
+	private RuntimeException ablehnung(Abgelehnt e) {
+		if (KeycloakPasswortrichtlinie.istPasswortfehler(e.fehler)) {
+			var regel = KeycloakPasswortrichtlinie.verletzteRegel(richtlinie().text(), e.fehler);
+			if (regel.isPresent()) {
+				return new PasswortAbgelehntException(regel.get(), e.getMessage());
+			}
+		}
+		log.warn("Keycloak rejected the account with error {}, which matches no rule of the password policy.",
+				e.fehler);
+		return new RegistrierungAbgelehntException(e.getMessage());
 	}
 
 	@Override
@@ -82,17 +127,22 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 	 */
 	@Override
 	public List<Passwortregel> passwortregeln() {
+		return richtlinie().regeln();
+	}
+
+	private Richtlinie richtlinie() {
 		Richtlinie gelesen = richtlinie;
 		Instant jetzt = clock.instant();
 		if (gelesen == null || !jetzt.isBefore(gelesen.gelesenAm().plus(GUELTIGKEIT_RICHTLINIE))) {
-			gelesen = new Richtlinie(KeycloakPasswortrichtlinie.regeln(richtlinieLesen()), jetzt);
+			String text = richtlinieLesen();
+			gelesen = new Richtlinie(text, KeycloakPasswortrichtlinie.regeln(text), jetzt);
 			richtlinie = gelesen;
 		}
-		return gelesen.regeln();
+		return gelesen;
 	}
 
 	/** Braucht die Rolle {@code realm-management/view-realm}; ohne sie antwortet Keycloak mit 403. */
-	private String richtlinieLesen() {
+	private @Nullable String richtlinieLesen() {
 		Map<?, ?> realm = KeycloakNichtErreichbarException.beiAufruf(
 				() -> restClient.get().uri("").retrieve().body(Map.class));
 		return realm != null && realm.get("passwordPolicy") instanceof String richtlinie ? richtlinie : null;

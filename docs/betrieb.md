@@ -142,7 +142,7 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
 3. **Passwort-Richtlinie:** *Authentication* → Reiter *Policies* → *Password policy*.
    Die Richtlinie ist maßgeblich: Das Backend prüft Passwörter nicht selbst, sondern liefert die Regeln an die SPA
    aus ([Passwortrichtlinie](api.md#passwortrichtlinie)); eine Änderung wirkt nach spätestens fünf Minuten, ohne
-   Release. Verstöße gibt die Registrierung als 400 mit der Meldung von Keycloak zurück.
+   Release. Verstöße meldet das Backend als Feldfehler mit der verletzten Regel.
 4. **Client anlegen:** *Clients* → *Create client*:
    - *Client type* `OpenID Connect`, *Client ID* `haushaltsbuch-backend`
    - *Client authentication* **an** (Confidential Client)

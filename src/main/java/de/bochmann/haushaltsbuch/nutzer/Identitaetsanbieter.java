@@ -16,8 +16,8 @@ interface Identitaetsanbieter {
 	 *
 	 * @return die ID des Kontos, entspricht später dem Claim {@code sub}
 	 * @throws EmailBereitsVergebenException wenn bereits ein Konto mit dieser E-Mail existiert
-	 * @throws RegistrierungAbgelehntException wenn der Identity Provider die Daten ablehnt,
-	 *         z.&nbsp;B. wegen der Passwort-Richtlinie
+	 * @throws PasswortAbgelehntException wenn das Passwort gegen eine Regel der Passwortrichtlinie verstößt
+	 * @throws RegistrierungAbgelehntException wenn der Identity Provider die Daten aus einem anderen Grund ablehnt
 	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet;
 	 *         das Konto kann dann trotzdem angelegt worden sein (#179)
 	 */

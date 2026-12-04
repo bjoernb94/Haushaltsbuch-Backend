@@ -1,8 +1,8 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 /**
- * Der Identity Provider hat die Registrierungsdaten abgelehnt, z.&nbsp;B. weil das Passwort
- * nicht der Passwort-Richtlinie des Realms entspricht.
+ * Der Identity Provider hat die Registrierungsdaten abgelehnt, ohne dass sich der Grund einem Feld zuordnen lässt.
+ * Verstöße gegen die Passwortrichtlinie sind {@link PasswortAbgelehntException}.
  */
 class RegistrierungAbgelehntException extends RuntimeException {
 

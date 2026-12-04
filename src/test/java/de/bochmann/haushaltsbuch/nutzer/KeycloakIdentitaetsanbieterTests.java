@@ -79,16 +79,67 @@ class KeycloakIdentitaetsanbieterTests {
 				.isInstanceOf(EmailBereitsVergebenException.class);
 	}
 
+	/** Code und Parameter der Regel kommen aus der Richtlinie des Realms, die Meldung von Keycloak. */
 	@Test
-	void passwortRichtlinieAlsAblehnung() {
+	void passwortRichtlinieAlsVerletzteRegel() {
 		server.expect(requestTo(ADMIN_URI + "/users"))
 				.andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON)
 						.body("{\"error\": \"invalidPasswordMinLengthMessage\","
 								+ " \"error_description\": \"Invalid password: minimum length 12.\"}"));
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"passwordPolicy\": \"digits(2) and length(12)\"}",
+						MediaType.APPLICATION_JSON));
 
 		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen("max@example.org", "kurz", "Max", "Muster"))
-				.isInstanceOf(RegistrierungAbgelehntException.class)
+				.isInstanceOfSatisfying(PasswortAbgelehntException.class, e -> assertThat(e.regel())
+						.isEqualTo(new Passwortregel("Size", Map.of("min", 12))))
 				.hasMessage("Invalid password: minimum length 12.");
+		server.verify();
+	}
+
+	/** Die zwischengespeicherte Richtlinie reicht, Keycloak wird nicht erneut gefragt. */
+	@Test
+	void verletzteRegelAusZwischengespeicherterRichtlinie() {
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"passwordPolicy\": \"digits(2)\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(ADMIN_URI + "/users"))
+				.andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON)
+						.body("{\"error\": \"invalidPasswordMinDigitsMessage\"}"));
+		identitaetsanbieter.passwortregeln();
+
+		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen("max@example.org", "geheim", "Max", "Muster"))
+				.isInstanceOfSatisfying(PasswortAbgelehntException.class, e -> assertThat(e.regel())
+						.isEqualTo(new Passwortregel("Ziffern", Map.of("min", 2))));
+		server.verify();
+	}
+
+	/** Z.&nbsp;B. weil die Richtlinie im Realm gerade geändert wurde: dann wie bisher allgemein abgelehnt. */
+	@Test
+	void verletzteRegelNichtInDerRichtlinie() {
+		server.expect(requestTo(ADMIN_URI + "/users"))
+				.andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON)
+						.body("{\"error\": \"invalidPasswordMinDigitsMessage\","
+								+ " \"error_description\": \"Invalid password: must contain at least 1 numerical digits.\"}"));
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"passwordPolicy\": \"length(8)\"}", MediaType.APPLICATION_JSON));
+
+		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen("max@example.org", "geheim", "Max", "Muster"))
+				.isInstanceOf(RegistrierungAbgelehntException.class)
+				.hasMessage("Invalid password: must contain at least 1 numerical digits.");
+		server.verify();
+	}
+
+	/** Andere Ablehnungen haben nichts mit der Richtlinie zu tun; sie wird dafür nicht gelesen. */
+	@Test
+	void andereAblehnungOhneRichtlinie() {
+		server.expect(requestTo(ADMIN_URI + "/users"))
+				.andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON)
+						.body("{\"errorMessage\": \"error-invalid-email\"}"));
+
+		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen("max@example.org", "Geheim123!", "Max", "Muster"))
+				.isInstanceOf(RegistrierungAbgelehntException.class)
+				.hasMessage("error-invalid-email");
+		server.verify();
 	}
 
 	/** Z.&nbsp;B. fehlende Rolle oder fehlender Scope (#113): ein Konfigurationsfehler, kein Fehler des Nutzers. */
