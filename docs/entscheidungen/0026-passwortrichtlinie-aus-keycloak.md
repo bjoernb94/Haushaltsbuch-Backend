@@ -31,5 +31,8 @@ Keycloak ist für die Passwortregeln maßgeblich. Backend und SPA übernehmen si
 - Der Service-Account des Backends braucht Leserechte auf die Realm-Einstellungen.
 - Ist Keycloak nicht erreichbar, gibt es auch keine Richtlinie; der Endpunkt antwortet dann wie andere Aufrufe
   mit **503** `KEYCLOAK_NICHT_ERREICHBAR`, und eine Registrierung wäre ohnehin nicht möglich.
+- Fehlt die Richtlinie oder darf das Backend sie nicht lesen, ist das ein Fehler der Umgebung: Endpunkt und
+  Registrierung antworten mit **500** statt mit einer leeren Liste, sonst nähme Keycloak jedes Passwort an
+  ([#212](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/212)).
 - Umsetzung in [#193](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/193) und [#194](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/194) sowie
   [Frontend#197](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/197).
