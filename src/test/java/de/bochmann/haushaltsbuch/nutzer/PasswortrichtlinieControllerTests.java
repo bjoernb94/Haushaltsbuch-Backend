@@ -44,13 +44,15 @@ class PasswortrichtlinieControllerTests {
 						""", JsonCompareMode.STRICT));
 	}
 
+	/** Ohne Regeln prüfte die SPA nichts vorab; ein Fehler der Umgebung, kein leeres Ergebnis (#212). */
 	@Test
-	void ohneRichtlinieLeereListe() throws Exception {
-		when(identitaetsanbieter.passwortregeln()).thenReturn(List.of());
+	void ohneRichtlinieFehler() throws Exception {
+		when(identitaetsanbieter.passwortregeln()).thenThrow(new IllegalStateException("no password policy"));
 
 		mockMvc.perform(get("/api/nutzer/passwortrichtlinie"))
-				.andExpect(status().isOk())
-				.andExpect(content().json("{\"regeln\": []}", JsonCompareMode.STRICT));
+				.andExpect(status().isInternalServerError())
+				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+				.andExpect(jsonPath("$.code").value("INTERNER_FEHLER"));
 	}
 
 	@Test

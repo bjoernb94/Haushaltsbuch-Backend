@@ -32,8 +32,10 @@ interface Identitaetsanbieter {
 	 * Passwortrichtlinie des Realms, für die SPA vor dem Absenden. Maßgeblich bleibt die Prüfung beim Anlegen
 	 * bzw. Ändern des Passworts (ADR 0026).
 	 *
-	 * @return die Regeln, leer ohne Richtlinie; kurz zwischengespeichert
+	 * @return die Regeln, nie leer; kurz zwischengespeichert
 	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet
+	 * @throws IllegalStateException wenn die Richtlinie fehlt, nicht gelesen werden darf oder keine Regel ergibt
+	 *         (Fehler der Umgebung, #212)
 	 */
 	List<Passwortregel> passwortregeln();
 

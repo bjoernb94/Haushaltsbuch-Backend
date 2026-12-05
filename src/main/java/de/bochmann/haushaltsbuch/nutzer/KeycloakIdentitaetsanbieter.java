@@ -37,8 +37,11 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 
 	private volatile Richtlinie richtlinie;
 
-	/** @param text {@code passwordPolicy} des Realms, {@code null} ohne Richtlinie */
-	private record Richtlinie(@Nullable String text, List<Passwortregel> regeln, Instant gelesenAm) {
+	/**
+	 * @param text {@code passwordPolicy} des Realms
+	 * @param regeln nie leer
+	 */
+	private record Richtlinie(String text, List<Passwortregel> regeln, Instant gelesenAm) {
 	}
 
 	/** Antwort 400 von Keycloak, {@code fehler} ist dessen {@code error}, z.&nbsp;B. ein Message-Key. */
@@ -123,7 +126,8 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 
 	/**
 	 * Liest die Richtlinie höchstens alle {@link #GUELTIGKEIT_RICHTLINIE} neu. Scheitert das, gibt es keine
-	 * abgelaufene Richtlinie als Ersatz, sondern den Fehler (ADR 0026).
+	 * abgelaufene Richtlinie als Ersatz, sondern den Fehler (ADR 0026). Eine fehlende oder leere Richtlinie ist ein
+	 * Fehler der Umgebung und wird nicht zwischengespeichert, damit eine Korrektur im Realm sofort wirkt (#212).
 	 */
 	@Override
 	public List<Passwortregel> passwortregeln() {
@@ -135,13 +139,22 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 		Instant jetzt = clock.instant();
 		if (gelesen == null || !jetzt.isBefore(gelesen.gelesenAm().plus(GUELTIGKEIT_RICHTLINIE))) {
 			String text = richtlinieLesen();
-			gelesen = new Richtlinie(text, KeycloakPasswortrichtlinie.regeln(text), jetzt);
+			List<Passwortregel> regeln = KeycloakPasswortrichtlinie.regeln(text);
+			if (text == null || regeln.isEmpty()) {
+				throw new IllegalStateException("Keycloak returned no password policy with rules for the realm."
+						+ " Either the service account lacks the role realm-management/view-realm (Keycloak then"
+						+ " returns the realm without passwordPolicy) or the realm has no password policy.");
+			}
+			gelesen = new Richtlinie(text, regeln, jetzt);
 			richtlinie = gelesen;
 		}
 		return gelesen;
 	}
 
-	/** Braucht die Rolle {@code realm-management/view-realm}; ohne sie antwortet Keycloak mit 403. */
+	/**
+	 * Braucht die Rolle {@code realm-management/view-realm}. Ohne sie antwortet Keycloak 26 nicht mit 403, sondern mit
+	 * einer gekürzten Darstellung des Realms ohne {@code passwordPolicy}; das sieht aus wie ein Realm ohne Richtlinie.
+	 */
 	private @Nullable String richtlinieLesen() {
 		Map<?, ?> realm = KeycloakNichtErreichbarException.beiAufruf(
 				() -> restClient.get().uri("").retrieve().body(Map.class));

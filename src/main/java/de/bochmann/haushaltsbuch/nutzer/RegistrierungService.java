@@ -15,6 +15,8 @@ import java.util.UUID;
  * Transaktion den Nutzer und seinen Haushalt mit den gewählten Komponenten speichern. Das Konto
  * lässt sich nicht in diese Transaktion einbeziehen; schlägt das Speichern fehl, wird es wieder
  * gelöscht.
+ * <p>
+ * Ohne Passwortrichtlinie gibt es keine Registrierung: Keycloak nähme sonst jedes Passwort an (#212).
  */
 @Service
 class RegistrierungService {
@@ -43,8 +45,10 @@ class RegistrierungService {
 	/**
 	 * @throws UngueltigeEingabeException wenn das Passwort gegen die Passwortrichtlinie verstößt, als Feldfehler an
 	 *         {@code passwort} mit Code und Parametern der Regel
+	 * @throws IllegalStateException wenn die Passwortrichtlinie fehlt; dann wird kein Konto angelegt
 	 */
 	UUID registrieren(RegistrierungAnfrage anfrage) {
+		identitaetsanbieter.passwortregeln();
 		UUID id;
 		try {
 			id = identitaetsanbieter.benutzerAnlegen(anfrage.email(), anfrage.passwort(), anfrage.vorname(),

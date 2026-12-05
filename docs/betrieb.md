@@ -153,7 +153,8 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
    *Service account roles* → *Assign role* → Filter *Filter by clients* → `manage-users` und `view-realm` von
    `realm-management` zuweisen. Ohne `manage-users` schlägt die Registrierung mit einem Fehler der
    Admin API fehl; die Rolle deckt auch das Löschen ab (siehe [Konten und Registrierung](#konten-und-registrierung)).
-   Ohne `view-realm` kann das Backend die Passwortrichtlinie nicht lesen (500, im Log 403 der Admin API).
+   Ohne `view-realm` kann das Backend die Passwortrichtlinie nicht lesen (siehe
+   [Rolle `view-realm` nachtragen](#rolle-view-realm-nachtragen)).
 6. **Client-Scope für die Admin API:** *Clients* → `haushaltsbuch-backend` → Reiter *Client scopes* →
    *Add client scope* → `kc-admin-api` als **Optional** hinzufügen. Ab Keycloak 26.8.2 lehnt die Admin API Tokens
    ohne diesen Scope mit 401 ab. Das Backend fordert ihn nur für den Service Account an (`scope: kc-admin-api` an der
@@ -199,8 +200,11 @@ nötig.
 ### Rolle `view-realm` nachtragen
 
 Für eine bestehende Instanz nach dem Update auf v0.3.0 (Schritt 5 oben, ohne Admin-Konsole); der Import ergänzt die
-Rolle nur in neuen Realms. Ohne sie antwortet `GET /api/nutzer/passwortrichtlinie` mit 500 und die SPA kann das
-Registrierungsformular nicht prüfen. Wie oben im Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort
+Rolle nur in neuen Realms. Ohne sie liefert Keycloak 26 den Realm gekürzt ohne Passwortrichtlinie (nicht 403).
+`GET /api/nutzer/passwortrichtlinie` und `POST /api/registrierung` antworten dann mit 500, die SPA sperrt die
+Registrierung, und im Log steht *„Keycloak returned no password policy with rules for the realm“*. Dieselbe Meldung
+kommt, wenn der Realm keine Passwortrichtlinie hat (*Authentication* → *Policies* → *Password policy*); das
+Backend kann beides nicht unterscheiden. Wie oben im Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort
 `admin`:
 
 ```bash
