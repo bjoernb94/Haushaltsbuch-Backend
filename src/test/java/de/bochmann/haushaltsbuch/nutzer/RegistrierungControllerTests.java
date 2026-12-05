@@ -28,6 +28,7 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -244,6 +245,19 @@ class RegistrierungControllerTests {
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
+	}
+
+	/** Ohne Passwortrichtlinie nähme Keycloak jedes Passwort an: kein Konto, Fehler der Umgebung (#212). */
+	@Test
+	void ohnePasswortrichtlinieKeineRegistrierung() throws Exception {
+		when(identitaetsanbieter.passwortregeln()).thenThrow(new IllegalStateException("no password policy"));
+
+		mockMvc.perform(post("/api/registrierung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(anfrage("ohnerichtlinie@example.org", "[\"PORTFOLIO\"]")))
+				.andExpect(status().isInternalServerError())
+				.andExpect(jsonPath("$.code").value("INTERNER_FEHLER"));
+		verify(identitaetsanbieter, never()).benutzerAnlegen(any(), any(), any(), any());
 	}
 
 	/** Verstoß gegen die Passwortrichtlinie als Feldfehler, wie eine Feldregel (ADR 0026). */

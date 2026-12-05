@@ -2,6 +2,8 @@ package de.bochmann.haushaltsbuch.nutzer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -199,12 +201,48 @@ class KeycloakIdentitaetsanbieterTests {
 		server.verify();
 	}
 
+	/**
+	 * Ohne {@code passwordPolicy}: Realm ohne Richtlinie oder Service Account ohne {@code view-realm} (Keycloak 26
+	 * liefert dann eine gekürzte Darstellung des Realms statt 403). Beides ist ein Fehler der Umgebung (#212).
+	 */
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"{\"realm\": \"haushaltsbuch\"}",
+			"{\"realm\": \"haushaltsbuch\", \"passwordPolicy\": \"\"}",
+			"{\"realm\": \"haushaltsbuch\", \"passwordPolicy\": \"hashIterations(210000)\"}"})
+	void ohneRegelnIstFehler(String realm) {
+		server.expect(requestTo(ADMIN_URI)).andRespond(withSuccess(realm, MediaType.APPLICATION_JSON));
+
+		assertThatThrownBy(() -> identitaetsanbieter.passwortregeln())
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("view-realm");
+	}
+
+	/** Eine fehlende Richtlinie wird nicht zwischengespeichert: Die Korrektur im Realm wirkt sofort. */
 	@Test
-	void ohnePasswortrichtlinieKeineRegeln() {
+	void fehlendeRichtlinieNichtZwischengespeichert() {
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"realm\": \"haushaltsbuch\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(ADMIN_URI))
+				.andRespond(withSuccess("{\"passwordPolicy\": \"length(8)\"}", MediaType.APPLICATION_JSON));
+
+		assertThatThrownBy(() -> identitaetsanbieter.passwortregeln()).isInstanceOf(IllegalStateException.class);
+		assertThat(identitaetsanbieter.passwortregeln()).containsExactly(new Passwortregel("Size", Map.of("min", 8)));
+		server.verify();
+	}
+
+	/** Lehnt Keycloak ein Passwort ab und fehlt die Richtlinie, ist das ebenfalls ein Fehler der Umgebung. */
+	@Test
+	void abgelehntesPasswortOhneRichtlinieIstFehler() {
+		server.expect(requestTo(ADMIN_URI + "/users"))
+				.andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON)
+						.body("{\"error\": \"invalidPasswordMinLengthMessage\"}"));
 		server.expect(requestTo(ADMIN_URI))
 				.andRespond(withSuccess("{\"realm\": \"haushaltsbuch\"}", MediaType.APPLICATION_JSON));
 
-		assertThat(identitaetsanbieter.passwortregeln()).isEmpty();
+		assertThatThrownBy(() -> identitaetsanbieter.benutzerAnlegen("max@example.org", "kurz", "Max", "Muster"))
+				.isInstanceOf(IllegalStateException.class);
+		server.verify();
 	}
 
 	/** Gelesen wird höchstens einmal je {@link KeycloakIdentitaetsanbieter#GUELTIGKEIT_RICHTLINIE}. */

@@ -350,7 +350,8 @@ Moduls (siehe oben).
 Antworten: **201** angelegt, **400** ungültige Daten (`VALIDIERUNG`, auch bei einem Verstoß gegen die
 [Passwortrichtlinie](#passwortrichtlinie)) oder von Keycloak aus einem anderen Grund abgelehnt
 (`REGISTRIERUNG_ABGELEHNT`), **409** E-Mail bereits vergeben
-(`EMAIL_BEREITS_VERGEBEN`), **503** Keycloak antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
+(`EMAIL_BEREITS_VERGEBEN`), **500** auch ohne [Passwortrichtlinie](#passwortrichtlinie), **503** Keycloak
+antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
 Nach 201 ist der Nutzer direkt angemeldet. Nach 503 kann das Konto in Keycloak trotzdem angelegt
 worden sein, siehe [Betrieb](betrieb.md#konten-und-registrierung).
 
@@ -400,7 +401,15 @@ Regeln, die nicht vorab prüfbar sind, kann die SPA als Hinweis zeigen; verletzt
 Absenden. Regeln ohne Bezug zum Inhalt (Hashing, Ablauf des Passworts) fehlen. Eine Regel, die das Backend nicht
 kennt, kommt mit ihrer Keycloak-ID als `code` (und ihrem Wert als `wert`); sie gehört dann hier ergänzt. Das Backend
 liest die Richtlinie höchstens alle fünf Minuten neu, eine Änderung im Realm wirkt also nach spätestens fünf
-Minuten. Antworten: **200**, **503** Keycloak antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
+Minuten. Antworten: **200** mit mindestens einer Regel, **500** `INTERNER_FEHLER` wenn das Backend keine Richtlinie
+mit Regeln findet, **503** Keycloak antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
+
+Eine leere Liste gibt es nicht: Ohne Richtlinie nähme Keycloak jedes Passwort an. Fehlt sie (oder darf das Backend
+sie nicht lesen, siehe [Betrieb](betrieb.md#rolle-view-realm-nachtragen)), ist das ein Fehler der Umgebung: Der
+Endpunkt antwortet mit 500, ebenso `POST /api/registrierung`, ohne ein Konto anzulegen. Die SPA zeigt bei jedem
+Fehler den Hinweis, dass die Anforderungen an das Passwort nicht geladen werden konnten, mit „Erneut versuchen“, und
+sperrt die Registrierung. Die Ursache steht im Log; eine Korrektur im Realm wirkt sofort, eine fehlende Richtlinie
+wird nicht zwischengespeichert.
 
 Lehnt Keycloak ein Passwort ab, antwortet das Backend mit **400** `VALIDIERUNG` und einem Feldfehler am Feld des
 Passworts (bei der Registrierung `passwort`), mit `code` und `parameter` der verletzten Regel wie oben:
