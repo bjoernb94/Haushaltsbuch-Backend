@@ -60,7 +60,9 @@ folgen mit v1.0.0 (#7, #17).
    im Frontend). Nie die Beispieldatei aus dem Frontend-Repo verwenden; ohne Datei zeigen beide Seiten nur
    einen Hinweis.
 3. Starten: `podman compose up -d` (oder `docker compose up -d`). Die Anwendung ist danach unter
-   `http://<Rechner>:8080` erreichbar, auch von anderen Geräten im Heimnetz.
+   `http://<Rechner>:8080` erreichbar, auch von anderen Geräten im Heimnetz. Rootless Podman braucht mindestens
+   Version 6.2.1: Ältere Versionen scheitern mit crun 1.31 an jedem `exec` („write to /proc/self/oom_score_adj:
+   Permission denied“), dann wird PostgreSQL nie `healthy` und das Backend startet nicht (#133).
 
 Erreichbar ist nur das Frontend; Backend, Keycloak und PostgreSQL bleiben im internen Compose-Netz. Die
 Keycloak-Admin-Oberfläche ist nicht veröffentlicht, ein Konto sperren oder löschen geht über
