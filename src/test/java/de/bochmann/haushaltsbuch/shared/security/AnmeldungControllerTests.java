@@ -179,7 +179,7 @@ class AnmeldungControllerTests {
 	@Test
 	void abgelaufenesTokenWirdErneuert() throws Exception {
 		MockHttpSession session = anmelden(Instant.now().minusSeconds(1));
-		when(tokenClient.erneuern("rt")).thenReturn(new KeycloakSitzung("rt-neu", Instant.now().plusSeconds(300)));
+		when(tokenClient.erneuern("rt")).thenReturn(tokens("rt-neu", Instant.now().plusSeconds(300)));
 
 		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
 				.andExpect(status().isOk());
@@ -236,7 +236,7 @@ class AnmeldungControllerTests {
 		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
 		when(tokenClient.anmelden("max@example.org", "Geheim123!"))
 				.thenReturn(new KeycloakTokenClient.Anmeldedaten(idToken(nutzerId),
-						new KeycloakSitzung("rt", accessTokenAblauf)));
+						tokens("rt", accessTokenAblauf)));
 
 		var ergebnis = mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(ANFRAGE))
@@ -246,8 +246,11 @@ class AnmeldungControllerTests {
 	}
 
 	private static KeycloakTokenClient.Anmeldedaten anmeldedaten(UUID kontoId, String refreshToken) {
-		return new KeycloakTokenClient.Anmeldedaten(idToken(kontoId),
-				new KeycloakSitzung(refreshToken, Instant.now().plusSeconds(300)));
+		return new KeycloakTokenClient.Anmeldedaten(idToken(kontoId), tokens(refreshToken, Instant.now().plusSeconds(300)));
+	}
+
+	private static KeycloakTokens tokens(String refreshToken, Instant accessTokenAblauf) {
+		return new KeycloakTokens(refreshToken, accessTokenAblauf, Instant.now().plusSeconds(1800));
 	}
 
 	private static OidcIdToken idToken(UUID kontoId) {

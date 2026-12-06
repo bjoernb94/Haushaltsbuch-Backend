@@ -456,10 +456,13 @@ eigenen Spring-Kontext und verlangsamt den Build. Daher gibt es zwei Annotatione
 `@IntegrationTest` setzt Profil `dev`, Testcontainers und MockMvc und ersetzt alle
 Keycloak-Zugriffe:
 
-- `Identitaetsanbieter` (Admin API) und `KeycloakTokenClient` (Token-Endpunkt) sind Mocks,
+- `Identitaetsanbieter` (Admin API), `KeycloakRealm` (Sitzungsdauer aus dem Realm, liefert vor jedem Test 10 Stunden)
+  und `KeycloakTokenClient` (Token-Endpunkt) sind Mocks,
   `Anmeldung` ist ein Spy (arbeitet echt gegen den gemockten Token-Endpunkt, lässt sich aber
   mit `verify`/`doThrow` steuern).
 - Der Health-Indikator `keycloakHealthIndicator` ist ein Mock und meldet vor jedem Test `UP`.
+- MockMvc baut ein eigenes `DispatcherServlet`, das nicht alle `spring.mvc.*`-Einstellungen übernimmt;
+  `MockMvcWieImBetrieb` gleicht an, worauf Tests sich verlassen (`publish-request-handled-events`).
 
 Tests holen sich die Mocks per `@Autowired` und legen ihr Verhalten mit `when(...)` fest; Spring
 setzt sie nach jedem Test zurück. `KeycloakTokenClient` ist package-private; Tests anderer Pakete lassen eine

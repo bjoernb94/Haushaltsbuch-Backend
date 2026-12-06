@@ -22,6 +22,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `POST /api/nutzer/ich/loeschung`  | angemeldet      | Konto löschen, siehe [Konto löschen](#konto-löschen) |
 | `POST /api/anmeldung`             | öffentlich      | Anmeldung mit E-Mail und Passwort (Session)     |
 | `POST /api/abmeldung`             | angemeldet      | Abmeldung, auch bei Keycloak                    |
+| `POST /api/sitzung/verlaengern`   | angemeldet      | Sitzung verlängern, siehe [Sitzung](#sitzung)   |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |
@@ -95,7 +96,7 @@ Session-Cookie. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das
     Haushalt (z.&nbsp;B. nach einem Abbruch bei der Registrierung). Erneutes Anmelden hilft nicht, nur
     der Support ([Betrieb](betrieb.md#konten-und-registrierung)); die SPA verweist darauf.
   - **400**, `code` `VALIDIERUNG`: Felder fehlen oder sind leer
-  - **503**, `code` `KEYCLOAK_NICHT_ERREICHBAR`: Keycloak antwortet nicht rechtzeitig
+  - **503**, `code` `KEYCLOAK_NICHT_ERREICHBAR`: Keycloak antwortet nicht rechtzeitig (Token-Endpunkt oder Admin API)
 - **Registrierung:** Nach **201** ist der Nutzer direkt angemeldet. Scheitert nur die automatische
   Anmeldung, bleibt es bei 201 und die SPA zeigt die Login-Seite (erkennbar an der 401 beim
   nächsten Aufruf).
@@ -118,7 +119,34 @@ Session bestehen und die Erneuerung wird beim nächsten Request wiederholt; der 
 höchstens den Timeout (siehe [Betrieb](betrieb.md#konfiguration)).
 
 Wie lange eine Anmeldung ohne Aktivität hält, bestimmt das Kürzere aus Session-Timeout des
-Backends (Standard 30 Minuten) und *SSO Session Idle* im Realm (Standard 30 Minuten).
+Backends (Standard 30 Minuten) und *SSO Session Idle* im Realm (Standard 30 Minuten). Jeder Request auf `/api/**`
+mit Session-Cookie zählt als Aktivität: Der Session-Timeout beginnt neu, *SSO Session Idle* mit der nächsten
+Erneuerung, also spätestens nach Ablauf des Access Tokens. Die SPA darf deshalb keine `/api/**`-Abfragen ohne Zutun des
+Nutzers machen (z.&nbsp;B. regelmäßiges Nachladen), sie hielten die Sitzung offen. `/actuator/**` liest die Session nicht
+und verlängert nichts, auch wenn der Browser das Cookie mitschickt (Systemstatus alle 30 s). Unabhängig von Aktivität
+endet jede Sitzung nach *SSO Session Max* (Standard 10 Stunden); danach meldet man sich neu an.
+
+**Restzeit:** Jede Antwort unter `/api/**` trägt bei bestehender Session zwei Header, in ganzen Sekunden ab der
+Antwort (keine Zeitpunkte, die Uhr des Browsers kann falsch gehen):
+
+| Header             | Bedeutung                                                                                   |
+|--------------------|---------------------------------------------------------------------------------------------|
+| `Sitzung-Rest`     | bis zum Ablauf wegen Inaktivität; beginnt mit Requests und `POST /api/sitzung/verlaengern` neu |
+| `Sitzung-Max-Rest` | bis zum festen Ende (*SSO Session Max*); lässt sich bewusst nicht verlängern               |
+
+Das gilt auch für Fehlerantworten und für die Antwort der Anmeldung bzw. Registrierung. Ohne Session (nicht
+angemeldet, abgemeldet, eben abgelaufen) fehlen beide. Ist `Sitzung-Rest` kleiner als `Sitzung-Max-Rest`, hilft
+Verlängern; sonst endet die Sitzung in jedem Fall nach `Sitzung-Max-Rest`. Einen Endpunkt nur zum Abfragen gibt es
+bewusst nicht: Er würde die Sitzung selbst verlängern ([Entscheidung 0029](entscheidungen/0029-restzeit-der-sitzung-als-header.md)).
+Mehrere Tabs stimmen sich im Browser ab.
+
+**Verlängern:** `POST /api/sitzung/verlaengern` (ohne Body, mit CSRF-Token) erneuert die Tokens sofort bei Keycloak,
+auch wenn das Access Token noch gilt, sodass Session-Timeout und *SSO Session Idle* neu beginnen.
+
+- **204**: verlängert, die neue Restzeit steht in den Headern
+- **401** `NICHT_ANGEMELDET`: keine Session, oder die Sitzung besteht bei Keycloak nicht mehr (die Session ist dann
+  beendet)
+- **503** `KEYCLOAK_NICHT_ERREICHBAR`: nicht verlängert, die Session bleibt; beim nächsten Versuch erneut
 
 ### Antworten und öffentliche Endpunkte
 
@@ -223,7 +251,7 @@ meint.
 | `METHODE_NICHT_ERLAUBT`| 405    | HTTP-Methode nicht unterstützt                                |
 | `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
-| `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung) |
+| `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung, Sitzung verlängern) |
 
 Welche Codes ein Endpunkt je Status liefern kann, steht in [`openapi.json`](openapi.json) an der Antwort: in der
 Beschreibung und als `enum` von `code` (z.&nbsp;B. 403 bei der Anmeldung: `ANMELDUNG_GESPERRT`,

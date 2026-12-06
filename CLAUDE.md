@@ -85,13 +85,18 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   The realm is versioned in `docker/keycloak/import/haushaltsbuch-realm.json` (imported via `--import-realm`, only
   if the realm doesn't exist yet; client secret from `KEYCLOAK_CLIENT_SECRET`, dev default `dev-secret` on both
   sides). Changes to realm settings belong in that file (and the reference steps in `docs/betrieb.md`).
-- Security (`shared/security/SecurityConfig`): one filter chain, session login only (no JWT resource server,
+- Security (`shared/security/SecurityConfig`): one filter chain (plus a stateless one for `/actuator/**`), session login only (no JWT resource server,
   bearer tokens are not accepted, ADR 0009; tests log in with `oidcLogin()`, not `jwt()`). There is no redirect
   to Keycloak (no `oauth2Login`): the SPA posts
   email/password to `POST /api/anmeldung`, `Anmeldung`/`KeycloakTokenClient` use Keycloak's password grant
   ("Direct access grants") and store the refresh token in the HTTP session (`KeycloakSitzung`);
   `SitzungErneuernFilter` refreshes it when the access token expires and ends the session if Keycloak
-  refuses. `POST /api/abmeldung` returns 204 and also ends the Keycloak session. Registration logs the
+  refuses. Every `/api/**` response with a session carries `Sitzung-Rest`/`Sitzung-Max-Rest` (seconds,
+  `SitzungRestzeitFilter`); `POST /api/sitzung/verlaengern` renews at once; SSO Session Max comes from the realm via the
+  Admin API (`KeycloakRealm`, client built by `shared.security.KeycloakAdminClient`, also used by `nutzer`). No endpoint
+  may only read the session: any `getSession` extends it in Tomcat (ADR 0029). `/actuator/**` has its own stateless
+  chain, and flash maps and `ServletRequestHandledEvent` are off, so nothing there touches the session (test in
+  `SitzungControllerTests`). `POST /api/abmeldung` returns 204 and also ends the Keycloak session. Registration logs the
   user in directly. Account deletion (`POST /api/nutzer/ich/loeschung`, `nutzer.KontoLoeschungService`) checks the password via
   `Anmeldung.passwortPruefen` (wrong → field code `PasswortFalsch`, never 401), deletes our data in one transaction,
   only then the Keycloak account (404 counts as deleted; failure → `kontoGeloescht: false`, data stays deleted) and
@@ -174,7 +179,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   modules use `@FachmodulTest` (`@ModuleTest` + mocks for `HaushaltAbfrage`/`KomponentenAbfrage`, which `haushalt`
   implements); tests set the household with `HaushaltKontext.fuer(...)` and must not be `@Transactional`. Pure
   calculations get plain unit tests. All annotations live in `src/test` root package. `@IntegrationTest` mocks all Keycloak access (`Identitaetsanbieter`,
-  `KeycloakTokenClient`, bean `keycloakHealthIndicator`, which `KeycloakErreichbar` stubs `UP` before each test) and
+  `KeycloakRealm` (10 h), `KeycloakTokenClient`, bean `keycloakHealthIndicator`, which `KeycloakErreichbar` stubs `UP` before each test) and
   spies on `Anmeldung`; tests `@Autowired` these and stub with `when(...)`. Don't add per-class `@MockitoBean`s,
   properties or profiles without need: each variant is a new context. Create other modules' test data via their
   public API (e.g. `HaushaltService`), not mocks. One Postgres container is shared by all contexts

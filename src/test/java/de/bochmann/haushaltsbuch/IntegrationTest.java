@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch;
 
 import de.bochmann.haushaltsbuch.nutzer.IdentitaetsanbieterMock;
 import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
+import de.bochmann.haushaltsbuch.shared.security.KeycloakRealmMock;
 import de.bochmann.haushaltsbuch.shared.security.KeycloakTokenClientMock;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.health.contributor.HealthIndicator;
@@ -22,7 +23,7 @@ import java.lang.annotation.Target;
  * MockMvc.
  * <p>
  * Alle Zugriffe auf Keycloak sind Mocks, damit die Tests ohne Keycloak laufen und sich einen
- * Spring-Kontext teilen: Admin API ({@link IdentitaetsanbieterMock}), Token-Endpunkt
+ * Spring-Kontext teilen: Admin API ({@link IdentitaetsanbieterMock}, {@link KeycloakRealmMock}), Token-Endpunkt
  * ({@link KeycloakTokenClientMock}) und der Health-Indikator {@code keycloakHealthIndicator}, der
  * standardmäßig {@code UP} meldet ({@link KeycloakErreichbar}). Tests holen sich die Mocks per
  * {@code @Autowired} und legen ihr Verhalten mit {@code when(...)} fest; Spring setzt sie nach
@@ -39,9 +40,10 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, MockMvcWieImBetrieb.class })
 @IdentitaetsanbieterMock
 @KeycloakTokenClientMock
+@KeycloakRealmMock
 @MockitoBean(name = "keycloakHealthIndicator", types = HealthIndicator.class)
 @MockitoSpyBean(types = Anmeldung.class)
 @ExtendWith(KeycloakErreichbar.class)

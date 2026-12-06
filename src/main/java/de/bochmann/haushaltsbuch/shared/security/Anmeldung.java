@@ -19,6 +19,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfLogoutHandler;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
@@ -48,6 +49,8 @@ public class Anmeldung {
 
 	private final KeycloakTokenClient tokenClient;
 
+	private final KeycloakRealm realm;
+
 	private final HaushaltAbfrage haushaltAbfrage;
 
 	private final SessionAuthenticationStrategy sessionStrategie;
@@ -59,9 +62,10 @@ public class Anmeldung {
 	private final SecurityContextHolderStrategy securityContextHolderStrategy =
 			SecurityContextHolder.getContextHolderStrategy();
 
-	Anmeldung(KeycloakTokenClient tokenClient, HaushaltAbfrage haushaltAbfrage,
+	Anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm realm, HaushaltAbfrage haushaltAbfrage,
 			SessionAuthenticationStrategy sessionStrategie, CsrfTokenRepository csrfTokenRepository) {
 		this.tokenClient = tokenClient;
+		this.realm = realm;
 		this.haushaltAbfrage = haushaltAbfrage;
 		this.sessionStrategie = sessionStrategie;
 		// Wie die Abmeldung über Spring Security (POST /api/abmeldung): Session und SecurityContext weg, CSRF-Token neu.
@@ -77,15 +81,26 @@ public class Anmeldung {
 	 * @throws AnmeldungFehlgeschlagenException wenn Keycloak die Anmeldedaten ablehnt oder das Konto im
 	 *         Backend keinen Haushalt hat ({@link Grund#KONTO_UNVOLLSTAENDIG})
 	 * @throws de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException wenn Keycloak nicht
-	 *         rechtzeitig antwortet
+	 *         rechtzeitig antwortet, auch beim Lesen der Sitzungsdauer des Realms
 	 */
 	public void anmelden(String email, String passwort, HttpServletRequest request, HttpServletResponse response) {
+		// Etwas vor Keycloak gemessen: Das Ende liegt dann eher zu früh als zu spät.
+		Instant beginn = Instant.now();
 		var anmeldedaten = tokenClient.anmelden(email, passwort);
 		var nutzer = new DefaultOidcUser(List.of(), anmeldedaten.idToken(), IdTokenClaimNames.SUB);
 		var authentication = new OAuth2AuthenticationToken(nutzer, nutzer.getAuthorities(), "keycloak");
 		// Erst nach der Passwortprüfung: Wer das Passwort nicht kennt, erfährt nichts über das Konto.
 		if (AngemeldeterNutzer.id(authentication).flatMap(haushaltAbfrage::haushaltVon).isEmpty()) {
-			abweisen(nutzer.getSubject(), anmeldedaten.sitzung());
+			abweisen(nutzer.getSubject(), anmeldedaten.tokens());
+		}
+		KeycloakSitzung sitzung;
+		try {
+			sitzung = new KeycloakSitzung(anmeldedaten.tokens(), beginn.plus(realm.sitzungHoechstdauer()));
+		}
+		catch (RuntimeException e) {
+			// Ohne bekanntes Ende keine Anmeldung; die Sitzung bei Keycloak nicht offen lassen.
+			sitzungBeenden(nutzer.getSubject(), anmeldedaten.tokens());
+			throw e;
 		}
 
 		// Neue Session-ID und neues CSRF-Token, wie beim Login über Spring Security selbst.
@@ -94,7 +109,7 @@ public class Anmeldung {
 		context.setAuthentication(authentication);
 		securityContextHolderStrategy.setContext(context);
 		securityContextRepository.saveContext(context, request, response);
-		request.getSession().setAttribute(KeycloakSitzung.ATTRIBUT, anmeldedaten.sitzung());
+		request.getSession().setAttribute(KeycloakSitzung.ATTRIBUT, sitzung);
 	}
 
 	/**
@@ -111,7 +126,7 @@ public class Anmeldung {
 	public void passwortPruefen(String email, String passwort) {
 		var anmeldedaten = tokenClient.anmelden(email, passwort);
 		try {
-			tokenClient.abmelden(anmeldedaten.sitzung().refreshToken());
+			tokenClient.abmelden(anmeldedaten.tokens().refreshToken());
 		}
 		catch (RuntimeException e) {
 			log.warn("Keycloak-Sitzung der Passwortprüfung von Konto {} konnte nicht beendet werden.",
@@ -135,17 +150,22 @@ public class Anmeldung {
 	}
 
 	/** Beendet die eben begonnene Sitzung bei Keycloak; eine Session im Backend gibt es noch nicht. */
-	private void abweisen(String kontoId, KeycloakSitzung sitzung) {
+	private void abweisen(String kontoId, KeycloakTokens tokens) {
 		// Keine E-Mail ins Log, die Keycloak-ID reicht dem Support (docs/betrieb.md, „Konten und Registrierung“).
 		log.warn("Konto {} hat keinen Haushalt, Anmeldung abgewiesen.", kontoId);
+		sitzungBeenden(kontoId, tokens);
+		throw new AnmeldungFehlgeschlagenException(Grund.KONTO_UNVOLLSTAENDIG,
+				"Account " + kontoId + " has no household.");
+	}
+
+	/** Scheitert das, wird nur gewarnt; die Sitzung bei Keycloak läuft dann von selbst ab. */
+	private void sitzungBeenden(String kontoId, KeycloakTokens tokens) {
 		try {
-			tokenClient.abmelden(sitzung.refreshToken());
+			tokenClient.abmelden(tokens.refreshToken());
 		}
 		catch (RuntimeException e) {
 			log.warn("Keycloak-Sitzung von Konto {} konnte nicht beendet werden.", kontoId, e);
 		}
-		throw new AnmeldungFehlgeschlagenException(Grund.KONTO_UNVOLLSTAENDIG,
-				"Account " + kontoId + " has no household.");
 	}
 
 }

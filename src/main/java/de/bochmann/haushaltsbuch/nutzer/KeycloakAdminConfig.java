@@ -1,41 +1,21 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
+import de.bochmann.haushaltsbuch.shared.security.KeycloakAdminClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
-import org.springframework.http.converter.FormHttpMessageConverter;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProviderBuilder;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
-import org.springframework.security.oauth2.client.endpoint.RestClientClientCredentialsTokenResponseClient;
-import org.springframework.security.oauth2.client.http.OAuth2ErrorResponseErrorHandler;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
-import org.springframework.security.oauth2.client.web.client.OAuth2ClientHttpRequestInterceptor;
-import org.springframework.security.oauth2.core.http.converter.OAuth2AccessTokenResponseHttpMessageConverter;
-import org.springframework.web.client.RestClient;
 
 import java.time.Clock;
 
 /**
- * Zugriff auf die Keycloak Admin REST API über die Client-Registrierung
- * {@value #CLIENT_REGISTRATION_ID} (Client Credentials, siehe application.yml).
- * <p>
- * Der Client braucht in Keycloak einen Service Account mit den Rollen
- * {@code realm-management/manage-users} (Konten anlegen und löschen) und {@code realm-management/view-realm}
- * (Passwortrichtlinie lesen) sowie den optionalen Client-Scope {@code kc-admin-api}, den die
- * Registrierung anfordert: Ab Keycloak 26.8.2 lehnt die Admin API Tokens ohne ihn mit 401 ab.
+ * Zugriff auf die Keycloak Admin REST API über {@link KeycloakAdminClient} (Service Account, Rollen und Client-Scope
+ * siehe dort).
  */
 @Configuration(proxyBeanMethods = false)
 class KeycloakAdminConfig {
-
-	static final String CLIENT_REGISTRATION_ID = "keycloak-admin";
-
-	/** Das Token gehört dem Service Account, nicht dem gerade (anonym) anfragenden Nutzer. */
-	private static final Authentication SERVICE_ACCOUNT =
-			UsernamePasswordAuthenticationToken.unauthenticated(CLIENT_REGISTRATION_ID, null);
 
 	/**
 	 * @param requestFactory von Boot, mit den Timeouts aus {@code spring.http.clients.*}; gilt auch für
@@ -46,40 +26,8 @@ class KeycloakAdminConfig {
 	Identitaetsanbieter keycloakIdentitaetsanbieter(ClientRegistrationRepository clientRegistrations,
 			OAuth2AuthorizedClientService authorizedClients,
 			@Value("${haushaltsbuch.keycloak.admin-uri}") String adminUri, ClientHttpRequestFactory requestFactory, Clock clock) {
-		// Bewusst kein eigenes OAuth2AuthorizedClientManager-Bean, um das von Spring Security
-		// registrierte nicht zu ersetzen.
-		var clientManager = new AuthorizedClientServiceOAuth2AuthorizedClientManager(clientRegistrations,
-				authorizedClients);
-		clientManager.setAuthorizedClientProvider(OAuth2AuthorizedClientProviderBuilder.builder()
-				.clientCredentials(c -> c.accessTokenResponseClient(tokenClient(requestFactory)))
-				.build());
-		var oauth2 = new OAuth2ClientHttpRequestInterceptor(clientManager);
-		oauth2.setClientRegistrationIdResolver(request -> CLIENT_REGISTRATION_ID);
-		oauth2.setPrincipalResolver(request -> SERVICE_ACCOUNT);
-
-		RestClient restClient = RestClient.builder()
-				.requestFactory(requestFactory)
-				.baseUrl(adminUri)
-				.requestInterceptor(oauth2)
-				.build();
-		return new KeycloakIdentitaetsanbieter(restClient, clock);
-	}
-
-	/**
-	 * Token-Client für Client Credentials wie der Standard von Spring Security (gleiche Konverter und
-	 * Fehlerbehandlung), nur mit unserer Request-Factory, damit auch hier die Timeouts gelten.
-	 */
-	static RestClientClientCredentialsTokenResponseClient tokenClient(ClientHttpRequestFactory requestFactory) {
-		var tokenClient = new RestClientClientCredentialsTokenResponseClient();
-		tokenClient.setRestClient(RestClient.builder()
-				.requestFactory(requestFactory)
-				.configureMessageConverters(konverter -> {
-					konverter.addCustomConverter(new FormHttpMessageConverter());
-					konverter.addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter());
-				})
-				.defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
-				.build());
-		return tokenClient;
+		return new KeycloakIdentitaetsanbieter(
+				KeycloakAdminClient.erstellen(clientRegistrations, authorizedClients, adminUri, requestFactory), clock);
 	}
 
 }
