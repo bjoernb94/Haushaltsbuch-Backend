@@ -7,6 +7,7 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.headers.Header;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.media.Content;
 import io.swagger.v3.oas.models.media.MediaType;
@@ -37,8 +38,8 @@ import java.util.TreeSet;
 /**
  * Ergänzt die von springdoc erzeugte OpenAPI-Beschreibung um das, was sich nicht aus den Controllern
  * ablesen lässt: Anmeldung per Session-Cookie und CSRF-Header, die allgemeinen Fehlerantworten
- * ({@code ProblemDetail} mit {@code code}) und die Abmeldung, die die Security-Filterkette
- * bereitstellt. Eingecheckt als {@code docs/openapi.json} (siehe {@code OpenApiExportTests}).
+ * ({@code ProblemDetail} mit {@code code}), die Header mit der Restzeit der Sitzung und die Abmeldung, die die
+ * Security-Filterkette bereitstellt. Eingecheckt als {@code docs/openapi.json} (siehe {@code OpenApiExportTests}).
  * <p>
  * Damit sich aus der Datei Typen erzeugen lassen: Felder mit {@code @Nullable} beschreibt springdoc als
  * nullable ({@code application.yml}), Enums als eigene Schemas, und in Antworten ist jedes Feld Pflicht.
@@ -60,6 +61,11 @@ class OpenApiConfig {
 	static final String PROBLEM = "Problem";
 
 	private static final String FELDFEHLER = "Feldfehler";
+
+	/** Header mit der Restzeit der Sitzung, siehe {@code SitzungRestzeitFilter}. */
+	static final String SITZUNG_REST = "Sitzung-Rest";
+
+	static final String SITZUNG_MAX_REST = "Sitzung-Max-Rest";
 
 	/**
 	 * Codes aus {@link Fehlerantwort} je Status, nur zwischen {@link #fehlerantworten()} und {@link #ergaenzen};
@@ -127,6 +133,14 @@ class OpenApiConfig {
 				.in(SecurityScheme.In.HEADER)
 				.name("X-XSRF-TOKEN")
 				.description("Wert des Cookies XSRF-TOKEN; Pflicht bei jeder schreibenden Anfrage."));
+		components.addHeaders(SITZUNG_REST, new Header()
+				.description("Sekunden bis zum Ablauf der Sitzung wegen Inaktivität; jeder Request auf /api/** und "
+						+ "POST /api/sitzung/verlaengern lassen die Zeit neu beginnen. Nur mit angemeldeter Session.")
+				.schema(typ("integer")));
+		components.addHeaders(SITZUNG_MAX_REST, new Header()
+				.description("Sekunden bis zum festen Ende der Sitzung (SSO Session Max), lässt sich nicht verlängern. "
+						+ "Nur mit angemeldeter Session.")
+				.schema(typ("integer")));
 		components.addSchemas(FELDFEHLER, objekt(eigenschaften(
 				"feld", typ("string", "null").description("Pfad des Feldes wie in der Anfrage, z. B. passwort, preis.wert oder preise[2].gueltigAb; leer bei Regeln ohne Feld."),
 				"code", typ("string").description("Name der Regel, z. B. NotNull, Size, Unbekannt."),
@@ -313,6 +327,16 @@ class OpenApiConfig {
 
 		ApiResponses antworten = operation.getResponses();
 		codes.forEach((status, liste) -> antworten.addApiResponse(String.valueOf(status), fehler(status, liste)));
+		if (pfad.startsWith("/api/") && !pfad.equals("/api/abmeldung")) {
+			// Auch Fehlerantworten, solange die Session danach noch besteht; nach der Abmeldung und bei 401 gibt es keine.
+			antworten.forEach((status, antwort) -> {
+				if (!status.equals("401")) {
+					antwort
+							.addHeaderObject(SITZUNG_REST, new Header().$ref(SITZUNG_REST))
+							.addHeaderObject(SITZUNG_MAX_REST, new Header().$ref(SITZUNG_MAX_REST));
+				}
+			});
+		}
 	}
 
 	private static void code(Map<Integer, Set<String>> codes, HttpStatus status, String... neue) {

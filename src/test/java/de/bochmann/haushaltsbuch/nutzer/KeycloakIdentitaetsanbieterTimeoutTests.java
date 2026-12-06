@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
+import de.bochmann.haushaltsbuch.shared.security.KeycloakAdminClient;
 import de.bochmann.haushaltsbuch.LangsamerServer;
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
 import org.junit.jupiter.api.AfterEach;
@@ -79,7 +80,7 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 	}
 
 	private Identitaetsanbieter identitaetsanbieter() {
-		var registrierung = ClientRegistration.withRegistrationId(KeycloakAdminConfig.CLIENT_REGISTRATION_ID)
+		var registrierung = ClientRegistration.withRegistrationId(KeycloakAdminClient.CLIENT_REGISTRATION_ID)
 				.clientId("haushaltsbuch-backend")
 				.clientSecret("geheim")
 				.authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)

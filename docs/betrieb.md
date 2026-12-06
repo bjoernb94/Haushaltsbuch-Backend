@@ -155,8 +155,8 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
    *Service account roles* → *Assign role* → Filter *Filter by clients* → `manage-users` und `view-realm` von
    `realm-management` zuweisen. Ohne `manage-users` schlägt die Registrierung mit einem Fehler der
    Admin API fehl; die Rolle deckt auch das Löschen ab (siehe [Konten und Registrierung](#konten-und-registrierung)).
-   Ohne `view-realm` kann das Backend die Passwortrichtlinie nicht lesen (siehe
-   [Rolle `view-realm` nachtragen](#rolle-view-realm-nachtragen)).
+   Ohne `view-realm` kann das Backend die Passwortrichtlinie und die [Sitzungsdauer](#sitzungsdauer) nicht lesen
+   (siehe [Rolle `view-realm` nachtragen](#rolle-view-realm-nachtragen)).
 6. **Client-Scope für die Admin API:** *Clients* → `haushaltsbuch-backend` → Reiter *Client scopes* →
    *Add client scope* → `kc-admin-api` als **Optional** hinzufügen. Ab Keycloak 26.8.2 lehnt die Admin API Tokens
    ohne diesen Scope mit 401 ab. Das Backend fordert ihn nur für den Service Account an (`scope: kc-admin-api` an der
@@ -178,6 +178,23 @@ Benutzer werden mit der E-Mail-Adresse als Benutzername angelegt.
 Außerdem setzt der Import *Require SSL* auf `none` (*Realm settings* → *General*): Hinter dem
 Port-Forwarding von Podman gelten Anfragen nicht als lokal, mit dem Keycloak-Standard `external`
 lehnt Keycloak sie daher ohne HTTPS ab.
+
+### Sitzungsdauer
+
+Wie lange eine Anmeldung hält, legen der Realm und das Backend gemeinsam fest (Verhalten für die SPA:
+[Sitzung](api.md#sitzung)):
+
+| Einstellung                                         | Import / Standard | Wirkung                                           |
+|-----------------------------------------------------|-------------------|---------------------------------------------------|
+| *Realm settings* → *Tokens* → *Access Token Lifespan* | 5 Minuten       | so oft prüft das Backend die Sitzung bei Keycloak  |
+| *Realm settings* → *Sessions* → *SSO Session Idle*    | 30 Minuten      | Ablauf ohne Aktivität                              |
+| *Realm settings* → *Sessions* → *SSO Session Max*     | 10 Stunden      | festes Ende, auch mit Aktivität                    |
+| `server.servlet.session.timeout` (Backend)          | 30 Minuten (Boot) | Ablauf der Session im Backend ohne Request       |
+
+*SSO Session Idle* und der Session-Timeout sollten gleich lang sein; es gilt das Kürzere. *SSO Session Max* liest das
+Backend bei der Anmeldung über die Admin API (Rolle `view-realm`, höchstens alle zehn Minuten neu) und rechnet damit
+den Header `Sitzung-Max-Rest`; eine Änderung gilt für neue Anmeldungen. Kann es den Wert nicht lesen, scheitert die
+Anmeldung (503 bei Timeout, sonst 500 mit *„Keycloak returned no ssoSessionMaxLifespan for the realm“* im Log).
 
 ### Scope `kc-admin-api` nachtragen
 
@@ -206,7 +223,8 @@ Rolle nur in neuen Realms. Ohne sie liefert Keycloak 26 den Realm gekürzt ohne 
 `GET /api/nutzer/passwortrichtlinie` und `POST /api/registrierung` antworten dann mit 500, die SPA sperrt die
 Registrierung, und im Log steht *„Keycloak returned no password policy with rules for the realm“*. Dieselbe Meldung
 kommt, wenn der Realm keine Passwortrichtlinie hat (*Authentication* → *Policies* → *Password policy*); das
-Backend kann beides nicht unterscheiden. Wie oben im Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort
+Backend kann beides nicht unterscheiden. Außerdem fehlt dem Backend ohne die Rolle *SSO Session Max*, jede Anmeldung
+scheitert dann mit 500 (siehe [Sitzungsdauer](#sitzungsdauer)). Wie oben im Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort
 `admin`:
 
 ```bash

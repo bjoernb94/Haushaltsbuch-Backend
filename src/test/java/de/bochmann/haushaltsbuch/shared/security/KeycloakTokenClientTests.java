@@ -55,7 +55,7 @@ class KeycloakTokenClientTests {
 						"password", "Geheim123!",
 						"scope", "openid")))
 				.andRespond(withSuccess("""
-						{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "id_token": "it"}
+						{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "refresh_expires_in": 1800, "id_token": "it"}
 						""", MediaType.APPLICATION_JSON));
 		when(jwtDecoder.decode("it")).thenReturn(Jwt.withTokenValue("it").header("alg", "RS256")
 				.subject("4f9d3c2e-6a1b-4c8d-9e0f-123456789abc")
@@ -64,8 +64,10 @@ class KeycloakTokenClientTests {
 		var anmeldedaten = tokenClient.anmelden("max@example.org", "Geheim123!");
 
 		assertThat(anmeldedaten.idToken().getSubject()).isEqualTo("4f9d3c2e-6a1b-4c8d-9e0f-123456789abc");
-		assertThat(anmeldedaten.sitzung().refreshToken()).isEqualTo("rt");
-		assertThat(anmeldedaten.sitzung().accessTokenAblauf()).isAfter(Instant.now().plusSeconds(290));
+		assertThat(anmeldedaten.tokens().refreshToken()).isEqualTo("rt");
+		assertThat(anmeldedaten.tokens().accessTokenAblauf()).isAfter(Instant.now().plusSeconds(290));
+		assertThat(anmeldedaten.tokens().refreshTokenAblauf())
+				.isBetween(Instant.now().plusSeconds(1790), Instant.now().plusSeconds(1800));
 		server.verify();
 	}
 
@@ -147,7 +149,10 @@ class KeycloakTokenClientTests {
 						{"access_token": "at", "expires_in": 300, "refresh_token": "rt-neu"}
 						""", MediaType.APPLICATION_JSON));
 
-		assertThat(tokenClient.erneuern("rt-alt").refreshToken()).isEqualTo("rt-neu");
+		KeycloakTokens tokens = tokenClient.erneuern("rt-alt");
+		assertThat(tokens.refreshToken()).isEqualTo("rt-neu");
+		// Ohne refresh_expires_in (oder 0, z. B. Offline-Token) gibt es keinen Ablauf.
+		assertThat(tokens.refreshTokenAblauf()).isNull();
 		server.verify();
 	}
 

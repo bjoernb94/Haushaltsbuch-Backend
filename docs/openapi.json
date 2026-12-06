@@ -79,7 +79,15 @@
         },
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -99,7 +107,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -139,7 +155,15 @@
                 }
               }
             },
-            "description" : "Forbidden: ANMELDUNG_GESPERRT, ANMELDUNG_NICHT_EINGERICHTET, CSRF_TOKEN_UNGUELTIG, KONTO_UNVOLLSTAENDIG."
+            "description" : "Forbidden: ANMELDUNG_GESPERRT, ANMELDUNG_NICHT_EINGERICHTET, CSRF_TOKEN_UNGUELTIG, KONTO_UNVOLLSTAENDIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -159,7 +183,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -179,7 +211,15 @@
                 }
               }
             },
-            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR."
+            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -200,7 +240,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -240,7 +288,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -261,7 +317,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -301,7 +365,15 @@
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN."
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -321,7 +393,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -350,7 +430,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -370,7 +458,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -410,7 +506,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -430,7 +534,15 @@
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN."
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -450,7 +562,15 @@
                 }
               }
             },
-            "description" : "Conflict: KONFLIKT."
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -470,7 +590,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -502,7 +630,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -522,7 +658,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -562,7 +706,15 @@
                 }
               }
             },
-            "description" : "Forbidden: ANMELDUNG_GESPERRT, CSRF_TOKEN_UNGUELTIG."
+            "description" : "Forbidden: ANMELDUNG_GESPERRT, CSRF_TOKEN_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -582,7 +734,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -602,7 +762,15 @@
                 }
               }
             },
-            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR."
+            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -624,7 +792,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -644,7 +820,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -664,7 +848,15 @@
                 }
               }
             },
-            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR."
+            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ ],
@@ -686,7 +878,15 @@
         },
         "responses" : {
           "201" : {
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -706,7 +906,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, REGISTRIERUNG_ABGELEHNT, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, REGISTRIERUNG_ABGELEHNT, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "403" : {
             "content" : {
@@ -726,7 +934,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -746,7 +962,15 @@
                 }
               }
             },
-            "description" : "Conflict: EMAIL_BEREITS_VERGEBEN."
+            "description" : "Conflict: EMAIL_BEREITS_VERGEBEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -766,7 +990,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "503" : {
             "content" : {
@@ -786,11 +1018,146 @@
                 }
               }
             },
-            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR."
+            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
           "csrf" : [ ]
+        } ],
+        "tags" : [ "Anmeldung" ]
+      }
+    },
+    "/api/sitzung/verlaengern" : {
+      "post" : {
+        "operationId" : "sitzungVerlaengern",
+        "responses" : {
+          "204" : {
+            "description" : "No Content",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEYCLOAK_NICHT_ERREICHBAR" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
         } ],
         "tags" : [ "Anmeldung" ]
       }
@@ -810,7 +1177,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -850,7 +1225,15 @@
                 }
               }
             },
-            "description" : "Forbidden: KEIN_ZUGRIFF."
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -870,7 +1253,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -899,7 +1290,15 @@
                 }
               }
             },
-            "description" : "Created"
+            "description" : "Created",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -919,7 +1318,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -959,7 +1366,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -979,7 +1394,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1004,7 +1427,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1044,7 +1475,15 @@
                 }
               }
             },
-            "description" : "Forbidden: KEIN_ZUGRIFF."
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1064,7 +1503,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1085,7 +1532,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1125,7 +1580,15 @@
                 }
               }
             },
-            "description" : "Forbidden: KEIN_ZUGRIFF."
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1145,7 +1608,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1176,7 +1647,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1196,7 +1675,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1236,7 +1723,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1256,7 +1751,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1288,7 +1791,15 @@
         } ],
         "responses" : {
           "204" : {
-            "description" : "No Content"
+            "description" : "No Content",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1308,7 +1819,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1348,7 +1867,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1368,7 +1895,15 @@
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN."
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1388,7 +1923,15 @@
                 }
               }
             },
-            "description" : "Conflict: KONFLIKT."
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1408,7 +1951,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1437,7 +1988,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1457,7 +2016,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1497,7 +2064,15 @@
                 }
               }
             },
-            "description" : "Forbidden: KEIN_ZUGRIFF."
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1517,7 +2092,15 @@
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN."
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1537,7 +2120,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1575,7 +2166,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1595,7 +2194,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1635,7 +2242,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1655,7 +2270,15 @@
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN."
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1675,7 +2298,15 @@
                 }
               }
             },
-            "description" : "Conflict: KONFLIKT."
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1695,7 +2326,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1736,7 +2375,15 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "400" : {
             "content" : {
@@ -1756,7 +2403,15 @@
                 }
               }
             },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "401" : {
             "content" : {
@@ -1796,7 +2451,15 @@
                 }
               }
             },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF."
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "404" : {
             "content" : {
@@ -1816,7 +2479,15 @@
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN."
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "409" : {
             "content" : {
@@ -1836,7 +2507,15 @@
                 }
               }
             },
-            "description" : "Conflict: KONFLIKT, WIEDERAUFNAHME_NICHT_MOEGLICH."
+            "description" : "Conflict: KONFLIKT, WIEDERAUFNAHME_NICHT_MOEGLICH.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           },
           "500" : {
             "content" : {
@@ -1856,7 +2535,15 @@
                 }
               }
             },
-            "description" : "Internal Server Error: INTERNER_FEHLER."
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
           }
         },
         "security" : [ {
@@ -1868,6 +2555,20 @@
     }
   },
   "components" : {
+    "headers" : {
+      "Sitzung-Max-Rest" : {
+        "description" : "Sekunden bis zum festen Ende der Sitzung (SSO Session Max), lässt sich nicht verlängern. Nur mit angemeldeter Session.",
+        "schema" : {
+          "type" : "integer"
+        }
+      },
+      "Sitzung-Rest" : {
+        "description" : "Sekunden bis zum Ablauf der Sitzung wegen Inaktivität; jeder Request auf /api/** und POST /api/sitzung/verlaengern lassen die Zeit neu beginnen. Nur mit angemeldeter Session.",
+        "schema" : {
+          "type" : "integer"
+        }
+      }
+    },
     "schemas" : {
       "AnmeldungAnfrage" : {
         "type" : "object",

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
+import de.bochmann.haushaltsbuch.shared.security.KeycloakAdminClient;
 import de.bochmann.haushaltsbuch.KeycloakTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +39,7 @@ class KeycloakAdminApiTests {
 	/** Ohne den Scope antwortet die Admin API ab Keycloak 26.8.2 mit 401 (#113). */
 	@Test
 	void fordertDenScopeDerAdminApiAn() {
-		assertThat(clientRegistrations.findByRegistrationId(KeycloakAdminConfig.CLIENT_REGISTRATION_ID).getScopes())
+		assertThat(clientRegistrations.findByRegistrationId(KeycloakAdminClient.CLIENT_REGISTRATION_ID).getScopes())
 				.containsExactly("kc-admin-api");
 	}
 

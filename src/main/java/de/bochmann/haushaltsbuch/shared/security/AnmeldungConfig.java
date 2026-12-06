@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.jwt.JwtAudienceValidator;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -17,6 +19,7 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Clock;
 import java.util.List;
 
 /**
@@ -54,10 +57,28 @@ class AnmeldungConfig {
 		return new KeycloakTokenClient(restClient, idTokenDecoder, clientId, clientSecret);
 	}
 
+	/**
+	 * @param requestFactory von Boot, mit den Timeouts aus {@code spring.http.clients.*}
+	 * @param clock Uhr der Anwendung, für den Cache
+	 */
 	@Bean
-	Anmeldung anmeldung(KeycloakTokenClient tokenClient, HaushaltAbfrage haushaltAbfrage,
+	KeycloakRealm keycloakRealm(ClientRegistrationRepository clientRegistrations,
+			OAuth2AuthorizedClientService authorizedClients,
+			@Value("${haushaltsbuch.keycloak.admin-uri}") String adminUri, ClientHttpRequestFactory requestFactory,
+			Clock clock) {
+		return new KeycloakRealm(
+				KeycloakAdminClient.erstellen(clientRegistrations, authorizedClients, adminUri, requestFactory), clock);
+	}
+
+	@Bean
+	Sitzungserneuerung sitzungserneuerung(KeycloakTokenClient tokenClient) {
+		return new Sitzungserneuerung(tokenClient);
+	}
+
+	@Bean
+	Anmeldung anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm keycloakRealm, HaushaltAbfrage haushaltAbfrage,
 			CsrfTokenRepository csrfTokenRepository) {
-		return new Anmeldung(tokenClient, haushaltAbfrage, new CompositeSessionAuthenticationStrategy(List.of(
+		return new Anmeldung(tokenClient, keycloakRealm, haushaltAbfrage, new CompositeSessionAuthenticationStrategy(List.of(
 				new ChangeSessionIdAuthenticationStrategy(),
 				new CsrfAuthenticationStrategy(csrfTokenRepository))), csrfTokenRepository);
 	}

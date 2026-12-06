@@ -551,7 +551,8 @@ class OpenApiExportTests {
 		else if (knoten instanceof Map<?, ?> objekt) {
 			objekt.forEach((schluessel, wert) -> {
 				if ("$ref".equals(schluessel)) {
-					if (namen.add(refName(wert))) {
+					// Nur Schemas, nicht z. B. Header (#/components/headers/...).
+					if (((String) wert).startsWith("#/components/schemas/") && namen.add(refName(wert))) {
 						sammleSchemas(schemas.get(refName(wert)), schemas, namen);
 					}
 				}
