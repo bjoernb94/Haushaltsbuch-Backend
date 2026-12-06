@@ -1,11 +1,17 @@
 package de.bochmann.haushaltsbuch.shared.fachdaten;
 
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
+import org.hibernate.Session;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -23,12 +29,16 @@ import java.util.function.Supplier;
  * Code ohne Request und ohne {@link #fuer(UUID, Supplier)}. Registrierte Nutzer haben immer einen
  * Haushalt; nur Keycloak-Konten ohne Eintrag in {@code haushalt_mitglied} (z.&nbsp;B. direkt in
  * Keycloak angelegt) fallen zur Sicherheit ebenfalls darunter.
+ * <p>
+ * Muster für Code ohne Request: siehe {@code docs/entwicklung.md} „Trennung der Haushalte“.
  */
 @Component
 public class HaushaltKontext {
 
 	/** Platzhalter, weil Hibernate für jede Session einen Haushalt verlangt. */
 	public static final UUID KEIN_HAUSHALT = new UUID(0, 0);
+
+	private static final Logger log = LoggerFactory.getLogger(HaushaltKontext.class);
 
 	private static final String ATTRIBUT = HaushaltKontext.class.getName();
 
@@ -41,10 +51,13 @@ public class HaushaltKontext {
 	}
 
 	/**
-	 * Führt {@code arbeit} für den angegebenen Haushalt aus, z.&nbsp;B. in einem Listener auf
-	 * {@code HaushaltGeloescht}. Transaktionen müssen innerhalb von {@code arbeit} beginnen.
+	 * Führt {@code arbeit} für den angegebenen Haushalt aus, z.&nbsp;B. in einem Job. Transaktionen
+	 * müssen innerhalb von {@code arbeit} beginnen; die Einstiegsmethode trägt also kein
+	 * {@code @Transactional}. Läuft schon eine Session für einen anderen Haushalt, wird gewarnt:
+	 * Sie gilt weiter, {@code arbeit} sieht dann nicht die Daten von {@code haushaltId}.
 	 */
 	public static <T> T fuer(UUID haushaltId, Supplier<T> arbeit) {
+		warnenWennSessionSchonLaeuft(haushaltId);
 		UUID vorher = AUSDRUECKLICH.get();
 		AUSDRUECKLICH.set(haushaltId);
 		try {
@@ -58,6 +71,18 @@ public class HaushaltKontext {
 				AUSDRUECKLICH.set(vorher);
 			}
 		}
+	}
+
+	private static void warnenWennSessionSchonLaeuft(UUID haushaltId) {
+		TransactionSynchronizationManager.getResourceMap().values().stream()
+				.filter(EntityManagerHolder.class::isInstance)
+				.map(holder -> ((EntityManagerHolder) holder).getEntityManager().unwrap(Session.class))
+				.filter(session -> !Objects.equals(session.getTenantIdentifierValue(), haushaltId))
+				.findAny()
+				.ifPresent(session -> log.warn("HaushaltKontext.fuer({}) in einer schon laufenden Session für "
+						+ "Haushalt {}: Es gilt weiter der Haushalt der Session. Transaktion erst innerhalb von "
+						+ "fuer(...) beginnen (docs/entwicklung.md \"Trennung der Haushalte\").", haushaltId,
+						session.getTenantIdentifierValue(), new IllegalStateException("Aufrufstelle")));
 	}
 
 	/** @return der aktuelle Haushalt, leer wenn es keinen gibt */

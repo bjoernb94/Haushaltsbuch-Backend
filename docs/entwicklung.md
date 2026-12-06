@@ -100,8 +100,22 @@ schlicht „nicht gefunden“ (404).
 
 - **Aktueller Haushalt** (`HaushaltKontext`): im Request der Haushalt des angemeldeten Nutzers,
   einmal je Request ermittelt (`HaushaltAbfrage`, implementiert im Modul `haushalt` per JDBC).
-- **Ohne Request** (Listener, Jobs): `HaushaltKontext.fuer(haushaltId, () -> …)`; die Transaktion
-  muss darin beginnen.
+- **Ohne Request** (Jobs, asynchrone Listener): `HaushaltKontext.fuer(haushaltId, () -> …)`; die
+  Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
+  Einstiegsmethode trägt deshalb kein `@Transactional` (auch kein `@ApplicationModuleListener`, das
+  eines mitbringt); die Transaktion startet ein `TransactionTemplate` oder ein `@Transactional`-Service
+  innerhalb von `fuer(...)`:
+
+  ```java
+  HaushaltKontext.fuer(haushaltId, () -> transaktion.execute(status -> {
+      repository.deleteAllInBatch();
+      return null;
+  }));
+  ```
+
+  Andersherum gilt still der Haushalt der schon offenen Session (ohne Request `KEIN_HAUSHALT`):
+  Lesen liefert nichts, auch Massenlöschen trifft nichts. `fuer(...)` warnt dann im Log mit der
+  Aufrufstelle. Beispiel und Falle in `HaushaltTrennungTests`.
 - **Ohne Haushalt**: Platzhalter `HaushaltKontext.KEIN_HAUSHALT`, weil Hibernate für jede Session
   einen Wert verlangt. Abfragen auf Fachdaten liefern dann nichts; Speichern schlägt fehl. Das
   betrifft anonyme Requests (auch die Registrierung, die den Haushalt erst anlegt) und Code ohne

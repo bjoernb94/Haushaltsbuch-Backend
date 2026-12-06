@@ -23,6 +23,6 @@ Security in PostgreSQL (für den Umfang zu aufwendig).
 - Native SQL und Tabellen mit gemischten Zeilen (Standardwerte mit `haushalt_id IS NULL`) filtert
   Hibernate nicht; dort filtert der Code selbst.
 - Der Haushalt wird beim Öffnen der Session gelesen: Transaktionen ohne Request müssen innerhalb
-  von `fuer(...)` beginnen. Für Listener auf Ereignisse braucht es dafür einen Baustein
-  ([#46](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/46)).
+  von `fuer(...)` beginnen; `fuer(...)` warnt, wenn schon eine Session für einen anderen Haushalt
+  läuft. Das Muster beschreibt `docs/entwicklung.md` „Trennung der Haushalte“ (#46).
 - Der Pflicht-Test „fremder Haushalt → 404“ je Fachmodul bleibt als zweite Absicherung.
