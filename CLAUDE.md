@@ -107,7 +107,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   household's IDs must yield 404, not 403. Household separation is automatic: `FachEntity.haushaltId` is a Hibernate
   `@TenantId`, resolved by `HaushaltTenantResolver` from `HaushaltKontext` (request: logged-in user's household via
   `HaushaltAbfrage`, implemented in `haushalt` with JDBC since it runs while Hibernate opens a session; jobs/listeners:
-  `HaushaltKontext.fuer(id, ...)` with the transaction started inside; none: `KEIN_HAUSHALT`, reads empty, saving
+  `HaushaltKontext.fuer(id, ...)` with the transaction started inside, so no `@Transactional`/`@ApplicationModuleListener` on the entry method (`fuer` warns otherwise); none: `KEIN_HAUSHALT`, reads empty, saving
   fails). Don't filter business entities by hand; native SQL and tables with mixed rows (standard rows with
   `haushalt_id IS NULL`) aren't filtered and must use `HaushaltKontext.id()`. Each business module needs a test that
   another household gets 404 (helper `TestHaushalt`).
