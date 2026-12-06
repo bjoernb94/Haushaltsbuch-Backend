@@ -24,7 +24,10 @@ interface Identitaetsanbieter {
 	UUID benutzerAnlegen(String email, String passwort, String vorname, String name);
 
 	/**
-	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet
+	 * Löscht das Konto; ein Konto, das es nicht (mehr) gibt, gilt als gelöscht.
+	 *
+	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet; das Konto kann
+	 *         dann trotzdem gelöscht worden sein
 	 */
 	void benutzerLoeschen(UUID id);
 

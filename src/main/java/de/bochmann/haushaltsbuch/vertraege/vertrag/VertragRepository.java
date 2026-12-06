@@ -2,6 +2,8 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,5 +15,13 @@ interface VertragRepository extends JpaRepository<Vertrag, UUID> {
 	@Override
 	@EntityGraph(attributePaths = {"kategorie", "preise"})
 	List<Vertrag> findAll();
+
+	/**
+	 * Löscht alle Verträge des Haushalts mit ihren Kindtabellen (Kaskade in der Datenbank). Der Haushalt steht
+	 * ausdrücklich in der Bedingung, zusätzlich zum Filter von Hibernate.
+	 */
+	@Modifying
+	@Query("delete from Vertrag v where v.haushaltId = :haushaltId")
+	int deleteAllByHaushalt(UUID haushaltId);
 
 }

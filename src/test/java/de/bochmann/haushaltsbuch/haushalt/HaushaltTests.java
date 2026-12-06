@@ -11,6 +11,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.test.AssertablePublishedEvents;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -39,6 +41,9 @@ class HaushaltTests {
 
 	@Autowired
 	private HaushaltRepository haushaltRepository;
+
+	@Autowired
+	private JdbcClient jdbc;
 
 	@AfterEach
 	void abmelden() {
@@ -150,6 +155,48 @@ class HaushaltTests {
 		assertThatThrownBy(() -> haushaltService.komponenten(nutzerId)).isInstanceOf(NichtGefundenException.class);
 		assertThatThrownBy(() -> haushaltService.komponentenAendern(nutzerId, Set.of(Komponente.PORTFOLIO), 0))
 				.isInstanceOf(NichtGefundenException.class);
+	}
+
+	/** Letztes Mitglied: Erst löschen die Module die Daten ({@link HaushaltGeloescht}), dann ist der Haushalt weg. */
+	@Test
+	void letztesMitgliedEntfernenLoeschtHaushalt(AssertablePublishedEvents ereignisse) {
+		UUID nutzerId = UUID.randomUUID();
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+
+		haushaltService.mitgliedEntfernen(nutzerId);
+
+		assertThat(ereignisse).contains(HaushaltGeloescht.class)
+				.matching(HaushaltGeloescht::haushaltId, haushaltId::equals);
+		assertThat(haushaltRepository.findById(haushaltId)).isEmpty();
+		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).isEmpty();
+		assertThat(jdbc.sql("SELECT count(*) FROM haushalt_komponente WHERE haushalt_id = ?").param(haushaltId)
+				.query(Integer.class).single()).isZero();
+	}
+
+	/** Weitere Mitglieder gibt es erst mit #15; bis dahin direkt in die Tabelle. */
+	@Test
+	void weitereMitgliederBehaltenHaushalt(AssertablePublishedEvents ereignisse) {
+		UUID nutzerId = UUID.randomUUID();
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID weiteres = UUID.randomUUID();
+		jdbc.sql("INSERT INTO haushalt_mitglied (haushalt_id, nutzer_id) VALUES (?, ?)").params(haushaltId, weiteres)
+				.update();
+
+		haushaltService.mitgliedEntfernen(nutzerId);
+
+		assertThat(ereignisse.ofType(HaushaltGeloescht.class)).isEmpty();
+		assertThat(haushaltRepository.findById(haushaltId)).hasValueSatisfying(haushalt -> {
+			assertThat(haushalt.getMitglieder()).containsExactly(weiteres);
+			assertThat(haushalt.getVersion()).isEqualTo(1);
+		});
+		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).isEmpty();
+	}
+
+	@Test
+	void ohneHaushaltNichtsZuEntfernen(AssertablePublishedEvents ereignisse) {
+		haushaltService.mitgliedEntfernen(UUID.randomUUID());
+
+		assertThat(ereignisse.ofType(HaushaltGeloescht.class)).isEmpty();
 	}
 
 	private static void anmelden(UUID id) {

@@ -64,6 +64,29 @@ vertraege
   nicht sinnvoll, ein Unterpaket mit `@NamedInterface` freigeben.
 - Kleine Module ohne Themen (wie `nutzer`) liegen flach im Wurzelpaket.
 
+### Ereignisse zwischen Modulen
+
+Muss ein Modul andere über etwas informieren, ohne von ihnen abzuhängen, veröffentlicht es ein Application Event
+(`ApplicationEventPublisher`); die anderen hören darauf ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
+Beispiel: `haushalt` veröffentlicht `HaushaltGeloescht`, wenn das letzte Mitglied sein Konto löscht, und jedes
+Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.HaushaltLoeschung`).
+
+- **Synchron in der Transaktion des Auslösers:** Listener mit `@EventListener`, ohne eigene Transaktion, ohne
+  `@Async`, ohne `@TransactionalEventListener` oder `@ApplicationModuleListener`. Scheitert ein Listener, wird alles
+  zurückgerollt und der Aufrufer bekommt den Fehler. Es gibt keine Event Publication Registry.
+- **Ereignistypen** liegen im Wurzelpaket des veröffentlichenden Moduls (öffentliche API), als `record` mit
+  Partizip-Namen (`HaushaltGeloescht`). Sie tragen nur IDs (z.&nbsp;B. `haushaltId`), keine Entities und keine
+  personenbezogenen Daten.
+- **Listener** liegen im Unterpaket des Themas, das reagiert, und sind package-private. Die Abhängigkeit zeigt vom
+  hörenden zum veröffentlichenden Modul (`vertraege` → `haushalt`), Zyklen sind wie sonst verboten.
+- **Haushalt im Listener:** Im Request gilt schon der Haushalt des angemeldeten Nutzers, weil die Session mit der
+  Transaktion des Auslösers geöffnet wurde; `HaushaltKontext.fuer(...)` ist nicht nötig. Trotzdem die ID aus dem
+  Ereignis verwenden (Massenlöschen mit ausdrücklicher Bedingung, Tabellen mit gemischten Zeilen).
+- **Test:** Der Listener im Modultest des hörenden Moduls (Ereignis in einer Transaktion in
+  `HaushaltKontext.fuer(...)` veröffentlichen, wie `HaushaltLoeschungTests`), das Veröffentlichen im Modultest des
+  Auslösers mit `AssertablePublishedEvents` (`HaushaltTests`), der ganze Ablauf mit Rollback im Integrationstest
+  (`KontoLoeschungControllerTests`).
+
 ## Zugriffsschutz in Modulen
 
 - `SecurityConfig` ordnet die API-Pfade der Fachmodule ihren Komponenten zu (Tabelle in der
@@ -123,7 +146,8 @@ schlicht „nicht gefunden“ (404).
   direkt in Keycloak angelegt wurden, fallen zur Sicherheit ebenfalls darunter.
 - **Kindtabellen** einer Fach-Entity (`@ElementCollection`, z.&nbsp;B. `vertrag_preis`, `vertrag_einmalkosten`, `vertrag_unterbrechung`) haben keine eigene
   `haushalt_id`: Hibernate lädt sie nur über ihre Entity, die schon gefiltert ist. Native SQL auf ihnen muss
-  über die Tabelle der Entity einschränken.
+  über die Tabelle der Entity einschränken. Gelöscht werden sie mit der Entity per Kaskade (siehe
+  [Regeln in der Datenbank](#regeln-in-der-datenbank)).
 - **Nicht gefiltert:** native SQL-Abfragen und Tabellen ohne `FachEntity`. Tabellen mit gemischten
   Zeilen (z.&nbsp;B. Standardkategorien mit `haushalt_id IS NULL` und eigene eines Haushalts) nutzen
   kein `@TenantId` und filtern selbst mit `HaushaltKontext.id()`.
@@ -391,6 +415,11 @@ zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. 
   Prozent bis 100) und Regeln innerhalb einer Zeile (`bis >= von`, Wert und Währung nur gemeinsam). Fachlich gewählte
   Grenzen (Kündigungsfrist höchstens 24 Monate, Datum 1900–2199) bleiben nur in der Anwendung, sonst bräuchte jede
   Änderung eine Migration. Regeln über mehrere Tabellen bleiben in der Anwendung, Enums ohne `CHECK`.
+- Fremdschlüssel nur innerhalb eines Moduls ([ADR 0005](entscheidungen/0005-keine-fremdschluessel-ueber-module.md)).
+  **Kindtabellen eines Aggregats** (z.&nbsp;B. von `@ElementCollection`s wie `vertrag_preis`) verweisen mit
+  `ON DELETE CASCADE` auf ihre Elterntabelle, damit sich das Aggregat auch per Massenlöschen oder SQL vollständig
+  entfernen lässt (z.&nbsp;B. beim Löschen eines Haushalts). Verweise auf eigene Objekte (`vertrag.kategorie_id`)
+  bekommen keine Kaskade: Was noch verwendet wird, soll sich nicht still mitlöschen.
 - Name `<tabelle>_<regel>`, z.&nbsp;B. `vertrag_anbieter_nicht_leer`; er steht im Log, wenn die Regel greift.
 - Neue `CHECK`s `NOT VALID`: Bestandsdaten werden nicht migriert, die Regel gilt für jede neue und geänderte Zeile.
 - Test: `DatenbankregelnMigrationTests`, je Regel ein Verstoß, den sie ablehnt.

@@ -118,10 +118,15 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 		return new RegistrierungAbgelehntException(e.getMessage());
 	}
 
+	/** 404 gilt als Erfolg: Das Konto ist weg, z.&nbsp;B. weil ein vorheriger Aufruf trotz Timeout gelöscht hat. */
 	@Override
 	public void benutzerLoeschen(UUID id) {
-		KeycloakNichtErreichbarException.beiAufruf(
-				() -> restClient.delete().uri("/users/{id}", id).retrieve().toBodilessEntity());
+		KeycloakNichtErreichbarException.beiAufruf(() -> restClient.delete()
+				.uri("/users/{id}", id)
+				.retrieve()
+				.onStatus(status -> status.isSameCodeAs(HttpStatus.NOT_FOUND), (request, response) -> {
+				})
+				.toBodilessEntity());
 	}
 
 	/**

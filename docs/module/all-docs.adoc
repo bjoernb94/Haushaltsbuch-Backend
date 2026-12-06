@@ -21,11 +21,11 @@ include::module-versorgung.adoc[]
 plantuml::module-haushalt.puml[,,format=svg]
 include::module-haushalt.adoc[]
 
-== Verträge
-plantuml::module-vertraege.puml[,,format=svg]
-include::module-vertraege.adoc[]
-
 == Nutzer
 plantuml::module-nutzer.puml[,,format=svg]
 include::module-nutzer.adoc[]
+
+== Verträge
+plantuml::module-vertraege.puml[,,format=svg]
+include::module-vertraege.adoc[]
 

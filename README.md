@@ -127,7 +127,7 @@ de.bochmann.haushaltsbuch
 ├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
 ├── portfolio    Depots, Positionen, Kurse
 ├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
-├── nutzer       Registrierung, Konto in Keycloak
+├── nutzer       Registrierung, Profil, Konto löschen, Konto in Keycloak
 └── shared       Security, Fehlerbehandlung, Fach-Entities und Trennung der Haushalte (fachdaten),
                  Betrag (geld), Clock (zeit), Bereinigung von Texten (eingabe), Systemstatus, OpenAPI-Beschreibung (openapi),
                  gemeinsame Typen (z. B. Komponente)
@@ -142,11 +142,13 @@ flowchart LR
     haushalt --> shared
     buchungen[Buchungen] -.-> shared
     vertraege[Verträge] --> shared
+    vertraege -. "hört auf HaushaltGeloescht" .-> haushalt
     versorgung[Versorgung] -.-> shared
     portfolio[Portfolio] -.-> shared
 ```
 
-Gestrichelt: Module ohne Code bisher, die `shared` nutzen dürfen. Das Diagramm ist von Hand
+Gestrichelt: Module ohne Code bisher, die `shared` nutzen dürfen, und Abhängigkeiten nur über Ereignisse
+([Ereignisse zwischen Modulen](docs/entwicklung.md#ereignisse-zwischen-modulen)). Das Diagramm ist von Hand
 gepflegt; maßgeblich sind die Diagramme, die `ModularityTests` bei jedem Testlauf mit dem
 Documenter von Spring Modulith nach [`docs/module`](docs/module) schreibt (PlantUML, z.&nbsp;B.
 `components.puml` für den Überblick und `module-<name>.puml` je Modul, dazu AsciiDoc mit den

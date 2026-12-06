@@ -7,7 +7,6 @@ import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.web.client.HttpClientErrorException;
 
 import java.util.Map;
 import java.util.UUID;
@@ -45,12 +44,16 @@ class KeycloakAdminApiTests {
 
 	@Test
 	void legtKontoAnUndLoeschtEs() {
-		UUID id = identitaetsanbieter.benutzerAnlegen(neueEmail(), PASSWORT, "Max", "Muster");
+		String email = neueEmail();
+		UUID id = identitaetsanbieter.benutzerAnlegen(email, PASSWORT, "Max", "Muster");
 
 		identitaetsanbieter.benutzerLoeschen(id);
 
-		assertThatThrownBy(() -> identitaetsanbieter.benutzerLoeschen(id))
-				.isInstanceOf(HttpClientErrorException.NotFound.class);
+		// Ein schon gelöschtes Konto gilt als gelöscht (404 von Keycloak, #16).
+		identitaetsanbieter.benutzerLoeschen(id);
+		// Die E-Mail ist wieder frei, das Konto also wirklich weg.
+		UUID neu = identitaetsanbieter.benutzerAnlegen(email, PASSWORT, "Max", "Muster");
+		identitaetsanbieter.benutzerLoeschen(neu);
 	}
 
 	/** Konto nur in Keycloak, ohne Nutzer und Haushalt im Backend (#179). */

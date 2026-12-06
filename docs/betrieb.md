@@ -239,6 +239,20 @@ Support: Das Konto in Keycloak unter *Users* suchen (über die E-Mail-Adresse de
 dem Log) und löschen. Danach kann er sich neu registrieren. Konten deshalb nicht direkt in Keycloak
 anlegen, sondern über die Registrierung.
 
+### Konto löschen
+
+Nutzer löschen ihr Konto selbst ([API](api.md#konto-löschen)). Ablauf: Passwort bei Keycloak prüfen (antwortet
+Keycloak nicht, wird nichts gelöscht), dann in einer Transaktion den Nutzer aus seinem Haushalt entfernen, den
+Haushalt mit allen Fachdaten löschen, wenn er das letzte Mitglied war, und den Nutzer löschen. Erst danach wird das
+Konto über die Keycloak Admin API gelöscht, weil sich das nicht zurückrollen lässt: Im schlimmsten Fall bleibt nur das
+Konto in Keycloak übrig (Name, E-Mail, Passwort-Hash), nie Finanzdaten ohne Konto.
+
+Scheitert nur das Löschen in Keycloak, steht im Log *„Konto `<Keycloak-ID>` konnte nach dem Löschen der Daten nicht in
+Keycloak gelöscht werden und muss manuell entfernt werden.“* und die SPA bittet den Nutzer, sich an den Support zu
+wenden. Das Konto dann in Keycloak unter *Users* suchen (über die E-Mail-Adresse des Nutzers oder die ID aus dem Log)
+und löschen, wie unter [Konten und Registrierung](#konten-und-registrierung). Bis dahin weist die Anmeldung es mit
+`KONTO_UNVOLLSTAENDIG` ab.
+
 ### Für prod zusätzlich
 
 - Keycloak mit `start` statt `start-dev`, mit HTTPS und eigenem Hostnamen betreiben.
