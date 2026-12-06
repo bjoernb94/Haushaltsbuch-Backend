@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
 
@@ -15,12 +16,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Token-Endpunkt ({@link KeycloakTokenClient}), Registrierung, Anmeldung und Abmeldung über HTTP und der
- * Systemstatus gegen einen echten Keycloak mit unserem Realm. Konten entstehen über
+ * Token-Endpunkt ({@link KeycloakTokenClient}), Registrierung, Anmeldung, Restzeit der Sitzung und Abmeldung über HTTP
+ * und der Systemstatus gegen einen echten Keycloak mit unserem Realm. Konten entstehen über
  * {@code POST /api/registrierung}, die öffentliche Schnittstelle.
  */
 @KeycloakTest
@@ -73,13 +75,40 @@ class KeycloakAnbindungTests {
 		KeycloakTokenClient.Anmeldedaten anmeldung = tokenClient.anmelden(email, PASSWORT);
 		assertThat(anmeldung.idToken().getEmail()).isEqualTo(email);
 
-		KeycloakSitzung erneuert = tokenClient.erneuern(anmeldung.sitzung().refreshToken());
+		KeycloakTokens erneuert = tokenClient.erneuern(anmeldung.tokens().refreshToken());
 		assertThat(erneuert.refreshToken()).isNotBlank();
 
 		tokenClient.abmelden(erneuert.refreshToken());
 		assertThatThrownBy(() -> tokenClient.erneuern(erneuert.refreshToken()))
 				.isInstanceOfSatisfying(AnmeldungFehlgeschlagenException.class,
 						e -> assertThat(e.getGrund()).isEqualTo(Grund.UNGUELTIG));
+	}
+
+	/**
+	 * Restzeit aus der echten Token-Antwort und SSO Session Max über die Admin API (Realm-Import: 30 min Idle,
+	 * 10 h Max); Verlängern erneuert bei Keycloak.
+	 */
+	@Test
+	void restzeitUndVerlaengern() throws Exception {
+		String email = registrieren();
+		MvcResult anmeldung = mockMvc.perform(post("/api/anmeldung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"email\": \"%s\", \"passwort\": \"%s\"}".formatted(email, PASSWORT)))
+				.andExpect(status().isNoContent())
+				.andReturn();
+		assertThat(Long.parseLong(anmeldung.getResponse().getHeader(SitzungRestzeitFilter.REST)))
+				.isBetween(1790L, 1800L);
+		assertThat(Long.parseLong(anmeldung.getResponse().getHeader(SitzungRestzeitFilter.MAX_REST)))
+				.isBetween(35990L, 36000L);
+		MockHttpSession session = (MockHttpSession) anmeldung.getRequest().getSession(false);
+		String refreshToken = ((KeycloakSitzung) session.getAttribute(KeycloakSitzung.ATTRIBUT)).refreshToken();
+
+		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).session(session))
+				.andExpect(status().isNoContent())
+				.andExpect(header().exists(SitzungRestzeitFilter.REST));
+
+		assertThat(((KeycloakSitzung) session.getAttribute(KeycloakSitzung.ATTRIBUT)).refreshToken())
+				.isNotEqualTo(refreshToken);
 	}
 
 	@Test

@@ -39,7 +39,7 @@ class KeycloakTokenClient {
 		this.clientSecret = clientSecret;
 	}
 
-	record Anmeldedaten(OidcIdToken idToken, KeycloakSitzung sitzung) {
+	record Anmeldedaten(OidcIdToken idToken, KeycloakTokens tokens) {
 	}
 
 	/**
@@ -61,7 +61,7 @@ class KeycloakTokenClient {
 		// Das ID-Token kommt direkt vom Token-Endpunkt, wird aber trotzdem vollständig geprüft.
 		Jwt idToken = jwtDecoder.decode((String) antwort.get("id_token"));
 		return new Anmeldedaten(new OidcIdToken(idToken.getTokenValue(), idToken.getIssuedAt(),
-				idToken.getExpiresAt(), idToken.getClaims()), sitzung(antwort));
+				idToken.getExpiresAt(), idToken.getClaims()), tokens(antwort));
 	}
 
 	/**
@@ -69,10 +69,10 @@ class KeycloakTokenClient {
 	 *         z.&nbsp;B. abgelaufen, beendet oder Konto deaktiviert
 	 * @throws KeycloakNichtErreichbarException wenn Keycloak nicht rechtzeitig antwortet
 	 */
-	KeycloakSitzung erneuern(String refreshToken) {
+	KeycloakTokens erneuern(String refreshToken) {
 		var formular = formular("refresh_token");
 		formular.add("refresh_token", refreshToken);
-		return KeycloakNichtErreichbarException.beiAufruf(() -> sitzung(tokenAnfrage(formular)));
+		return KeycloakNichtErreichbarException.beiAufruf(() -> tokens(tokenAnfrage(formular)));
 	}
 
 	/**
@@ -133,9 +133,17 @@ class KeycloakTokenClient {
 		};
 	}
 
-	private static KeycloakSitzung sitzung(Map<String, Object> antwort) {
-		long gueltigSekunden = ((Number) antwort.get("expires_in")).longValue();
-		return new KeycloakSitzung((String) antwort.get("refresh_token"), Instant.now().plusSeconds(gueltigSekunden));
+	/**
+	 * {@code refresh_expires_in} fehlt oder ist 0, wenn das Refresh Token nicht abläuft (z.&nbsp;B. Offline-Token);
+	 * dann gibt es keinen Ablauf.
+	 */
+	private static KeycloakTokens tokens(Map<String, Object> antwort) {
+		Instant jetzt = Instant.now();
+		long accessSekunden = ((Number) antwort.get("expires_in")).longValue();
+		Instant refreshTokenAblauf = antwort.get("refresh_expires_in") instanceof Number refreshSekunden
+				&& refreshSekunden.longValue() > 0 ? jetzt.plusSeconds(refreshSekunden.longValue()) : null;
+		return new KeycloakTokens((String) antwort.get("refresh_token"), jetzt.plusSeconds(accessSekunden),
+				refreshTokenAblauf);
 	}
 
 }

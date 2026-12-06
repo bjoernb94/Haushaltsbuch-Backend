@@ -34,6 +34,7 @@ bekommt den Status *ersetzt durch …*.
 | [0026](0026-passwortrichtlinie-aus-keycloak.md)      | Passwortrichtlinie aus Keycloak                       | angenommen |
 | [0027](0027-fehlercodes-in-der-openapi.md)           | Fehlercodes je Endpunkt in der OpenAPI                | angenommen |
 | [0028](0028-ereignisse-synchron.md)                  | Ereignisse zwischen Modulen synchron in der Transaktion | angenommen |
+| [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

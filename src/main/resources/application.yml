@@ -13,6 +13,10 @@ spring:
         # Fehlermeldungen von PostgreSQL ohne „Detail“: Bei verletzten Constraints stehen dort die Werte der Zeile
         # (Notizen, Namen …), und die Meldung landet im Log (docs/entwicklung.md, Logs).
         logServerErrorDetail: false
+  mvc:
+    # Das Ereignis nach jedem Request nennt die Session-ID und holt dafür die Session; Tomcat verlängert sie dann,
+    # auch bei /actuator/** (#217). Niemand hört darauf.
+    publish-request-handled-events: false
   jpa:
     open-in-view: false
     hibernate:
@@ -43,8 +47,8 @@ spring:
       # POST /api/anmeldung (siehe Anmeldung, KeycloakTokenClient).
       client:
         registration:
-          # Service Account für die Keycloak Admin API (Registrierung, siehe KeycloakAdminConfig).
-          # Der Client braucht dafür "Service accounts roles" und die Rolle realm-management/manage-users.
+          # Service Account für die Keycloak Admin API (Registrierung, Sitzungsdauer; siehe KeycloakAdminClient).
+          # Der Client braucht dafür "Service accounts roles" und die Rollen realm-management/manage-users und view-realm.
           keycloak-admin:
             provider: keycloak
             client-id: ${haushaltsbuch.keycloak.client-id}

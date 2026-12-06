@@ -33,7 +33,7 @@ public final class GemockteAnmeldung {
 				.build();
 		when(context.getBean(KeycloakTokenClient.class).anmelden(email, passwort))
 				.thenReturn(new KeycloakTokenClient.Anmeldedaten(idToken,
-						new KeycloakSitzung("rt", Instant.now().plusSeconds(300))));
+						new KeycloakTokens("rt", Instant.now().plusSeconds(300), Instant.now().plusSeconds(1800))));
 	}
 
 	/** Ab jetzt lehnt der Token-Endpunkt diese Anmeldedaten mit {@code grund} ab. */
