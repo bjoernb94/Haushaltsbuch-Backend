@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.json.JsonCompareMode;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -137,7 +138,7 @@ class VertragControllerTests {
 
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(content().json(angelegt, true));
+				.andExpect(content().json(angelegt, JsonCompareMode.STRICT));
 	}
 
 	/** Pflicht-Test zur Trennung der Haushalte: Ein fremder Vertrag ist für andere „nicht gefunden“. */
@@ -181,7 +182,7 @@ class VertragControllerTests {
 
 		mockMvc.perform(get("/api/vertraege").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(content().json("[" + angelegt + "]", true));
+				.andExpect(content().json("[" + angelegt + "]", JsonCompareMode.STRICT));
 	}
 
 	/** Pflicht-Test zur Trennung der Haushalte: Fremde Verträge stehen nicht in der Liste. */
@@ -223,7 +224,7 @@ class VertragControllerTests {
 						   "kuendigenBis": "%s", "zum": "%s", "dringend": %s}]}
 						""".formatted(heute.getYear(), JsonPath.read(angelegt, "$.id"),
 						JsonPath.read(angelegt, "$.berechnet.kuendigung.kuendigenBis"), heute.plusDays(100),
-						JsonPath.read(angelegt, "$.berechnet.kuendigung.dringend")), true));
+						JsonPath.read(angelegt, "$.berechnet.kuendigung.dringend")), JsonCompareMode.STRICT));
 	}
 
 	/** Pflicht-Test zur Trennung der Haushalte: Fremde Verträge zählen nicht mit. */
@@ -238,7 +239,7 @@ class VertragControllerTests {
 						{"laufendeVertraege": 0, "kostenProMonat": [], "kostenImJahr": [], "kostenImJahrMitPrognose": false,
 						 "einmalkostenImJahr": [], "jahr": %d,
 						 "hatAnteile": false, "hatNichtBegonnene": false, "naechsteKuendigungsfristen": []}
-						""".formatted(heute.getYear()), true));
+						""".formatted(heute.getYear()), JsonCompareMode.STRICT));
 	}
 
 	/** {@code vertrag} (JSON wie aus {@link #abo}) mit eigenem Anteil. */
@@ -315,7 +316,7 @@ class VertragControllerTests {
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", JsonPath.<String>read(angelegt, "$.id")).with(haushalt.anmeldung()))
-				.andExpect(content().json(angelegt, true));
+				.andExpect(content().json(angelegt, JsonCompareMode.STRICT));
 		// Nur der im Jahr fällige Eintrag, zur Hälfte: 99,99 × 50 % = 49,995 → 50,00.
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
@@ -429,7 +430,7 @@ class VertragControllerTests {
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", JsonPath.<String>read(angelegt, "$.id")).with(haushalt.anmeldung()))
-				.andExpect(content().json(angelegt, true));
+				.andExpect(content().json(angelegt, JsonCompareMode.STRICT));
 	}
 
 	@Test
@@ -494,7 +495,7 @@ class VertragControllerTests {
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
-				.andExpect(content().json(geaendert, true));
+				.andExpect(content().json(geaendert, JsonCompareMode.STRICT));
 	}
 
 	/** Die SPA darf die Antwort samt {@code id}, {@code kategorie} und {@code berechnet} zurückschicken. */
@@ -880,7 +881,7 @@ class VertragControllerTests {
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
-				.andExpect(content().json(antwort, true));
+				.andExpect(content().json(antwort, JsonCompareMode.STRICT));
 	}
 
 	@Test

@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.test.json.JsonCompareMode;
 
 import java.util.Set;
 import java.util.UUID;
@@ -45,7 +46,7 @@ class KomponentenControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"komponenten": ["FINANZUEBERSICHT", "PORTFOLIO"], "version": 0}
-						""", true));
+						""", JsonCompareMode.STRICT));
 	}
 
 	/** Nur nach Fehlern oder Eingriffen von Hand: Konto in Keycloak, aber kein Haushalt bei uns. */
@@ -74,11 +75,11 @@ class KomponentenControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"komponenten": ["FINANZUEBERSICHT", "VERTRAGSUEBERSICHT"], "version": 1}
-						""", true));
+						""", JsonCompareMode.STRICT));
 		mockMvc.perform(get("/api/nutzer/ich/komponenten").with(haushalt.anmeldung()))
 				.andExpect(content().json("""
 						{"komponenten": ["FINANZUEBERSICHT", "VERTRAGSUEBERSICHT"], "version": 1}
-						""", true));
+						""", JsonCompareMode.STRICT));
 	}
 
 	/** Ausschalten sperrt nur den Zugriff; nach dem Einschalten sind die Verträge wieder da. */

@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.IntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.json.JsonCompareMode;
 
 import java.util.UUID;
 
@@ -31,7 +32,7 @@ class ProfilControllerTests {
 						.claim("family_name", "Muster")
 						.claim("email", "max@example.org"))))
 				.andExpect(status().isOk())
-				.andExpect(content().json(PROFIL, true));
+				.andExpect(content().json(PROFIL, JsonCompareMode.STRICT));
 	}
 
 	@Test
