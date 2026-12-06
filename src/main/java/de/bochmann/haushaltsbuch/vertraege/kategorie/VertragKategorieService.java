@@ -33,6 +33,15 @@ public class VertragKategorieService {
 		return repository.findVerwendbare(id, haushalt());
 	}
 
+	/**
+	 * Löscht die eigenen Kategorien des Haushalts (#34), z.&nbsp;B. wenn der Haushalt gelöscht wird. Die Verträge,
+	 * die sie verwenden, müssen vorher gelöscht sein.
+	 */
+	@Transactional
+	public void eigeneLoeschen(UUID haushaltId) {
+		repository.deleteEigene(haushaltId);
+	}
+
 	private UUID haushalt() {
 		return haushaltKontext.id().orElse(HaushaltKontext.KEIN_HAUSHALT);
 	}

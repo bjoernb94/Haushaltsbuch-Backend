@@ -59,7 +59,7 @@ class AnmeldungConfig {
 			CsrfTokenRepository csrfTokenRepository) {
 		return new Anmeldung(tokenClient, haushaltAbfrage, new CompositeSessionAuthenticationStrategy(List.of(
 				new ChangeSessionIdAuthenticationStrategy(),
-				new CsrfAuthenticationStrategy(csrfTokenRepository))));
+				new CsrfAuthenticationStrategy(csrfTokenRepository))), csrfTokenRepository);
 	}
 
 }

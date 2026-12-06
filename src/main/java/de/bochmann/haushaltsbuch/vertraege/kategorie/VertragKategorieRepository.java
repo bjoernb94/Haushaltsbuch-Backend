@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.kategorie;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.util.List;
@@ -18,5 +19,10 @@ interface VertragKategorieRepository extends JpaRepository<VertragKategorie, UUI
 
 	@Query("select k from VertragKategorie k where k.id = :id and (k.haushaltId is null or k.haushaltId = :haushaltId)")
 	Optional<VertragKategorie> findVerwendbare(UUID id, UUID haushaltId);
+
+	/** Nur die eigenen Kategorien des Haushalts, nie die Standardkategorien ({@code haushaltId} leer). */
+	@Modifying
+	@Query("delete from VertragKategorie k where k.haushaltId = :haushaltId")
+	int deleteEigene(UUID haushaltId);
 
 }

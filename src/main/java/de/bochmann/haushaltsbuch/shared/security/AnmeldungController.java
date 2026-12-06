@@ -30,7 +30,7 @@ class AnmeldungController {
 
 	static final String ANMELDUNG_UNGUELTIG = "ANMELDUNG_UNGUELTIG";
 
-	static final String ANMELDUNG_GESPERRT = "ANMELDUNG_GESPERRT";
+	static final String ANMELDUNG_GESPERRT = Anmeldung.ANMELDUNG_GESPERRT;
 
 	static final String ANMELDUNG_NICHT_EINGERICHTET = "ANMELDUNG_NICHT_EINGERICHTET";
 

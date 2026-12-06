@@ -70,9 +70,15 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   modules without topics (`nutzer`) stay flat. See `docs/entwicklung.md` "Aufbau eines Fachmoduls".
 - Schema is managed only by Flyway (`src/main/resources/db/migration`); Hibernate runs with
   `ddl-auto: validate`, so every new entity needs a migration. Enums: `VARCHAR(40)` + `@Enumerated(STRING)`, no
-  `CHECK` constraint. The DB is the last safeguard (#192): `NOT NULL`, `UNIQUE`, named `CHECK ... NOT VALID` only for
+  `CHECK` constraint. Child tables of an aggregate (e.g. `@ElementCollection` tables like `vertrag_preis`) reference
+  their parent with `ON DELETE CASCADE`; references to other objects (`vertrag.kategorie_id`) don't. The DB is the last safeguard (#192): `NOT NULL`, `UNIQUE`, named `CHECK ... NOT VALID` only for
   what always holds (non-empty texts, fixed ranges, rules within one row), not for the app's chosen limits; see
   `docs/entwicklung.md` "Regeln in der Datenbank". DB-only violations: `UNIQUE` → 409 `KONFLIKT`, others → 500.
+- Modules inform each other via Application Events, synchronous in the publisher's transaction (ADR 0028, `docs/entwicklung.md`
+  "Ereignisse zwischen Modulen"): `@EventListener` without own transaction (no `@TransactionalEventListener`,
+  `@ApplicationModuleListener`, `@Async`), a failing listener rolls everything back; no Event Publication Registry.
+  Event records live in the publisher's root package and carry only IDs (e.g. `haushalt.HaushaltGeloescht(haushaltId)`,
+  on which every business module deletes the household's data; `vertraege` → `haushalt` dependency).
 - Config is YAML-only (`application.yml`, profiles `dev` = default, `prod`). Keycloak settings are
   centralised under `haushaltsbuch.keycloak.*` and fed from env vars; `prod` has no defaults.
 - Keycloak is always on, also in dev and tests: there is no `keycloak` profile and no open (permitAll) chain.
@@ -86,7 +92,10 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   ("Direct access grants") and store the refresh token in the HTTP session (`KeycloakSitzung`);
   `SitzungErneuernFilter` refreshes it when the access token expires and ends the session if Keycloak
   refuses. `POST /api/abmeldung` returns 204 and also ends the Keycloak session. Registration logs the
-  user in directly. Unauthenticated requests get 401; SPA CSRF cookie (`XSRF-TOKEN`). The token endpoint
+  user in directly. Account deletion (`POST /api/nutzer/ich/loeschung`, `nutzer.KontoLoeschungService`) checks the password via
+  `Anmeldung.passwortPruefen` (wrong → field code `PasswortFalsch`, never 401), deletes our data in one transaction,
+  only then the Keycloak account (404 counts as deleted; failure → `kontoGeloescht: false`, data stays deleted) and
+  ends the session with `Anmeldung.beenden`. Unauthenticated requests get 401; SPA CSRF cookie (`XSRF-TOKEN`). The token endpoint
   is configured explicitly (not via issuer discovery) so the app and tests start without Keycloak running.
   Keycloak roles are deliberately not mapped to authorities (no roles needed yet; see comment there).
   Every HTTP call to Keycloak uses Boot's `ClientHttpRequestFactory` bean (timeouts `spring.http.clients.*`),

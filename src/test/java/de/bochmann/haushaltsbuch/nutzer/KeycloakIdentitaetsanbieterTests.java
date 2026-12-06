@@ -22,6 +22,7 @@ import static org.springframework.http.HttpStatus.CONFLICT;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -186,6 +187,27 @@ class KeycloakIdentitaetsanbieterTests {
 
 		identitaetsanbieter.benutzerLoeschen(id);
 		server.verify();
+	}
+
+	/** Schon gelöscht, z.&nbsp;B. von einem vorherigen Aufruf trotz Timeout. */
+	@Test
+	void unbekanntesKontoGiltAlsGeloescht() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id))
+				.andExpect(method(HttpMethod.DELETE))
+				.andRespond(withStatus(NOT_FOUND));
+
+		identitaetsanbieter.benutzerLoeschen(id);
+		server.verify();
+	}
+
+	@Test
+	void andererFehlerBeimLoeschen() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id)).andRespond(withStatus(FORBIDDEN));
+
+		assertThatThrownBy(() -> identitaetsanbieter.benutzerLoeschen(id))
+				.isInstanceOf(HttpClientErrorException.Forbidden.class);
 	}
 
 	@Test

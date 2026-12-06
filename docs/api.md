@@ -1,7 +1,7 @@
 # API für die SPA
 
 Vertrag zwischen Backend und SPA: Anmeldung, Endpunkte, Fehlerantworten und Datenformate. Hier steht, was für alle
-Endpunkte gilt, dazu Anmeldung, Registrierung und Komponenten. Die Endpunkte der Fachmodule haben je ein eigenes
+Endpunkte gilt, dazu Anmeldung, Registrierung, Komponenten und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
 Dokument:
 
 | Fachmodul | Komponente           | Dokument                               |
@@ -19,6 +19,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `GET /api/nutzer/ich`             | angemeldet      | Profil: `vorname`, `name`, `email`              |
 | `GET /api/nutzer/ich/komponenten` | angemeldet      | Gebuchte Komponenten, siehe [Komponenten](#komponenten) |
 | `PUT /api/nutzer/ich/komponenten` | angemeldet      | Komponenten ändern, siehe [Komponenten](#komponenten) |
+| `POST /api/nutzer/ich/loeschung`  | angemeldet      | Konto löschen, siehe [Konto löschen](#konto-löschen) |
 | `POST /api/anmeldung`             | öffentlich      | Anmeldung mit E-Mail und Passwort (Session)     |
 | `POST /api/abmeldung`             | angemeldet      | Abmeldung, auch bei Keycloak                    |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
@@ -230,8 +231,8 @@ Beschreibung und als `enum` von `code` (z.&nbsp;B. 403 bei der Anmeldung: `ANMEL
 gezielt prüfen. `INTERNER_FEHLER` (500) steht an jedem Endpunkt; `METHODE_NICHT_ERLAUBT` und `NICHT_GEFUNDEN` für
 unbekannte Pfade gehören zu keinem Endpunkt und stehen nur hier.
 
-Dazu kommen die Codes der einzelnen Endpunkte: bei der [Anmeldung](#ablauf-für-die-spa) und
-[Registrierung](#registrierung) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments
+Dazu kommen die Codes der einzelnen Endpunkte: bei der [Anmeldung](#ablauf-für-die-spa),
+[Registrierung](#registrierung) und beim [Löschen des Kontos](#konto-löschen) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments
 (z.&nbsp;B. [Verträge](api/vertraege.md#fehlercodes)).
 
 ## Feldregeln
@@ -421,3 +422,35 @@ Passworts (bei der Registrierung `passwort`), mit `code` und `parameter` der ver
 Keycloak nennt nur die **erste** verletzte Regel (in der Reihenfolge der Richtlinie), es gibt also höchstens einen
 solchen Feldfehler. Lässt sich die Ablehnung keiner Regel der Richtlinie zuordnen (z.&nbsp;B. weil sie gerade
 geändert wurde), bleibt es beim allgemeinen Code des Endpunkts (`REGISTRIERUNG_ABGELEHNT`).
+
+## Konto löschen
+
+`POST /api/nutzer/ich/loeschung` (angemeldet, CSRF-Token nötig) löscht das Konto des angemeldeten Nutzers sofort und
+endgültig, bestätigt mit seinem Passwort. `POST` statt `DELETE`, weil das Passwort in den Body gehört.
+
+```json
+{ "passwort": "Geheim123!" }
+```
+
+Das Backend prüft das Passwort bei Keycloak, löscht dann in einer Transaktion den Nutzer und, wenn er das letzte
+Mitglied war, seinen Haushalt mit allen Fachdaten, und erst danach das Konto in Keycloak. Danach ist die Session in
+jedem Fall beendet. Antworten:
+
+- **200** `{ "kontoGeloescht": true }`: Daten und Konto sind gelöscht.
+- **200** `{ "kontoGeloescht": false }`: Die Daten sind gelöscht, das Konto in Keycloak nicht (Keycloak hat beim
+  Löschen nicht geantwortet oder einen Fehler gemeldet). Die SPA bittet den Nutzer, sich an den Support zu wenden; der
+  entfernt das Konto ([Betrieb](betrieb.md#konto-löschen)). Meldet sich der Nutzer vorher an, weist die Anmeldung ihn
+  mit `KONTO_UNVOLLSTAENDIG` ab.
+- **400** `VALIDIERUNG`: `passwort` fehlt (`NotEmpty`) oder ist falsch: Feldfehler
+  `{ "feld": "passwort", "code": "PasswortFalsch", "parameter": {} }`. Bewusst nicht 401, denn die SPA leitet jedes 401
+  zur Anmeldung um. Die Session bleibt.
+- **403** `ANMELDUNG_GESPERRT`: Keycloak hat das Konto nach zu vielen Fehlversuchen vorübergehend gesperrt (die
+  Passwortprüfung zählt dazu wie die Anmeldung).
+- **503** `KEYCLOAK_NICHT_ERREICHBAR`: Keycloak antwortet bei der Passwortprüfung nicht rechtzeitig.
+- **500** `INTERNER_FEHLER`: Das Löschen in der Datenbank ist gescheitert.
+
+Bei 400, 403, 503 und 500 ist nichts gelöscht und die Session gilt weiter.
+
+Andere Sitzungen desselben Nutzers (z.&nbsp;B. auf einem zweiten Gerät) gelten noch, bis das Backend sie bei Keycloak
+erneuert (spätestens nach Ablauf des Access Tokens, siehe [Sitzung](#sitzung)); bis dahin sind die Fachdaten dort
+leer.

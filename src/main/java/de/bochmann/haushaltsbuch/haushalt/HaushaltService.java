@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.haushalt;
 
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,18 +11,21 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Öffentliche API zum Anlegen eines Haushalts und zum Ändern seiner Komponenten, genutzt vom Modul
- * {@code nutzer} (Registrierung, Einstellungen).
+ * Öffentliche API zum Anlegen eines Haushalts, zum Ändern seiner Komponenten und zum Entfernen eines Mitglieds,
+ * genutzt vom Modul {@code nutzer} (Registrierung, Einstellungen, Konto löschen).
  */
 @Service
 public class HaushaltService {
 
 	private final HaushaltRepository haushaltRepository;
 
+	private final ApplicationEventPublisher ereignisse;
+
 	private final Clock clock;
 
-	HaushaltService(HaushaltRepository haushaltRepository, Clock clock) {
+	HaushaltService(HaushaltRepository haushaltRepository, ApplicationEventPublisher ereignisse, Clock clock) {
 		this.haushaltRepository = haushaltRepository;
+		this.ereignisse = ereignisse;
 		this.clock = clock;
 	}
 
@@ -68,6 +72,25 @@ public class HaushaltService {
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		haushaltRepository.flush();
 		return GebuchteKomponenten.aus(haushalt);
+	}
+
+	/**
+	 * Entfernt den Nutzer aus seinem Haushalt, z.&nbsp;B. weil er sein Konto löscht. War er das letzte Mitglied, wird
+	 * der Haushalt gelöscht: Erst löschen die Fachmodule seine Daten ({@link HaushaltGeloescht}, synchron in dieser
+	 * Transaktion), dann der Haushalt selbst mit Mitgliedern und Komponenten. Läuft in der Transaktion des Aufrufers,
+	 * falls vorhanden; scheitert ein Modul, wird alles zurückgerollt.
+	 *
+	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub}); gehört er keinem Haushalt an, passiert nichts
+	 */
+	@Transactional
+	public void mitgliedEntfernen(UUID nutzerId) {
+		haushaltRepository.findByMitglied(nutzerId).ifPresent(haushalt -> {
+			if (!haushalt.mitgliedEntfernen(nutzerId)) {
+				ereignisse.publishEvent(new HaushaltGeloescht(haushalt.getId()));
+				haushaltRepository.delete(haushalt);
+			}
+			haushaltRepository.flush();
+		});
 	}
 
 	private Haushalt haushaltVon(UUID nutzerId) {

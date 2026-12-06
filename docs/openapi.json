@@ -480,6 +480,138 @@
         "tags" : [ "Nutzer" ]
       }
     },
+    "/api/nutzer/ich/loeschung" : {
+      "post" : {
+        "operationId" : "kontoLoeschen",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KontoLoeschungAnfrage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KontoLoeschungAntwort"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG."
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANMELDUNG_GESPERRT", "CSRF_TOKEN_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: ANMELDUNG_GESPERRT, CSRF_TOKEN_UNGUELTIG."
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER."
+          },
+          "503" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEYCLOAK_NICHT_ERREICHBAR" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Service Unavailable: KEYCLOAK_NICHT_ERREICHBAR."
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Nutzer" ]
+      }
+    },
     "/api/nutzer/passwortrichtlinie" : {
       "get" : {
         "operationId" : "passwortrichtlinie",
@@ -1892,6 +2024,30 @@
           }
         },
         "required" : [ "komponenten", "version" ]
+      },
+      "KontoLoeschungAnfrage" : {
+        "type" : "object",
+        "properties" : {
+          "passwort" : {
+            "type" : "string",
+            "minLength" : 1,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            } ],
+            "x-unbereinigt" : true
+          }
+        },
+        "required" : [ "passwort" ]
+      },
+      "KontoLoeschungAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "kontoGeloescht" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "kontoGeloescht" ]
       },
       "Kuendigung" : {
         "type" : "object",

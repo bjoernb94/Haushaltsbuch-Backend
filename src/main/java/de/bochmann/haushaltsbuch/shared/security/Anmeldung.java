@@ -11,9 +11,13 @@ import org.springframework.security.core.context.SecurityContextHolderStrategy;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.IdTokenClaimNames;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfLogoutHandler;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 
 import java.util.List;
 
@@ -28,8 +32,17 @@ import java.util.List;
  * Angemeldet wird nur, wer im Backend einen Haushalt hat. Ein Konto, das nur in Keycloak existiert
  * (Abbruch bei der Registrierung, von Hand angelegt), wird abgewiesen und bei Keycloak gleich wieder
  * abgemeldet, statt halb angemeldet zu bleiben.
+ * <p>
+ * Außerdem für Endpunkte anderer Module: das Passwort des angemeldeten Nutzers prüfen
+ * ({@link #passwortPruefen}) und seine Session beenden ({@link #beenden}), z.&nbsp;B. beim Löschen des Kontos.
  */
 public class Anmeldung {
+
+	/**
+	 * Fehlercode, wenn Keycloak das Konto gesperrt hat ({@link Grund#GESPERRT}, 403); auch für andere Endpunkte, die
+	 * das Passwort prüfen.
+	 */
+	public static final String ANMELDUNG_GESPERRT = "ANMELDUNG_GESPERRT";
 
 	private static final Logger log = LoggerFactory.getLogger(Anmeldung.class);
 
@@ -39,16 +52,25 @@ public class Anmeldung {
 
 	private final SessionAuthenticationStrategy sessionStrategie;
 
+	private final LogoutHandler sessionBeenden;
+
 	private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
 	private final SecurityContextHolderStrategy securityContextHolderStrategy =
 			SecurityContextHolder.getContextHolderStrategy();
 
 	Anmeldung(KeycloakTokenClient tokenClient, HaushaltAbfrage haushaltAbfrage,
-			SessionAuthenticationStrategy sessionStrategie) {
+			SessionAuthenticationStrategy sessionStrategie, CsrfTokenRepository csrfTokenRepository) {
 		this.tokenClient = tokenClient;
 		this.haushaltAbfrage = haushaltAbfrage;
 		this.sessionStrategie = sessionStrategie;
+		// Wie die Abmeldung über Spring Security (POST /api/abmeldung): Session und SecurityContext weg, CSRF-Token neu.
+		var securityContext = new SecurityContextLogoutHandler();
+		var csrf = new CsrfLogoutHandler(csrfTokenRepository);
+		this.sessionBeenden = (request, response, authentication) -> {
+			securityContext.logout(request, response, authentication);
+			csrf.logout(request, response, authentication);
+		};
 	}
 
 	/**
@@ -73,6 +95,43 @@ public class Anmeldung {
 		securityContextHolderStrategy.setContext(context);
 		securityContextRepository.saveContext(context, request, response);
 		request.getSession().setAttribute(KeycloakSitzung.ATTRIBUT, anmeldedaten.sitzung());
+	}
+
+	/**
+	 * Prüft das Passwort bei Keycloak, ohne anzumelden: Die dabei entstehende Sitzung bei Keycloak wird gleich wieder
+	 * beendet (scheitert das, wird nur gewarnt, sie läuft dann von selbst ab). Fehlversuche zählen zur
+	 * Brute-Force-Erkennung von Keycloak wie bei der Anmeldung.
+	 *
+	 * @param email die E-Mail des angemeldeten Nutzers aus seinen Claims
+	 * @throws AnmeldungFehlgeschlagenException wenn Keycloak das Passwort ablehnt ({@link Grund#UNGUELTIG}) oder das
+	 *         Konto gesperrt ist ({@link Grund#GESPERRT})
+	 * @throws de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException wenn Keycloak nicht
+	 *         rechtzeitig antwortet
+	 */
+	public void passwortPruefen(String email, String passwort) {
+		var anmeldedaten = tokenClient.anmelden(email, passwort);
+		try {
+			tokenClient.abmelden(anmeldedaten.sitzung().refreshToken());
+		}
+		catch (RuntimeException e) {
+			log.warn("Keycloak-Sitzung der Passwortprüfung von Konto {} konnte nicht beendet werden.",
+					anmeldedaten.idToken().getSubject(), e);
+		}
+	}
+
+	/**
+	 * Beendet die Session im Backend wie {@code POST /api/abmeldung}, ohne dessen Antwort zu schreiben, z.&nbsp;B. nach
+	 * dem Löschen des Kontos.
+	 *
+	 * @param keycloakSitzungBeenden ob auch die Sitzung bei Keycloak beendet werden soll; nicht nötig, wenn das Konto
+	 *        dort schon gelöscht ist. Scheitert das, wird nur gewarnt.
+	 */
+	public void beenden(HttpServletRequest request, HttpServletResponse response, boolean keycloakSitzungBeenden) {
+		var authentication = securityContextHolderStrategy.getContext().getAuthentication();
+		if (keycloakSitzungBeenden) {
+			new KeycloakLogoutHandler(tokenClient).logout(request, response, authentication);
+		}
+		sessionBeenden.logout(request, response, authentication);
 	}
 
 	/** Beendet die eben begonnene Sitzung bei Keycloak; eine Session im Backend gibt es noch nicht. */

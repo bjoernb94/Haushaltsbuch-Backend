@@ -140,6 +140,16 @@ class Haushalt {
 	}
 
 	/**
+	 * Entfernt das Mitglied, z.&nbsp;B. weil es sein Konto löscht.
+	 *
+	 * @return ob danach noch Mitglieder übrig sind
+	 */
+	boolean mitgliedEntfernen(UUID nutzerId) {
+		mitglieder.remove(nutzerId);
+		return !mitglieder.isEmpty();
+	}
+
+	/**
 	 * Prüft die vom Client mitgeschickte Version, wie {@code FachEntity#pruefeVersion}.
 	 *
 	 * @throws KonfliktException wenn ein anderer den Haushalt inzwischen geändert hat (409)
