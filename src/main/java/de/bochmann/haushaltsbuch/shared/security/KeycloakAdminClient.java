@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.security;
 
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -62,9 +63,12 @@ public final class KeycloakAdminClient {
 
 	/**
 	 * Token-Client für Client Credentials wie der Standard von Spring Security (gleiche Konverter und
-	 * Fehlerbehandlung), nur mit unserer Request-Factory, damit auch hier die Timeouts gelten.
+	 * Fehlerbehandlung), nur mit unserer Request-Factory, damit auch hier die Timeouts gelten. Die Fehlerbehandlung
+	 * hängt über Status-Handler statt {@code defaultStatusHandler(ResponseErrorHandler)}, das seit Spring 7.1 veraltet
+	 * ist; {@link OAuth2ErrorResponseErrorHandler} erkennt Fehler wie der Standard am Status 4xx/5xx.
 	 */
 	private static RestClientClientCredentialsTokenResponseClient tokenClient(ClientHttpRequestFactory requestFactory) {
+		var fehler = new OAuth2ErrorResponseErrorHandler();
 		var tokenClient = new RestClientClientCredentialsTokenResponseClient();
 		tokenClient.setRestClient(RestClient.builder()
 				.requestFactory(requestFactory)
@@ -72,7 +76,8 @@ public final class KeycloakAdminClient {
 					konverter.addCustomConverter(new FormHttpMessageConverter());
 					konverter.addCustomConverter(new OAuth2AccessTokenResponseHttpMessageConverter());
 				})
-				.defaultStatusHandler(new OAuth2ErrorResponseErrorHandler())
+				.defaultStatusHandler(HttpStatusCode::isError,
+						(request, response) -> fehler.handleError(request.getURI(), request.getMethod(), response))
 				.build());
 		return tokenClient;
 	}

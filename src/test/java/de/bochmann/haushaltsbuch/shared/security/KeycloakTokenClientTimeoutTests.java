@@ -55,6 +55,19 @@ class KeycloakTokenClientTimeoutTests {
 		brichtAb(() -> tokenClient().anmelden("max@example.org", "Geheim123!"));
 	}
 
+	/** Auch der nächste Versuch gleich danach ist „nicht erreichbar“ (503), nicht ein anderer Fehler aus dem Cache. */
+	@Test
+	void zweiteAnmeldungNachTimeoutBeimLadenDerSchluesselBrichtEbensoAb() {
+		keycloak.antwortet(OIDC + "/token", """
+				{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "id_token": "%s"}
+				""".formatted(idToken()))
+				.haengt(OIDC + "/certs");
+		KeycloakTokenClient tokenClient = tokenClient();
+
+		brichtAb(() -> tokenClient.anmelden("max@example.org", "Geheim123!"));
+		brichtAb(() -> tokenClient.anmelden("max@example.org", "Geheim123!"));
+	}
+
 	@Test
 	void erneuernBrichtAb() {
 		keycloak.haengt(OIDC + "/token");
