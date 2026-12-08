@@ -8,6 +8,9 @@ hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordn
 Aufruf und Konten: docs/entwicklung.md, Abschnitt „Testkonten“.
 """
 
+# Typangaben wie „str | None“ erst ab Python 3.10; so läuft das Skript auch mit dem Python 3.9 von macOS.
+from __future__ import annotations
+
 import argparse
 import calendar
 import json

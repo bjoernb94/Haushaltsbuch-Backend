@@ -546,7 +546,7 @@ python3 scripts/testdaten.py                              # gegen http://localho
 python3 scripts/testdaten.py --url http://localhost:8081  # anderer lokaler Port
 ```
 
-Es braucht nur Python 3 ohne Zusatzpakete und arbeitet über die öffentliche API. Beliebig oft ausführbar:
+Es braucht nur Python 3.9 oder neuer (das von macOS reicht) ohne Zusatzpakete und arbeitet über die öffentliche API. Beliebig oft ausführbar:
 Vorhandene Konten bleiben, ihre Verträge werden ersetzt (die IDs ändern sich also) und ihre Komponenten wieder
 auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Die Daten hängen vom
 heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Die E2E-Tests der SPA nutzen diese
@@ -621,7 +621,9 @@ kommt per Pull Request nach `main`, sobald der Build grün ist.
 
 ### Skripte für den Ablauf
 
-Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes erklärt sich mit `--help`.
+Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes erklärt sich mit `--help`. Sie
+laufen unter Linux und macOS, also auch mit dessen Bash 3.2 und BSD-Werkzeugen: keine assoziativen Arrays
+(`declare -A`), leere Arrays unter `set -u` nur als `${liste[@]+"${liste[@]}"}`, kein `sed -i` und kein `\x1b` in `sed`.
 `ticket-starten.sh`, `pr-anlegen.sh` und `ci-fehler.sh` gibt es gleich im Frontend.
 
 - **`scripts/ticket-starten.sh <typ> [<issue>] <kurzname>`:** holt `main`, legt den Branch
@@ -630,8 +632,8 @@ Wiederkehrende Schritte eines Tickets liegen als Skripte in `scripts/`; jedes er
   Frontend. `--zeigen <issue>` zeigt nur, ohne Branch.
 - **`scripts/alles-pruefen.sh`:** `./mvnw verify` wie in der CI und danach, ob die erzeugte Doku
   (`docs/module`, `docs/openapi.json`, `docs/datenmodell.md`) committet ist; am Ende eine Übersicht mit den
-  fehlgeschlagenen Tests, die Ausgabe liegt in `target/pruefen/`. Setzt `JAVA_HOME` und `DOCKER_HOST`, wenn
-  sie fehlen. Maven-Argumente nach `--`, z.&nbsp;B. `-- -Dtest='Vertrag*'`.
+  fehlgeschlagenen Tests, die Ausgabe liegt in `target/pruefen/`. Setzt `JAVA_HOME` (unter macOS über
+  `/usr/libexec/java_home -v 25`) und unter Linux `DOCKER_HOST`, wenn sie fehlen. Maven-Argumente nach `--`, z.&nbsp;B. `-- -Dtest='Vertrag*'`.
 - **`scripts/pr-anlegen.sh [-x <stichwort>]… <datei>`:** pusht den Branch und legt den PR an: Label nach
   Präfix, Milestone aus dem Issue (sonst `-m`), `Closes #<n>`, die Checkliste der Vorlage mit den per `-x`
   abgehakten Punkten. Die Datei enthält den Text für „Worum geht es?“; `--trocken` zeigt nur, was
@@ -648,7 +650,8 @@ Unter `.run/` liegen gemeinsame Run Configurations (Spring-Boot-Start, „Umgebu
 Dependency-Checks, Image-Build und Flyway). „Run Backend“ startet die Umgebung nicht mit, damit sich das
 Backend neu starten lässt, ohne dass die Datenbank neu startet. Die Konfigurationen enthalten die lokalen
 Dev-Werte (DB `haushaltsbuch` auf `localhost:5432`, Podman-Socket unter `/run/user/1000`) und müssen auf
-anderen Rechnern ggf. angepasst werden. `flyway:info` / `flyway:validate` arbeiten direkt gegen die
+anderen Rechnern ggf. angepasst werden; unter macOS den Eintrag `DOCKER_HOST` aus „verify“ und „build-image“
+entfernen (siehe [README](../README.md), Hinweis für Podman). `flyway:info` / `flyway:validate` arbeiten direkt gegen die
 lokale Datenbank; die Migration selbst führt Spring Boot beim Start aus.
 
 „Run Backend“ führt vor dem Start `generate-resources` mit Maven aus. IntelliJs eigener Build
