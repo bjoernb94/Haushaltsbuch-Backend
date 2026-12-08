@@ -29,6 +29,10 @@ systemctl --user enable --now podman.socket
 export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
 ```
 
+Unter macOS läuft Podman in einer VM (`podman machine`). Dort einmalig `sudo podman-mac-helper install`
+ausführen, dann zeigt `/var/run/docker.sock` auf die VM und Testcontainers findet sie von selbst;
+`DOCKER_HOST` dort nicht setzen.
+
 Falls der Ryuk-Container von Testcontainers unter rootless Podman nicht startet,
 zusätzlich `TESTCONTAINERS_RYUK_DISABLED=true` setzen. Das Image (`./mvnw spring-boot:build-image`) baut
 unter rootless Podman nur mit `-Dimage.podman=true`; dann bekommen die Buildpacks den Socket aus `DOCKER_HOST`.

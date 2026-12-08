@@ -6,7 +6,8 @@
 # Aufruf: scripts/alles-pruefen.sh [-- <maven-argumente>]
 #   -- <maven-argumente>   zusätzlich an ./mvnw verify, z. B. -- -Dtest='Vertrag*' -Dsurefire.failIfNoSpecifiedTests=false
 #
-# Setzt JAVA_HOME (~/.jdks/graalvm-jdk-25) und DOCKER_HOST (Podman-Socket), wenn sie fehlen.
+# Setzt JAVA_HOME (~/.jdks/graalvm-jdk-25, unter macOS /usr/libexec/java_home -v 25) und unter Linux
+# DOCKER_HOST (Podman-Socket), wenn sie fehlen. Läuft auch mit der Bash 3.2 von macOS.
 set -uo pipefail
 
 ORDNER=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,7 +23,7 @@ while [ $# -gt 0 ]; do
       break
       ;;
     -h | --help)
-      sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -38,6 +39,10 @@ cd "$ORDNER" || exit 2
 if [ -z "${JAVA_HOME:-}" ] && [ -d "$HOME/.jdks/graalvm-jdk-25" ]; then
   export JAVA_HOME="$HOME/.jdks/graalvm-jdk-25"
 fi
+if [ -z "${JAVA_HOME:-}" ] && [ -x /usr/libexec/java_home ] && /usr/libexec/java_home -v 25 >/dev/null 2>&1; then
+  JAVA_HOME=$(/usr/libexec/java_home -v 25)
+  export JAVA_HOME
+fi
 if [ -z "${JAVA_HOME:-}" ] && ! command -v java >/dev/null; then
   echo 'Kein JDK: JAVA_HOME setzen (JDK 25).' >&2
   exit 2
@@ -46,8 +51,13 @@ PODMAN="/run/user/$(id -u)/podman/podman.sock"
 if [ -z "${DOCKER_HOST:-}" ] && [ -S "$PODMAN" ]; then
   export DOCKER_HOST="unix://$PODMAN"
 fi
+# Unter macOS legt podman-mac-helper /var/run/docker.sock an; das findet Testcontainers von selbst.
 if [ -z "${DOCKER_HOST:-}" ] && [ ! -S /var/run/docker.sock ]; then
-  echo 'Kein Container-Socket für Testcontainers: systemctl --user start podman.socket' >&2
+  if [ "$(uname)" = Darwin ]; then
+    echo 'Kein Container-Socket für Testcontainers: podman machine start, einmalig sudo podman-mac-helper install' >&2
+  else
+    echo 'Kein Container-Socket für Testcontainers: systemctl --user start podman.socket' >&2
+  fi
   exit 2
 fi
 
@@ -68,9 +78,10 @@ ergebnis() {
   [[ "$2" == FEHLER* ]] && FEHLER=1
 }
 
-printf '▶ %-8s %s\n' verify "./mvnw -B verify ${MAVEN[*]}"
+printf '▶ %-8s %s\n' verify "./mvnw -B verify ${MAVEN[*]:-}"
 beginn=$SECONDS
-./mvnw -B verify "${MAVEN[@]}" >"$LOGS/verify.log" 2>&1
+# ${MAVEN[@]+…}: Ein leeres Array gilt in Bash 3.2 (macOS) unter set -u als ungesetzt.
+./mvnw -B verify ${MAVEN[@]+"${MAVEN[@]}"} >"$LOGS/verify.log" 2>&1
 status=$?
 dauer=$((SECONDS - beginn))
 tests=$(grep -E '^\[(INFO|WARNING|ERROR)\] Tests run: [0-9]+, Failures' "$LOGS/verify.log" | tail -1 |

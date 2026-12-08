@@ -35,10 +35,14 @@ scripts/pr-anlegen.sh [-x <stichwort>]… [-n <text>] <datei>  # push, PR with l
 scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed steps and only the relevant log lines per job
 ```
 
-- JDK 25 (`~/.jdks/graalvm-jdk-25` on this machine; no `java` on PATH, set `JAVA_HOME`).
-- The machine uses rootless Podman, not Docker: Testcontainers and Docker Compose support need
-  `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. Spring-context tests fail with
+- JDK 25, no `java` on PATH, set `JAVA_HOME`: on Linux `~/.jdks/graalvm-jdk-25`, on macOS
+  `$(/usr/libexec/java_home -v 25)`.
+- Podman, not Docker. Linux: rootless Podman, Testcontainers and Docker Compose support need
+  `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. macOS: `podman machine` with `podman-mac-helper`, which
+  provides `/var/run/docker.sock`; don't set `DOCKER_HOST` there. Spring-context tests fail with
   "Could not find a valid Docker environment" otherwise. `ModularityTests` needs no containers.
+- Scripts must run on macOS too: Bash 3.2 (no `declare -A`, empty arrays under `set -u` only as
+  `${a[@]+"${a[@]}"}`), BSD sed/grep, Python 3.9 (`from __future__ import annotations` for `X | None`).
 
 - Shared IntelliJ run configs live in `.run/` (not `.idea/`, which is gitignored). The local dev DB is
   `jdbc:postgresql://localhost:5432/haushaltsbuch` as user `haushaltsbuch` (see `.run/Run Backend.run.xml`), from
