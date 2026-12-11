@@ -52,7 +52,7 @@ class AnmeldungConfig {
 	KeycloakTokenClient keycloakTokenClient(@Value("${haushaltsbuch.keycloak.issuer-uri}") String issuerUri,
 			@Value("${haushaltsbuch.keycloak.client-id}") String clientId,
 			@Value("${haushaltsbuch.keycloak.client-secret}") String clientSecret,
-			ClientHttpRequestFactory requestFactory) {
+			ClientHttpRequestFactory requestFactory, Clock clock) {
 		RestClient restClient = RestClient.builder()
 				.requestFactory(requestFactory)
 				.baseUrl(issuerUri + "/protocol/openid-connect")
@@ -62,7 +62,7 @@ class AnmeldungConfig {
 		var idTokenDecoder = NimbusJwtDecoder.withJwkSource(schluessel(issuerUri, requestFactory)).build();
 		idTokenDecoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
 				new JwtIssuerValidator(issuerUri), new JwtAudienceValidator(clientId)));
-		return new KeycloakTokenClient(restClient, idTokenDecoder, clientId, clientSecret);
+		return new KeycloakTokenClient(restClient, idTokenDecoder, clientId, clientSecret, clock);
 	}
 
 	/**
@@ -110,16 +110,16 @@ class AnmeldungConfig {
 	}
 
 	@Bean
-	Sitzungserneuerung sitzungserneuerung(KeycloakTokenClient tokenClient) {
-		return new Sitzungserneuerung(tokenClient);
+	Sitzungserneuerung sitzungserneuerung(KeycloakTokenClient tokenClient, Clock clock) {
+		return new Sitzungserneuerung(tokenClient, clock);
 	}
 
 	@Bean
 	Anmeldung anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm keycloakRealm, NutzerAbfrage nutzerAbfrage,
-			CsrfTokenRepository csrfTokenRepository) {
+			CsrfTokenRepository csrfTokenRepository, Clock clock) {
 		return new Anmeldung(tokenClient, keycloakRealm, nutzerAbfrage, new CompositeSessionAuthenticationStrategy(List.of(
 				new ChangeSessionIdAuthenticationStrategy(),
-				new CsrfAuthenticationStrategy(csrfTokenRepository))), csrfTokenRepository);
+				new CsrfAuthenticationStrategy(csrfTokenRepository))), csrfTokenRepository, clock);
 	}
 
 }

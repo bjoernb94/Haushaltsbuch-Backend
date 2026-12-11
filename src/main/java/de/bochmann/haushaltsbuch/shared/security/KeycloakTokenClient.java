@@ -11,6 +11,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
 
@@ -32,11 +33,15 @@ class KeycloakTokenClient {
 
 	private final String clientSecret;
 
-	KeycloakTokenClient(RestClient restClient, JwtDecoder jwtDecoder, String clientId, String clientSecret) {
+	private final Clock clock;
+
+	KeycloakTokenClient(RestClient restClient, JwtDecoder jwtDecoder, String clientId, String clientSecret,
+			Clock clock) {
 		this.restClient = restClient;
 		this.jwtDecoder = jwtDecoder;
 		this.clientId = clientId;
 		this.clientSecret = clientSecret;
+		this.clock = clock;
 	}
 
 	record Anmeldedaten(OidcIdToken idToken, KeycloakTokens tokens) {
@@ -137,8 +142,8 @@ class KeycloakTokenClient {
 	 * {@code refresh_expires_in} fehlt oder ist 0, wenn das Refresh Token nicht abläuft (z.&nbsp;B. Offline-Token);
 	 * dann gibt es keinen Ablauf.
 	 */
-	private static KeycloakTokens tokens(Map<String, Object> antwort) {
-		Instant jetzt = Instant.now();
+	private KeycloakTokens tokens(Map<String, Object> antwort) {
+		Instant jetzt = clock.instant();
 		long accessSekunden = ((Number) antwort.get("expires_in")).longValue();
 		Instant refreshTokenAblauf = antwort.get("refresh_expires_in") instanceof Number refreshSekunden
 				&& refreshSekunden.longValue() > 0 ? jetzt.plusSeconds(refreshSekunden.longValue()) : null;

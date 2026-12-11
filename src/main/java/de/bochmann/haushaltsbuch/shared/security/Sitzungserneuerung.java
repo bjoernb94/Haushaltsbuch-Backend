@@ -7,7 +7,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.WebUtils;
 
-import java.time.Instant;
+import java.time.Clock;
 
 /**
  * Erneuert die Keycloak-Sitzung in einer HTTP-Session: von selbst, sobald das Access Token abläuft
@@ -21,8 +21,11 @@ class Sitzungserneuerung {
 
 	private final KeycloakTokenClient tokenClient;
 
-	Sitzungserneuerung(KeycloakTokenClient tokenClient) {
+	private final Clock clock;
+
+	Sitzungserneuerung(KeycloakTokenClient tokenClient, Clock clock) {
 		this.tokenClient = tokenClient;
+		this.clock = clock;
 	}
 
 	/**
@@ -32,7 +35,7 @@ class Sitzungserneuerung {
 	void erneuernFallsNoetig(HttpSession session) {
 		synchronized (WebUtils.getSessionMutex(session)) {
 			if (!(session.getAttribute(KeycloakSitzung.ATTRIBUT) instanceof KeycloakSitzung sitzung)
-					|| !sitzung.mussErneuertWerden(Instant.now())) {
+					|| !sitzung.mussErneuertWerden(clock.instant())) {
 				return;
 			}
 			try {
