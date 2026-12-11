@@ -20,7 +20,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -69,9 +69,9 @@ class UnterbrechungTests {
 	@Test
 	void kostenImJahrNurFuerDieAbbuchungen() {
 		var vertrag = vertrag(Zahlweise.MONATLICH, "2025-11-15", unterbrechung("2026-06-01", "2026-08-31"));
-		var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00"))));
+		var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), geld("10.00"))));
 
-		assertThat(berechnung.kosten().kostenImJahr(vertrag, preise, Preisprognose.KEINE)).isEqualTo(euro("90.00"));
+		assertThat(berechnung.kosten().kostenImJahr(vertrag, preise, Preisprognose.KEINE)).isEqualTo(geld("90.00"));
 	}
 
 	@Test
@@ -89,15 +89,15 @@ class UnterbrechungTests {
 	@Test
 	void unterbrochenOhneNaechstePreisaenderungUndPrognose() {
 		var vertrag = vertrag(Zahlweise.MONATLICH, "2025-11-15", unterbrechung("2026-10-01", "2026-12-31"));
-		var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00")),
-				new Preis(d("2027-03-01"), euro("11.00"))));
+		var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), geld("10.00")),
+				new Preis(d("2027-03-01"), geld("11.00"))));
 		var prognose = new Preisprognose(new Preissteigerung(Steigerungsart.PROZENT, new BigDecimal("5"), null,
 				Erhoehungsrhythmus.JAEHRLICH, d("2027-06-01")), null);
 
 		assertThat(berechnung.preise().naechstePreisaenderung(vertrag, preise, prognose)).isEmpty();
 		assertThat(berechnung.preise().prognose(vertrag, preise, prognose)).isEmpty();
 		// Preise gelten nach Kalender weiter.
-		assertThat(berechnung.preise().aktuellerPreis(vertrag, preise, prognose)).isEqualTo(euro("10.00"));
+		assertThat(berechnung.preise().aktuellerPreis(vertrag, preise, prognose)).isEqualTo(geld("10.00"));
 	}
 
 	@Test

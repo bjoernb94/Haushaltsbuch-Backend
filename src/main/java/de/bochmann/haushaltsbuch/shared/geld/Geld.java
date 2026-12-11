@@ -1,0 +1,58 @@
+package de.bochmann.haushaltsbuch.shared.geld;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+/**
+ * Rechnen mit Geldwerten ohne Währung (ADR 0030): Innerhalb eines Fachobjekts sind Beträge reine Zahlen, die Währung
+ * steht einmal am Objekt. Gerechnet wird ungerundet; gerundet ({@link #RUNDUNG}) nur, wo ein Betrag entsteht oder
+ * ausgegeben wird (ADR 0011). Beträge über mehrere Objekte sind {@link Betrag}.
+ * <ul>
+ *   <li><b>Datenbank:</b> {@code NUMERIC(19, 2)}.</li>
+ *   <li><b>Validierung:</b> Request-DTOs prüfen Wertfelder mit
+ *   {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)}, bei Preisen u.&nbsp;ä. dazu
+ *   {@code @Positive}.</li>
+ * </ul>
+ * Vorerst haben alle Währungen zwei Nachkommastellen; je Währung mit Issue #30.
+ */
+public final class Geld {
+
+	public static final int NACHKOMMASTELLEN = 2;
+
+	/** Passend zu {@code NUMERIC(19, 2)}. */
+	public static final int VORKOMMASTELLEN = 17;
+
+	/** Kaufmännisch: 2,345 → 2,35. */
+	public static final RoundingMode RUNDUNG = RoundingMode.HALF_UP;
+
+	/** 0 mit den Nachkommastellen, z.&nbsp;B. als Anfang einer Summe. */
+	public static final BigDecimal NULL = BigDecimal.ZERO.setScale(NACHKOMMASTELLEN);
+
+	private Geld() {
+	}
+
+	/**
+	 * Ergänzt fehlende Nachkommastellen (12.3 → 12.30), damit gleiche Werte gleich sind (auch nach dem Laden aus der
+	 * Datenbank). Mehr Nachkommastellen werden nicht gerundet: Eingaben lehnt dann die Validierung ab, Berechnungen
+	 * runden selbst. {@code null} bleibt {@code null}.
+	 */
+	public static BigDecimal normiert(BigDecimal wert) {
+		return wert != null && wert.scale() < NACHKOMMASTELLEN ? wert.setScale(NACHKOMMASTELLEN) : wert;
+	}
+
+	/** Ein ungerundetes Zwischenergebnis kaufmännisch auf die Nachkommastellen gerundet. */
+	public static BigDecimal gerundet(BigDecimal wert) {
+		return wert.setScale(NACHKOMMASTELLEN, RUNDUNG);
+	}
+
+	/** Z.&nbsp;B. für Zinsen oder die Umrechnung aufs Jahr; das Ergebnis wird kaufmännisch gerundet. */
+	public static BigDecimal mal(BigDecimal wert, BigDecimal faktor) {
+		return gerundet(wert.multiply(faktor));
+	}
+
+	/** Z.&nbsp;B. Monatswert aus einem Jahreswert; das Ergebnis wird kaufmännisch gerundet. */
+	public static BigDecimal geteilt(BigDecimal wert, int teiler) {
+		return wert.divide(BigDecimal.valueOf(teiler), NACHKOMMASTELLEN, RUNDUNG);
+	}
+
+}

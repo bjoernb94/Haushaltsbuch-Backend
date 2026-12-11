@@ -11,7 +11,7 @@ import java.util.Map;
  * Zustand, und sind daher keine {@link Vertragsregeln} (ADR 0024). {@code NachVertragsende} hängt über die
  * Verlängerung von „heute“ ab; eine Verlängerung bzw. ein Laufzeitende verlangt nur die Wiederaufnahme, beim Anlegen
  * und Ändern sind beide frei; und ohne Lücke entsteht keine Unterbrechung, sodass erst hier auffällt, wenn das
- * Laufzeitende vor der Wiederaufnahme liegt. Gleiche Währung und kein zweiter Preis am Tag prüfen danach die
+ * Laufzeitende vor der Wiederaufnahme liegt. Dass es keinen zweiten Preis am Tag gibt, prüfen danach die
  * {@link Vertragsregeln}. Die Codes stehen in {@code docs/api/vertraege.md}.
  */
 public final class Wiederaufnahmeregeln {

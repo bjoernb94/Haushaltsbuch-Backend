@@ -1,12 +1,12 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.Embedded;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -20,10 +20,15 @@ import java.time.LocalDate;
 record VertragPreis(
 		@Column(name = "gueltig_ab")
 		LocalDate gueltigAb,
-		@Embedded
-		Betrag betrag,
+		@Column(name = "betrag", precision = 19, scale = Geld.NACHKOMMASTELLEN)
+		BigDecimal betrag,
 		@Column(name = "automatisch")
 		boolean automatisch) {
+
+	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit derselbe Preis aus Anfrage und Datenbank gleich ist. */
+	VertragPreis {
+		betrag = Geld.normiert(betrag);
+	}
 
 	/** Eine fällige Stufe, die das Speichern anlegt. */
 	static VertragPreis stufe(Preis preis) {

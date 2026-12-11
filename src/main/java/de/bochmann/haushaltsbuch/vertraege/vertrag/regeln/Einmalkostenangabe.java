@@ -1,8 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -13,7 +13,7 @@ public interface Einmalkostenangabe {
 
 	String bezeichnung();
 
-	Betrag betrag();
+	BigDecimal betrag();
 
 	LocalDate faelligAm();
 

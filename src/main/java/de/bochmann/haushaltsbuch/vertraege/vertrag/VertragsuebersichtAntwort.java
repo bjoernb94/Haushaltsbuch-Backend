@@ -44,7 +44,8 @@ record VertragsuebersichtAntwort(
 
 	/**
 	 * Nur was die Kachel braucht, nicht der ganze Vertrag (Datensparsamkeit); {@code kuendigenBis}, {@code zum}
-	 * und {@code dringend} wie in {@code berechnet.kuendigung}.
+	 * und {@code dringend} wie in {@code berechnet.kuendigung}. Außerhalb des Vertrags, daher {@code betrag} mit
+	 * seiner Währung (ADR 0030).
 	 */
 	record AnstehendeKuendigung(
 			UUID id,
@@ -58,7 +59,8 @@ record VertragsuebersichtAntwort(
 
 		static AnstehendeKuendigung aus(VertragAntwort vertrag) {
 			var kuendigung = vertrag.berechnet().kuendigung();
-			return new AnstehendeKuendigung(vertrag.id(), vertrag.anbieter(), vertrag.bezeichnung(), vertrag.betrag(),
+			return new AnstehendeKuendigung(vertrag.id(), vertrag.anbieter(), vertrag.bezeichnung(),
+					new Betrag(vertrag.betrag(), vertrag.waehrung()),
 					vertrag.zahlweise(), kuendigung.kuendigenBis(), kuendigung.zum(), kuendigung.dringend());
 		}
 

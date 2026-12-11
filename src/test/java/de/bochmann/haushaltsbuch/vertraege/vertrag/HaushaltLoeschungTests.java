@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static de.bochmann.haushaltsbuch.vertraege.vertrag.VertragServiceTests.VERSICHERUNG;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -73,9 +73,9 @@ class HaushaltLoeschungTests {
 	/** Mit einem Preis, Einmalkosten und einer Unterbrechung, je eine Zeile in den Kindtabellen. */
 	private UUID vollstaendigerVertrag(UUID haushaltId, UUID kategorieId) {
 		var a = VertragServiceTests.anfrage(kategorieId);
-		var anfrage = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+		var anfrage = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(),
-				List.of(new VertragEinmalkostenAnfrage("Anschlussgebühr", euro("49.99"), LocalDate.of(2023, 1, 1))),
+				List.of(new VertragEinmalkostenAnfrage("Anschlussgebühr", geld("49.99"), LocalDate.of(2023, 1, 1))),
 				a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), a.beginn(),
 				a.laufzeitende(), a.verlaengerung(), a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz());
 		UUID id = HaushaltKontext.fuer(haushaltId, () -> service.anlegen(anfrage)).id();

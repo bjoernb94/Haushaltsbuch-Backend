@@ -25,7 +25,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.d;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigt;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigtZum;
@@ -60,24 +60,24 @@ class VertragsberechnungTests {
 				Preiszeilenart... arten) {
 			var werte = berechnung.werte(new Berechnungsgrundlage(daten, preise, KEINE, Anteil.GANZ, List.of()));
 
-			assertThat(werte.betrag()).isEqualTo(euro(betrag));
+			assertThat(werte.betrag()).isEqualTo(geld(betrag));
 			assertThat(werte.preise()).isEqualTo(berechnung.preise().preiszeilen(daten, preise));
 			assertThat(werte.preise()).filteredOn(zeile -> zeile.art() == AKTUELL).singleElement()
-					.isEqualTo(new Preiszeile(d(gueltigAb), euro(betrag), AKTUELL));
+					.isEqualTo(new Preiszeile(d(gueltigAb), geld(betrag), AKTUELL));
 			assertThat(werte.preise()).extracting(Preiszeile::art).containsExactly(arten);
 		}
 
 		@Test
 		void preiswechselHeute() {
-			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-11-01"), euro("12.00")));
+			var preise = preise(new Preis(d("2025-11-15"), geld("10.00")), new Preis(d("2026-11-01"), geld("12.00")));
 
 			aktuellIst(vertrag(), preise, "2026-11-01", "12.00", FRUEHER, AKTUELL);
 		}
 
 		@Test
 		void angekuendigterPreisIstNichtAktuell() {
-			var preise = preise(new Preis(d("2027-01-01"), euro("15.00")), new Preis(d("2025-11-15"), euro("10.00")),
-					new Preis(d("2026-03-01"), euro("12.00")));
+			var preise = preise(new Preis(d("2027-01-01"), geld("15.00")), new Preis(d("2025-11-15"), geld("10.00")),
+					new Preis(d("2026-03-01"), geld("12.00")));
 
 			aktuellIst(vertrag(), preise, "2026-03-01", "12.00", FRUEHER, AKTUELL, ANGEKUENDIGT);
 			assertThat(berechnung.preise().preiszeilen(vertrag(), preise)).extracting(Preiszeile::gueltigAb)
@@ -87,7 +87,7 @@ class VertragsberechnungTests {
 		@Test
 		void kuenftigerBeginnDerErste() {
 			var daten = mit(Zahlweise.MONATLICH, "2027-01-01", null, null, null);
-			var preise = preise(new Preis(d("2027-01-01"), euro("10.00")), new Preis(d("2027-07-01"), euro("11.00")));
+			var preise = preise(new Preis(d("2027-01-01"), geld("10.00")), new Preis(d("2027-07-01"), geld("11.00")));
 
 			aktuellIst(daten, preise, "2027-01-01", "10.00", AKTUELL, ANGEKUENDIGT);
 		}
@@ -98,8 +98,8 @@ class VertragsberechnungTests {
 		 */
 		@Test
 		void beendetDerAmLetztenTagGueltige() {
-			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-07-01"), euro("12.00")),
-					new Preis(d("2026-09-01"), euro("15.00")));
+			var preise = preise(new Preis(d("2025-11-15"), geld("10.00")), new Preis(d("2026-07-01"), geld("12.00")),
+					new Preis(d("2026-09-01"), geld("15.00")));
 
 			aktuellIst(gekuendigtZum("2026-09-01"), preise, "2026-09-01", "15.00", FRUEHER, FRUEHER, AKTUELL);
 			aktuellIst(gekuendigtZum("2026-10-31"), preise, "2026-09-01", "15.00", FRUEHER, FRUEHER, AKTUELL);
@@ -109,10 +109,10 @@ class VertragsberechnungTests {
 
 		@Test
 		void beendetKostenProMonatMitDemAktuellenPreis() {
-			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-03-01"), euro("15.00")));
+			var preise = preise(new Preis(d("2025-11-15"), geld("10.00")), new Preis(d("2026-03-01"), geld("15.00")));
 
 			assertThat(berechnung.werte(new Berechnungsgrundlage(gekuendigtZum("2026-06-30"), preise, KEINE, Anteil.GANZ,
-					List.of())).kostenProMonat()).isEqualTo(euro("15.00"));
+					List.of())).kostenProMonat()).isEqualTo(geld("15.00"));
 		}
 
 		/**
@@ -121,8 +121,8 @@ class VertragsberechnungTests {
 		 */
 		@Test
 		void gekuendigtDerHeuteGueltige() {
-			var preise = preise(new Preis(d("2025-11-15"), euro("10.00")), new Preis(d("2026-10-01"), euro("12.00")),
-					new Preis(d("2027-03-01"), euro("15.00")));
+			var preise = preise(new Preis(d("2025-11-15"), geld("10.00")), new Preis(d("2026-10-01"), geld("12.00")),
+					new Preis(d("2027-03-01"), geld("15.00")));
 
 			aktuellIst(gekuendigtZum("2027-03-01"), preise, "2026-10-01", "12.00", FRUEHER, AKTUELL, ANGEKUENDIGT);
 		}
@@ -146,11 +146,11 @@ class VertragsberechnungTests {
 				new BigDecimal("2"), null, Erhoehungsrhythmus.JAEHRLICH, d("2022-03-01")), null);
 
 		private static Preisliste ab2021(Preis... weitere) {
-			return new Preisliste(List.of(new Preis(d("2021-03-01"), euro("100.00")))).mit(List.of(weitere));
+			return new Preisliste(List.of(new Preis(d("2021-03-01"), geld("100.00")))).mit(List.of(weitere));
 		}
 
 		private static Preis automatisch(String gueltigAb, String betrag) {
-			return new Preis(d(gueltigAb), euro(betrag), Preisherkunft.AUTOMATISCH);
+			return new Preis(d(gueltigAb), geld(betrag), Preisherkunft.AUTOMATISCH);
 		}
 
 		private Vertragswerte werte(Vertragsdaten daten, Preisliste preise, Preisprognose prognose) {
@@ -166,17 +166,17 @@ class VertragsberechnungTests {
 					automatisch("2026-03-01", "110.40"));
 
 			var werte = werte(AB_2021, ab2021(), ZWEI_PROZENT);
-			assertThat(werte.betrag()).isEqualTo(euro("110.40"));
+			assertThat(werte.betrag()).isEqualTo(geld("110.40"));
 			assertThat(werte.betragErrechnet()).isTrue();
-			assertThat(werte.kostenProMonat()).isEqualTo(euro("110.40"));
+			assertThat(werte.kostenProMonat()).isEqualTo(geld("110.40"));
 			// Januar und Februar zu 108,24 €, März bis Dezember zu 110,40 €.
-			assertThat(werte.kostenImJahr()).isEqualTo(euro("1320.48"));
+			assertThat(werte.kostenImJahr()).isEqualTo(geld("1320.48"));
 			assertThat(werte.kostenImJahrMitPrognose()).isTrue();
 			// Gespeichert ist nur der Preis von 2021; er ist der, auf dem der aktuelle aufbaut.
-			assertThat(werte.preise()).containsExactly(new Preiszeile(d("2021-03-01"), euro("100.00"), AKTUELL));
-			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2027-03-01"), euro("112.61")));
+			assertThat(werte.preise()).containsExactly(new Preiszeile(d("2021-03-01"), geld("100.00"), AKTUELL));
+			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2027-03-01"), geld("112.61")));
 			assertThat(werte.naechstePreisaenderung())
-					.isEqualTo(new Preisaenderung(d("2027-03-01"), euro("112.61"), Preisaenderungsart.PROGNOSE));
+					.isEqualTo(new Preisaenderung(d("2027-03-01"), geld("112.61"), Preisaenderungsart.PROGNOSE));
 			assertThat(werte.preisverlauf()).extracting(Preispunkt::art).containsExactly(Preispunktart.GEZAHLT,
 					Preispunktart.ERRECHNET, Preispunktart.ERRECHNET, Preispunktart.ERRECHNET, Preispunktart.ERRECHNET,
 					Preispunktart.ERRECHNET, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE);
@@ -191,15 +191,15 @@ class VertragsberechnungTests {
 
 			assertThat(am22November.preise().faelligeStufen(AB_2021, gespeichert, ZWEI_PROZENT)).isEmpty();
 			var werte = werte(AB_2021, gespeichert, ZWEI_PROZENT);
-			assertThat(werte.betrag()).isEqualTo(euro("110.40"));
+			assertThat(werte.betrag()).isEqualTo(geld("110.40"));
 			assertThat(werte.betragErrechnet()).isFalse();
 			assertThat(werte.kostenImJahrMitPrognose()).isFalse();
 			assertThat(werte.preise()).extracting(Preiszeile::automatisch)
 					.containsExactly(false, true, true, true, true, true);
 			assertThat(werte.preise()).last()
-					.isEqualTo(new Preiszeile(d("2026-03-01"), euro("110.40"), AKTUELL, true));
+					.isEqualTo(new Preiszeile(d("2026-03-01"), geld("110.40"), AKTUELL, true));
 			assertThat(werte.preisverlauf()).extracting(Preispunkt::art).doesNotContain(Preispunktart.ERRECHNET);
-			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2027-03-01"), euro("112.61")));
+			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2027-03-01"), geld("112.61")));
 		}
 
 		/** Eine seit dem Speichern fällig gewordene Stufe ist errechnet und setzt auf der letzten gespeicherten auf. */
@@ -211,10 +211,10 @@ class VertragsberechnungTests {
 			assertThat(am22November.preise().faelligeStufen(AB_2021, bis2025, ZWEI_PROZENT))
 					.containsExactly(automatisch("2026-03-01", "110.40"));
 			var werte = werte(AB_2021, bis2025, ZWEI_PROZENT);
-			assertThat(werte.betrag()).isEqualTo(euro("110.40"));
+			assertThat(werte.betrag()).isEqualTo(geld("110.40"));
 			assertThat(werte.betragErrechnet()).isTrue();
 			assertThat(werte.preisverlauf()).filteredOn(punkt -> punkt.art() == Preispunktart.ERRECHNET)
-					.containsExactly(new Preispunkt(d("2026-03-01"), euro("110.40"), Preispunktart.ERRECHNET));
+					.containsExactly(new Preispunkt(d("2026-03-01"), geld("110.40"), Preispunktart.ERRECHNET));
 		}
 
 		/** Termine bis einschließlich der Garantie erhöhen nicht, auch vergangene. */
@@ -229,7 +229,7 @@ class VertragsberechnungTests {
 		/** Zwischen zwei Einträgen rechnet die Regel nicht, die Lücke ist gewollt; nach dem letzten schon. */
 		@Test
 		void eingetragenerPreisZwischenDenTerminen() {
-			var preise = ab2021(new Preis(d("2024-07-01"), euro("120.00")));
+			var preise = ab2021(new Preis(d("2024-07-01"), geld("120.00")));
 
 			assertThat(am22November.preise().faelligeStufen(AB_2021, preise, ZWEI_PROZENT)).containsExactly(
 					automatisch("2025-03-01", "122.40"), automatisch("2026-03-01", "124.85"));
@@ -238,16 +238,16 @@ class VertragsberechnungTests {
 		/** Ein angekündigter Preis verhindert die Stufen bis heute nicht; die Prognose setzt bei ihm an. */
 		@Test
 		void angekuendigterPreisInDerZukunft() {
-			var preise = ab2021(new Preis(d("2027-06-01"), euro("130.00")));
+			var preise = ab2021(new Preis(d("2027-06-01"), geld("130.00")));
 
 			assertThat(am22November.preise().faelligeStufen(AB_2021, preise, ZWEI_PROZENT)).hasSize(5).last()
 					.isEqualTo(automatisch("2026-03-01", "110.40"));
 			var werte = werte(AB_2021, preise, ZWEI_PROZENT);
-			assertThat(werte.betrag()).isEqualTo(euro("110.40"));
+			assertThat(werte.betrag()).isEqualTo(geld("110.40"));
 			assertThat(werte.preise()).extracting(Preiszeile::art).containsExactly(AKTUELL, ANGEKUENDIGT);
 			assertThat(werte.naechstePreisaenderung())
-					.isEqualTo(new Preisaenderung(d("2027-06-01"), euro("130.00"), Preisaenderungsart.ANGEKUENDIGT));
-			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2028-03-01"), euro("132.60")));
+					.isEqualTo(new Preisaenderung(d("2027-06-01"), geld("130.00"), Preisaenderungsart.ANGEKUENDIGT));
+			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2028-03-01"), geld("132.60")));
 		}
 
 		/** Bei einem beendeten Vertrag gilt der Preis am letzten Tag; Stufen danach zählen nicht. */
@@ -258,7 +258,7 @@ class VertragsberechnungTests {
 			assertThat(am22November.preise().faelligeStufen(beendet, ab2021(), ZWEI_PROZENT)).extracting(Preis::gueltigAb)
 					.containsExactly(d("2022-03-01"), d("2023-03-01"), d("2024-03-01"));
 			var werte = werte(beendet, ab2021(), ZWEI_PROZENT);
-			assertThat(werte.betrag()).isEqualTo(euro("106.12"));
+			assertThat(werte.betrag()).isEqualTo(geld("106.12"));
 			assertThat(werte.prognose()).isEmpty();
 			assertThat(werte.naechstePreisaenderung()).isNull();
 		}
@@ -267,24 +267,24 @@ class VertragsberechnungTests {
 		@Test
 		void vierteljaehrlichUeberMehrereJahre() {
 			var daten = mit(Zahlweise.MONATLICH, "2024-01-15", null, null, null);
-			var preise = new Preisliste(List.of(new Preis(d("2024-01-15"), euro("10.00"))));
-			var prognose = new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, euro("1.00"),
+			var preise = new Preisliste(List.of(new Preis(d("2024-01-15"), geld("10.00"))));
+			var prognose = new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, geld("1.00"),
 					Erhoehungsrhythmus.VIERTELJAEHRLICH, d("2024-04-15")), null);
 
 			// 2024: April, Juli, Oktober; 2025: vier; 2026: vier.
 			assertThat(am22November.preise().faelligeStufen(daten, preise, prognose)).hasSize(11).last()
 					.isEqualTo(automatisch("2026-10-15", "21.00"));
-			assertThat(am22November.preise().aktuellerPreis(daten, preise, prognose)).isEqualTo(euro("21.00"));
+			assertThat(am22November.preise().aktuellerPreis(daten, preise, prognose)).isEqualTo(geld("21.00"));
 			assertThat(am22November.preise().prognose(daten, preise, prognose)).first()
-					.isEqualTo(new Prognosepreis(d("2027-01-15"), euro("22.00")));
+					.isEqualTo(new Prognosepreis(d("2027-01-15"), geld("22.00")));
 		}
 
 		/** Ein Termin am Monatsletzten bleibt am Monatsletzten (30.04. → 31.07.), auch in der Prognose. */
 		@Test
 		void monatsendeBleibtMonatsende() {
 			var daten = mit(Zahlweise.MONATLICH, "2026-01-31", null, null, null);
-			var preise = new Preisliste(List.of(new Preis(d("2026-01-31"), euro("10.00"))));
-			var prognose = new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, euro("1.00"),
+			var preise = new Preisliste(List.of(new Preis(d("2026-01-31"), geld("10.00"))));
+			var prognose = new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, geld("1.00"),
 					Erhoehungsrhythmus.VIERTELJAEHRLICH, Erhoehungsrhythmus.VIERTELJAEHRLICH.nach(d("2026-01-31"))), null);
 
 			assertThat(am22November.preise().faelligeStufen(daten, preise, prognose)).extracting(Preis::gueltigAb)
@@ -297,7 +297,7 @@ class VertragsberechnungTests {
 		@Test
 		void nichtBegonnenUndStorniertOhneStufen() {
 			var spaeter = mit(Zahlweise.MONATLICH, "2027-01-01", null, null, null);
-			var preise = new Preisliste(List.of(new Preis(d("2027-01-01"), euro("10.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2027-01-01"), geld("10.00"))));
 
 			assertThat(am22November.preise().faelligeStufen(spaeter, preise, ZWEI_PROZENT)).isEmpty();
 			assertThat(am22November.preise().faelligeStufen(gekuendigt("2027-01-01", "2026-12-31"), preise, ZWEI_PROZENT))
@@ -312,7 +312,7 @@ class VertragsberechnungTests {
 
 			assertThat(grundlage.preise().preise()).hasSize(6);
 			var werte = am22November.werte(grundlage);
-			assertThat(werte.betrag()).isEqualTo(euro("110.40"));
+			assertThat(werte.betrag()).isEqualTo(geld("110.40"));
 			assertThat(werte.betragErrechnet()).isFalse();
 			assertThat(werte.preise()).filteredOn(Preiszeile::automatisch).hasSize(5);
 		}
@@ -328,10 +328,10 @@ class VertragsberechnungTests {
 
 			assertThat(am22November.preise().faelligeStufen(AB_2021, ohne2026, BETRACHTET)).isEmpty();
 			var werte = werte(AB_2021, ohne2026, BETRACHTET);
-			assertThat(werte.betrag()).isEqualTo(euro("108.24"));
+			assertThat(werte.betrag()).isEqualTo(geld("108.24"));
 			assertThat(werte.betragErrechnet()).isFalse();
 			assertThat(werte.preisverlauf()).extracting(Preispunkt::art).doesNotContain(Preispunktart.ERRECHNET);
-			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2027-03-01"), euro("110.40")));
+			assertThat(werte.prognose()).first().isEqualTo(new Prognosepreis(d("2027-03-01"), geld("110.40")));
 		}
 
 		/** Fall C: alle automatischen gelöscht; nur der eingetragene Preis bleibt. */
@@ -339,7 +339,7 @@ class VertragsberechnungTests {
 		void alleGeloeschtenStufenBleibenWeg() {
 			assertThat(am22November.preise().faelligeStufen(AB_2021, ab2021(), BETRACHTET)).isEmpty();
 			var werte = werte(AB_2021, ab2021(), BETRACHTET);
-			assertThat(werte.betrag()).isEqualTo(euro("100.00"));
+			assertThat(werte.betrag()).isEqualTo(geld("100.00"));
 			assertThat(werte.betragErrechnet()).isFalse();
 		}
 
@@ -352,7 +352,7 @@ class VertragsberechnungTests {
 
 			assertThat(einJahrSpaeter.preise().faelligeStufen(AB_2021, ohne2026, BETRACHTET))
 					.containsExactly(automatisch("2027-03-01", "110.40"));
-			assertThat(einJahrSpaeter.preise().aktuellerPreis(AB_2021, ohne2026, BETRACHTET)).isEqualTo(euro("110.40"));
+			assertThat(einJahrSpaeter.preise().aktuellerPreis(AB_2021, ohne2026, BETRACHTET)).isEqualTo(geld("110.40"));
 		}
 
 		/** Nur nach hinten: Ein früherer Tag ändert nichts. */

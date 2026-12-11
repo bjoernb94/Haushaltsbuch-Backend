@@ -1,13 +1,11 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Currency;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -16,10 +14,10 @@ class SteigerungsangabeTests {
 
 	private static final LocalDate NAECHSTE = LocalDate.of(2027, 1, 1);
 
-	private static final Betrag EIN_EURO = new Betrag(new BigDecimal("1.00"), Currency.getInstance("EUR"));
+	private static final BigDecimal EIN_EURO = new BigDecimal("1.00");
 
 	/** Wie die Preissteigerung der Vorschau: Alle Angaben dürfen fehlen. */
-	private record Angabe(Steigerungsart art, BigDecimal prozent, Betrag betrag, Erhoehungsrhythmus rhythmus,
+	private record Angabe(Steigerungsart art, BigDecimal prozent, BigDecimal betrag, Erhoehungsrhythmus rhythmus,
 			LocalDate naechsteAm) implements Steigerungsangabe {
 	}
 

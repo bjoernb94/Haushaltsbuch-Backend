@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.kosten;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 
 import java.math.BigDecimal;
@@ -16,17 +16,17 @@ public final class Kosten {
 	private Kosten() {
 	}
 
-	public static Betrag proJahr(Betrag betrag, Zahlweise zahlweise) {
-		return betrag.mal(BigDecimal.valueOf(12 / zahlweise.monate()));
+	public static BigDecimal proJahr(BigDecimal betrag, Zahlweise zahlweise) {
+		return Geld.mal(betrag, BigDecimal.valueOf(12 / zahlweise.monate()));
 	}
 
-	public static Betrag proMonat(Betrag betrag, Zahlweise zahlweise) {
+	public static BigDecimal proMonat(BigDecimal betrag, Zahlweise zahlweise) {
 		return proMonat(proJahr(betrag, zahlweise));
 	}
 
 	/** Monatswert aus einem Jahreswert, z.&nbsp;B. einer Summe. */
-	public static Betrag proMonat(Betrag proJahr) {
-		return proJahr.geteilt(12);
+	public static BigDecimal proMonat(BigDecimal proJahr) {
+		return Geld.geteilt(proJahr, 12);
 	}
 
 }

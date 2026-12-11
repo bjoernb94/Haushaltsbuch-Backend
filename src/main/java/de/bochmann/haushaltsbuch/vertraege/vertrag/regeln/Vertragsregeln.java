@@ -1,7 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
@@ -10,11 +9,9 @@ import org.jspecify.annotations.Nullable;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Currency;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.IntStream;
 
@@ -39,7 +36,6 @@ public final class Vertragsregeln {
 	 * @param vertragsende letzter Tag des Vertrags ({@code Vertragsdaten#vertragsende}); leer, wenn er nicht endet
 	 * @param preise in der Reihenfolge, auf die sich die Pfade beziehen; {@code null} für eine unvollständige Zeile
 	 *        (nur in der Vorschau), die keine Regel prüft
-	 * @param einmalkosten wie {@code preise}; nur ihre Beträge zählen
 	 * @param unterbrechungen wie {@code preise}, in beliebiger Reihenfolge
 	 * @param entwurf {@code true} in der Vorschau: Das Formular ist womöglich halb ausgefüllt, daher entfällt
 	 *        {@code PassenderWert} (ein noch fehlender Wert der Preissteigerung ist dort kein Fehler)
@@ -51,7 +47,6 @@ public final class Vertragsregeln {
 			@Nullable LocalDate vertragsende,
 			List<@Nullable Preis> preise,
 			@Nullable Steigerungsangabe preissteigerung,
-			List<? extends @Nullable Einmalkostenangabe> einmalkosten,
 			List<@Nullable Unterbrechung> unterbrechungen,
 			boolean entwurf) {
 	}
@@ -63,7 +58,6 @@ public final class Vertragsregeln {
 		preiseAbBeginn(daten, verstoesse);
 		preiseBisVertragsende(daten, verstoesse);
 		gueltigAbEindeutig(daten, verstoesse);
-		gleicheWaehrung(daten, verstoesse);
 		passenderWert(daten, verstoesse);
 		unterbrechungen(daten, verstoesse);
 		return List.copyOf(verstoesse);
@@ -136,43 +130,6 @@ public final class Vertragsregeln {
 				verstoesse.add(new Verstoss(Verstoss.pfad("preise", i, "gueltigAb"), "GueltigAbEindeutig"));
 			}
 		}
-	}
-
-	/**
-	 * {@code GleicheWaehrung}: Alle Beträge in der Währung des frühesten Preises (in der Vorschau wie beim Speichern,
-	 * gleich in welcher Reihenfolge die Liste steht), ohne Preis (nur in der Vorschau) in der der ersten Einmalkosten;
-	 * eine Währung am Vertrag selbst kommt mit #30. Parameter {@code waehrung} ist die erwartete.
-	 */
-	private static void gleicheWaehrung(Regeldaten daten, List<Verstoss> verstoesse) {
-		Currency waehrung = daten.preise().stream().filter(Objects::nonNull).min(Comparator.comparing(Preis::gueltigAb))
-				.map(Preis::betrag).map(Betrag::waehrung)
-				.orElseGet(() -> daten.einmalkosten().stream().filter(Objects::nonNull).map(Einmalkostenangabe::betrag)
-						.filter(betrag -> betrag != null && betrag.waehrung() != null).map(Betrag::waehrung)
-						.findFirst().orElse(null));
-		if (waehrung == null) {
-			return;
-		}
-		var parameter = Map.<String, Object>of("waehrung", waehrung.getCurrencyCode());
-		for (int i = 0; i < daten.preise().size(); i++) {
-			var preis = daten.preise().get(i);
-			if (preis != null && abweichend(preis.betrag(), waehrung)) {
-				verstoesse.add(new Verstoss(Verstoss.pfad("preise", i, "betrag.waehrung"), "GleicheWaehrung", parameter));
-			}
-		}
-		if (daten.preissteigerung() != null && abweichend(daten.preissteigerung().betrag(), waehrung)) {
-			verstoesse.add(new Verstoss("preissteigerung.betrag.waehrung", "GleicheWaehrung", parameter));
-		}
-		for (int i = 0; i < daten.einmalkosten().size(); i++) {
-			var eintrag = daten.einmalkosten().get(i);
-			if (eintrag != null && abweichend(eintrag.betrag(), waehrung)) {
-				verstoesse.add(new Verstoss(Verstoss.pfad("einmalkosten", i, "betrag.waehrung"), "GleicheWaehrung",
-						parameter));
-			}
-		}
-	}
-
-	private static boolean abweichend(@Nullable Betrag betrag, Currency waehrung) {
-		return betrag != null && betrag.waehrung() != null && !betrag.waehrung().equals(waehrung);
 	}
 
 	/**

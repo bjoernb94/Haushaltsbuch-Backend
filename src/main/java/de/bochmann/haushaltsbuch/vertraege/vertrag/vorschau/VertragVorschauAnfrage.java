@@ -62,7 +62,7 @@ public record VertragVorschauAnfrage(
 		return new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum, daten().vertragsende().orElse(null),
 				preise == null ? List.of() : preise.stream()
 						.map(preis -> preis != null && preis.vollstaendig() ? preis.preis() : null).toList(),
-				preissteigerung, einmalkosten == null ? List.of() : einmalkosten,
+				preissteigerung,
 				unterbrechungen == null ? List.of() : unterbrechungen.stream()
 						.map(unterbrechung -> unterbrechung != null && unterbrechung.vollstaendig()
 								? unterbrechung.unterbrechung() : null).toList(),

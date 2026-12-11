@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.kosten;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
@@ -11,6 +10,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisliste;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisprognose;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -86,7 +86,7 @@ public class Kostenberechnung {
 	 * Summe der {@link #abbuchungenImJahr Abbuchungen im laufenden Jahr}, jede mit ihrem Preis, auch einem
 	 * errechneten; ab einem Termin der Prognose mit dem prognostizierten (siehe {@link Preisberechnung#mitPrognose}).
 	 */
-	public Betrag kostenImJahr(Vertragsdaten vertrag, Preisliste liste, Preisprognose prognose) {
+	public BigDecimal kostenImJahr(Vertragsdaten vertrag, Preisliste liste, Preisprognose prognose) {
 		return preise.mitPrognose(vertrag, liste, prognose, jahresende()).summe(abbuchungenImJahr(vertrag));
 	}
 
