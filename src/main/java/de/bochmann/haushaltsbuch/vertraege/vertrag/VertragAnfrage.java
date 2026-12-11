@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
+import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
@@ -26,6 +27,8 @@ import java.util.UUID;
  * gekündigt ist ein Vertrag mit {@code gekuendigtZum}.
  *
  * @param bezeichnung leer, wenn der Anbieter als Name genügt
+ * @param waehrung ISO-Code der Währung aller Beträge des Vertrags (ADR 0030), die SPA belegt neue Verträge mit der des
+ *        Haushalts vor; die Beträge sind reine Zahlen. Beim Ändern wird nichts umgerechnet
  * @param preise Preise mit Gültigkeitsdatum in beliebiger Reihenfolge, der früheste ab {@code beginn}; der heute
  *        gültige ist der Betrag des Vertrags. Regeln über mehrere Felder prüft {@link Vertragsregeln} am Vertrag
  * @param anteilProzent eigener Anteil an einem geteilten Vertrag (1–100, eine Nachkommastelle); leer = 100&nbsp;%.
@@ -46,6 +49,7 @@ record VertragAnfrage(
 		@Size(max = 200) @Nullable String bezeichnung,
 		@NotNull UUID kategorieId,
 		@Size(max = 100) @Nullable String vertragsnummer,
+		@NotNull @ErlaubteWaehrung String waehrung,
 		@NotEmpty @Size(max = Preisangabe.HOECHSTENS)
 		List<@NotNull @Valid VertragPreisAnfrage> preise,
 		@NotNull Zahlweise zahlweise,

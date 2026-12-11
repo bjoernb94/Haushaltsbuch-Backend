@@ -3,7 +3,7 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Anteil;
@@ -16,7 +16,6 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisprognose;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorie;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
-import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -75,13 +74,19 @@ class Vertrag extends FachEntity {
 	private String vertragsnummer;
 
 	/**
+	 * Die Währung aller Beträge des Vertrags (ADR 0030); sie speichern nur ihren Wert. Beim Ändern wird nichts
+	 * umgerechnet.
+	 */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "waehrung", nullable = false, length = 40)
+	private Waehrung waehrung;
+
+	/**
 	 * Gehört zum Vertrag und ist nur über ihn erreichbar, daher ohne eigene {@code haushalt_id}. {@code PUT} ersetzt
 	 * die Liste als Ganzes; die {@code version} des Vertrags deckt sie mit ab.
 	 */
 	@ElementCollection
 	@CollectionTable(name = "vertrag_preis", joinColumns = @JoinColumn(name = "vertrag_id"))
-	@AttributeOverride(name = "betrag.wert", column = @Column(name = "betrag_wert"))
-	@AttributeOverride(name = "betrag.waehrung", column = @Column(name = "betrag_waehrung"))
 	private List<VertragPreis> preise = new ArrayList<>();
 
 	/** Spalten {@code preissteigerung_*}; {@code null} ohne Regel (alle Spalten leer). */
@@ -120,8 +125,6 @@ class Vertrag extends FachEntity {
 	 */
 	@ElementCollection
 	@CollectionTable(name = "vertrag_einmalkosten", joinColumns = @JoinColumn(name = "vertrag_id"))
-	@AttributeOverride(name = "betrag.wert", column = @Column(name = "betrag_wert"))
-	@AttributeOverride(name = "betrag.waehrung", column = @Column(name = "betrag_waehrung"))
 	@Fetch(FetchMode.SUBSELECT)
 	private List<VertragEinmalkosten> einmalkosten = new ArrayList<>();
 
@@ -168,7 +171,7 @@ class Vertrag extends FachEntity {
 	private static final Comparator<VertragEinmalkosten> EINMALKOSTEN_REIHENFOLGE = Comparator
 			.comparing(VertragEinmalkosten::faelligAm)
 			.thenComparing(VertragEinmalkosten::bezeichnung)
-			.thenComparing(einmalkosten -> einmalkosten.betrag().wert());
+			.thenComparing(VertragEinmalkosten::betrag);
 
 	/** Leer; beim Anlegen füllt ihn {@link #setzen}. */
 	Vertrag() {
@@ -187,6 +190,7 @@ class Vertrag extends FachEntity {
 		this.bezeichnung = anfrage.bezeichnung();
 		this.kategorie = kategorie;
 		this.vertragsnummer = anfrage.vertragsnummer();
+		this.waehrung = Waehrung.aus(anfrage.waehrung());
 		this.preissteigerung = anfrage.preissteigerung() != null ? anfrage.preissteigerung().preissteigerung() : null;
 		this.preisgarantieBis = anfrage.preisgarantieBis();
 		this.erinnerungSonderkuendigung = anfrage.erinnerungSonderkuendigung();
@@ -246,7 +250,7 @@ class Vertrag extends FachEntity {
 	 * @param betrag leer, wenn sich der Preis nicht ändert
 	 */
 	void wiederaufnehmen(LocalDate datum, LocalDate vertragsende, LocalDate laufzeitende, Verlaengerung verlaengerung,
-			Integer kuendigungsfristMonate, Betrag betrag, Vertragsberechnung berechnung) {
+			Integer kuendigungsfristMonate, BigDecimal betrag, Vertragsberechnung berechnung) {
 		// Die bis zum Vertragsende fälligen Stufen zuerst, damit der neue Betrag sie nicht überdeckt.
 		var preise = new ArrayList<>(mitFaelligenStufen(getPreise(), berechnung));
 		if (vertragsende.plusDays(1).isBefore(datum)) {
@@ -295,7 +299,7 @@ class Vertrag extends FachEntity {
 	protected List<Verstoss> regelverstoesse() {
 		return Vertragsregeln.pruefe(new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum,
 				daten().vertragsende().orElse(null),
-				getPreise().stream().map(VertragPreis::preis).toList(), preissteigerung, getEinmalkosten(),
+				getPreise().stream().map(VertragPreis::preis).toList(), preissteigerung,
 				getUnterbrechungen().stream().map(VertragUnterbrechung::unterbrechung).toList(), false));
 	}
 
@@ -332,6 +336,10 @@ class Vertrag extends FachEntity {
 
 	String getVertragsnummer() {
 		return vertragsnummer;
+	}
+
+	Waehrung getWaehrung() {
+		return waehrung;
 	}
 
 	/** Sortiert nach {@code gueltigAb}. */

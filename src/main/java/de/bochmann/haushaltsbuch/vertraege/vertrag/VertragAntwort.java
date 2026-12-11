@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragswerte;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
@@ -28,6 +28,8 @@ import java.util.UUID;
  * letzten Speichern eine Stufe der Preissteigerung fällig geworden, ist {@code betrag} diese
  * ({@code betragErrechnet}); {@code preise} enthält nur Gespeichertes. {@code preissteigerungBetrachtetBis} schickt
  * die SPA unverändert an die Vorschau, damit sie gelöschte Stufen nicht wieder anlegt; beim Ändern wird er ignoriert.
+ * <p>
+ * Alle Beträge, auch die berechneten, sind reine Zahlen in {@code waehrung} (ADR 0030).
  *
  * @param unterbrechungen sortiert nach {@code von}; die SPA schickt beim Ändern die IDs der verbleibenden als
  *        {@code unterbrechungIds}, an die Vorschau die verbleibenden selbst
@@ -39,7 +41,8 @@ record VertragAntwort(
 		@Nullable String bezeichnung,
 		VertragKategorieAntwort kategorie,
 		@Nullable String vertragsnummer,
-		Betrag betrag,
+		Waehrung waehrung,
+		BigDecimal betrag,
 		boolean betragErrechnet,
 		List<VertragPreisAntwort> preise,
 		Zahlweise zahlweise,
@@ -83,12 +86,12 @@ record VertragAntwort(
 	 */
 	record VertragBerechnet(
 			Vertragsstatus status,
-			Betrag kostenProMonat,
-			Betrag kostenImJahr,
+			BigDecimal kostenProMonat,
+			BigDecimal kostenImJahr,
 			boolean kostenImJahrMitPrognose,
 			int jahr,
 			@Nullable VertragEigenerAnteil eigenerAnteil,
-			Betrag einmalkosten,
+			BigDecimal einmalkosten,
 			@Nullable LocalDate vertragsende,
 			LocalDate aktuellerBeginn,
 			@Nullable Wiederaufnahmetermin wiederaufnahme,
@@ -102,7 +105,7 @@ record VertragAntwort(
 	 * Der eigene Anteil an {@code betrag} (je Abbuchung), {@code kostenProMonat} und {@code kostenImJahr}, jeder aus
 	 * dem ungerundeten Wert gerechnet und dann gerundet (ADR 0011).
 	 */
-	record VertragEigenerAnteil(Betrag betrag, Betrag kostenProMonat, Betrag kostenImJahr) {
+	record VertragEigenerAnteil(BigDecimal betrag, BigDecimal kostenProMonat, BigDecimal kostenImJahr) {
 	}
 
 	/** {@code betrag} siehe {@link Vertragsberechnung#aktuellerPreis}. */
@@ -133,7 +136,7 @@ record VertragAntwort(
 				werte.kuendigung());
 		return new VertragAntwort(vertrag.getId(), vertrag.getVersion(), vertrag.getAnbieter(),
 				vertrag.getBezeichnung(), VertragKategorieAntwort.aus(vertrag.getKategorie()), vertrag.getVertragsnummer(),
-				werte.betrag(), werte.betragErrechnet(), werte.preise().stream().map(VertragPreisAntwort::aus).toList(), vertrag.getZahlweise(), vertrag.getZahlungsweg(),
+				vertrag.getWaehrung(), werte.betrag(), werte.betragErrechnet(), werte.preise().stream().map(VertragPreisAntwort::aus).toList(), vertrag.getZahlweise(), vertrag.getZahlungsweg(),
 				vertrag.getAnteilProzent(),
 				vertrag.getEinmalkosten().stream().map(VertragEinmalkostenAntwort::aus).toList(),
 				VertragPreissteigerungAntwort.aus(vertrag.getPreissteigerung()), vertrag.getPreisgarantieBis(), vertrag.getPreissteigerungBetrachtetBis(),

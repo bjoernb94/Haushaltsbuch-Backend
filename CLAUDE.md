@@ -152,12 +152,17 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   that may get logged; name users by their Keycloak ID (`sub`). See `docs/entwicklung.md` "Logs".
 - Strings in request bodies are trimmed and empty ones become `null` centrally (`shared.eingabe.Textbereinigung`): required
   texts use `@NotNull`, never `@NotBlank`; `@Unbereinigt` exempts a field (password), which then needs `@NotEmpty`.
-- Money is always `shared.geld.Betrag` (value + `Currency`, `@Embedded`, columns `<feld>_wert NUMERIC(19, 2)` and
-  `<feld>_waehrung VARCHAR(3)` via `ImplicitNamingStrategyComponentPathImpl`; JSON `{"wert": 12.34, "waehrung": "EUR"}`,
-  value as number). Only EUR is allowed for now (`ErlaubteWaehrung`, foreign currencies in #30), but never assume
-  one currency: arithmetic only within a currency, sums group by currency. Compute unrounded; round (`HALF_UP`) only where an amount arises (price, charge) or is output
-  (ADR 0011).
-  Request DTOs use `@NotNull @Valid Betrag`. Business dates are `LocalDate`, in request DTOs with `shared.zeit.PlausiblesDatum` (1900–2199, avoids overflow/DB errors as 500); "today" is `LocalDate.now(clock)` with
+- Money (ADR 0030): the currency is stored once per business object (`waehrung`, enum `shared.geld.Waehrung`, column
+  `VARCHAR(40)`), the household has one as default and target of sums. Amounts inside an object are plain `BigDecimal`
+  (column `<feld> NUMERIC(19, 2)`, JSON number), entered and computed alike; helpers in `shared.geld.Geld`; records
+  normalise them with `Geld.normiert`. Request DTOs: amounts `@Digits(integer = Geld.VORKOMMASTELLEN, fraction =
+  Geld.NACHKOMMASTELLEN)` (+ `@Positive` for prices), currency a `String` with `@NotNull @ErlaubteWaehrung` (an enum
+  would fail as `ANFRAGE_UNGUELTIG`; `Regelbeschreibung` maps it to the `Waehrung` schema). `shared.geld.Betrag`
+  (`{"wert": 12.34, "waehrung": "EUR"}`) is output-only, for amounts outside an object (overviews, sums over
+  objects). Only EUR is allowed for now (foreign currencies in #30), but never assume one currency: `Betrag` arithmetic
+  only within a currency, sums group by currency. Compute unrounded; round (`HALF_UP`) only where an amount arises
+  (price, charge) or is output (ADR 0011).
+  Business dates are `LocalDate`, in request DTOs with `shared.zeit.PlausiblesDatum` (1900–2199, avoids overflow/DB errors as 500); "today" is `LocalDate.now(clock)` with
   the `Clock` bean (Europe/Berlin); timestamps are `Instant`, stored as `TIMESTAMPTZ` in UTC. Test-only migrations
   live in `src/test/resources/db/migration` with versions ≥ 1000.
 - Business endpoints: controllers take and return records (DTOs), never entities. `POST` → 201 + `Location` + body,

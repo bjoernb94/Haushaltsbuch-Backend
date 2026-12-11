@@ -9,21 +9,22 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
-import java.util.Arrays;
-import java.util.Currency;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * Nur Währungen, die die Anwendung schon unterstützt; vorerst nur EUR (weitere mit Issue #30).
+ * Nur Währungen, die die Anwendung unterstützt ({@link Waehrung}); vorerst nur EUR (weitere mit Issue #30). Für das
+ * Feld {@code waehrung} in Anfragen, das deshalb ein {@code String} ist: Als Enum scheiterte ein unbekannter Wert schon
+ * beim Lesen des JSON ({@code ANFRAGE_UNGUELTIG}) statt als Feldfehler. Das Feld bekommt in der OpenAPI trotzdem das
+ * Schema {@code Waehrung} ({@code @Schema(implementation = Waehrung.class)}).
+ * <p>
  * In Fehlerantworten erscheint der Name als {@code code} in {@code felder}, die erlaubten Währungen als
  * {@code parameter} {@code waehrungen}; dieselben stehen in der OpenAPI ({@code x-regeln}). Deshalb sind sie ein
- * Attribut, gedacht ist es für alle Beträge gleich.
+ * Attribut; es muss mit {@link Waehrung} übereinstimmen (Test).
  */
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER, ElementType.TYPE_USE})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = ErlaubteWaehrung.Pruefung.class)
-@interface ErlaubteWaehrung {
+public @interface ErlaubteWaehrung {
 
 	String message() default "Währung wird nicht unterstützt";
 
@@ -31,20 +32,21 @@ import java.util.stream.Collectors;
 
 	Class<? extends Payload>[] payload() default {};
 
-	/** ISO-Codes der erlaubten Währungen. */
+	/** ISO-Codes der erlaubten Währungen, wie {@link Waehrung}. */
 	String[] waehrungen() default {"EUR"};
 
-	class Pruefung implements ConstraintValidator<ErlaubteWaehrung, Currency> {
+	class Pruefung implements ConstraintValidator<ErlaubteWaehrung, String> {
 
-		private Set<Currency> erlaubt;
+		private Set<String> erlaubt;
 
 		@Override
 		public void initialize(ErlaubteWaehrung regel) {
-			erlaubt = Arrays.stream(regel.waehrungen()).map(Currency::getInstance).collect(Collectors.toUnmodifiableSet());
+			erlaubt = Set.of(regel.waehrungen());
 		}
 
 		@Override
-		public boolean isValid(Currency waehrung, ConstraintValidatorContext context) {
+		public boolean isValid(String waehrung, ConstraintValidatorContext context) {
+			// Fehlt sie, meldet das @NotNull.
 			return waehrung == null || erlaubt.contains(waehrung);
 		}
 

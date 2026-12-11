@@ -332,11 +332,20 @@ Beim Speichern ist zu beachten:
 
 ## Geldbeträge und Datum im Code
 
-- Geldbeträge sind immer `shared.geld.Betrag` (Wert und `Currency`, `@Embedded`). Request-DTOs
-  markieren sie mit `@NotNull @Valid`. Nie eine einzige Währung annehmen: Rechnen nur innerhalb
-  einer Währung, Summen nach Währung gruppieren. Gerechnet wird ungerundet, gerundet (`HALF_UP`) erst,
-  wo ein Betrag entsteht oder ausgegeben wird; `Betrag.mal`/`geteilt` runden sofort und taugen nur für
-  den letzten Schritt ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
+- Die Währung steht einmal am Fachobjekt (Feld `waehrung`, Enum `shared.geld.Waehrung`), nicht an jedem Betrag
+  ([ADR 0030](entscheidungen/0030-waehrung-je-haushalt.md)); der Haushalt hat eine als Vorbelegung und Zielwährung.
+  Beträge innerhalb eines Fachobjekts sind `BigDecimal`, in Entity und DTO, eingegeben wie berechnet; Rechenhilfen in
+  `shared.geld.Geld` (`normiert`, `gerundet`, `mal`, `geteilt`). Request-DTOs prüfen sie mit
+  `@Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`, Preise u.&nbsp;ä. dazu mit `@Positive`;
+  die Währung ist dort ein `String` mit `@NotNull @ErlaubteWaehrung` (ein Enum scheiterte schon beim Lesen des JSON),
+  der Service wandelt sie mit `Waehrung.aus`. Records mit Beträgen normieren sie im Konstruktor (`Geld.normiert`),
+  damit derselbe Betrag aus Anfrage und Datenbank gleich ist.
+- `shared.geld.Betrag` (Wert und `Waehrung`) gibt es nur außerhalb eines Fachobjekts: Summen über mehrere Objekte und
+  Beträge einzelner Objekte in Übersichten, als reiner Ausgabetyp. Nie eine einzige Währung annehmen: `Betrag.plus`
+  rechnet nur innerhalb einer Währung, Summen gruppieren nach Währung (bis zur Umrechnung, #30).
+- Gerechnet wird ungerundet, gerundet (`HALF_UP`) erst, wo ein Betrag entsteht oder ausgegeben wird; `Geld.mal`/
+  `geteilt` runden sofort und taugen nur für den letzten Schritt
+  ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
 - Fachliche Daten sind `LocalDate`. „Heute“ ist `LocalDate.now(clock)` mit dem `Clock`-Bean
   (Europe/Berlin, `shared.zeit`), damit Tests das Datum festlegen können. Zeitstempel sind `Instant`.
   Datumsfelder in Anfrage-DTOs bekommen `@PlausiblesDatum` (1900–2199): Extremwerte ergäben sonst beim
@@ -366,7 +375,8 @@ Spalten für Geldbeträge und Datum:
 
 | Java                       | Spalte(n)                                                |
 |----------------------------|----------------------------------------------------------|
-| `Betrag preis`             | `preis_wert NUMERIC(19, 2)`, `preis_waehrung VARCHAR(3)` |
+| `BigDecimal preis`         | `preis NUMERIC(19, 2)`                                   |
+| `Waehrung waehrung`        | `waehrung VARCHAR(40)`, einmal am Fachobjekt (wie Enums) |
 | `LocalDate buchungstag`    | `DATE`                                                   |
 | `Instant angelegtAm`       | `TIMESTAMPTZ`                                            |
 | Enum `Zahlweise zahlweise` | `zahlweise VARCHAR(40)`, `@Enumerated(EnumType.STRING)`  |
@@ -412,7 +422,7 @@ zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. 
 
 - `NOT NULL` für jede Pflichtangabe, `UNIQUE` für alles, was eindeutig sein muss (auch über mehrere Spalten).
 - `CHECK` nur für das, was immer gilt: Texte nicht leer (`btrim(x) <> ''`), feste Wertebereiche (Betrag größer 0,
-  Prozent bis 100) und Regeln innerhalb einer Zeile (`bis >= von`, Wert und Währung nur gemeinsam). Fachlich gewählte
+  Prozent bis 100) und Regeln innerhalb einer Zeile (`bis >= von`, zur Art genau ein Wert). Fachlich gewählte
   Grenzen (Kündigungsfrist höchstens 24 Monate, Datum 1900–2199) bleiben nur in der Anwendung, sonst bräuchte jede
   Änderung eine Migration. Regeln über mehrere Tabellen bleiben in der Anwendung, Enums ohne `CHECK`.
 - Fremdschlüssel nur innerhalb eines Moduls ([ADR 0005](entscheidungen/0005-keine-fremdschluessel-ueber-module.md)).

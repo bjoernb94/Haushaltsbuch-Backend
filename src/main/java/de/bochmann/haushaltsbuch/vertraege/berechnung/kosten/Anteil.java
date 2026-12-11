@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.kosten;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -30,8 +29,8 @@ public record Anteil(BigDecimal prozent) {
 	}
 
 	/** Der Anteil an {@code betrag}, ungerundet; exakt, weil {@code prozent} höchstens eine Nachkommastelle hat. */
-	public Betrag von(Betrag betrag) {
-		return betrag.malUngerundet(prozent.movePointLeft(2));
+	public BigDecimal von(BigDecimal betrag) {
+		return betrag.multiply(prozent.movePointLeft(2));
 	}
 
 }

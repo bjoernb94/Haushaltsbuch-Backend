@@ -23,8 +23,8 @@ spring:
       # Schema wird ausschließlich über Flyway gepflegt.
       ddl-auto: validate
       naming:
-        # Spalten eingebetteter Werte mit Feldnamen als Präfix, z. B. Betrag preis → preis_wert,
-        # preis_waehrung; so passen mehrere Beträge in eine Tabelle.
+        # Spalten eingebetteter Werte mit Feldnamen als Präfix, z. B. VertragPreissteigerung preissteigerung →
+        # preissteigerung_art, preissteigerung_betrag; so passen mehrere eingebettete Werte in eine Tabelle.
         implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyComponentPathImpl
     properties:
       hibernate:

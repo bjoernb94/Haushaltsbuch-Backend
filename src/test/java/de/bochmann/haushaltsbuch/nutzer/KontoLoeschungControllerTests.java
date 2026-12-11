@@ -89,9 +89,9 @@ class KontoLoeschungControllerTests {
 						.content("""
 								{"anbieter": "Streamingdienst", "bezeichnung": null,
 								 "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec", "vertragsnummer": null,
-								 "preise": [{"gueltigAb": "2024-01-01", "betrag": {"wert": 13.99, "waehrung": "EUR"}}],
+								 "waehrung": "EUR", "preise": [{"gueltigAb": "2024-01-01", "betrag": 13.99}],
 								 "zahlweise": "MONATLICH", "zahlungsweg": "KREDITKARTE",
-								 "einmalkosten": [{"bezeichnung": "Gerät", "betrag": {"wert": 49.99, "waehrung": "EUR"},
+								 "einmalkosten": [{"bezeichnung": "Gerät", "betrag": 49.99,
 								   "faelligAm": "2024-01-01"}],
 								 "preissteigerung": null, "preisgarantieBis": null, "erinnerungSonderkuendigung": true,
 								 "kuendbar": true, "beginn": "2024-01-01", "laufzeitende": null,
@@ -197,7 +197,7 @@ class KontoLoeschungControllerTests {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"anbieter": "Versicherung", "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec",
-								 "preise": [{"gueltigAb": "2024-01-01", "betrag": {"wert": 10, "waehrung": "EUR"}}],
+								 "waehrung": "EUR", "preise": [{"gueltigAb": "2024-01-01", "betrag": 10}],
 								 "zahlweise": "MONATLICH", "einmalkosten": [], "erinnerungSonderkuendigung": true,
 								 "kuendbar": false, "beginn": "2024-01-01"}
 								"""))

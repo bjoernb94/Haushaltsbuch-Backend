@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht;
 
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Anteil;
@@ -16,11 +17,10 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Currency;
 import java.util.List;
 import java.util.stream.IntStream;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.d;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigt;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.mit;
@@ -34,44 +34,42 @@ class VertragsuebersichtTests {
 
 	private final Vertragsberechnung berechnung = new Vertragsberechnung(LocalDate.of(JAHR, 11, 1));
 
-	private static Betrag franken(String wert) {
-		return new Betrag(new BigDecimal(wert), Currency.getInstance("CHF"));
+	private static Betrag euro(String wert) {
+		return new Betrag(geld(wert), Waehrung.EUR);
 	}
 
-	private Vertragsuebersicht.Eintrag<String> eintrag(String name, Vertragsdaten daten, Betrag preis, Anteil anteil,
+	private Vertragsuebersicht.Eintrag<String> eintrag(String name, Vertragsdaten daten, BigDecimal preis, Anteil anteil,
 			List<Einmalkosten> einmalkosten) {
 		var grundlage = new Berechnungsgrundlage(daten, new Preisliste(List.of(new Preis(daten.beginn(), preis))),
 				Preisprognose.KEINE, anteil, einmalkosten);
-		return new Vertragsuebersicht.Eintrag<>(name, grundlage, berechnung.werte(grundlage));
+		return new Vertragsuebersicht.Eintrag<>(name, Waehrung.EUR, grundlage, berechnung.werte(grundlage));
 	}
 
-	private Vertragsuebersicht.Eintrag<String> eintrag(String name, Vertragsdaten daten, Betrag preis) {
+	private Vertragsuebersicht.Eintrag<String> eintrag(String name, Vertragsdaten daten, BigDecimal preis) {
 		return eintrag(name, daten, preis, Anteil.GANZ, List.of());
 	}
 
 	/**
 	 * Laufende zählen pro Monat, im Jahr auch noch nicht begonnene und beendete mit Abbuchungen im Jahr; Einmalkosten
-	 * auch von beendeten. Je Währung, nach Code sortiert.
+	 * auch von beendeten. Die Summen sind je Währung; ein Test mit einer zweiten kommt mit den Fremdwährungen (#30).
 	 */
 	@Test
-	void summenJeWaehrung() {
+	void summen() {
 		var vertraege = List.of(
 				// 12 Abbuchungen zu 10 €
-				eintrag("laufend", vertrag(), euro("10.00")),
-				// 12 Abbuchungen zu 5 CHF
-				eintrag("franken", mit(Zahlweise.MONATLICH, "2026-01-01", null, null, null), franken("5.00")),
+				eintrag("laufend", vertrag(), geld("10.00")),
 				// beginnt am 01.12.: eine Abbuchung im Jahr, zählt nicht pro Monat
-				eintrag("spaeter", mit(Zahlweise.MONATLICH, "2026-12-01", null, null, null), euro("20.00")),
+				eintrag("spaeter", mit(Zahlweise.MONATLICH, "2026-12-01", null, null, null), geld("20.00")),
 				// beendet zum 31.03.: drei Abbuchungen, dazu Einmalkosten im Februar
-				eintrag("beendet", gekuendigt("2025-11-15", "2026-03-31"), euro("10.00"), Anteil.GANZ,
-						List.of(new Einmalkosten(d("2026-02-01"), euro("25.00")),
-								new Einmalkosten(d("2025-12-01"), euro("99.00")))));
+				eintrag("beendet", gekuendigt("2025-11-15", "2026-03-31"), geld("10.00"), Anteil.GANZ,
+						List.of(new Einmalkosten(d("2026-02-01"), geld("25.00")),
+								new Einmalkosten(d("2025-12-01"), geld("99.00")))));
 
 		var uebersicht = Vertragsuebersicht.aus(vertraege, JAHR);
 
-		assertThat(uebersicht.laufendeVertraege()).isEqualTo(2);
-		assertThat(uebersicht.kostenProMonat()).containsExactly(franken("5.00"), euro("10.00"));
-		assertThat(uebersicht.kostenImJahr()).containsExactly(franken("60.00"), euro("170.00"));
+		assertThat(uebersicht.laufendeVertraege()).isEqualTo(1);
+		assertThat(uebersicht.kostenProMonat()).containsExactly(euro("10.00"));
+		assertThat(uebersicht.kostenImJahr()).containsExactly(euro("170.00"));
 		assertThat(uebersicht.einmalkostenImJahr()).containsExactly(euro("25.00"));
 		assertThat(uebersicht.kostenImJahrMitPrognose()).isFalse();
 		assertThat(uebersicht.hatAnteile()).isFalse();
@@ -82,8 +80,8 @@ class VertragsuebersichtTests {
 	@Test
 	void nurDerEigeneAnteil() {
 		var haelfte = Anteil.aus(new BigDecimal("50"));
-		var vertraege = List.of(eintrag("geteilt", vertrag(), euro("10.00"), haelfte,
-				List.of(new Einmalkosten(d("2026-03-01"), euro("25.00")))));
+		var vertraege = List.of(eintrag("geteilt", vertrag(), geld("10.00"), haelfte,
+				List.of(new Einmalkosten(d("2026-03-01"), geld("25.00")))));
 
 		var uebersicht = Vertragsuebersicht.aus(vertraege, JAHR);
 
@@ -98,9 +96,9 @@ class VertragsuebersichtTests {
 	@Test
 	void naechsteKuendigungsfristen() {
 		List<Vertragsuebersicht.Eintrag<String>> vertraege = new ArrayList<>();
-		vertraege.add(eintrag("ohneLaufzeit", vertrag(), euro("10.00")));
+		vertraege.add(eintrag("ohneLaufzeit", vertrag(), geld("10.00")));
 		IntStream.rangeClosed(1, 6).forEach(i -> vertraege.add(eintrag("frist" + i,
-				mit(Zahlweise.MONATLICH, "2025-11-15", "2027-03-31", Verlaengerung.ZWOELF_MONATE, 1), euro("10.00"))));
+				mit(Zahlweise.MONATLICH, "2025-11-15", "2027-03-31", Verlaengerung.ZWOELF_MONATE, 1), geld("10.00"))));
 
 		var uebersicht = Vertragsuebersicht.aus(vertraege, JAHR);
 

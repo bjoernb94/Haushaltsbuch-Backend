@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.ModuleTest;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.security.KomponentenAbfrage;
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -60,6 +61,7 @@ class HaushaltTests {
 			assertThat(haushalt.getMitglieder()).containsExactly(nutzerId);
 			assertThat(haushalt.getKomponenten()).containsExactly(Komponente.PORTFOLIO);
 			assertThat(haushalt.getName()).isNull();
+			assertThat(haushalt.getWaehrung()).isEqualTo(Waehrung.EUR);
 			assertThat(haushalt.getAngelegtAm()).isNotNull();
 			assertThat(haushalt.getAngelegtVon()).isEqualTo(nutzerId);
 			assertThat(haushalt.getGeaendertAm()).isNotNull();

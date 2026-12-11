@@ -3,25 +3,25 @@ package de.bochmann.haushaltsbuch.vertraege.berechnung.kosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import org.junit.jupiter.api.Test;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class KostenTests {
 
 	@Test
 	void proJahrExakt() {
-		assertThat(Kosten.proJahr(euro("19.99"), Zahlweise.MONATLICH)).isEqualTo(euro("239.88"));
-		assertThat(Kosten.proJahr(euro("18.75"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(euro("75.00"));
-		assertThat(Kosten.proJahr(euro("60.00"), Zahlweise.HALBJAEHRLICH)).isEqualTo(euro("120.00"));
-		assertThat(Kosten.proJahr(euro("586.80"), Zahlweise.JAEHRLICH)).isEqualTo(euro("586.80"));
+		assertThat(Kosten.proJahr(geld("19.99"), Zahlweise.MONATLICH)).isEqualTo(geld("239.88"));
+		assertThat(Kosten.proJahr(geld("18.75"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(geld("75.00"));
+		assertThat(Kosten.proJahr(geld("60.00"), Zahlweise.HALBJAEHRLICH)).isEqualTo(geld("120.00"));
+		assertThat(Kosten.proJahr(geld("586.80"), Zahlweise.JAEHRLICH)).isEqualTo(geld("586.80"));
 	}
 
 	@Test
 	void proMonatAusDemJahrGerundet() {
-		assertThat(Kosten.proMonat(euro("586.80"), Zahlweise.JAEHRLICH)).isEqualTo(euro("48.90"));
-		assertThat(Kosten.proMonat(euro("55.08"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(euro("18.36"));
-		assertThat(Kosten.proMonat(euro("10.00"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(euro("3.33"));
-		assertThat(Kosten.proMonat(euro("19.99"), Zahlweise.MONATLICH)).isEqualTo(euro("19.99"));
+		assertThat(Kosten.proMonat(geld("586.80"), Zahlweise.JAEHRLICH)).isEqualTo(geld("48.90"));
+		assertThat(Kosten.proMonat(geld("55.08"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(geld("18.36"));
+		assertThat(Kosten.proMonat(geld("10.00"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(geld("3.33"));
+		assertThat(Kosten.proMonat(geld("19.99"), Zahlweise.MONATLICH)).isEqualTo(geld("19.99"));
 	}
 
 }

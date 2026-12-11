@@ -1,10 +1,10 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -22,7 +22,7 @@ public interface Preisangabe {
 
 	LocalDate gueltigAb();
 
-	Betrag betrag();
+	BigDecimal betrag();
 
 	/**
 	 * Wie in der Antwort: eine automatisch angelegte Stufe der Preissteigerung. Ob das stimmt, prüft das Backend

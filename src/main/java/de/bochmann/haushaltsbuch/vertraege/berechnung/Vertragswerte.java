@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
@@ -13,6 +12,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -29,7 +29,7 @@ import java.util.List;
  * @param eigenerAnteilBetrag Anteil an {@code betrag}; nur bei einem Anteil unter 100&nbsp;% und mit Preis
  * @param eigenerAnteilProMonat nur bei einem Anteil unter 100&nbsp;% und mit {@code kostenProMonat}
  * @param eigenerAnteilImJahr nur bei einem Anteil unter 100&nbsp;% und mit {@code kostenImJahr}
- * @param einmalkosten Summe aller Einmalkosten; ohne Einträge 0 in der Währung der Preise, ohne beides leer
+ * @param einmalkosten Summe aller Einmalkosten; ohne Einträge 0, wenn es Preise gibt, ohne beides leer
  * @param vertragsende letzter Vertragstag ({@code gekuendigtZum} bzw. Laufzeitende ohne Verlängerung, das frühere);
  *        leer bei offenem Ende
  * @param aktuellerBeginn Beginn der letzten Phase, siehe {@link Vertragsdaten#aktuellerBeginn}; leer ohne Beginn
@@ -37,16 +37,16 @@ import java.util.List;
  */
 public record Vertragswerte(
 		Vertragsstatus status,
-		@Nullable Betrag betrag,
+		@Nullable BigDecimal betrag,
 		boolean betragErrechnet,
 		List<Preiszeile> preise,
-		@Nullable Betrag kostenProMonat,
-		@Nullable Betrag kostenImJahr,
+		@Nullable BigDecimal kostenProMonat,
+		@Nullable BigDecimal kostenImJahr,
 		boolean kostenImJahrMitPrognose,
-		@Nullable Betrag eigenerAnteilBetrag,
-		@Nullable Betrag eigenerAnteilProMonat,
-		@Nullable Betrag eigenerAnteilImJahr,
-		@Nullable Betrag einmalkosten,
+		@Nullable BigDecimal eigenerAnteilBetrag,
+		@Nullable BigDecimal eigenerAnteilProMonat,
+		@Nullable BigDecimal eigenerAnteilImJahr,
+		@Nullable BigDecimal einmalkosten,
 		@Nullable LocalDate vertragsende,
 		@Nullable LocalDate aktuellerBeginn,
 		@Nullable Wiederaufnahmetermin wiederaufnahme,

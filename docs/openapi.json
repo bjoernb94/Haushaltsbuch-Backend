@@ -2630,29 +2630,10 @@
         "type" : "object",
         "properties" : {
           "waehrung" : {
-            "type" : "string",
-            "x-regeln" : [ {
-              "code" : "ErlaubteWaehrung",
-              "parameter" : {
-                "waehrungen" : [ "EUR" ]
-              }
-            }, {
-              "code" : "NotNull",
-              "parameter" : { }
-            } ]
+            "$ref" : "#/components/schemas/Waehrung"
           },
           "wert" : {
-            "type" : "number",
-            "x-regeln" : [ {
-              "code" : "Digits",
-              "parameter" : {
-                "fraction" : 2,
-                "integer" : 17
-              }
-            }, {
-              "code" : "NotNull",
-              "parameter" : { }
-            } ]
+            "type" : "number"
           }
         },
         "required" : [ "waehrung", "wert" ]
@@ -2814,7 +2795,7 @@
             "$ref" : "#/components/schemas/Preisaenderungsart"
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           }
         },
         "required" : [ "ab", "art", "betrag" ]
@@ -2834,7 +2815,7 @@
             "$ref" : "#/components/schemas/Preispunktart"
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           }
         },
         "required" : [ "ab", "art", "betrag" ]
@@ -2903,7 +2884,7 @@
             "format" : "date"
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           }
         },
         "required" : [ "ab", "betrag" ]
@@ -3238,6 +3219,19 @@
               }
             } ]
           },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung",
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "ErlaubteWaehrung",
+              "parameter" : {
+                "waehrungen" : [ "EUR" ]
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
           "zahlungsweg" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Zahlungsweg"
@@ -3253,7 +3247,7 @@
             } ]
           }
         },
-        "required" : [ "anbieter", "beginn", "einmalkosten", "erinnerungSonderkuendigung", "kategorieId", "kuendbar", "preise", "unterbrechungIds", "version", "zahlweise" ]
+        "required" : [ "anbieter", "beginn", "einmalkosten", "erinnerungSonderkuendigung", "kategorieId", "kuendbar", "preise", "unterbrechungIds", "version", "waehrung", "zahlweise" ]
       },
       "VertragAnfrage" : {
         "type" : "object",
@@ -3468,6 +3462,19 @@
               }
             } ]
           },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung",
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "ErlaubteWaehrung",
+              "parameter" : {
+                "waehrungen" : [ "EUR" ]
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
           "zahlungsweg" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Zahlungsweg"
@@ -3483,7 +3490,7 @@
             } ]
           }
         },
-        "required" : [ "anbieter", "beginn", "einmalkosten", "erinnerungSonderkuendigung", "kategorieId", "kuendbar", "preise", "zahlweise" ]
+        "required" : [ "anbieter", "beginn", "einmalkosten", "erinnerungSonderkuendigung", "kategorieId", "kuendbar", "preise", "waehrung", "zahlweise" ]
       },
       "VertragAntwort" : {
         "type" : "object",
@@ -3502,7 +3509,7 @@
             "$ref" : "#/components/schemas/VertragBerechnet"
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "betragErrechnet" : {
             "type" : "boolean"
@@ -3585,6 +3592,9 @@
           "vertragsnummer" : {
             "type" : [ "string", "null" ]
           },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung"
+          },
           "zahlungsweg" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Zahlungsweg"
@@ -3596,7 +3606,7 @@
             "$ref" : "#/components/schemas/Zahlweise"
           }
         },
-        "required" : [ "anbieter", "anteilProzent", "beginn", "berechnet", "betrag", "betragErrechnet", "bezeichnung", "einmalkosten", "erinnerungSonderkuendigung", "gekuendigtZum", "id", "kategorie", "kuendbar", "kuendigungsfristMonate", "laufzeitende", "notiz", "preise", "preisgarantieBis", "preissteigerung", "preissteigerungBetrachtetBis", "unterbrechungen", "verlaengerung", "version", "vertragsnummer", "zahlungsweg", "zahlweise" ]
+        "required" : [ "anbieter", "anteilProzent", "beginn", "berechnet", "betrag", "betragErrechnet", "bezeichnung", "einmalkosten", "erinnerungSonderkuendigung", "gekuendigtZum", "id", "kategorie", "kuendbar", "kuendigungsfristMonate", "laufzeitende", "notiz", "preise", "preisgarantieBis", "preissteigerung", "preissteigerungBetrachtetBis", "unterbrechungen", "verlaengerung", "version", "vertragsnummer", "waehrung", "zahlungsweg", "zahlweise" ]
       },
       "VertragBerechnet" : {
         "type" : "object",
@@ -3613,20 +3623,20 @@
             } ]
           },
           "einmalkosten" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "jahr" : {
             "type" : "integer",
             "format" : "int32"
           },
           "kostenImJahr" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "kostenImJahrMitPrognose" : {
             "type" : "boolean"
           },
           "kostenProMonat" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "kuendigung" : {
             "$ref" : "#/components/schemas/Kuendigung"
@@ -3671,13 +3681,13 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "kostenImJahr" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "kostenProMonat" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           }
         },
         "required" : [ "betrag", "kostenImJahr", "kostenProMonat" ]
@@ -3686,12 +3696,19 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag",
+            "type" : "number",
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
-              "code" : "PositiverBetrag",
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -3730,7 +3747,7 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "bezeichnung" : {
             "type" : "string"
@@ -3773,12 +3790,19 @@
             "type" : [ "boolean", "null" ]
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag",
+            "type" : "number",
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
-              "code" : "PositiverBetrag",
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -3809,7 +3833,7 @@
             "type" : "boolean"
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "gueltigAb" : {
             "type" : "string",
@@ -3829,13 +3853,16 @@
             } ]
           },
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ],
+            "type" : [ "number", "null" ],
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
-              "code" : "PositiverBetrag",
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -3893,11 +3920,7 @@
             "$ref" : "#/components/schemas/Steigerungsart"
           },
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ]
+            "type" : [ "number", "null" ]
           },
           "naechsteAm" : {
             "type" : "string",
@@ -4104,11 +4127,7 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ]
+            "type" : [ "number", "null" ]
           },
           "eigenerAnteil" : {
             "oneOf" : [ {
@@ -4118,18 +4137,10 @@
             } ]
           },
           "einmalkosten" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ]
+            "type" : [ "number", "null" ]
           },
           "kostenProMonat" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ]
+            "type" : [ "number", "null" ]
           },
           "kuendigung" : {
             "$ref" : "#/components/schemas/Kuendigung"
@@ -4164,14 +4175,10 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "kostenProMonat" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ]
+            "type" : [ "number", "null" ]
           }
         },
         "required" : [ "betrag", "kostenProMonat" ]
@@ -4180,13 +4187,16 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ],
+            "type" : [ "number", "null" ],
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
-              "code" : "PositiverBetrag",
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -4221,13 +4231,16 @@
             "type" : [ "boolean", "null" ]
           },
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ],
+            "type" : [ "number", "null" ],
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
-              "code" : "PositiverBetrag",
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -4254,7 +4267,7 @@
             "type" : "boolean"
           },
           "betrag" : {
-            "$ref" : "#/components/schemas/Betrag"
+            "type" : "number"
           },
           "gueltigAb" : {
             "type" : "string",
@@ -4277,13 +4290,16 @@
             } ]
           },
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ],
+            "type" : [ "number", "null" ],
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
-              "code" : "PositiverBetrag",
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -4368,13 +4384,16 @@
         "type" : "object",
         "properties" : {
           "betrag" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/Betrag"
-            }, {
-              "type" : "null"
-            } ],
+            "type" : [ "number", "null" ],
+            "exclusiveMinimum" : 0,
             "x-regeln" : [ {
-              "code" : "PositiverBetrag",
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "Positive",
               "parameter" : { }
             } ]
           },
@@ -4488,6 +4507,10 @@
           }
         },
         "required" : [ "einmalkostenImJahr", "hatAnteile", "hatNichtBegonnene", "jahr", "kostenImJahr", "kostenImJahrMitPrognose", "kostenProMonat", "laufendeVertraege", "naechsteKuendigungsfristen" ]
+      },
+      "Waehrung" : {
+        "type" : "string",
+        "enum" : [ "EUR" ]
       },
       "Wiederaufnahmetermin" : {
         "type" : "object",

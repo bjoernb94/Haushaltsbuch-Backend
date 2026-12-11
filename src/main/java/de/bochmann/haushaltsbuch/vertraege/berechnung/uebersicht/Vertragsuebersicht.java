@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht;
 
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragswerte;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
@@ -8,6 +9,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsstatus;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
@@ -49,8 +51,10 @@ public record Vertragsuebersicht<T>(
 	/**
 	 * Ein gespeicherter Vertrag mit seiner Grundlage und den daraus berechneten Werten; gespeichert ist alles
 	 * vollständig, Betrag und Kosten im Jahr sind also gesetzt.
+	 *
+	 * @param waehrung die des Vertrags; in ihr sind alle Werte
 	 */
-	public record Eintrag<T>(T vertrag, Berechnungsgrundlage grundlage, Vertragswerte werte) {
+	public record Eintrag<T>(T vertrag, Waehrung waehrung, Berechnungsgrundlage grundlage, Vertragswerte werte) {
 	}
 
 	/**
@@ -64,21 +68,21 @@ public record Vertragsuebersicht<T>(
 		// Beendete und noch nicht begonnene zählen mit, sobald sie im Jahr Abbuchungen haben (Preise sind größer 0),
 		// stornierte haben keine; enthält die laufenden.
 		var imJahrVertraege = vertraege.stream()
-				.filter(vertrag -> laeuft(vertrag) || vertrag.werte().kostenImJahr().wert().signum() != 0)
+				.filter(vertrag -> laeuft(vertrag) || vertrag.werte().kostenImJahr().signum() != 0)
 				.toList();
 		// Je Vertrag der ungerundete Anteil am exakten Jahreswert; gerundet wird erst die Summe (ADR 0011), nicht
 		// eigenerAnteil der Werte.
 		List<Betrag> proJahr = jeWaehrung(laufende.stream()
-				.map(vertrag -> vertrag.grundlage().anteil()
-						.von(Kosten.proJahr(vertrag.werte().betrag(), vertrag.grundlage().daten().zahlweise()))));
+				.map(vertrag -> betrag(vertrag, vertrag.grundlage().anteil()
+						.von(Kosten.proJahr(vertrag.werte().betrag(), vertrag.grundlage().daten().zahlweise())))));
 		List<Betrag> imJahr = jeWaehrung(imJahrVertraege.stream()
-				.map(vertrag -> vertrag.grundlage().anteil().von(vertrag.werte().kostenImJahr())));
+				.map(vertrag -> betrag(vertrag, vertrag.grundlage().anteil().von(vertrag.werte().kostenImJahr()))));
 		// Alle Verträge, auch beendete, mit Einmalkosten im Jahr (Beträge sind größer 0).
 		var mitEinmalkosten = vertraege.stream()
-				.filter(vertrag -> einmalkostenImJahr(vertrag, jahr).wert().signum() != 0)
+				.filter(vertrag -> einmalkostenImJahr(vertrag, jahr).signum() != 0)
 				.toList();
 		List<Betrag> einmalImJahr = jeWaehrung(mitEinmalkosten.stream()
-				.map(vertrag -> vertrag.grundlage().anteil().von(einmalkostenImJahr(vertrag, jahr))));
+				.map(vertrag -> betrag(vertrag, vertrag.grundlage().anteil().von(einmalkostenImJahr(vertrag, jahr)))));
 		boolean hatAnteile = Stream.concat(imJahrVertraege.stream(), mitEinmalkosten.stream())
 				.anyMatch(vertrag -> vertrag.grundlage().anteil().geteilt());
 		boolean hatNichtBegonnene = vertraege.stream()
@@ -89,7 +93,8 @@ public record Vertragsuebersicht<T>(
 				.limit(FRISTEN)
 				.map(Eintrag::vertrag)
 				.toList();
-		return new Vertragsuebersicht<>(laufende.size(), proJahr.stream().map(Kosten::proMonat).toList(),
+		return new Vertragsuebersicht<>(laufende.size(),
+				proJahr.stream().map(summe -> new Betrag(Kosten.proMonat(summe.wert()), summe.waehrung())).toList(),
 				imJahr.stream().map(Betrag::gerundet).toList(),
 				imJahrVertraege.stream().anyMatch(vertrag -> vertrag.werte().kostenImJahrMitPrognose()),
 				einmalImJahr.stream().map(Betrag::gerundet).toList(), hatAnteile, hatNichtBegonnene, fristen);
@@ -102,14 +107,19 @@ public record Vertragsuebersicht<T>(
 	}
 
 	/** Die im Jahr fälligen Einmalkosten des Vertrags, voll. */
-	private static Betrag einmalkostenImJahr(Eintrag<?> vertrag, int jahr) {
-		return Einmalkosten.imJahr(vertrag.grundlage().einmalkosten(), jahr, vertrag.werte().betrag().waehrung());
+	private static BigDecimal einmalkostenImJahr(Eintrag<?> vertrag, int jahr) {
+		return Einmalkosten.imJahr(vertrag.grundlage().einmalkosten(), jahr);
+	}
+
+	/** Ein Wert des Vertrags mit seiner Währung, um ihn mit anderen Verträgen zu summieren. */
+	private static Betrag betrag(Eintrag<?> vertrag, BigDecimal wert) {
+		return new Betrag(wert, vertrag.waehrung());
 	}
 
 	/** Summe je Währung, nach Währungscode sortiert. */
 	private static List<Betrag> jeWaehrung(Stream<Betrag> betraege) {
 		return List.copyOf(betraege
-				.collect(Collectors.toMap(betrag -> betrag.waehrung().getCurrencyCode(), betrag -> betrag, Betrag::plus,
+				.collect(Collectors.toMap(betrag -> betrag.waehrung().name(), betrag -> betrag, Betrag::plus,
 						TreeMap::new))
 				.values());
 	}

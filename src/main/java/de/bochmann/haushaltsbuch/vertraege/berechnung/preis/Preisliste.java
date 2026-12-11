@@ -1,10 +1,10 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
-import java.util.Currency;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -30,7 +30,7 @@ public final class Preisliste {
 	}
 
 	/** Der Preis, der an {@code datum} gilt; vor dem ersten Eintrag der erste. */
-	public Betrag am(LocalDate datum) {
+	public BigDecimal am(LocalDate datum) {
 		return eintragAm(datum).betrag();
 	}
 
@@ -59,16 +59,11 @@ public final class Preisliste {
 		return Optional.of(new Preisaenderung(preis.gueltigAb(), preis.betrag(), Preisaenderungsart.ANGEKUENDIGT));
 	}
 
-	/** Summe der Abbuchungen, jede mit dem an ihrem Tag gültigen Preis; ohne Abbuchungen 0 in der Währung des ersten. */
-	public Betrag summe(List<LocalDate> abbuchungen) {
+	/** Summe der Abbuchungen, jede mit dem an ihrem Tag gültigen Preis; ohne Abbuchungen 0. */
+	public BigDecimal summe(List<LocalDate> abbuchungen) {
 		return abbuchungen.stream()
 				.map(this::am)
-				.reduce(Betrag.nullIn(waehrung()), Betrag::plus);
-	}
-
-	/** Die Währung des Vertrags: die des ersten Preises (alle haben dieselbe; eine eigene am Vertrag kommt mit #30). */
-	public Currency waehrung() {
-		return preise.getFirst().betrag().waehrung();
+				.reduce(Geld.NULL, BigDecimal::add);
 	}
 
 	public List<Preis> preise() {

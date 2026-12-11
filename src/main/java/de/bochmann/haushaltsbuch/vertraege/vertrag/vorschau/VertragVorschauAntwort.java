@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragswerte;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
@@ -9,6 +8,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -32,13 +32,13 @@ import java.util.stream.Collectors;
  *        leer ohne {@code beginn} oder {@code preissteigerung.rhythmus}
  */
 public record VertragVorschauAntwort(
-		@Nullable Betrag betrag,
+		@Nullable BigDecimal betrag,
 		List<VertragVorschauPreisAntwort> preise,
-		@Nullable Betrag kostenProMonat,
+		@Nullable BigDecimal kostenProMonat,
 		@Nullable VertragVorschauEigenerAnteil eigenerAnteil,
 		@Nullable Preisaenderung naechstePreisaenderung,
 		List<Prognosepreis> prognose,
-		@Nullable Betrag einmalkosten,
+		@Nullable BigDecimal einmalkosten,
 		Kuendigung kuendigung,
 		@Nullable LocalDate vorschlagNaechsteAm) {
 
@@ -47,7 +47,7 @@ public record VertragVorschauAntwort(
 	 *
 	 * @param kostenProMonat braucht zusätzlich die Zahlweise
 	 */
-	public record VertragVorschauEigenerAnteil(Betrag betrag, @Nullable Betrag kostenProMonat) {
+	public record VertragVorschauEigenerAnteil(BigDecimal betrag, @Nullable BigDecimal kostenProMonat) {
 	}
 
 	/**

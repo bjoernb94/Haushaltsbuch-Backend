@@ -1,13 +1,12 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preissteigerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Steigerungsangabe;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.Embedded;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 
@@ -24,11 +23,16 @@ record VertragPreissteigerung(
 		Steigerungsart art,
 		@Column(precision = 5, scale = 2)
 		BigDecimal prozent,
-		@Embedded
-		Betrag betrag,
+		@Column(precision = 19, scale = Geld.NACHKOMMASTELLEN)
+		BigDecimal betrag,
 		@Enumerated(EnumType.STRING) @Column(length = 40)
 		Erhoehungsrhythmus rhythmus,
 		LocalDate naechsteAm) implements Steigerungsangabe {
+
+	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit die Antwort beim Anlegen dieselbe ist wie danach. */
+	VertragPreissteigerung {
+		betrag = Geld.normiert(betrag);
+	}
 
 	Preissteigerung preissteigerung() {
 		return new Preissteigerung(art, prozent, betrag, rhythmus, naechsteAm);

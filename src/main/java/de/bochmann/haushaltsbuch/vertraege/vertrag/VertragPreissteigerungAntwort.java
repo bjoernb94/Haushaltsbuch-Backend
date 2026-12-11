@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
 import org.jspecify.annotations.Nullable;
@@ -12,7 +11,7 @@ import java.time.LocalDate;
 record VertragPreissteigerungAntwort(
 		Steigerungsart art,
 		@Nullable BigDecimal prozent,
-		@Nullable Betrag betrag,
+		@Nullable BigDecimal betrag,
 		Erhoehungsrhythmus rhythmus,
 		LocalDate naechsteAm) {
 

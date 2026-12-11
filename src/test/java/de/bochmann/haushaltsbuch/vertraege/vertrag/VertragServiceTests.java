@@ -6,6 +6,8 @@ import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
+import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Monate;
@@ -41,7 +43,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -70,7 +73,7 @@ class VertragServiceTests {
 	private final UUID haushalt = UUID.randomUUID();
 
 	static VertragAnfrage anfrage(UUID kategorieId) {
-		return new VertragAnfrage("Musterversicherung AG", "Kfz-Versicherung", kategorieId, "KFZ-4711",
+		return new VertragAnfrage("Musterversicherung AG", "Kfz-Versicherung", kategorieId, "KFZ-4711", "EUR",
 				preis(LocalDate.of(2023, 1, 1), "586.80"),
 				Zahlweise.JAEHRLICH, Zahlungsweg.LASTSCHRIFT, null, List.of(), null, null, true, true, LocalDate.of(2023, 1, 1),
 				LocalDate.of(2023, 12, 31), Verlaengerung.ZWOELF_MONATE, 1, null, "Notiz");
@@ -78,7 +81,7 @@ class VertragServiceTests {
 
 	/** Ein einziger Preis, gültig ab {@code beginn} (dem Vertragsbeginn). */
 	static List<VertragPreisAnfrage> preis(LocalDate beginn, String wert) {
-		return List.of(new VertragPreisAnfrage(beginn, euro(wert), null));
+		return List.of(new VertragPreisAnfrage(beginn, geld(wert), null));
 	}
 
 	@Test
@@ -89,12 +92,12 @@ class VertragServiceTests {
 				.isEqualTo(haushalt);
 		assertThat(vertrag.kategorie().schluessel()).isEqualTo(VertragKategorieSchluessel.VERSICHERUNG);
 		assertThat(vertrag.version()).isZero();
-		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(euro("48.90"));
+		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(geld("48.90"));
 	}
 
 	@Test
 	void leertUnpassendeAngaben() {
-		var rundfunk = new VertragAnfrage("Beitragsservice", null, VERSICHERUNG, null, preis(LocalDate.of(2020, 1, 1), "55.08"),
+		var rundfunk = new VertragAnfrage("Beitragsservice", null, VERSICHERUNG, null, "EUR", preis(LocalDate.of(2020, 1, 1), "55.08"),
 				Zahlweise.VIERTELJAEHRLICH, null, null, List.of(), null, null, true, false, LocalDate.of(2020, 1, 1), null,
 				Verlaengerung.MONATLICH, 3, null, null);
 
@@ -231,7 +234,7 @@ class VertragServiceTests {
 
 	/** Monatlich 10 € ab {@code beginn}, Verlängerung um zwölf Monate ab Beginn mit einem Monat Frist. */
 	private static VertragAnfrage ab(String anbieter, LocalDate beginn, LocalDate gekuendigtZum) {
-		return new VertragAnfrage(anbieter, null, VERSICHERUNG, null, preis(beginn, "10.00"), Zahlweise.MONATLICH, null, null,
+		return new VertragAnfrage(anbieter, null, VERSICHERUNG, null, "EUR", preis(beginn, "10.00"), Zahlweise.MONATLICH, null, null,
 				List.of(), null, null, true, true, beginn, null, Verlaengerung.ZWOELF_MONATE, 1, gekuendigtZum, null);
 	}
 
@@ -261,13 +264,13 @@ class VertragServiceTests {
 				new Kuendigung(Kuendigungsart.GEKUENDIGT, null, heute.plusDays(100), 1, false));
 		assertThat(storniert.berechnet().status()).isEqualTo(Vertragsstatus.STORNIERT);
 		assertThat(storniert.berechnet().kuendigung().art()).isEqualTo(Kuendigungsart.STORNIERT);
-		assertThat(storniert.berechnet().kostenImJahr()).isEqualTo(euro("0.00"));
+		assertThat(storniert.berechnet().kostenImJahr()).isEqualTo(geld("0.00"));
 		assertThat(storniert.berechnet().vertragsende()).isEqualTo(heute.plusDays(9));
 		assertThat(uebersicht.laufendeVertraege()).isEqualTo(1);
 		assertThat(uebersicht.kostenProMonat()).containsExactly(euro("10.00"));
 		assertThat(uebersicht.hatNichtBegonnene()).isTrue();
-		assertThat(uebersicht.kostenImJahr()).containsExactly(euro("120.00").plus(spaeter.berechnet().kostenImJahr())
-				.plus(spaeterGekuendigt.berechnet().kostenImJahr()));
+		assertThat(uebersicht.kostenImJahr()).containsExactly(new Betrag(geld("120.00")
+				.add(spaeter.berechnet().kostenImJahr()).add(spaeterGekuendigt.berechnet().kostenImJahr()), Waehrung.EUR));
 		assertThat(uebersicht.naechsteKuendigungsfristen())
 				.extracting(VertragsuebersichtAntwort.AnstehendeKuendigung::anbieter)
 				.containsExactlyInAnyOrder("Laufend", "Später");
@@ -280,9 +283,9 @@ class VertragServiceTests {
 	@Test
 	void rechnetMitDemJeweilsGueltigenPreis() {
 		LocalDate heute = LocalDate.now(clock);
-		var preise = List.of(new VertragPreisAnfrage(heute.plusDays(30), euro("12.00"), null),
-				new VertragPreisAnfrage(heute.minusYears(1), euro("10.00"), null),
-				new VertragPreisAnfrage(heute.minusDays(100), euro("11.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(heute.plusDays(30), geld("12.00"), null),
+				new VertragPreisAnfrage(heute.minusYears(1), geld("10.00"), null),
+				new VertragPreisAnfrage(heute.minusDays(100), geld("11.00"), null));
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), preise,
 				Zahlweise.MONATLICH, heute.minusYears(1), null)));
@@ -290,24 +293,24 @@ class VertragServiceTests {
 		assertThat(vertrag.preise()).extracting(VertragPreisAntwort::gueltigAb, VertragPreisAntwort::art)
 				.containsExactly(tuple(heute.minusYears(1), Preiszeilenart.FRUEHER), tuple(heute.minusDays(100), Preiszeilenart.AKTUELL),
 						tuple(heute.plusDays(30), Preiszeilenart.ANGEKUENDIGT));
-		assertThat(vertrag.betrag()).isEqualTo(euro("11.00"));
-		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(euro("11.00"));
+		assertThat(vertrag.betrag()).isEqualTo(geld("11.00"));
+		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(geld("11.00"));
 		assertThat(vertrag.berechnet().naechstePreisaenderung())
-				.isEqualTo(new Preisaenderung(heute.plusDays(30), euro("12.00"), Preisaenderungsart.ANGEKUENDIGT));
+				.isEqualTo(new Preisaenderung(heute.plusDays(30), geld("12.00"), Preisaenderungsart.ANGEKUENDIGT));
 		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
 	@Test
 	void vertragInDerZukunftHatDenErstenPreis() {
 		LocalDate heute = LocalDate.now(clock);
-		var preise = List.of(new VertragPreisAnfrage(heute.plusMonths(2), euro("20.00"), null),
-				new VertragPreisAnfrage(heute.plusMonths(1), euro("15.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(heute.plusMonths(2), geld("20.00"), null),
+				new VertragPreisAnfrage(heute.plusMonths(1), geld("15.00"), null));
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), preise,
 				Zahlweise.MONATLICH, heute.plusMonths(1), null)));
 
 		assertThat(vertrag.berechnet().status()).isEqualTo(Vertragsstatus.NICHT_BEGONNEN);
-		assertThat(vertrag.betrag()).isEqualTo(euro("15.00"));
+		assertThat(vertrag.betrag()).isEqualTo(geld("15.00"));
 		assertThat(vertrag.preise()).extracting(VertragPreisAntwort::art)
 				.containsExactly(Preiszeilenart.AKTUELL, Preiszeilenart.ANGEKUENDIGT);
 		assertThat(vertrag.berechnet().naechstePreisaenderung().ab()).isEqualTo(heute.plusMonths(2));
@@ -321,18 +324,18 @@ class VertragServiceTests {
 	void beendeterVertragHatDenPreisAmLetztenTag() {
 		LocalDate heute = LocalDate.now(clock);
 		LocalDate ende = heute.minusDays(20);
-		var preise = List.of(new VertragPreisAnfrage(heute.minusMonths(3), euro("10.00"), null),
-				new VertragPreisAnfrage(ende, euro("12.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(heute.minusMonths(3), geld("10.00"), null),
+				new VertragPreisAnfrage(ende, geld("12.00"), null));
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), preise,
 				Zahlweise.MONATLICH, heute.minusMonths(3), ende)));
 
 		assertThat(vertrag.berechnet().status()).isEqualTo(Vertragsstatus.BEENDET);
-		assertThat(vertrag.betrag()).isEqualTo(euro("12.00"));
+		assertThat(vertrag.betrag()).isEqualTo(geld("12.00"));
 		assertThat(vertrag.preise()).extracting(VertragPreisAntwort::art)
 				.containsExactly(Preiszeilenart.FRUEHER, Preiszeilenart.AKTUELL);
 
-		var danach = List.of(preise.getFirst(), new VertragPreisAnfrage(ende.plusDays(1), euro("12.00"), null));
+		var danach = List.of(preise.getFirst(), new VertragPreisAnfrage(ende.plusDays(1), geld("12.00"), null));
 		assertThatThrownBy(() -> HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), danach,
 				Zahlweise.MONATLICH, heute.minusMonths(3), ende))))
 				.isInstanceOfSatisfying(UngueltigeEingabeException.class, e -> assertThat(e.getVerstoesse())
@@ -344,8 +347,8 @@ class VertragServiceTests {
 	@Test
 	void preiseInAndererReihenfolgeBehaltenVersion() {
 		LocalDate heute = LocalDate.now(clock);
-		var a = new VertragPreisAnfrage(heute.minusYears(1), euro("10.00"), null);
-		var b = new VertragPreisAnfrage(heute.plusDays(30), euro("12.00"), null);
+		var a = new VertragPreisAnfrage(heute.minusYears(1), geld("10.00"), null);
+		var b = new VertragPreisAnfrage(heute.plusDays(30), geld("12.00"), null);
 		var angelegt = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), List.of(a, b),
 				Zahlweise.MONATLICH, heute.minusYears(1), null)));
 
@@ -357,7 +360,7 @@ class VertragServiceTests {
 		assertThat(gleich.version()).isZero();
 		assertThat(weniger.version()).isEqualTo(1);
 		assertThat(weniger.preise())
-				.containsExactly(new VertragPreisAntwort(heute.minusYears(1), euro("10.00"), Preiszeilenart.AKTUELL, false));
+				.containsExactly(new VertragPreisAntwort(heute.minusYears(1), geld("10.00"), Preiszeilenart.AKTUELL, false));
 		assertThat(weniger.berechnet().naechstePreisaenderung()).isNull();
 	}
 
@@ -367,14 +370,14 @@ class VertragServiceTests {
 		// Ein Jahr Laufzeit ab dem neuen Beginn, wenn das alte Laufzeitende davor läge (LaufzeitendeNachBeginn).
 		LocalDate laufzeitende = a.laufzeitende() != null && a.laufzeitende().isBefore(beginn)
 				? beginn.plusYears(1).minusDays(1) : a.laufzeitende();
-		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), preise, zahlweise,
+		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(), preise, zahlweise,
 				a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), beginn, laufzeitende, a.verlaengerung(),
 				a.kuendigungsfristMonate(), gekuendigtZum, a.notiz());
 	}
 
 	/** {@code a} mit eigenem Anteil in Prozent. */
 	private static VertragAnfrage mitAnteil(VertragAnfrage a, String prozent) {
-		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.preise(),
+		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(), a.preise(),
 				a.zahlweise(), a.zahlungsweg(), prozent != null ? new BigDecimal(prozent) : null,
 				a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), a.beginn(), a.laufzeitende(), a.verlaengerung(), a.kuendigungsfristMonate(),
 				a.gekuendigtZum(), a.notiz());
@@ -393,14 +396,14 @@ class VertragServiceTests {
 
 		assertThat(haelfte.anteilProzent()).isEqualTo(new BigDecimal("50.0"));
 		assertThat(haelfte.berechnet().eigenerAnteil())
-				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(euro("5.00"), euro("5.00"), euro("60.00")));
+				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("5.00"), geld("5.00"), geld("60.00")));
 		// 10 € × 33,3 % = 3,33 € je Abbuchung; 120 € × 33,3 % = 39,96 € im Jahr, ÷ 12 = 3,33 € im Monat.
 		assertThat(drittel.berechnet().eigenerAnteil())
-				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(euro("3.33"), euro("3.33"), euro("39.96")));
+				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("3.33"), geld("3.33"), geld("39.96")));
 		// Abgebucht wird weiter der volle Betrag.
-		assertThat(drittel.betrag()).isEqualTo(euro("10.00"));
-		assertThat(drittel.berechnet().kostenProMonat()).isEqualTo(euro("10.00"));
-		assertThat(drittel.berechnet().kostenImJahr()).isEqualTo(euro("120.00"));
+		assertThat(drittel.betrag()).isEqualTo(geld("10.00"));
+		assertThat(drittel.berechnet().kostenProMonat()).isEqualTo(geld("10.00"));
+		assertThat(drittel.berechnet().kostenImJahr()).isEqualTo(geld("120.00"));
 		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(drittel.id()))).isEqualTo(drittel);
 	}
 
@@ -417,10 +420,10 @@ class VertragServiceTests {
 		var drittel = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mitAnteil(jaehrlich, "33.3")));
 
 		assertThat(haelfte.berechnet().eigenerAnteil())
-				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(euro("293.40"), euro("24.45"), euro("293.40")));
+				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("293.40"), geld("24.45"), geld("293.40")));
 		assertThat(drittel.berechnet().eigenerAnteil())
-				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(euro("195.40"), euro("16.28"), euro("195.40")));
-		assertThat(drittel.betrag()).isEqualTo(euro("586.80"));
+				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("195.40"), geld("16.28"), geld("195.40")));
+		assertThat(drittel.betrag()).isEqualTo(geld("586.80"));
 	}
 
 	@Test
@@ -469,7 +472,7 @@ class VertragServiceTests {
 			var erster = service.anlegen(geteilt);
 			service.anlegen(geteilt);
 			assertThat(erster.berechnet().eigenerAnteil())
-					.isEqualTo(new VertragAntwort.VertragEigenerAnteil(euro("5.01"), euro("0.42"), euro("5.01")));
+					.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("5.01"), geld("0.42"), geld("5.01")));
 			return null;
 		});
 
@@ -500,14 +503,14 @@ class VertragServiceTests {
 
 	/** {@code a} mit den Einmalkosten {@code eintraege}. */
 	private static VertragAnfrage mitEinmalkosten(VertragAnfrage a, VertragEinmalkostenAnfrage... eintraege) {
-		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.preise(),
+		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(), a.preise(),
 				a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), List.of(eintraege), a.preissteigerung(),
 				a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(),
 				a.beginn(), a.laufzeitende(), a.verlaengerung(), a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz());
 	}
 
 	private static VertragEinmalkostenAnfrage einmal(String bezeichnung, String wert, LocalDate faelligAm) {
-		return new VertragEinmalkostenAnfrage(bezeichnung, euro(wert), faelligAm);
+		return new VertragEinmalkostenAnfrage(bezeichnung, geld(wert), faelligAm);
 	}
 
 	/** Sortiert nach Fälligkeit und Bezeichnung, gleiche Einträge bleiben; die Summe zählt alle, voll. */
@@ -521,14 +524,14 @@ class VertragServiceTests {
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage));
 
 		assertThat(vertrag.einmalkosten()).containsExactly(
-				new VertragEinmalkostenAntwort("Anschluss", euro("49.00"), LocalDate.of(jahr - 1, 3, 1)),
-				new VertragEinmalkostenAntwort("Router", euro("99.99"), LocalDate.of(jahr, 3, 1)),
-				new VertragEinmalkostenAntwort("Router", euro("99.99"), LocalDate.of(jahr, 3, 1)));
-		assertThat(vertrag.berechnet().einmalkosten()).isEqualTo(euro("248.98"));
+				new VertragEinmalkostenAntwort("Anschluss", geld("49.00"), LocalDate.of(jahr - 1, 3, 1)),
+				new VertragEinmalkostenAntwort("Router", geld("99.99"), LocalDate.of(jahr, 3, 1)),
+				new VertragEinmalkostenAntwort("Router", geld("99.99"), LocalDate.of(jahr, 3, 1)));
+		assertThat(vertrag.berechnet().einmalkosten()).isEqualTo(geld("248.98"));
 		// Laufende Kosten und eigener Anteil ohne Einmalkosten.
-		assertThat(vertrag.berechnet().kostenImJahr()).isEqualTo(euro("120.00"));
+		assertThat(vertrag.berechnet().kostenImJahr()).isEqualTo(geld("120.00"));
 		assertThat(vertrag.berechnet().eigenerAnteil())
-				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(euro("5.00"), euro("5.00"), euro("60.00")));
+				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("5.00"), geld("5.00"), geld("60.00")));
 		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
@@ -537,7 +540,7 @@ class VertragServiceTests {
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage(VERSICHERUNG)));
 
 		assertThat(vertrag.einmalkosten()).isEmpty();
-		assertThat(vertrag.berechnet().einmalkosten()).isEqualTo(euro("0.00"));
+		assertThat(vertrag.berechnet().einmalkosten()).isEqualTo(geld("0.00"));
 	}
 
 	/** Andere Reihenfolge ist keine Änderung; Entfernen schon, und der Vertrag lässt sich mit Einträgen löschen. */
@@ -557,7 +560,7 @@ class VertragServiceTests {
 		assertThat(gleich.version()).isZero();
 		assertThat(weniger.version()).isEqualTo(1);
 		assertThat(weniger.einmalkosten()).extracting(VertragEinmalkostenAntwort::bezeichnung).containsExactly("Router");
-		assertThat(weniger.berechnet().einmalkosten()).isEqualTo(euro("99.99"));
+		assertThat(weniger.berechnet().einmalkosten()).isEqualTo(geld("99.99"));
 		HaushaltKontext.fuer(haushalt, () -> {
 			service.loeschen(angelegt.id(), 1);
 			return null;
@@ -608,7 +611,7 @@ class VertragServiceTests {
 	/** {@code a} mit Preissteigerung, Garantie und Erinnerung. */
 	private static VertragAnfrage mitSteigerung(VertragAnfrage a, VertragPreissteigerungAnfrage steigerung,
 			LocalDate garantieBis, boolean erinnerung) {
-		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.preise(),
+		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(), a.preise(),
 				a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), steigerung,
 				garantieBis, erinnerung, a.kuendbar(), a.beginn(), a.laufzeitende(), a.verlaengerung(),
 				a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz());
@@ -619,7 +622,7 @@ class VertragServiceTests {
 		LocalDate heute = LocalDate.now(clock);
 		LocalDate beginn = heute.minusYears(1);
 		return mitSteigerung(mit(anfrage(VERSICHERUNG), preis(beginn, "10.00"), Zahlweise.MONATLICH, beginn, null),
-				new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, euro("1.00"),
+				new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, geld("1.00"),
 						Erhoehungsrhythmus.VIERTELJAEHRLICH, heute), null, true);
 	}
 
@@ -631,20 +634,20 @@ class VertragServiceTests {
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(steigtAbHeute()));
 
 		assertThat(vertrag.preissteigerung()).isEqualTo(new VertragPreissteigerungAntwort(Steigerungsart.BETRAG, null,
-				euro("1.00"), Erhoehungsrhythmus.VIERTELJAEHRLICH, heute));
+				geld("1.00"), Erhoehungsrhythmus.VIERTELJAEHRLICH, heute));
 		assertThat(vertrag.preise()).containsExactly(
-				new VertragPreisAntwort(heute.minusYears(1), euro("10.00"), Preiszeilenart.FRUEHER, false),
-				new VertragPreisAntwort(heute, euro("11.00"), Preiszeilenart.AKTUELL, true));
-		assertThat(vertrag.betrag()).isEqualTo(euro("11.00"));
+				new VertragPreisAntwort(heute.minusYears(1), geld("10.00"), Preiszeilenart.FRUEHER, false),
+				new VertragPreisAntwort(heute, geld("11.00"), Preiszeilenart.AKTUELL, true));
+		assertThat(vertrag.betrag()).isEqualTo(geld("11.00"));
 		assertThat(vertrag.betragErrechnet()).isFalse();
-		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(euro("11.00"));
+		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(geld("11.00"));
 		// Termine wie in der Prognose: Ist heute ein Monatsletzter, bleiben sie es (30.11. → 28.02. → 31.05.).
 		assertThat(vertrag.berechnet().prognose()).containsExactly(
-				new Prognosepreis(Monate.plus(heute, 3), euro("12.00")),
-				new Prognosepreis(Monate.plus(heute, 6), euro("13.00")),
-				new Prognosepreis(Monate.plus(heute, 9), euro("14.00")));
+				new Prognosepreis(Monate.plus(heute, 3), geld("12.00")),
+				new Prognosepreis(Monate.plus(heute, 6), geld("13.00")),
+				new Prognosepreis(Monate.plus(heute, 9), geld("14.00")));
 		assertThat(vertrag.berechnet().naechstePreisaenderung())
-				.isEqualTo(new Preisaenderung(Monate.plus(heute, 3), euro("12.00"), Preisaenderungsart.PROGNOSE));
+				.isEqualTo(new Preisaenderung(Monate.plus(heute, 3), geld("12.00"), Preisaenderungsart.PROGNOSE));
 		// Prognose im Jahr nur, wenn die nächste Erhöhung noch in dieses Jahr fällt.
 		boolean prognoseImJahr = Monate.plus(heute, 3).getYear() == heute.getYear();
 		assertThat(vertrag.berechnet().kostenImJahrMitPrognose()).isEqualTo(prognoseImJahr);
@@ -671,15 +674,15 @@ class VertragServiceTests {
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(seitFuenfJahren()));
 		LocalDate beginn = vertrag.beginn();
 
-		assertThat(vertrag.preise()).extracting(VertragPreisAntwort::gueltigAb, p -> p.betrag().wert().toPlainString(),
+		assertThat(vertrag.preise()).extracting(VertragPreisAntwort::gueltigAb, p -> p.betrag().toPlainString(),
 				VertragPreisAntwort::automatisch).containsExactly(
 				tuple(beginn, "100.00", false), tuple(beginn.plusYears(1), "102.00", true),
 				tuple(beginn.plusYears(2), "104.04", true), tuple(beginn.plusYears(3), "106.12", true),
 				tuple(beginn.plusYears(4), "108.24", true), tuple(beginn.plusYears(5), "110.40", true));
-		assertThat(vertrag.betrag()).isEqualTo(euro("110.40"));
+		assertThat(vertrag.betrag()).isEqualTo(geld("110.40"));
 		assertThat(vertrag.betragErrechnet()).isFalse();
 		assertThat(vertrag.berechnet().prognose()).first()
-				.isEqualTo(new Prognosepreis(beginn.plusYears(6), euro("112.61")));
+				.isEqualTo(new Prognosepreis(beginn.plusYears(6), geld("112.61")));
 		assertThat(jdbc.sql("SELECT count(*) FROM vertrag_preis WHERE vertrag_id = ? AND automatisch")
 				.param(vertrag.id()).query(Long.class).single()).isEqualTo(5);
 	}
@@ -705,22 +708,22 @@ class VertragServiceTests {
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(a));
 		var preise = new ArrayList<>(zurueck(vertrag.preise()));
 		var dritter = preise.get(3);
-		preise.set(3, new VertragPreisAnfrage(dritter.gueltigAb(), euro("107.00"), true));
+		preise.set(3, new VertragPreisAnfrage(dritter.gueltigAb(), geld("107.00"), true));
 
 		var geaendert = HaushaltKontext.fuer(haushalt,
 				() -> service.aendern(vertrag.id(), aenderung(0, mit(a, preise, a.zahlweise(), a.beginn(), null))));
 
 		assertThat(geaendert.preise()).extracting(VertragPreisAntwort::automatisch)
 				.containsExactly(false, true, true, false, true, true);
-		assertThat(geaendert.preise().get(3).betrag()).isEqualTo(euro("107.00"));
-		assertThat(geaendert.preise().get(5).betrag()).isEqualTo(euro("110.40"));
+		assertThat(geaendert.preise().get(3).betrag()).isEqualTo(geld("107.00"));
+		assertThat(geaendert.preise().get(5).betrag()).isEqualTo(geld("110.40"));
 	}
 
 	/** {@code automatisch} für einen Eintrag, den das Backend nicht angelegt hat, wird ein eingetragener Preis. */
 	@Test
 	void unbekannterAutomatischerPreisIstEingetragen() {
 		LocalDate heute = LocalDate.now(clock);
-		var preise = List.of(new VertragPreisAnfrage(heute.minusYears(1), euro("10.00"), true));
+		var preise = List.of(new VertragPreisAnfrage(heute.minusYears(1), geld("10.00"), true));
 
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(mit(anfrage(VERSICHERUNG), preise,
 				Zahlweise.MONATLICH, heute.minusYears(1), null)));
@@ -741,7 +744,7 @@ class VertragServiceTests {
 
 		assertThat(luecke.preise()).extracting(VertragPreisAntwort::gueltigAb).doesNotContain(vertrag.preise().get(2).gueltigAb())
 				.hasSize(5);
-		assertThat(luecke.betrag()).isEqualTo(euro("110.40"));
+		assertThat(luecke.betrag()).isEqualTo(geld("110.40"));
 	}
 
 	/** Eine geänderte Regel wirkt nur nach vorn: Gespeicherte Stufen bleiben, die Prognose rechnet mit der neuen. */
@@ -758,7 +761,7 @@ class VertragServiceTests {
 
 		assertThat(geaendert.preise()).isEqualTo(vertrag.preise());
 		assertThat(geaendert.berechnet().prognose()).first()
-				.isEqualTo(new Prognosepreis(vertrag.beginn().plusYears(6), euro("113.71")));
+				.isEqualTo(new Prognosepreis(vertrag.beginn().plusYears(6), geld("113.71")));
 	}
 
 	/** Bestehende Verträge ohne gespeicherte Stufen: errechnet beim Lesen, angelegt beim nächsten Speichern. */
@@ -771,7 +774,7 @@ class VertragServiceTests {
 
 		var gelesen = HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()));
 
-		assertThat(gelesen.betrag()).isEqualTo(euro("110.40"));
+		assertThat(gelesen.betrag()).isEqualTo(geld("110.40"));
 		assertThat(gelesen.betragErrechnet()).isTrue();
 		assertThat(gelesen.preise()).singleElement().extracting(VertragPreisAntwort::art).isEqualTo(Preiszeilenart.AKTUELL);
 		assertThat(gelesen.berechnet().preisverlauf()).extracting(Preispunkt::art).containsExactly(Preispunktart.GEZAHLT,
@@ -798,18 +801,18 @@ class VertragServiceTests {
 				aenderung(0, mit(a, ohneNeueste, a.zahlweise(), a.beginn(), null))));
 
 		assertThat(fallA.preise()).hasSize(5);
-		assertThat(fallA.betrag()).isEqualTo(euro("108.24"));
+		assertThat(fallA.betrag()).isEqualTo(geld("108.24"));
 		assertThat(fallA.betragErrechnet()).isFalse();
 		assertThat(fallA.berechnet().preisverlauf()).extracting(Preispunkt::art).doesNotContain(Preispunktart.ERRECHNET);
 		assertThat(fallA.berechnet().prognose()).first()
-				.isEqualTo(new Prognosepreis(vertrag.beginn().plusYears(6), euro("110.40")));
+				.isEqualTo(new Prognosepreis(vertrag.beginn().plusYears(6), geld("110.40")));
 
 		var fallC = HaushaltKontext.fuer(haushalt, () -> service.aendern(vertrag.id(),
 				aenderung(fallA.version(), mit(a, zurueck(fallA.preise()).subList(0, 1), a.zahlweise(), a.beginn(),
 						null))));
 
 		assertThat(fallC.preise()).singleElement().extracting(VertragPreisAntwort::automatisch).isEqualTo(false);
-		assertThat(fallC.betrag()).isEqualTo(euro("100.00"));
+		assertThat(fallC.betrag()).isEqualTo(geld("100.00"));
 		assertThat(fallC.betragErrechnet()).isFalse();
 		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(fallC);
 	}
@@ -869,7 +872,7 @@ class VertragServiceTests {
 
 		var vorschau = vorschauService.vorschau(vorschau(a));
 
-		assertThat(vorschau.betrag()).isEqualTo(euro("110.40"));
+		assertThat(vorschau.betrag()).isEqualTo(geld("110.40"));
 		assertThat(vorschau.preise()).extracting(VertragVorschauPreisAntwort::neu)
 				.containsExactly(false, true, true, true, true, true);
 		assertThat(vorschau.preise()).filteredOn(VertragVorschauPreisAntwort::neu)
@@ -995,18 +998,18 @@ class VertragServiceTests {
 	void vorschauWieGespeicherterVertrag() {
 		var a = anfrage(VERSICHERUNG);
 		LocalDate heute = LocalDate.now(clock);
-		var gekuendigt = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+		var gekuendigt = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(),
 				a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), true, a.beginn(),
 				a.laufzeitende(), a.verlaengerung(), a.kuendigungsfristMonate(), heute.plusDays(30), a.notiz());
 		// Nicht kündbar mit Verlängerung und Frist: beides wird verworfen, auch die Frist in der Kündigung.
-		var nichtKuendbar = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+		var nichtKuendbar = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(),
 				a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), false, a.beginn(),
 				a.laufzeitende(), a.verlaengerung(), 3, null, a.notiz());
 		// Alles zusammen: mehrere Preise, Anteil, Einmalkosten, Preissteigerung mit Garantie.
-		var preise = List.of(new VertragPreisAnfrage(heute.minusMonths(5), euro("10.00"), null),
-				new VertragPreisAnfrage(heute.plusDays(40), euro("11.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(heute.minusMonths(5), geld("10.00"), null),
+				new VertragPreisAnfrage(heute.plusDays(40), geld("11.00"), null));
 		var voll = mitSteigerung(mitEinmalkosten(mitAnteil(mit(anfrage(VERSICHERUNG), preise, Zahlweise.MONATLICH,
 						heute.minusMonths(5), null), "33.3"), einmal("Router", "99.99", heute)),
 				new VertragPreissteigerungAnfrage(Steigerungsart.PROZENT, new BigDecimal("2.5"), null,
@@ -1024,7 +1027,7 @@ class VertragServiceTests {
 
 	/** Die Angaben von {@code anfrage} als Änderung mit {@code version}. */
 	static VertragAenderung aenderung(long version, VertragAnfrage a) {
-		return new VertragAenderung(version, a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+		return new VertragAenderung(version, a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), a.beginn(), a.laufzeitende(),
 				a.verlaengerung(), a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz(), List.of());
 	}
@@ -1032,7 +1035,7 @@ class VertragServiceTests {
 	/** Wie {@link #anfrage}, aber monatlich 50 € statt jährlich 586,80 €. */
 	private static VertragAnfrage monatlich() {
 		var a = anfrage(VERSICHERUNG);
-		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				preis(a.beginn(), "50.00"),
 				Zahlweise.MONATLICH, a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), a.beginn(), a.laufzeitende(),
 				a.verlaengerung(), a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz());
@@ -1048,7 +1051,7 @@ class VertragServiceTests {
 		assertThat(geaendert.version()).isEqualTo(angelegt.version() + 1);
 		assertThat(geaendert.zahlweise()).isEqualTo(Zahlweise.MONATLICH);
 		// Zwölf Abbuchungen im Jahr am 1. (Beginn 01.01.2023).
-		assertThat(geaendert.berechnet().kostenImJahr()).isEqualTo(euro("600.00"));
+		assertThat(geaendert.berechnet().kostenImJahr()).isEqualTo(geld("600.00"));
 		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(angelegt.id()))).isEqualTo(geaendert);
 	}
 
@@ -1078,7 +1081,7 @@ class VertragServiceTests {
 	void nichtKuendbarLeertVerlaengerungUndFrist() {
 		var angelegt = HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage(VERSICHERUNG)));
 		var a = anfrage(VERSICHERUNG);
-		var nichtKuendbar = new VertragAenderung(0L, a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+		var nichtKuendbar = new VertragAenderung(0L, a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), false, a.beginn(), a.laufzeitende(),
 				a.verlaengerung(), a.kuendigungsfristMonate(), null, null, List.of());
 
@@ -1131,7 +1134,7 @@ class VertragServiceTests {
 			LocalDate laufzeitende, Verlaengerung verlaengerung, Integer frist, LocalDate gekuendigtZum) {
 		// Beginn vor einem Jahr im Raster von heute + 10 Tagen: ohne Laufzeitende enden die Verträge heute + 9 Tage.
 		LocalDate beginn = LocalDate.now(clock).plusDays(10).minusYears(1);
-		service.anlegen(new VertragAnfrage(anbieter, bezeichnung, VERSICHERUNG, null, preis(beginn, "10.00"), zahlweise,
+		service.anlegen(new VertragAnfrage(anbieter, bezeichnung, VERSICHERUNG, null, "EUR", preis(beginn, "10.00"), zahlweise,
 				null, null, List.of(), null, null, true,
 				kuendbar, beginn, laufzeitende, verlaengerung, frist,
 				gekuendigtZum, null));
