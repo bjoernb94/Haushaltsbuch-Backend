@@ -99,9 +99,9 @@ nachher=$(git status --porcelain -- "${ERZEUGT[@]}")
 if [ -z "$nachher" ]; then
   ergebnis doku ok 'docs/module, openapi.json, datenmodell.md aktuell'
 elif [ -n "$vorher" ]; then
-  ergebnis doku FEHLER "schon vorher geändert, nicht committet: $(echo "$nachher" | awk '{print $2}' | paste -sd ' ')"
+  ergebnis doku FEHLER "schon vorher geändert, nicht committet: $(echo "$nachher" | awk '{print $2}' | paste -sd ' ' -)"
 else
-  ergebnis doku FEHLER "neu erzeugt, mit committen: $(echo "$nachher" | awk '{print $2}' | paste -sd ' ')"
+  ergebnis doku FEHLER "neu erzeugt, mit committen: $(echo "$nachher" | awk '{print $2}' | paste -sd ' ' -)"
 fi
 
 echo
