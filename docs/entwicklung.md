@@ -361,7 +361,8 @@ Beim Speichern ist zu beachten:
   `geteilt` runden sofort und taugen nur für den letzten Schritt
   ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
 - Fachliche Daten sind `LocalDate`. „Heute“ ist `LocalDate.now(clock)` mit dem `Clock`-Bean
-  (Europe/Berlin, `shared.zeit`), damit Tests das Datum festlegen können. Zeitstempel sind `Instant`.
+  (Europe/Berlin, `shared.zeit`), damit Tests das Datum festlegen können. Zeitstempel sind `Instant`, „jetzt“ ist
+  `clock.instant()`; nie `Instant.now()` oder `LocalDate.now()` ohne `Clock`.
   Datumsfelder in Anfrage-DTOs bekommen `@PlausiblesDatum` (1900–2199): Extremwerte ergäben sonst beim
   Weiterzählen einen Überlauf oder einen Datenbankfehler, also 500 statt 400.
 - Berechnungen gehören ins Backend, die SPA formatiert nur ([ADR 0010](entscheidungen/0010-berechnungen-nur-im-backend.md)).

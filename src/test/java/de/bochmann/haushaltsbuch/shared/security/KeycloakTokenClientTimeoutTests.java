@@ -8,6 +8,7 @@ import org.junit.jupiter.api.function.Executable;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 
@@ -84,7 +85,7 @@ class KeycloakTokenClientTimeoutTests {
 
 	private KeycloakTokenClient tokenClient() {
 		return new AnmeldungConfig().keycloakTokenClient(keycloak.uri() + REALM, "haushaltsbuch-backend", "geheim",
-				LangsamerServer.requestFactory());
+				LangsamerServer.requestFactory(), Clock.systemUTC());
 	}
 
 	private static void brichtAb(Executable aufruf) {

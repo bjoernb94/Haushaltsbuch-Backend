@@ -10,7 +10,9 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +34,10 @@ class KeycloakTokenClientTests {
 
 	private MockRestServiceServer server;
 
+	private static final Instant JETZT = Instant.parse("2026-03-01T10:00:00Z");
+
+	private final Clock clock = Clock.fixed(JETZT, ZoneId.of("Europe/Berlin"));
+
 	private final JwtDecoder jwtDecoder = mock(JwtDecoder.class);
 
 	private KeycloakTokenClient tokenClient;
@@ -40,7 +46,7 @@ class KeycloakTokenClientTests {
 	void setUp() {
 		RestClient.Builder builder = RestClient.builder().baseUrl(OIDC_URI);
 		server = MockRestServiceServer.bindTo(builder).build();
-		tokenClient = new KeycloakTokenClient(builder.build(), jwtDecoder, "haushaltsbuch-backend", "geheim");
+		tokenClient = new KeycloakTokenClient(builder.build(), jwtDecoder, "haushaltsbuch-backend", "geheim", clock);
 	}
 
 	@Test
@@ -65,9 +71,8 @@ class KeycloakTokenClientTests {
 
 		assertThat(anmeldedaten.idToken().getSubject()).isEqualTo("4f9d3c2e-6a1b-4c8d-9e0f-123456789abc");
 		assertThat(anmeldedaten.tokens().refreshToken()).isEqualTo("rt");
-		assertThat(anmeldedaten.tokens().accessTokenAblauf()).isAfter(Instant.now().plusSeconds(290));
-		assertThat(anmeldedaten.tokens().refreshTokenAblauf())
-				.isBetween(Instant.now().plusSeconds(1790), Instant.now().plusSeconds(1800));
+		assertThat(anmeldedaten.tokens().accessTokenAblauf()).isEqualTo(JETZT.plusSeconds(300));
+		assertThat(anmeldedaten.tokens().refreshTokenAblauf()).isEqualTo(JETZT.plusSeconds(1800));
 		server.verify();
 	}
 

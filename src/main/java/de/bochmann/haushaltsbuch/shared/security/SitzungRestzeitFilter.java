@@ -9,6 +9,7 @@ import org.springframework.security.web.util.OnCommittedResponseWrapper;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -29,6 +30,12 @@ class SitzungRestzeitFilter extends OncePerRequestFilter {
 
 	static final String MAX_REST = "Sitzung-Max-Rest";
 
+	private final Clock clock;
+
+	SitzungRestzeitFilter(Clock clock) {
+		this.clock = clock;
+	}
+
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
 		return !request.getRequestURI().startsWith(request.getContextPath() + "/api/");
@@ -48,7 +55,7 @@ class SitzungRestzeitFilter extends OncePerRequestFilter {
 	}
 
 	/** Schreibt die Header einmal, unmittelbar bevor die Antwort festgeschrieben wird. */
-	private static final class MitRestzeit extends OnCommittedResponseWrapper {
+	private final class MitRestzeit extends OnCommittedResponseWrapper {
 
 		private final HttpServletRequest request;
 
@@ -71,12 +78,12 @@ class SitzungRestzeitFilter extends OncePerRequestFilter {
 
 	}
 
-	private static void schreiben(HttpServletRequest request, HttpServletResponse response) {
+	private void schreiben(HttpServletRequest request, HttpServletResponse response) {
 		HttpSession session = request.getSession(false);
 		if (session == null || !(session.getAttribute(KeycloakSitzung.ATTRIBUT) instanceof KeycloakSitzung sitzung)) {
 			return;
 		}
-		Instant jetzt = Instant.now();
+		Instant jetzt = clock.instant();
 		// Dieser Request zählt als Aktivität: Die Session läuft ab jetzt wieder den vollen Timeout.
 		Duration sessionTimeout = session.getMaxInactiveInterval() > 0
 				? Duration.ofSeconds(session.getMaxInactiveInterval()) : null;

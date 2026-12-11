@@ -18,6 +18,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfLogoutHandler;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -57,14 +58,17 @@ public class Anmeldung {
 
 	private final LogoutHandler sessionBeenden;
 
+	private final Clock clock;
+
 	private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
 
 	private final SecurityContextHolderStrategy securityContextHolderStrategy =
 			SecurityContextHolder.getContextHolderStrategy();
 
 	Anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm realm, NutzerAbfrage nutzerAbfrage,
-			SessionAuthenticationStrategy sessionStrategie, CsrfTokenRepository csrfTokenRepository) {
+			SessionAuthenticationStrategy sessionStrategie, CsrfTokenRepository csrfTokenRepository, Clock clock) {
 		this.tokenClient = tokenClient;
+		this.clock = clock;
 		this.realm = realm;
 		this.nutzerAbfrage = nutzerAbfrage;
 		this.sessionStrategie = sessionStrategie;
@@ -85,7 +89,7 @@ public class Anmeldung {
 	 */
 	public void anmelden(String email, String passwort, HttpServletRequest request, HttpServletResponse response) {
 		// Etwas vor Keycloak gemessen: Das Ende liegt dann eher zu früh als zu spät.
-		Instant beginn = Instant.now();
+		Instant beginn = clock.instant();
 		var anmeldedaten = tokenClient.anmelden(email, passwort);
 		var nutzer = new DefaultOidcUser(List.of(), anmeldedaten.idToken(), IdTokenClaimNames.SUB);
 		var authentication = new OAuth2AuthenticationToken(nutzer, nutzer.getAuthorities(), "keycloak");

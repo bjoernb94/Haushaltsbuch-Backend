@@ -29,6 +29,7 @@ import org.springframework.web.servlet.FlashMap;
 import org.springframework.web.servlet.FlashMapManager;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+import java.time.Clock;
 import java.util.UUID;
 
 /**
@@ -112,7 +113,8 @@ class SecurityConfig {
 			KeycloakTokenClient tokenClient, Sitzungserneuerung sitzungserneuerung,
 			CsrfTokenRepository csrfTokenRepository,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver fehlerBehandlung,
-			@Value("${haushaltsbuch.security.openapi-public:false}") boolean openApiPublic) throws Exception {
+			@Value("${haushaltsbuch.security.openapi-public:false}") boolean openApiPublic, Clock clock)
+			throws Exception {
 		http.authorizeHttpRequests(auth -> {
 			if (openApiPublic) {
 				auth.requestMatchers(OPENAPI_PATHS).permitAll();
@@ -131,7 +133,7 @@ class SecurityConfig {
 
 		// Restzeit der Sitzung in jeder Antwort unter /api/** (Header Sitzung-Rest, Sitzung-Max-Rest); außen, damit
 		// sie den Stand nach dem Request zeigt.
-		http.addFilterBefore(new SitzungRestzeitFilter(), SecurityContextHolderFilter.class);
+		http.addFilterBefore(new SitzungRestzeitFilter(clock), SecurityContextHolderFilter.class);
 		// Prüft bei Session-Anmeldungen regelmäßig, ob die Sitzung bei Keycloak noch besteht.
 		http.addFilterBefore(new SitzungErneuernFilter(sitzungserneuerung), SecurityContextHolderFilter.class);
 
