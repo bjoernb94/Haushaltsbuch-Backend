@@ -1,10 +1,12 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
+import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
@@ -26,6 +28,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -33,6 +36,7 @@ import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.when;
 
 /**
  * Wiederaufnahme nach einer Kündigung und Unterbrechungen beim Ändern und in der Vorschau (#166, ADR 0023). Die Daten
@@ -53,6 +57,9 @@ class VertragWiederaufnahmeTests {
 	@Autowired
 	private JdbcClient jdbcClient;
 
+	@Autowired
+	private HaushaltAbfrage haushaltAbfrage;
+
 	private final UUID haushalt = UUID.randomUUID();
 
 	private LocalDate heute;
@@ -72,6 +79,7 @@ class VertragWiederaufnahmeTests {
 		beginn = heute.minusYears(2).withDayOfMonth(1);
 		ende = heute.withDayOfMonth(1).minusMonths(3).minusDays(1);
 		wieder = ende.plusDays(1).plusMonths(2);
+		when(haushaltAbfrage.waehrungVon(haushalt)).thenReturn(Optional.of(Waehrung.EUR));
 	}
 
 	private <T> T imHaushalt(Supplier<T> aufruf) {
@@ -288,6 +296,19 @@ class VertragWiederaufnahmeTests {
 		assertThat(wiederaufnehmen(vertrag, wieder, null).betrag()).isEqualTo(geld("11.00"));
 	}
 
+	/** Der neue Betrag hat höchstens die Nachkommastellen der Währung des Vertrags, in ISK also keine. */
+	@Test
+	void neuerBetragMitDenNachkommastellenDerWaehrung() {
+		var a = beendet();
+		var vertrag = anlegen(new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(),
+				"ISK", a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(), a.einmalkosten(),
+				a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(), a.beginn(),
+				a.laufzeitende(), a.verlaengerung(), a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz()));
+
+		feldfehler(() -> wiederaufnehmen(vertrag, wieder, geld("12.50")), "betrag", "Nachkommastellen");
+		assertThat(wiederaufnehmen(vertrag, wieder, geld("12")).betrag()).isEqualTo(geld("12.00"));
+	}
+
 	/** Jährlich +1 € ab dem Monat nach dem Ende: Der Termin fällt in die Unterbrechung oder auf die Wiederaufnahme. */
 	private VertragPreissteigerungAnfrage steigerungAb(LocalDate naechsteAm) {
 		return new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, geld("1.00"),
@@ -414,10 +435,10 @@ class VertragWiederaufnahmeTests {
 	void vorschauRechnetMitDenUnterbrechungen() {
 		var unterbrechung = new VertragVorschauUnterbrechung(ende.plusDays(1), heute.plusMonths(1).minusDays(1),
 				Unterbrechungsart.KUENDIGUNG);
-		var ohne = new VertragVorschauAnfrage(List.of(new VertragVorschauPreis(beginn, geld("10.00"), null)),
+		var ohne = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(beginn, geld("10.00"), null)),
 				Zahlweise.MONATLICH, null, null, null, null, null, true, beginn, null, Verlaengerung.ZWOELF_MONATE, 0,
 				null, null);
-		var mitUnterbrechung = new VertragVorschauAnfrage(ohne.preise(), ohne.zahlweise(), null, null, null, null, null,
+		var mitUnterbrechung = new VertragVorschauAnfrage(null, ohne.preise(), ohne.zahlweise(), null, null, null, null, null,
 				true, beginn, null, Verlaengerung.ZWOELF_MONATE, 0, null, List.of(unterbrechung));
 
 		assertThat(vorschauService.vorschau(ohne).kuendigung().art()).isEqualTo(Kuendigungsart.KUENDIGEN_BIS);

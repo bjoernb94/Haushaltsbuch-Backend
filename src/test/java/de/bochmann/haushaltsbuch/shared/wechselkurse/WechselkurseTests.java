@@ -40,7 +40,7 @@ class WechselkurseTests {
 	}
 
 	private Optional<Kurs> kurs(String quelle, String ziel, String tag) {
-		return wechselkurse.kurs(quelle, ziel, LocalDate.parse(tag));
+		return wechselkurse.kurs(Waehrung.valueOf(quelle), Waehrung.valueOf(ziel), LocalDate.parse(tag));
 	}
 
 	private static Kurs kurs(String tag, String wert) {
@@ -117,10 +117,11 @@ class WechselkurseTests {
 			assertThat(kurs("EUR", "USD", "2026-10-15")).isEmpty();
 		}
 
+		/** Die Quelle führt für CHF keine Kurse. */
 		@Test
-		void unbekannteWaehrungLeer() {
-			assertThat(kurs("EUR", "XAU", "2026-12-08")).isEmpty();
-			assertThat(kurs("XAU", "USD", "2026-12-08")).isEmpty();
+		void waehrungOhneKurseLeer() {
+			assertThat(kurs("EUR", "CHF", "2026-12-08")).isEmpty();
+			assertThat(kurs("CHF", "USD", "2026-12-08")).isEmpty();
 		}
 
 		@Test
@@ -131,7 +132,7 @@ class WechselkurseTests {
 
 		@Test
 		void ersterMonatDerEzbOhneVormonat() {
-			wechselkurse.kurs("EUR", "USD", LocalDate.parse("1999-01-15"));
+			wechselkurse.kurs(Waehrung.EUR, Waehrung.USD, LocalDate.parse("1999-01-15"));
 
 			assertThat(ezb.anfragen).containsExactly("1999-01-01..1999-01-31");
 		}
@@ -143,7 +144,7 @@ class WechselkurseTests {
 
 		@Test
 		void ladenEinJahrInEinerAnfrage() {
-			Kursreihe reihe = wechselkurse.kurse("EUR", "USD", LocalDate.parse("2026-01-01"),
+			Kursreihe reihe = wechselkurse.kurse(Waehrung.EUR, Waehrung.USD, LocalDate.parse("2026-01-01"),
 					LocalDate.parse("2026-12-31"));
 
 			assertThat(ezb.anfragen).containsExactly("2025-12-01..2026-12-31");
@@ -156,14 +157,14 @@ class WechselkurseTests {
 			kurs("EUR", "USD", "2026-11-15");
 			ezb.anfragen.clear();
 
-			wechselkurse.kurse("EUR", "USD", LocalDate.parse("2026-08-01"), LocalDate.parse("2026-11-30"));
+			wechselkurse.kurse(Waehrung.EUR, Waehrung.USD, LocalDate.parse("2026-08-01"), LocalDate.parse("2026-11-30"));
 
 			assertThat(ezb.anfragen).containsExactly("2026-07-01..2026-09-30");
 		}
 
 		@Test
 		void tagAusserhalbDesZeitraumsIstEinFehler() {
-			Kursreihe reihe = wechselkurse.kurse("EUR", "USD", LocalDate.parse("2026-12-01"),
+			Kursreihe reihe = wechselkurse.kurse(Waehrung.EUR, Waehrung.USD, LocalDate.parse("2026-12-01"),
 					LocalDate.parse("2026-12-08"));
 
 			assertThatThrownBy(() -> reihe.am(LocalDate.parse("2026-12-09")))
@@ -172,7 +173,7 @@ class WechselkurseTests {
 
 		@Test
 		void endeVorAnfangIstEinFehler() {
-			assertThatThrownBy(() -> wechselkurse.kurse("EUR", "USD", LocalDate.parse("2026-12-08"),
+			assertThatThrownBy(() -> wechselkurse.kurse(Waehrung.EUR, Waehrung.USD, LocalDate.parse("2026-12-08"),
 					LocalDate.parse("2026-12-01")))
 					.isInstanceOf(IllegalArgumentException.class);
 		}
@@ -283,7 +284,7 @@ class WechselkurseTests {
 			kurs("EUR", "USD", "2026-12-08");
 			ezb.faellt = true;
 
-			Kursreihe reihe = wechselkurse.kurse("EUR", "USD", LocalDate.parse("2026-06-01"),
+			Kursreihe reihe = wechselkurse.kurse(Waehrung.EUR, Waehrung.USD, LocalDate.parse("2026-06-01"),
 					LocalDate.parse("2026-12-08"));
 
 			assertThat(reihe.am(LocalDate.parse("2026-06-15"))).isEmpty();

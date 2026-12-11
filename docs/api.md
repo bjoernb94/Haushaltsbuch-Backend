@@ -354,19 +354,27 @@ Die Währung steht einmal am Fachobjekt (z.&nbsp;B. `waehrung` am Vertrag), nich
   { "wert": 12.34, "waehrung": "EUR" }
   ```
 
-  Rechnen geht nur mit Beträgen derselben Währung, Summen gruppieren vorerst nach Währung (Umrechnung in die Währung
-  des Haushalts: [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)).
-- **Währungen** sind ISO-Codes aus dem Schema `Waehrung`; vorerst nur `EUR` (weitere mit #30). Jeder Haushalt hat
-  eine Währung, die neue Fachobjekte vorbelegt; gespeichert wird die des Objekts, ein Wechsel ändert nichts Bestehendes.
-- Werte haben höchstens 2 Nachkommastellen und dürfen negativ sein, wo nichts anderes steht. Eingaben mit mehr
-  Nachkommastellen werden abgelehnt. Berechnete Beträge rechnet das Backend ungerundet und rundet erst bei der Ausgabe
-  kaufmännisch (2,345 → 2,35); verbindlich ist nur der Betrag je Abbuchung, umgerechnete Werte und Summen können um
-  wenige Cent abweichen ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
+  Summen über Objekte stehen in der Währung des Haushalts: Beträge in einer anderen rechnet das Backend beim Lesen
+  mit den Referenzkursen der EZB um, gespeichert wird nur der Betrag in der Währung des Objekts
+  ([ADR 0033](entscheidungen/0033-summen-in-der-haushaltswaehrung.md)). Welcher Kurs gilt und was ohne Kurs passiert,
+  steht beim Endpunkt, z.&nbsp;B. in der [Vertragsübersicht](api/vertraege.md#vertragsübersicht).
+- **Währungen** sind ISO-Codes aus dem Schema `Waehrung`, in der Reihenfolge des Designs: `EUR`, `USD`, `GBP`, `CHF`,
+  `DKK`, `SEK`, `NOK`, `PLN`, `CZK`, `HUF`, `RON`, `ISK`, `TRY`. Jeder Haushalt hat eine Währung, die neue Fachobjekte
+  vorbelegt; gespeichert wird die des Objekts, ein Wechsel des Haushalts ändert nichts Bestehendes.
+- **Nachkommastellen** je Währung nach ISO 4217: 2, bei `ISK` 0. Werte haben höchstens so viele und dürfen negativ
+  sein, wo nichts anderes steht; im JSON stehen sie immer mit zwei Nachkommastellen (`12500.00`). Mehr als 2 lehnt die
+  Feldregel `Digits` ab, mehr als die Währung hat die Regel `Nachkommastellen` des Objekts (Parameter `stellen`).
+  Wechselt ein Objekt seine Währung, passt das Backend seine Beträge an deren Stellen an (kaufmännisch gerundet, nicht
+  umgerechnet: aus 12,50 EUR werden 13 ISK), statt sie abzulehnen.
+- **Rundung:** Berechnete Beträge rechnet das Backend ungerundet und rundet erst bei der Ausgabe kaufmännisch auf die
+  Stellen der Währung (2,345 → 2,35); verbindlich ist nur der Betrag je Abbuchung, umgerechnete Werte und Summen
+  können um wenige Cent abweichen ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
 - Ungültige Werte erscheinen in `felder`, z.&nbsp;B.
   `{ "feld": "preise[0].betrag", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }`,
-  `{ "feld": "preise[0].betrag", "code": "Positive", "parameter": {} }` oder
-  `{ "feld": "waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR"] } }`. Eine unbekannte
-  Währung ist ein solcher Feldfehler, kein `ANFRAGE_UNGUELTIG`.
+  `{ "feld": "preise[0].betrag", "code": "Positive", "parameter": {} }`,
+  `{ "feld": "preise[0].betrag", "code": "Nachkommastellen", "parameter": { "stellen": 0 } }` oder
+  `{ "feld": "waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR", "USD", …] } }`. Eine
+  unbekannte Währung ist ein solcher Feldfehler, kein `ANFRAGE_UNGUELTIG`.
 
 Fachliche Daten (Buchungsdatum, Vertragsbeginn) sind Datumswerte ohne Uhrzeit, im JSON ISO-8601
 (`2026-10-31`). „Heute“ bestimmt das Backend in der Zeitzone Europe/Berlin. Fachliche Datumswerte in
@@ -500,7 +508,7 @@ angemeldeten Nutzers an, mit ihm als einzigem Mitglied.
 ```
 
 `waehrung` ist die Währung des Haushalts: Vorbelegung neuer Verträge und Zielwährung der Summen
-([Geldbeträge](#geldbeträge-und-datum)); erlaubt ist vorerst nur `EUR`. `komponenten` sind die gebuchten
+([Geldbeträge](#geldbeträge-und-datum)). `komponenten` sind die gebuchten
 [Komponenten](#komponenten). Antworten:
 
 - **201** mit `Location: /api/haushalt` und `{ "waehrung": "EUR", "version": 0 }` (Schema `HaushaltAntwort`). Danach
@@ -526,8 +534,8 @@ gebuchten Komponenten liefert `GET /api/nutzer/ich/komponenten` ([Komponenten](#
 `PUT /api/haushalt/waehrung` (CSRF-Token nötig) ändert die Währung, z.&nbsp;B. unter „Einstellungen › Währung“: Body
 `{ "waehrung": "EUR", "version": 2 }` mit der zuletzt gelesenen `version` (Schema `HaushaltWaehrungAenderung`) →
 **200** mit dem Haushalt und der neuen `version`. Bestehende Daten ändern sich nicht: Verträge behalten ihre Währung.
-Summen folgen der neuen Währung, weil das Backend sie beim Lesen berechnet. Dieselbe Währung noch einmal ändert
-nichts, auch nicht die `version`. Erlaubt ist vorerst nur `EUR`.
+Summen folgen der neuen Währung, weil das Backend sie beim Lesen berechnet und umrechnet. Dieselbe Währung noch einmal
+ändert nichts, auch nicht die `version`.
 
 - **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), `version` fehlt
 - **409** `KONFLIKT`: `version` veraltet

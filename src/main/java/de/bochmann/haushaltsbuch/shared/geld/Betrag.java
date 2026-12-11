@@ -10,8 +10,9 @@ import java.util.Objects;
  * <ul>
  *   <li><b>JSON:</b> {@code {"wert": 12.34, "waehrung": "EUR"}}; der Wert ist eine Zahl. Reiner Ausgabetyp, keine
  *   Eingabe und nicht gespeichert.</li>
- *   <li><b>Rechnen:</b> nur mit Beträgen derselben Währung; Summen gruppieren nach Währung (Umrechnung in die
- *   Haushaltswährung mit Issue #30). Werte dürfen negativ und ungerundet sein (Zwischenergebnisse, ADR 0011).</li>
+ *   <li><b>Rechnen:</b> nur mit Beträgen derselben Währung; Summen über Objekte in verschiedenen Währungen rechnen
+ *   in die Haushaltswährung um ({@code shared.wechselkurse}). Werte dürfen negativ und ungerundet sein
+ *   (Zwischenergebnisse, ADR 0011).</li>
  * </ul>
  */
 public record Betrag(BigDecimal wert, Waehrung waehrung) {
@@ -35,9 +36,9 @@ public record Betrag(BigDecimal wert, Waehrung waehrung) {
 		return new Betrag(wert.add(anderer.wert), waehrung);
 	}
 
-	/** Ein ungerundetes Zwischenergebnis kaufmännisch gerundet ({@link Geld#gerundet}). */
+	/** Ein ungerundetes Zwischenergebnis kaufmännisch auf die Stellen der Währung gerundet ({@link Geld#gerundet}). */
 	public Betrag gerundet() {
-		return new Betrag(Geld.gerundet(wert), waehrung);
+		return new Betrag(Geld.gerundet(wert, waehrung.nachkommastellen()), waehrung);
 	}
 
 }

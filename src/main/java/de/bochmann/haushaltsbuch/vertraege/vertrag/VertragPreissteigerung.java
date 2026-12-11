@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrungswechsel;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preissteigerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
@@ -36,6 +37,11 @@ record VertragPreissteigerung(
 
 	Preissteigerung preissteigerung() {
 		return new Preissteigerung(art, prozent, betrag, rhythmus, naechsteAm);
+	}
+
+	/** Mit dem Betrag angepasst an eine neue Währung ({@link Waehrungswechsel#angepasst}). */
+	VertragPreissteigerung angepasst(Waehrungswechsel wechsel) {
+		return new VertragPreissteigerung(art, prozent, wechsel.angepasst(betrag), rhythmus, naechsteAm);
 	}
 
 }

@@ -4,6 +4,7 @@
 |`de.bochmann.haushaltsbuch.vertraege`
 |Bean references
 |* `d.b.h.s.fachdaten.HaushaltKontext` (in Shared)
+* `d.b.h.s.wechselkurse.Wechselkurse` (in Shared)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
 |===

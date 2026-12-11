@@ -6,17 +6,19 @@ import java.math.RoundingMode;
 /**
  * Rechnen mit Geldwerten ohne Währung (ADR 0030): Innerhalb eines Fachobjekts sind Beträge reine Zahlen, die Währung
  * steht einmal am Objekt. Gerechnet wird ungerundet; gerundet ({@link #RUNDUNG}) nur, wo ein Betrag entsteht oder
- * ausgegeben wird (ADR 0011). Beträge über mehrere Objekte sind {@link Betrag}.
+ * ausgegeben wird (ADR 0011), und zwar auf die Nachkommastellen der Währung ({@link Waehrung#nachkommastellen()}),
+ * deshalb nehmen die rundenden Methoden sie mit. Beträge über mehrere Objekte sind {@link Betrag}.
  * <ul>
- *   <li><b>Datenbank:</b> {@code NUMERIC(19, 2)}.</li>
+ *   <li><b>Datenbank:</b> {@code NUMERIC(19, 2)} für alle Währungen; Werte haben immer zwei Nachkommastellen
+ *   ({@link #normiert}), auch gerundete einer Währung ohne (ISK: {@code 12500.00}).</li>
  *   <li><b>Validierung:</b> Request-DTOs prüfen Wertfelder mit
  *   {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)}, bei Preisen u.&nbsp;ä. dazu
- *   {@code @Positive}.</li>
+ *   {@code @Positive}; die Stellen der Währung prüft die Aggregatregel des Objekts ({@link Nachkommastellen}).</li>
  * </ul>
- * Vorerst haben alle Währungen zwei Nachkommastellen; je Währung mit Issue #30.
  */
 public final class Geld {
 
+	/** Höchstens, in allen Währungen (die meisten haben so viele); passend zu {@code NUMERIC(19, 2)}. */
 	public static final int NACHKOMMASTELLEN = 2;
 
 	/** Passend zu {@code NUMERIC(19, 2)}. */
@@ -40,19 +42,27 @@ public final class Geld {
 		return wert != null && wert.scale() < NACHKOMMASTELLEN ? wert.setScale(NACHKOMMASTELLEN) : wert;
 	}
 
-	/** Ein ungerundetes Zwischenergebnis kaufmännisch auf die Nachkommastellen gerundet. */
-	public static BigDecimal gerundet(BigDecimal wert) {
-		return wert.setScale(NACHKOMMASTELLEN, RUNDUNG);
+	/**
+	 * Ein ungerundetes Zwischenergebnis kaufmännisch auf {@code nachkommastellen} gerundet, {@link #normiert normiert}
+	 * (bei 0 Stellen: 2,5 → 3.00).
+	 */
+	public static BigDecimal gerundet(BigDecimal wert, int nachkommastellen) {
+		return normiert(wert.setScale(nachkommastellen, RUNDUNG));
 	}
 
-	/** Z.&nbsp;B. für Zinsen oder die Umrechnung aufs Jahr; das Ergebnis wird kaufmännisch gerundet. */
-	public static BigDecimal mal(BigDecimal wert, BigDecimal faktor) {
-		return gerundet(wert.multiply(faktor));
+	/** Z.&nbsp;B. für Zinsen oder eine prozentuale Erhöhung; das Ergebnis wird kaufmännisch gerundet. */
+	public static BigDecimal mal(BigDecimal wert, BigDecimal faktor, int nachkommastellen) {
+		return gerundet(wert.multiply(faktor), nachkommastellen);
 	}
 
 	/** Z.&nbsp;B. Monatswert aus einem Jahreswert; das Ergebnis wird kaufmännisch gerundet. */
-	public static BigDecimal geteilt(BigDecimal wert, int teiler) {
-		return wert.divide(BigDecimal.valueOf(teiler), NACHKOMMASTELLEN, RUNDUNG);
+	public static BigDecimal geteilt(BigDecimal wert, int teiler, int nachkommastellen) {
+		return normiert(wert.divide(BigDecimal.valueOf(teiler), nachkommastellen, RUNDUNG));
+	}
+
+	/** Ob der Wert höchstens {@code nachkommastellen} hat; Nullen am Ende zählen nicht (12.50 hat eine). */
+	public static boolean hatHoechstens(BigDecimal wert, int nachkommastellen) {
+		return wert.stripTrailingZeros().scale() <= nachkommastellen;
 	}
 
 }

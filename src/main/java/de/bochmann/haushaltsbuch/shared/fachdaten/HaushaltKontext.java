@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.fachdaten;
 
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
 import org.hibernate.Session;
 import org.slf4j.Logger;
@@ -109,6 +110,18 @@ public class HaushaltKontext {
 			request.setAttribute(attribut, gemerkt, RequestAttributes.SCOPE_REQUEST);
 		}
 		return gemerkt;
+	}
+
+	/**
+	 * Die Währung des aktuellen Haushalts: Vorbelegung neuer Fachobjekte und Zielwährung von Summen über Fachobjekte
+	 * (ADR 0030).
+	 *
+	 * @throws IllegalStateException ohne Haushalt; Fachendpunkte erreicht ein Nutzer ohne Haushalt nicht
+	 */
+	public Waehrung waehrung() {
+		UUID haushaltId = id().orElseThrow(() -> new IllegalStateException("No household in this context."));
+		return haushaltAbfrage.waehrungVon(haushaltId)
+				.orElseThrow(() -> new IllegalStateException("Household %s not found.".formatted(haushaltId)));
 	}
 
 }

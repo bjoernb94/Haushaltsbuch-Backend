@@ -12,7 +12,7 @@ import java.lang.annotation.Target;
 import java.util.Set;
 
 /**
- * Nur Währungen, die die Anwendung unterstützt ({@link Waehrung}); vorerst nur EUR (weitere mit Issue #30). Für das
+ * Nur Währungen, die die Anwendung unterstützt ({@link Waehrung}). Für das
  * Feld {@code waehrung} in Anfragen, das deshalb ein {@code String} ist: Als Enum scheiterte ein unbekannter Wert schon
  * beim Lesen des JSON ({@code ANFRAGE_UNGUELTIG}) statt als Feldfehler. Das Feld bekommt in der OpenAPI trotzdem das
  * Schema {@code Waehrung} ({@code @Schema(implementation = Waehrung.class)}).
@@ -33,7 +33,8 @@ public @interface ErlaubteWaehrung {
 	Class<? extends Payload>[] payload() default {};
 
 	/** ISO-Codes der erlaubten Währungen, wie {@link Waehrung}. */
-	String[] waehrungen() default {"EUR"};
+	String[] waehrungen() default {"EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK",
+			"TRY"};
 
 	class Pruefung implements ConstraintValidator<ErlaubteWaehrung, String> {
 

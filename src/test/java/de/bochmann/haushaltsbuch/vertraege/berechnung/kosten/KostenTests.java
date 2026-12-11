@@ -18,10 +18,10 @@ class KostenTests {
 
 	@Test
 	void proMonatAusDemJahrGerundet() {
-		assertThat(Kosten.proMonat(geld("586.80"), Zahlweise.JAEHRLICH)).isEqualTo(geld("48.90"));
-		assertThat(Kosten.proMonat(geld("55.08"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(geld("18.36"));
-		assertThat(Kosten.proMonat(geld("10.00"), Zahlweise.VIERTELJAEHRLICH)).isEqualTo(geld("3.33"));
-		assertThat(Kosten.proMonat(geld("19.99"), Zahlweise.MONATLICH)).isEqualTo(geld("19.99"));
+		assertThat(Kosten.proMonat(geld("586.80"), Zahlweise.JAEHRLICH, 2)).isEqualTo(geld("48.90"));
+		assertThat(Kosten.proMonat(geld("55.08"), Zahlweise.VIERTELJAEHRLICH, 2)).isEqualTo(geld("18.36"));
+		assertThat(Kosten.proMonat(geld("10.00"), Zahlweise.VIERTELJAEHRLICH, 2)).isEqualTo(geld("3.33"));
+		assertThat(Kosten.proMonat(geld("19.99"), Zahlweise.MONATLICH, 2)).isEqualTo(geld("19.99"));
 	}
 
 }

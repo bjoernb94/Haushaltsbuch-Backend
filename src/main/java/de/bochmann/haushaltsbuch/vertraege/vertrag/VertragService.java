@@ -1,8 +1,12 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
+import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.Kursreihe;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.Wechselkurse;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht.Vertragsuebersicht;
@@ -17,6 +21,7 @@ import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -42,11 +47,18 @@ class VertragService {
 
 	private final VertragKategorieService kategorieService;
 
+	private final HaushaltKontext haushaltKontext;
+
+	private final Wechselkurse wechselkurse;
+
 	private final Clock clock;
 
-	VertragService(VertragRepository repository, VertragKategorieService kategorieService, Clock clock) {
+	VertragService(VertragRepository repository, VertragKategorieService kategorieService,
+			HaushaltKontext haushaltKontext, Wechselkurse wechselkurse, Clock clock) {
 		this.repository = repository;
 		this.kategorieService = kategorieService;
+		this.haushaltKontext = haushaltKontext;
+		this.wechselkurse = wechselkurse;
 		this.clock = clock;
 	}
 
@@ -164,13 +176,23 @@ class VertragService {
 				.toList();
 	}
 
-	/** Kennzahlen für Startseite und Vertragsseite; passt zur {@link #auflisten Liste}, weil es sie auswertet. */
+	/**
+	 * Kennzahlen für Startseite und Vertragsseite; passt zur {@link #auflisten Liste}, weil es sie auswertet. Die Summen
+	 * stehen in der Währung des Haushalts, umgerechnet mit den Kursen der EZB ({@link Wechselkurse}).
+	 */
 	@Transactional(readOnly = true)
 	VertragsuebersichtAntwort uebersicht() {
 		// Ein Stichtag für Liste und Jahr, auch um Mitternacht an Silvester.
 		var berechnung = berechnung();
-		int jahr = berechnung.heute().getYear();
-		return VertragsuebersichtAntwort.aus(Vertragsuebersicht.aus(eintraege(berechnung), jahr), jahr);
+		var heute = berechnung.heute();
+		var haushaltswaehrung = haushaltKontext.waehrung();
+		// Je Währung eine Abfrage für das ganze Jahr, erst wenn ein Vertrag in ihr umgerechnet wird.
+		var reihen = new EnumMap<Waehrung, Kursreihe>(Waehrung.class);
+		Vertragsuebersicht.Kurse kurse = (waehrung, tag) -> reihen.computeIfAbsent(waehrung,
+				quelle -> wechselkurse.kurse(quelle, haushaltswaehrung, heute.withDayOfYear(1),
+						heute.withMonth(12).withDayOfMonth(31))).am(tag);
+		return VertragsuebersichtAntwort.aus(
+				Vertragsuebersicht.aus(eintraege(berechnung), heute, haushaltswaehrung, kurse), heute.getYear());
 	}
 
 	/**

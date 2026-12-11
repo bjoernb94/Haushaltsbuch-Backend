@@ -23,8 +23,8 @@ final class VertragRegelpfade {
 	}
 
 	/**
-	 * Beim Anlegen und Ändern: Preise über {@code gueltigAb}, bei Wiederholungen das k-te Vorkommen im Vertrag als k-tes
-	 * in der Anfrage. Eine Stufe, die erst dieses Speichern anlegt, hat keine
+	 * Beim Anlegen und Ändern: Preise über {@code gueltigAb}, Einmalkosten über den ganzen Eintrag, bei Wiederholungen
+	 * das k-te Vorkommen im Vertrag als k-tes in der Anfrage. Eine Stufe, die erst dieses Speichern anlegt, hat keine
 	 * Zeile in der Anfrage; ihr Verstoß hängt am auslösenden Feld ({@code beginn}), sonst an keinem. Gespeicherte Unterbrechungen schickt die Anfrage nur als IDs mit, ihre
 	 * Verstöße hängen an keinem Feld.
 	 */
@@ -32,6 +32,9 @@ final class VertragRegelpfade {
 			Vertragsangaben anfrage) {
 		var preise = vertrag.getPreise().stream().map(VertragPreis::gueltigAb).toList();
 		var angefragtePreise = anfrage.preise().stream().map(VertragPreisAnfrage::gueltigAb).toList();
+		var einmalkosten = vertrag.getEinmalkosten();
+		var angefragteEinmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
+				.toList();
 		return zugeordnet(fehler, verstoss -> {
 			var listenfeld = LISTENFELD.matcher(String.valueOf(verstoss.feld()));
 			if (!listenfeld.matches()) {
@@ -43,6 +46,10 @@ final class VertragRegelpfade {
 				case "preise" -> {
 					int inAnfrage = gleicherEintrag(preise, index, angefragtePreise);
 					yield inAnfrage >= 0 ? Verstoss.pfad("preise", inAnfrage, rest) : ausloeserEinerStufe(verstoss);
+				}
+				case "einmalkosten" -> {
+					int inAnfrage = gleicherEintrag(einmalkosten, index, angefragteEinmalkosten);
+					yield inAnfrage >= 0 ? Verstoss.pfad("einmalkosten", inAnfrage, rest) : null;
 				}
 				default -> null;
 			};

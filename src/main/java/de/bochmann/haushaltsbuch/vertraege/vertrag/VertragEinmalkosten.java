@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrungswechsel;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Einmalkostenangabe;
 import jakarta.persistence.Column;
@@ -31,6 +32,11 @@ record VertragEinmalkosten(
 
 	Einmalkosten einmalkosten() {
 		return new Einmalkosten(faelligAm, betrag);
+	}
+
+	/** Mit dem Betrag angepasst an eine neue Währung ({@link Waehrungswechsel#angepasst}). */
+	VertragEinmalkosten angepasst(Waehrungswechsel wechsel) {
+		return new VertragEinmalkosten(bezeichnung, wechsel.angepasst(betrag), faelligAm);
 	}
 
 }

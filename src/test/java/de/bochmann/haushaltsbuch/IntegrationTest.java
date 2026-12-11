@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.FesteKurse;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -29,7 +30,8 @@ import java.lang.annotation.Target;
  * {@code @Autowired} und legen ihr Verhalten mit {@code when(...)} fest; Spring setzt sie nach
  * jedem Test zurück. {@link Anmeldung} ist ein Spy: Sie arbeitet echt (gegen den gemockten
  * Token-Endpunkt), lässt sich aber prüfen ({@code verify}) und gezielt scheitern lassen.
- * Die Anbindung an einen echten Keycloak prüft {@link KeycloakTest}.
+ * Die Anbindung an einen echten Keycloak prüft {@link KeycloakTest}. Statt der EZB liefert {@link FesteKurse} die
+ * Wechselkurse.
  * <p>
  * Eigene {@code @MockitoBean}s, {@code @TestPropertySource} oder weitere Profile in einer
  * Testklasse erzeugen einen eigenen Kontext und verlangsamen den Build; nur in begründeten
@@ -40,7 +42,7 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Import({ TestcontainersConfiguration.class, MockMvcWieImBetrieb.class })
+@Import({ TestcontainersConfiguration.class, MockMvcWieImBetrieb.class, FesteKurse.class })
 @IdentitaetsanbieterMock
 @KeycloakTokenClientMock
 @KeycloakRealmMock

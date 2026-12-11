@@ -3157,7 +3157,7 @@
             "x-regeln" : [ {
               "code" : "ErlaubteWaehrung",
               "parameter" : {
-                "waehrungen" : [ "EUR" ]
+                "waehrungen" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
               }
             }, {
               "code" : "NotNull",
@@ -3197,7 +3197,7 @@
             "x-regeln" : [ {
               "code" : "ErlaubteWaehrung",
               "parameter" : {
-                "waehrungen" : [ "EUR" ]
+                "waehrungen" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
               }
             }, {
               "code" : "NotNull",
@@ -3759,7 +3759,7 @@
             "x-regeln" : [ {
               "code" : "ErlaubteWaehrung",
               "parameter" : {
-                "waehrungen" : [ "EUR" ]
+                "waehrungen" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
               }
             }, {
               "code" : "NotNull",
@@ -4002,7 +4002,7 @@
             "x-regeln" : [ {
               "code" : "ErlaubteWaehrung",
               "parameter" : {
-                "waehrungen" : [ "EUR" ]
+                "waehrungen" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
               }
             }, {
               "code" : "NotNull",
@@ -4647,6 +4647,20 @@
               "type" : "null"
             } ]
           },
+          "waehrung" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Waehrung"
+            }, {
+              "type" : "null"
+            } ],
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "ErlaubteWaehrung",
+              "parameter" : {
+                "waehrungen" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
+              }
+            } ]
+          },
           "zahlweise" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Zahlweise"
@@ -4999,10 +5013,7 @@
         "type" : "object",
         "properties" : {
           "einmalkostenImJahr" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Betrag"
-            }
+            "$ref" : "#/components/schemas/Betrag"
           },
           "hatAnteile" : {
             "type" : "boolean"
@@ -5015,19 +5026,17 @@
             "format" : "int32"
           },
           "kostenImJahr" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Betrag"
-            }
+            "$ref" : "#/components/schemas/Betrag"
           },
           "kostenImJahrMitPrognose" : {
             "type" : "boolean"
           },
           "kostenProMonat" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Betrag"
-            }
+            "$ref" : "#/components/schemas/Betrag"
+          },
+          "kursVom" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
           },
           "laufendeVertraege" : {
             "type" : "integer",
@@ -5038,13 +5047,19 @@
             "items" : {
               "$ref" : "#/components/schemas/AnstehendeKuendigung"
             }
+          },
+          "umgerechnet" : {
+            "type" : "boolean"
+          },
+          "unvollstaendig" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "einmalkostenImJahr", "hatAnteile", "hatNichtBegonnene", "jahr", "kostenImJahr", "kostenImJahrMitPrognose", "kostenProMonat", "laufendeVertraege", "naechsteKuendigungsfristen" ]
+        "required" : [ "einmalkostenImJahr", "hatAnteile", "hatNichtBegonnene", "jahr", "kostenImJahr", "kostenImJahrMitPrognose", "kostenProMonat", "kursVom", "laufendeVertraege", "naechsteKuendigungsfristen", "umgerechnet", "unvollstaendig" ]
       },
       "Waehrung" : {
         "type" : "string",
-        "enum" : [ "EUR" ]
+        "enum" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
       },
       "Wiederaufnahmetermin" : {
         "type" : "object",

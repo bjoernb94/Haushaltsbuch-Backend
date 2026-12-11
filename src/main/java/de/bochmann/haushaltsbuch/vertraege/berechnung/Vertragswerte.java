@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung;
 
+import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Abbuchung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
@@ -26,6 +27,7 @@ import java.util.List;
  * @param preise die gespeicherte Preisliste mit dem Eintrag von {@code betrag}; ohne Preis leer
  * @param kostenProMonat braucht Preis und Zahlweise
  * @param kostenImJahr braucht Preis, Zahlweise und {@code beginn}
+ * @param abbuchungenImJahr die Abbuchungen, deren Summe {@code kostenImJahr} ist; leer ohne {@code kostenImJahr}
  * @param eigenerAnteilBetrag Anteil an {@code betrag}; nur bei einem Anteil unter 100&nbsp;% und mit Preis
  * @param eigenerAnteilProMonat nur bei einem Anteil unter 100&nbsp;% und mit {@code kostenProMonat}
  * @param eigenerAnteilImJahr nur bei einem Anteil unter 100&nbsp;% und mit {@code kostenImJahr}
@@ -42,6 +44,7 @@ public record Vertragswerte(
 		List<Preiszeile> preise,
 		@Nullable BigDecimal kostenProMonat,
 		@Nullable BigDecimal kostenImJahr,
+		List<Abbuchung> abbuchungenImJahr,
 		boolean kostenImJahrMitPrognose,
 		@Nullable BigDecimal eigenerAnteilBetrag,
 		@Nullable BigDecimal eigenerAnteilProMonat,

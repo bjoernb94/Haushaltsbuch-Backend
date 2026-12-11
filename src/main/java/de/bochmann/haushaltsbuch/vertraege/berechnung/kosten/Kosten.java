@@ -16,17 +16,23 @@ public final class Kosten {
 	private Kosten() {
 	}
 
+	/** Exakt, ohne Rundung: Der Betrag mal eine ganze Zahl hat keine Nachkommastellen mehr als er selbst. */
 	public static BigDecimal proJahr(BigDecimal betrag, Zahlweise zahlweise) {
-		return Geld.mal(betrag, BigDecimal.valueOf(12 / zahlweise.monate()));
+		return Geld.normiert(betrag.multiply(BigDecimal.valueOf(12 / zahlweise.monate())));
 	}
 
-	public static BigDecimal proMonat(BigDecimal betrag, Zahlweise zahlweise) {
-		return proMonat(proJahr(betrag, zahlweise));
+	/** @param nachkommastellen die der Währung, auf die gerundet wird */
+	public static BigDecimal proMonat(BigDecimal betrag, Zahlweise zahlweise, int nachkommastellen) {
+		return proMonat(proJahr(betrag, zahlweise), nachkommastellen);
 	}
 
-	/** Monatswert aus einem Jahreswert, z.&nbsp;B. einer Summe. */
-	public static BigDecimal proMonat(BigDecimal proJahr) {
-		return Geld.geteilt(proJahr, 12);
+	/**
+	 * Monatswert aus einem Jahreswert, z.&nbsp;B. einer Summe.
+	 *
+	 * @param nachkommastellen die der Währung, auf die gerundet wird
+	 */
+	public static BigDecimal proMonat(BigDecimal proJahr, int nachkommastellen) {
+		return Geld.geteilt(proJahr, 12, nachkommastellen);
 	}
 
 }

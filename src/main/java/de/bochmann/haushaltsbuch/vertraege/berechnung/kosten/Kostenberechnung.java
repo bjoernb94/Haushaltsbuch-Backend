@@ -91,6 +91,15 @@ public class Kostenberechnung {
 	}
 
 	/**
+	 * Die {@link #abbuchungenImJahr Abbuchungen im laufenden Jahr}, jede mit ihrem Preis wie in {@link #kostenImJahr};
+	 * deren Summe ist {@link #kostenImJahr}.
+	 */
+	public List<Abbuchung> abbuchungenImJahr(Vertragsdaten vertrag, Preisliste liste, Preisprognose prognose) {
+		var ergaenzt = preise.mitPrognose(vertrag, liste, prognose, jahresende());
+		return abbuchungenImJahr(vertrag).stream().map(tag -> new Abbuchung(tag, ergaenzt.am(tag))).toList();
+	}
+
+	/**
 	 * Ob eine Abbuchung in {@link #kostenImJahr} mit einem nicht gespeicherten Preis rechnet: einem prognostizierten
 	 * oder einem errechneten.
 	 */

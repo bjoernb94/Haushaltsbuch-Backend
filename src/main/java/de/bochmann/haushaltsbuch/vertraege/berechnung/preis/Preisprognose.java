@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Monate;
 import org.jspecify.annotations.Nullable;
 
@@ -25,20 +26,24 @@ import java.util.Optional;
  * @param betrachtetBis bis einschließlich dieses Tages hat das Speichern die Termine schon betrachtet und fällige
  *        Stufen angelegt; ein Termin bis dahin wird nie wieder fällig, auch wenn der Nutzer seinen Preis gelöscht hat
  *        (#162). Leer, wenn noch nie mit Regel gespeichert
+ * @param nachkommastellen die der Währung des Vertrags ({@code Waehrung#nachkommastellen}): Auf sie rundet jede Stufe
+ *        und, über {@link de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage#nachkommastellen()},
+ *        die übrige Berechnung
  */
 public record Preisprognose(@Nullable Preissteigerung steigerung, @Nullable LocalDate garantieBis,
-		@Nullable LocalDate betrachtetBis) {
+		@Nullable LocalDate betrachtetBis, int nachkommastellen) {
 
-	public static final Preisprognose KEINE = new Preisprognose(null, null, null);
+	/** Ohne Regel, mit zwei Nachkommastellen (z.&nbsp;B. EUR). */
+	public static final Preisprognose KEINE = new Preisprognose(null, null, null, Geld.NACHKOMMASTELLEN);
 
-	/** Noch nie gespeichert. */
+	/** Noch nie gespeichert, mit zwei Nachkommastellen (z.&nbsp;B. EUR); für Tests. */
 	public Preisprognose(@Nullable Preissteigerung steigerung, @Nullable LocalDate garantieBis) {
-		this(steigerung, garantieBis, null);
+		this(steigerung, garantieBis, null, Geld.NACHKOMMASTELLEN);
 	}
 
 	/** Diese Prognose, nachdem das Speichern die Termine bis einschließlich {@code tag} betrachtet hat. */
 	public Preisprognose betrachtetBis(LocalDate tag) {
-		return new Preisprognose(steigerung, garantieBis, spaeter(betrachtetBis, tag));
+		return new Preisprognose(steigerung, garantieBis, spaeter(betrachtetBis, tag), nachkommastellen);
 	}
 
 	/**
@@ -95,7 +100,7 @@ public record Preisprognose(@Nullable Preissteigerung steigerung, @Nullable Loca
 		long k = ersterTerminNach(grenze);
 		List<Preis> stufen = new ArrayList<>();
 		for (LocalDate termin = termin(k); stufen.size() < hoechstens && !termin.isAfter(bis); termin = termin(++k)) {
-			preis = steigerung.erhoeht(preis);
+			preis = steigerung.erhoeht(preis, nachkommastellen);
 			stufen.add(new Preis(termin, preis, herkunft));
 		}
 		return stufen;

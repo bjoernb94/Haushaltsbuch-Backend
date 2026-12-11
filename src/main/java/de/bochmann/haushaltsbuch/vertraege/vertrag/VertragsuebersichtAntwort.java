@@ -12,17 +12,23 @@ import java.util.UUID;
 
 /**
  * Kennzahlen der Verträge für die Startseite und die Seite „Verträge“, zum heutigen Tag berechnet; gerechnet in
- * {@link Vertragsuebersicht}. Bei geteilten Verträgen zählen die Kosten nur mit dem eigenen Anteil.
+ * {@link Vertragsuebersicht}. Bei geteilten Verträgen zählen die Kosten nur mit dem eigenen Anteil. Die Summen stehen in
+ * der Währung des Haushalts; Verträge in einer anderen sind mit den Kursen der EZB umgerechnet (ADR 0033).
  *
  * @param laufendeVertraege Verträge, die begonnen haben und nicht beendet oder storniert sind (gekündigte zählen bis
  *        zum Ende mit, noch nicht begonnene ab ihrem Beginn)
- * @param kostenProMonat Summe über die laufenden Verträge, je Währung ein Betrag, nach Währungscode sortiert;
- *        leer ohne laufende Verträge
- * @param kostenImJahr Summe der Abbuchungen im Kalenderjahr {@code jahr} je Währung, über alle Verträge mit
- *        Abbuchungen im Jahr: laufende, im Jahr beendete und noch nicht begonnene; leer ohne solche Verträge
+ * @param kostenProMonat Summe über die laufenden Verträge, umgerechnet mit dem neuesten Kurs; 0 ohne laufende
+ *        Verträge
+ * @param kostenImJahr Summe der Abbuchungen im Kalenderjahr {@code jahr}, über alle Verträge mit Abbuchungen im Jahr:
+ *        laufende, im Jahr beendete und noch nicht begonnene; jede Abbuchung mit dem Kurs ihres Tages, künftige mit
+ *        dem neuesten; 0 ohne solche Verträge
  * @param kostenImJahrMitPrognose ob ein Vertrag mit Prognose in {@code kostenImJahr} eingeht („inkl. Prognose“)
- * @param einmalkostenImJahr Summe der im Kalenderjahr {@code jahr} fälligen Einmalkosten je Währung, über alle
- *        Verträge, auch beendete; leer ohne solche Einträge
+ * @param einmalkostenImJahr Summe der im Kalenderjahr {@code jahr} fälligen Einmalkosten über alle Verträge, auch
+ *        beendete, jede mit dem Kurs ihres Tages; 0 ohne solche Einträge
+ * @param umgerechnet ob eine der Summen einen Betrag in einer anderen Währung enthält, für den Hinweis auf die
+ *        Umrechnung
+ * @param unvollstaendig ob in einer der Summen ein Vertrag fehlt, weil es keinen Kurs gab (EZB nicht erreichbar)
+ * @param kursVom Tag des neuesten Kurses, mit dem umgerechnet wurde; leer ohne Umrechnung
  * @param jahr das laufende Jahr laut Backend
  * @param hatAnteile ob ein Vertrag in {@code kostenProMonat}, {@code kostenImJahr} oder {@code einmalkostenImJahr}
  *        nur mit einem Anteil unter 100&nbsp;% zählt, für den Hinweis „Bei geteilten Verträgen nur dein Anteil“
@@ -33,10 +39,13 @@ import java.util.UUID;
  */
 record VertragsuebersichtAntwort(
 		int laufendeVertraege,
-		List<Betrag> kostenProMonat,
-		List<Betrag> kostenImJahr,
+		Betrag kostenProMonat,
+		Betrag kostenImJahr,
 		boolean kostenImJahrMitPrognose,
-		List<Betrag> einmalkostenImJahr,
+		Betrag einmalkostenImJahr,
+		boolean umgerechnet,
+		boolean unvollstaendig,
+		@Nullable LocalDate kursVom,
 		int jahr,
 		boolean hatAnteile,
 		boolean hatNichtBegonnene,
@@ -69,7 +78,8 @@ record VertragsuebersichtAntwort(
 	/** Die Kennzahlen aus der {@link Vertragsuebersicht}, deren Fristen als {@link AnstehendeKuendigung}. */
 	static VertragsuebersichtAntwort aus(Vertragsuebersicht<VertragAntwort> uebersicht, int jahr) {
 		return new VertragsuebersichtAntwort(uebersicht.laufendeVertraege(), uebersicht.kostenProMonat(),
-				uebersicht.kostenImJahr(), uebersicht.kostenImJahrMitPrognose(), uebersicht.einmalkostenImJahr(), jahr,
+				uebersicht.kostenImJahr(), uebersicht.kostenImJahrMitPrognose(), uebersicht.einmalkostenImJahr(),
+				uebersicht.umgerechnet(), uebersicht.unvollstaendig(), uebersicht.kursVom(), jahr,
 				uebersicht.hatAnteile(), uebersicht.hatNichtBegonnene(),
 				uebersicht.naechsteKuendigungsfristen().stream().map(AnstehendeKuendigung::aus).toList());
 	}

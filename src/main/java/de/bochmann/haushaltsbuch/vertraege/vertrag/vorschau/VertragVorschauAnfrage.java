@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau;
 
+import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
@@ -32,11 +34,14 @@ import java.util.Objects;
  * Ungültige Werte lehnt sie ab wie das Speichern, damit sie nichts für Werte zeigt, die sich nicht speichern lassen:
  * Feldregeln hier, Regeln über mehrere Felder der Service ({@link Vertragsregeln}).
  *
+ * @param waehrung wie beim Speichern; ohne Angabe rundet die Vorschau auf zwei Nachkommastellen und prüft
+ *        {@code Nachkommastellen} nicht
  * @param preissteigerungBetrachtetBis aus der Antwort des gespeicherten Vertrags, unverändert; leer bei einem neuen
  * @param unterbrechungen die verbleibenden des gespeicherten Vertrags, ohne die im Formular zum Entfernen markierten;
  *        leer bei einem neuen. Kündigung und Laufzeit zählen ab der letzten Wiederaufnahme
  */
 public record VertragVorschauAnfrage(
+		@ErlaubteWaehrung @Nullable String waehrung,
 		@Size(max = Preisangabe.HOECHSTENS)
 		@Nullable List<@Valid VertragVorschauPreis> preise,
 		@Nullable Zahlweise zahlweise,
@@ -66,6 +71,9 @@ public record VertragVorschauAnfrage(
 				unterbrechungen == null ? List.of() : unterbrechungen.stream()
 						.map(unterbrechung -> unterbrechung != null && unterbrechung.vollstaendig()
 								? unterbrechung.unterbrechung() : null).toList(),
+				einmalkosten == null ? List.of() : einmalkosten.stream()
+						.map(eintrag -> eintrag == null ? null : eintrag.betrag()).toList(),
+				waehrung == null ? null : Waehrung.aus(waehrung),
 				true);
 	}
 

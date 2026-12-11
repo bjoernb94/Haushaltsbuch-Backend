@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Anteil;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
@@ -23,6 +25,17 @@ import java.util.Objects;
  * ({@link Vertragsregeln}) prüfen beide.
  */
 public interface Berechnungsangaben {
+
+	/**
+	 * ISO-Code der Währung aller Beträge, geprüft mit {@code ErlaubteWaehrung}; nur in der Vorschau darf er fehlen,
+	 * dann rechnet sie mit {@link Geld#NACHKOMMASTELLEN}.
+	 */
+	String waehrung();
+
+	/** Die Nachkommastellen der {@link #waehrung}, auf die die Berechnung rundet und die die Regeln prüfen. */
+	default int nachkommastellen() {
+		return waehrung() == null ? Geld.NACHKOMMASTELLEN : Waehrung.aus(waehrung()).nachkommastellen();
+	}
 
 	List<? extends Preisangabe> preise();
 
@@ -86,7 +99,7 @@ public interface Berechnungsangaben {
 		List<? extends Einmalkostenangabe> einmalkosten = einmalkosten() == null ? List.of() : einmalkosten();
 		return new Berechnungsgrundlage(daten(), preise.isEmpty() ? null : new Preisliste(preise),
 				new Preisprognose(preissteigerung() == null ? null : preissteigerung().regel(), preisgarantieBis(),
-						preissteigerungBetrachtetBis()),
+						preissteigerungBetrachtetBis(), nachkommastellen()),
 				Anteil.aus(anteilProzent()),
 				einmalkosten.stream().filter(Objects::nonNull).filter(Einmalkostenangabe::vollstaendig)
 						.map(Einmalkostenangabe::einmalkostenFuerBerechnung).toList());

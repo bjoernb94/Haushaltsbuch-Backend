@@ -222,7 +222,8 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.zahlungsweg.oneOf[1].type").value("null"))
 				.andExpect(jsonPath("$.components.schemas.VertragKategorieSchluessel.enum").value(hasItem("VERSICHERUNG")))
 				// In Anfragen ein String mit ErlaubteWaehrung, beschrieben wie in Antworten.
-				.andExpect(jsonPath("$.components.schemas.Waehrung.enum").value(contains("EUR")))
+				.andExpect(jsonPath("$.components.schemas.Waehrung.enum").value(contains("EUR", "USD", "GBP", "CHF", "DKK", "SEK",
+						"NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY")))
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.waehrung.$ref")
 						.value("#/components/schemas/Waehrung"))
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.waehrung.$ref")

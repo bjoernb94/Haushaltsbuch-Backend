@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
@@ -165,6 +166,29 @@ class VertragsregelnTests {
 				Arrays.asList((Unterbrechung) null), false);
 
 		assertThat(Vertragsregeln.pruefe(daten)).isEmpty();
+	}
+
+	/**
+	 * {@code Nachkommastellen}: Preise, Einmalkosten und der Betrag der Preissteigerung höchstens mit den Stellen der
+	 * Währung; ohne Währung (Vorschau) nicht geprüft.
+	 */
+	@Test
+	void nachkommastellen() {
+		var steigerung = new Steigerung(Steigerungsart.BETRAG, null, new BigDecimal("0.50"), Erhoehungsrhythmus.JAEHRLICH,
+				LocalDate.of(2026, 1, 1));
+		var preise = Arrays.asList(new Preis(BEGINN, geld("1000")), null, new Preis(BEGINN.plusYears(1), geld("1000.5")));
+		var einmalkosten = Arrays.asList(geld("99.90"), null, geld("100"));
+
+		var stellen = Map.<String, Object>of("stellen", 0);
+		assertThat(Vertragsregeln.pruefe(new Regeldaten(BEGINN, null, null, null, preise, steigerung, List.of(),
+				einmalkosten, Waehrung.ISK, false))).containsExactly(
+						new Verstoss("preise[2].betrag", "Nachkommastellen", stellen),
+						new Verstoss("einmalkosten[0].betrag", "Nachkommastellen", stellen),
+						new Verstoss("preissteigerung.betrag", "Nachkommastellen", stellen));
+		assertThat(Vertragsregeln.pruefe(new Regeldaten(BEGINN, null, null, null, preise, steigerung, List.of(),
+				einmalkosten, Waehrung.EUR, false))).isEmpty();
+		assertThat(Vertragsregeln.pruefe(new Regeldaten(BEGINN, null, null, null, preise, steigerung, List.of(),
+				einmalkosten, null, true))).isEmpty();
 	}
 
 }

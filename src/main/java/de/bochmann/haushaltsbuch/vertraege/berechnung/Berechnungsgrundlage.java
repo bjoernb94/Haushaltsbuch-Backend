@@ -22,4 +22,13 @@ public record Berechnungsgrundlage(
 		Preisprognose prognose,
 		Anteil anteil,
 		List<Einmalkosten> einmalkosten) {
+
+	/**
+	 * Die der Währung des Vertrags; auf sie rundet die Berechnung (Anteile, Kosten pro Monat, Stufen). Sie steht an der
+	 * {@link Preisprognose}, weil die Stufen auch ohne Grundlage gerechnet werden.
+	 */
+	public int nachkommastellen() {
+		return prognose.nachkommastellen();
+	}
+
 }

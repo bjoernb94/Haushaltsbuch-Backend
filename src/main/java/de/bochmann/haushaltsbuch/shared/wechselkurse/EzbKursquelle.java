@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.wechselkurse;
 
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
@@ -21,12 +22,11 @@ import java.util.TreeMap;
  */
 class EzbKursquelle implements Kursquelle {
 
-	/**
-	 * Die Währungen, deren Kurse geladen werden: alle zulässigen Währungen aus #30 außer EUR. Solange das Enum
-	 * {@code Waehrung} nur EUR kennt, steht die Liste hier; mit #30 entfällt sie, geladen wird dann das Enum.
-	 */
-	static final List<String> WAEHRUNGEN = List.of(
-			"USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY");
+	/** Die Währungen, deren Kurse geladen werden: alle aus {@link Waehrung} außer EUR. */
+	static final List<String> WAEHRUNGEN = Arrays.stream(Waehrung.values())
+			.filter(waehrung -> waehrung != Waehrung.EUR)
+			.map(Waehrung::name)
+			.toList();
 
 	private final RestClient restClient;
 
