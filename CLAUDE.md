@@ -162,6 +162,9 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   objects). Only EUR is allowed for now (foreign currencies in #30), but never assume one currency: `Betrag` arithmetic
   only within a currency, sums group by currency. Compute unrounded; round (`HALF_UP`) only where an amount arises
   (price, charge) or is output (ADR 0011).
+  Exchange rates: `shared.wechselkurse.Wechselkurse` (ECB reference rates, loaded on demand, cached per month in memory,
+  no table; last rate up to the date, empty result without one; ADR 0031); health indicator `ezb` in the public group
+  `wechselkurse`, not in `systemstatus`. Tests use a fake source, never the internet.
   Business dates are `LocalDate`, in request DTOs with `shared.zeit.PlausiblesDatum` (1900–2199, avoids overflow/DB errors as 500); "today" is `LocalDate.now(clock)` with
   the `Clock` bean (Europe/Berlin); timestamps are `Instant`, stored as `TIMESTAMPTZ` in UTC. Test-only migrations
   live in `src/test/resources/db/migration` with versions ≥ 1000.

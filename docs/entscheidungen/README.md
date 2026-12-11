@@ -36,6 +36,7 @@ bekommt den Status *ersetzt durch …*.
 | [0028](0028-ereignisse-synchron.md)                  | Ereignisse zwischen Modulen synchron in der Transaktion | angenommen |
 | [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session | angenommen |
 | [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt          | angenommen |
+| [0031](0031-wechselkurse-nur-im-cache.md)            | Wechselkurse der EZB nur im Cache                     | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

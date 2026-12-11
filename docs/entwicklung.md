@@ -343,6 +343,10 @@ Beim Speichern ist zu beachten:
 - `shared.geld.Betrag` (Wert und `Waehrung`) gibt es nur außerhalb eines Fachobjekts: Summen über mehrere Objekte und
   Beträge einzelner Objekte in Übersichten, als reiner Ausgabetyp. Nie eine einzige Währung annehmen: `Betrag.plus`
   rechnet nur innerhalb einer Währung, Summen gruppieren nach Währung (bis zur Umrechnung, #30).
+- Wechselkurse liefert `shared.wechselkurse.Wechselkurse`: `kurs(quelle, ziel, datum)` für einen Tag,
+  `kurse(quelle, ziel, von, bis)` als `Kursreihe` für einen Zeitraum (eine Abfrage, dann `am(datum)` je Tag). Es gilt
+  der letzte Kurs bis zum Tag; `Kurs.datum` nennt, von wann er ist. Ohne Kurs ist das Ergebnis leer, damit muss der
+  Aufrufer rechnen. Laden und Cache: [ADR 0031](entscheidungen/0031-wechselkurse-nur-im-cache.md).
 - Gerechnet wird ungerundet, gerundet (`HALF_UP`) erst, wo ein Betrag entsteht oder ausgegeben wird; `Geld.mal`/
   `geteilt` runden sofort und taugen nur für den letzten Schritt
   ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).

@@ -320,6 +320,22 @@ Health-Check hat eigene 2&nbsp;s (siehe [Systemstatus](#systemstatus)).
 Produktiv starten mit `SPRING_PROFILES_ACTIVE=prod`. Dort sind der Docker Compose Support
 sowie Swagger UI und die OpenAPI-Dokumentation deaktiviert.
 
+### Wechselkurse
+
+Für die Umrechnung in die Haushaltswährung lädt das Backend die Euro-Referenzkurse der EZB, nur bei Bedarf und nur
+in den Speicher ([ADR 0031](entscheidungen/0031-wechselkurse-nur-im-cache.md)). Es braucht dafür **ausgehenden
+HTTPS-Zugriff auf `data-api.ecb.europa.eu`** (Port 443), ohne Schlüssel. Ohne Zugriff startet und läuft es trotzdem,
+es fehlen nur die Kurse; im Log steht dann *„Wechselkurse der EZB für … nicht abrufbar“*. Timeouts wie bei Keycloak
+(`spring.http.clients.*`). Einstellungen unter `haushaltsbuch.wechselkurse` in `application.yml`, als
+Umgebungsvariable z.&nbsp;B. `HAUSHALTSBUCH_WECHSELKURSE_URL`:
+
+| Einstellung          | Standard                                           | Bedeutung                                         |
+|----------------------|----------------------------------------------------|---------------------------------------------------|
+| `url`                | `https://data-api.ecb.europa.eu/service/data/EXR`  | Dataflow `EXR` des EZB Data Portal                 |
+| `veroeffentlichung`  | `16:00`                                            | Ab dann (Werktage, Europe/Berlin) gibt es neue Kurse |
+| `erneut-versuchen`   | `30m`                                              | Abstand, solange der Kurs des Tages noch fehlt    |
+| `pause-nach-fehler`  | `5m`                                               | Nach einem Fehler so lange nur den Cache nutzen   |
+
 ## Systemstatus
 
 Format für die SPA siehe [API](api.md#systemstatus).
@@ -327,4 +343,6 @@ Format für die SPA siehe [API](api.md#systemstatus).
 `keycloak` prüft das OIDC-Discovery-Dokument des Realms (Timeout 2&nbsp;s) und merkt sich das
 Ergebnis 10&nbsp;s, damit der öffentliche Endpunkt Keycloak nicht mit Anfragen belastet. Da `keycloak` auch in
 `/actuator/health` eingeht, sollten Container-Healthchecks die Probes `liveness`/`readiness`
-verwenden, sonst wird das Backend bei einem Keycloak-Ausfall neu gestartet.
+verwenden, sonst wird das Backend bei einem Keycloak-Ausfall neu gestartet. Dasselbe gilt für den Indikator `ezb`
+(Stand der Wechselkurse, Gruppe `wechselkurse`, siehe [API](api.md#wechselkurse)): Er ist `DOWN`, wenn der letzte
+Abruf bei der EZB scheiterte, und damit auch `/actuator/health`, obwohl außer der Umrechnung alles funktioniert.
