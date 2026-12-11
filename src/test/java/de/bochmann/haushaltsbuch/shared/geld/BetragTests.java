@@ -31,17 +31,25 @@ class BetragTests {
 	}
 
 	@Test
+	void rundetAufDieStellenDerWaehrung() {
+		assertThat(new Betrag(new BigDecimal("12499.5"), Waehrung.ISK).gerundet())
+				.isEqualTo(new Betrag(new BigDecimal("12500"), Waehrung.ISK));
+		assertThat(Waehrung.ISK.nachkommastellen()).isZero();
+		assertThat(Waehrung.USD.nachkommastellen()).isEqualTo(2);
+	}
+
+	@Test
 	void vollstaendig() {
 		assertThatThrownBy(() -> new Betrag(null, Waehrung.EUR)).isInstanceOf(NullPointerException.class);
 		assertThatThrownBy(() -> new Betrag(BigDecimal.ONE, null)).isInstanceOf(NullPointerException.class);
 	}
 
-	/** Dieselbe Liste in der Fehlerantwort und der OpenAPI ({@code parameter.waehrungen}) wie im Schema. */
+	/** Dieselbe Liste in derselben Reihenfolge in der Fehlerantwort und der OpenAPI ({@code parameter.waehrungen}) wie im Schema. */
 	@Test
 	void erlaubteWaehrungenWieDasEnum() throws NoSuchMethodException {
 		var waehrungen = (String[]) ErlaubteWaehrung.class.getMethod("waehrungen").getDefaultValue();
 
-		assertThat(waehrungen).containsExactlyInAnyOrder(
+		assertThat(waehrungen).containsExactly(
 				Arrays.stream(Waehrung.values()).map(Waehrung::name).toArray(String[]::new));
 	}
 

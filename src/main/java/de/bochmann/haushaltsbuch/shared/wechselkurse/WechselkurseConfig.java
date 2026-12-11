@@ -20,19 +20,27 @@ import java.time.LocalTime;
 class WechselkurseConfig {
 
 	/**
-	 * Der Cache ist ein Spring {@link org.springframework.cache.Cache} ohne Größengrenze: Schlüssel sind Monate, mehr
-	 * als die seit 1999 kann es nicht geben, und geladen wird nur, was abgefragt wird.
+	 * Die EZB; Tests ersetzen sie durch eine Attrappe mit festen Kursen ({@code @Primary}), damit sie nie ins Internet
+	 * gehen.
 	 *
 	 * @param requestFactory von Boot, mit den Timeouts aus {@code spring.http.clients.*}
 	 */
 	@Bean
-	Wechselkurse wechselkurse(@Value("${haushaltsbuch.wechselkurse.url}") String url,
+	Kursquelle ezbKursquelle(@Value("${haushaltsbuch.wechselkurse.url}") String url,
+			ClientHttpRequestFactory requestFactory) {
+		return new EzbKursquelle(RestClient.builder().requestFactory(requestFactory).baseUrl(url).build());
+	}
+
+	/**
+	 * Der Cache ist ein Spring {@link org.springframework.cache.Cache} ohne Größengrenze: Schlüssel sind Monate, mehr
+	 * als die seit 1999 kann es nicht geben, und geladen wird nur, was abgefragt wird.
+	 */
+	@Bean
+	Wechselkurse wechselkurse(Kursquelle kursquelle,
 			@Value("${haushaltsbuch.wechselkurse.veroeffentlichung}") LocalTime veroeffentlichung,
 			@Value("${haushaltsbuch.wechselkurse.erneut-versuchen}") Duration erneutVersuchen,
-			@Value("${haushaltsbuch.wechselkurse.pause-nach-fehler}") Duration pauseNachFehler,
-			ClientHttpRequestFactory requestFactory, Clock clock) {
-		RestClient restClient = RestClient.builder().requestFactory(requestFactory).baseUrl(url).build();
-		return new Wechselkurse(new EzbKursquelle(restClient), new ConcurrentMapCache("wechselkurse"), clock,
+			@Value("${haushaltsbuch.wechselkurse.pause-nach-fehler}") Duration pauseNachFehler, Clock clock) {
+		return new Wechselkurse(kursquelle, new ConcurrentMapCache("wechselkurse"), clock,
 				new Veroeffentlichung(veroeffentlichung), erneutVersuchen, pauseNachFehler);
 	}
 

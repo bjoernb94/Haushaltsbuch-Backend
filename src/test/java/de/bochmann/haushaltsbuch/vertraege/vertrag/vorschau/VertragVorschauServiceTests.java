@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau;
 
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigungsart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
@@ -12,9 +14,11 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Die Vorschau mit halb ausgefüllten Formularen; ohne Spring, sie liest keine gespeicherten Verträge. */
 class VertragVorschauServiceTests {
@@ -25,7 +29,7 @@ class VertragVorschauServiceTests {
 
 	@Test
 	void vorschauMitFehlendenWerten() {
-		var leer = new VertragVorschauAnfrage(null, null, null, null, null, null, null, true, null, null, null, null, null, null);
+		var leer = new VertragVorschauAnfrage(null, null, null, null, null, null, null, null, true, null, null, null, null, null, null);
 
 		var vorschau = service.vorschau(leer);
 
@@ -39,9 +43,9 @@ class VertragVorschauServiceTests {
 	void vorschauMitTeilweisenAngaben() {
 		LocalDate heute = LocalDate.now(clock);
 		var preis = List.of(new VertragVorschauPreis(heute, geld("10.00"), null));
-		var ohneBeginn = new VertragVorschauAnfrage(preis, Zahlweise.MONATLICH, new BigDecimal("50"), null, null,
+		var ohneBeginn = new VertragVorschauAnfrage(null, preis, Zahlweise.MONATLICH, new BigDecimal("50"), null, null,
 				null, null, true, null, null, null, null, null, null);
-		var ohneZahlweise = new VertragVorschauAnfrage(preis, null, new BigDecimal("50"), null,
+		var ohneZahlweise = new VertragVorschauAnfrage(null, preis, null, new BigDecimal("50"), null,
 				null, null, null, true, heute, null, null, null, null, null);
 
 		var ohneBeginnVorschau = service.vorschau(ohneBeginn);
@@ -73,7 +77,7 @@ class VertragVorschauServiceTests {
 		var steigerung = new VertragVorschauPreissteigerung(Steigerungsart.PROZENT, null, geld("1.00"),
 				Erhoehungsrhythmus.JAEHRLICH, heute);
 
-		var vorschau = service.vorschau(new VertragVorschauAnfrage(preise, Zahlweise.MONATLICH,
+		var vorschau = service.vorschau(new VertragVorschauAnfrage(null, preise, Zahlweise.MONATLICH,
 				null, einmalkosten, steigerung, null, null, true, heute, null, null, null, null, null));
 
 		assertThat(vorschau.betrag()).isEqualTo(geld("10.00"));
@@ -87,16 +91,53 @@ class VertragVorschauServiceTests {
 	/** Ohne Preis summieren die Einmalkosten in ihrer eigenen Währung; ohne vollständige Zeile bleiben sie leer. */
 	@Test
 	void vorschauEinmalkostenOhnePreis() {
-		var nurEinmalkosten = new VertragVorschauAnfrage(null, null, null,
+		var nurEinmalkosten = new VertragVorschauAnfrage(null, null, null, null,
 				List.of(new VertragVorschauEinmalkosten("Router", geld("99.99"), LocalDate.now(clock))), null, null, null, true,
 				null, null, null, null, null, null);
-		var nichtsVollstaendig = new VertragVorschauAnfrage(List.of(new VertragVorschauPreis(null, geld("10.00"), null)), null,
+		var nichtsVollstaendig = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(null, geld("10.00"), null)), null,
 				null, List.of(new VertragVorschauEinmalkosten("Router", null, null)), null, null, null, true, null, null,
 				null, null, null, null);
 
 		assertThat(service.vorschau(nurEinmalkosten).einmalkosten()).isEqualTo(geld("99.99"));
 		assertThat(service.vorschau(nurEinmalkosten).betrag()).isNull();
 		assertThat(service.vorschau(nichtsVollstaendig).einmalkosten()).isNull();
+	}
+
+	/**
+	 * In ISK (ohne Nachkommastellen) rundet die Vorschau auf ganze Kronen: Stufen der Preissteigerung (1000 → 1025 →
+	 * 1050,625 → 1051), Kosten pro Monat (1051 ÷ 12 = 87,58 → 88) und der Anteil (1051 × 33,3 % = 349,98 → 350).
+	 */
+	@Test
+	void rundetAufDieStellenDerWaehrung() {
+		LocalDate beginn = LocalDate.now(clock).minusYears(2).withDayOfMonth(1);
+		var anfrage = new VertragVorschauAnfrage("ISK", List.of(new VertragVorschauPreis(beginn, geld("1000"), null)),
+				Zahlweise.JAEHRLICH, new BigDecimal("33.3"), null, new VertragVorschauPreissteigerung(Steigerungsart.PROZENT,
+						new BigDecimal("2.5"), null, Erhoehungsrhythmus.JAEHRLICH, beginn.plusYears(1)),
+				null, null, true, beginn, null, null, null, null, null);
+
+		var vorschau = service.vorschau(anfrage);
+
+		assertThat(vorschau.preise()).extracting(VertragVorschauPreisAntwort::betrag)
+				.containsExactly(geld("1000"), geld("1025"), geld("1051"));
+		assertThat(vorschau.kostenProMonat()).isEqualTo(geld("88"));
+		assertThat(vorschau.eigenerAnteil())
+				.isEqualTo(new VertragVorschauAntwort.VertragVorschauEigenerAnteil(geld("350"), geld("29")));
+	}
+
+	/** Mit Währung prüft die Vorschau die Nachkommastellen wie das Speichern, ohne nicht. */
+	@Test
+	void nachkommastellenNurMitWaehrung() {
+		LocalDate beginn = LocalDate.now(clock).withDayOfMonth(1);
+		var preise = List.of(new VertragVorschauPreis(beginn, geld("10.50"), null));
+		var mitIsk = new VertragVorschauAnfrage("ISK", preise, null, null, null, null, null, null, true, beginn, null,
+				null, null, null, null);
+		var ohneWaehrung = new VertragVorschauAnfrage(null, preise, null, null, null, null, null, null, true, beginn,
+				null, null, null, null, null);
+
+		assertThatThrownBy(() -> service.vorschau(mitIsk))
+				.isInstanceOfSatisfying(UngueltigeEingabeException.class, fehler -> assertThat(fehler.getVerstoesse())
+						.containsExactly(new Verstoss("preise[0].betrag", "Nachkommastellen", Map.of("stellen", 0))));
+		assertThat(service.vorschau(ohneWaehrung).betrag()).isEqualTo(geld("10.50"));
 	}
 
 }

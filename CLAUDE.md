@@ -163,12 +163,22 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   Geld.NACHKOMMASTELLEN)` (+ `@Positive` for prices), currency a `String` with `@NotNull @ErlaubteWaehrung` (an enum
   would fail as `ANFRAGE_UNGUELTIG`; `Regelbeschreibung` maps it to the `Waehrung` schema). `shared.geld.Betrag`
   (`{"wert": 12.34, "waehrung": "EUR"}`) is output-only, for amounts outside an object (overviews, sums over
-  objects). Only EUR is allowed for now (foreign currencies in #30), but never assume one currency: `Betrag` arithmetic
-  only within a currency, sums group by currency. Compute unrounded; round (`HALF_UP`) only where an amount arises
-  (price, charge) or is output (ADR 0011).
+  objects). 13 currencies (enum order = design order); never assume one: `Betrag` arithmetic only within a currency.
+  Decimal places per currency (`Waehrung.nachkommastellen()`, ISO 4217: 2, ISK 0): `Geld`'s rounding methods take
+  them, calculations get them passed in (contracts: `Preisprognose.nachkommastellen`); more places than the currency
+  has is the aggregate rule `shared.geld.Nachkommastellen` (code `Nachkommastellen`, parameter `stellen`). When an
+  object changes its currency, the entity passes every amount through `shared.geld.Waehrungswechsel.angepasst`
+  (rounded, not converted) before the rules run (ADR 0033). Compute unrounded; round (`HALF_UP`) only where an amount
+  arises (price, charge) or is output (ADR 0011).
+  Sums over objects are in the household currency (`HaushaltKontext.waehrung()`, via `HaushaltAbfrage.waehrungVon`):
+  each amount converted unrounded with the rate of its day (future: newest), only the sum rounded; an object without
+  a rate is left out and the response says `unvollstaendig` (plus `umgerechnet`, `kursVom`); pattern
+  `Vertragsuebersicht` (ADR 0033).
   Exchange rates: `shared.wechselkurse.Wechselkurse` (ECB reference rates, loaded on demand, cached per month in memory,
   no table; last rate up to the date, empty result without one; ADR 0031); health indicator `ezb` in the public group
-  `wechselkurse`, not in `systemstatus`. Tests use a fake source, never the internet.
+  `wechselkurse`, not in `systemstatus`. Spring tests get fixed rates from `FesteKurse` (`@Primary` `Kursquelle`,
+  imported by `@IntegrationTest`/`@ModuleTest`), never the internet; `@FachmodulTest`s needing the household currency
+  stub `haushaltAbfrage.waehrungVon(...)`.
   Business dates are `LocalDate`, in request DTOs with `shared.zeit.PlausiblesDatum` (1900–2199, avoids overflow/DB errors as 500); "today" is `LocalDate.now(clock)` with
   the `Clock` bean (Europe/Berlin); timestamps are `Instant`, stored as `TIMESTAMPTZ` in UTC. Test-only migrations
   live in `src/test/resources/db/migration` with versions ≥ 1000.

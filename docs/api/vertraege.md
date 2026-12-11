@@ -69,7 +69,7 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 | `bezeichnung` | nein | höchstens 200 Zeichen; leer = die SPA zeigt den Anbieter |
 | `kategorieId` | ja | Standardkategorie oder eigene des Haushalts, sonst Feldfehler `Unbekannt` |
 | `vertragsnummer` | nein | höchstens 100 Zeichen |
-| `waehrung` | ja | Währung aller Beträge des Vertrags ([ADR 0030](../entscheidungen/0030-waehrung-je-haushalt.md)), Schema `Waehrung`, vorerst nur `EUR` (sonst Feldfehler `ErlaubteWaehrung`, `parameter.waehrungen`); die SPA belegt neue Verträge mit der Währung des Haushalts vor. Alle Beträge sind reine Zahlen in dieser Währung, mit höchstens 2 Nachkommastellen (`Digits`). Beim Ändern wird nichts umgerechnet |
+| `waehrung` | ja | Währung aller Beträge des Vertrags ([ADR 0030](../entscheidungen/0030-waehrung-je-haushalt.md)), Schema `Waehrung` (sonst Feldfehler `ErlaubteWaehrung`, `parameter.waehrungen`); die SPA belegt neue Verträge mit der Währung des Haushalts vor. Alle Beträge sind reine Zahlen in dieser Währung, mit höchstens 2 Nachkommastellen (`Digits`) und nicht mehr, als die Währung hat (`Nachkommastellen`, z.&nbsp;B. keine bei `ISK`). Beim [Ändern](#vertrag-ändern) wird nichts umgerechnet |
 | `preise` | ja | 1–1200 Einträge `{ gueltigAb, betrag, automatisch }` in beliebiger Reihenfolge, siehe [Preise](#preise) |
 | `zahlweise` | ja | `MONATLICH`, `VIERTELJAEHRLICH`, `HALBJAEHRLICH`, `JAEHRLICH` |
 | `zahlungsweg` | nein | `LASTSCHRIFT`, `KREDITKARTE`, `PAYPAL`, `WERO`, `UEBERWEISUNG`, `DAUERAUFTRAG` |
@@ -127,6 +127,7 @@ und es gelten dieselben Regeln (z.&nbsp;B. `PreisNichtVorBeginn`, wenn der Begin
 | kein `gueltigAb` nach dem letzten Vertragstag (`gekuendigtZum` bzw. Laufzeitende bei Verlängerung `KEINE`, das frühere; am letzten Tag gilt ein Preis noch), auch wenn die Kündigung später vor bestehende Preise rückt, auch automatische; der Nutzer entfernt sie dann. Ein stornierter Vertrag behält seinen Preis ab `beginn` | `PreisNichtNachVertragsende` an `preise[i].gueltigAb`, `parameter.vertragsende` |
 | der früheste Eintrag gilt genau ab `beginn`, nicht später (davor meldet `PreisNichtVorBeginn`) | `ErsterPreisAbBeginn` an `preise[i].gueltigAb` dieses Eintrags, `parameter.beginn` |
 | `betrag` bei jedem Eintrag, größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Positive` bzw. `Digits` an `preise[i].betrag` |
+| `betrag` mit höchstens so vielen Nachkommastellen wie die `waehrung` (2, bei `ISK` 0), auch automatische Stufen | `Nachkommastellen` an `preise[i].betrag`, `parameter.stellen` |
 
 Dazu wie bei jedem Datum `PlausiblesDatum` an `preise[i].gueltigAb`. Die Antwort liefert `preise` sortiert nach
 `gueltigAb`, jeden Eintrag mit `art`:
@@ -154,6 +155,7 @@ vorab bezahlte Hardware); gleiche Einträge auch (zwei Geräte am selben Tag).
 | Liste angegeben, höchstens 100 Einträge | `NotNull` bzw. `Size` an `einmalkosten` |
 | `bezeichnung` („Wofür“) angegeben, höchstens 200 Zeichen | `NotNull` bzw. `Size` an `einmalkosten[i].bezeichnung` |
 | `betrag` angegeben, größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Positive` bzw. `Digits` an `einmalkosten[i].betrag` |
+| `betrag` mit höchstens so vielen Nachkommastellen wie die `waehrung` | `Nachkommastellen` an `einmalkosten[i].betrag`, `parameter.stellen` |
 | `faelligAm` angegeben | `NotNull` an `einmalkosten[i].faelligAm` |
 
 Dazu `PlausiblesDatum` an `einmalkosten[i].faelligAm`. Die Antwort liefert `einmalkosten` sortiert nach
@@ -208,8 +210,11 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 | zur `art` genau der passende Wert (`prozent` bzw. `betrag`), der andere leer | `PassenderWert` an `prozent` bzw. `betrag` |
 | `prozent` größer 0, höchstens 100, zwei Nachkommastellen | `DecimalMin`, `DecimalMax`, `Digits` an `prozent` |
 | `betrag` größer 0, höchstens 2 Nachkommastellen | `Positive`, `Digits` an `betrag` |
+| `betrag` mit höchstens so vielen Nachkommastellen wie die `waehrung` | `Nachkommastellen` an `betrag`, `parameter.stellen` |
 
-Dazu `PlausiblesDatum` an `naechsteAm` und an `preisgarantieBis`.
+Dazu `PlausiblesDatum` an `naechsteAm` und an `preisgarantieBis`. Jede Stufe, ob gespeichert oder prognostiziert, wird
+kaufmännisch auf die Nachkommastellen der Währung gerundet (in `ISK` auf ganze Kronen), die nächste rechnet mit der
+gerundeten weiter.
 
 ## Antwort
 
@@ -393,6 +398,12 @@ plus `version` aus der Antwort (Schema `VertragAenderung`) → **200** mit dem V
 Alle Felder werden ersetzt, `preise` und `einmalkosten` als ganze Liste (Konflikte deckt die `version` des Vertrags
 ab). Bei `kuendbar: false` gilt dasselbe Leeren wie beim Anlegen.
 
+**Andere `waehrung`:** Die Beträge werden nicht umgerechnet, sondern nur an die Nachkommastellen der neuen Währung
+angepasst, kaufmännisch gerundet: Preise (auch automatische Stufen, die automatisch bleiben und nicht neu berechnet
+werden), Einmalkosten und der Betrag der Preissteigerung. Aus 12,50 EUR werden 13 ISK; die Antwort zeigt die
+angepassten Beträge ([ADR 0033](../entscheidungen/0033-summen-in-der-haushaltswaehrung.md)). Bleibt die Währung, lehnt
+`Nachkommastellen` zu viele Stellen ab.
+
 **Unterbrechungen entfernen:** `unterbrechungIds` (Pflicht, darf leer sein) sind die IDs der
 [Unterbrechungen](#wieder-aufnehmen), die bleiben sollen; fehlende werden gelöscht, in derselben Transaktion und mit
 derselben `version`. Der Vertrag zählt dort dann als durchgehend gelaufen, die beiden Phasen werden eine, mit
@@ -446,7 +457,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 | `laufzeitende` | nein | neue Mindestlaufzeit, wie beim Ändern auch bei nicht kündbaren Verträgen gespeichert |
 | `verlaengerung` | bei kündbaren | wie beim Anlegen; bei `kuendbar: false` ignoriert |
 | `kuendigungsfristMonate` | nein | 0–24; bei `kuendbar: false` ignoriert |
-| `betrag` | nein | neuer Preis ab `datum` in der Währung des Vertrags, nur wenn er sich ändert (`Positive`, `Digits`) |
+| `betrag` | nein | neuer Preis ab `datum` in der Währung des Vertrags, nur wenn er sich ändert (`Positive`, `Digits`; zu viele Nachkommastellen für die Währung: `Nachkommastellen` an `betrag`) |
 
 **Wirkung:**
 - Liegt zwischen `vertragsende` + 1 und `datum` − 1 mindestens ein Tag, wird das eine Unterbrechung
@@ -491,10 +502,13 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
 ```json
 {
   "laufendeVertraege": 9,
-  "kostenProMonat": [ { "wert": 202.08, "waehrung": "EUR" } ],
-  "kostenImJahr": [ { "wert": 2398.43, "waehrung": "EUR" } ],
+  "kostenProMonat": { "wert": 202.08, "waehrung": "EUR" },
+  "kostenImJahr": { "wert": 2398.43, "waehrung": "EUR" },
   "kostenImJahrMitPrognose": true,
-  "einmalkostenImJahr": [ { "wert": 149.00, "waehrung": "EUR" } ],
+  "einmalkostenImJahr": { "wert": 149.00, "waehrung": "EUR" },
+  "umgerechnet": true,
+  "unvollstaendig": false,
+  "kursVom": "2026-11-27",
   "jahr": 2026,
   "hatAnteile": true,
   "hatNichtBegonnene": false,
@@ -509,25 +523,34 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
 - **Laufend** sind die Verträge mit `berechnet.status` `AKTIV` oder `GEKUENDIGT` (Stand heute): gekündigte zählen
   bis zu ihrem Ende mit, noch nicht begonnene erst ab ihrem Beginn (ein Vertrag ab 01.12. ab dem 01.12.),
   beendete, unterbrochene und stornierte nicht.
-- **Kosten:** Beträge mit Wert und Währung (außerhalb eines Vertrags, siehe
-  [Geldbeträge](../api.md#geldbeträge-und-datum)), je Währung ein Eintrag, nach Währungscode sortiert; jeder Vertrag
-  zählt in seiner Währung (Umrechnung in die Währung des Haushalts:
-  [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)). Geteilte Verträge zählen nur mit ihrem
-  `anteilProzent`; der Anteil wird je Vertrag ungerundet angewendet und erst die Summe gerundet, die Summe der
-  `berechnet.eigenerAnteil` aus der Liste kann daher um einige Cent abweichen.
-  - `kostenProMonat`: über die laufenden Verträge aus den heute gültigen Beträgen, umgerechnet, nicht
-    abgebucht. Summiert werden die exakten Jahreswerte (Betrag × 12 ÷ Monate der Zahlweise), der Monatswert
-    ist Summe ÷ 12, erst dann gerundet. Die Summe der `kostenProMonat` aus der Liste kann daher um einige Cent
+- **Kosten:** je ein Betrag mit Wert und Währung (außerhalb eines Vertrags, siehe
+  [Geldbeträge](../api.md#geldbeträge-und-datum)), immer in der Währung des Haushalts, nie `null` (ohne passende
+  Verträge `0`). Verträge in einer anderen Währung rechnet das Backend mit den Referenzkursen der EZB um, ungerundet je
+  Vertrag; gerundet wird erst die Summe, auf die Nachkommastellen der Haushaltswährung
+  ([ADR 0033](../entscheidungen/0033-summen-in-der-haushaltswaehrung.md)). Welcher Kurs gilt, steht bei der einzelnen
+  Summe; gibt es an einem Tag keinen (Wochenende, Feiertag), gilt der letzte davor, für künftige Tage der neueste.
+  Geteilte Verträge zählen nur mit ihrem `anteilProzent`; der Anteil wird je Vertrag ungerundet angewendet und erst
+  die Summe gerundet, die Summe der `berechnet.eigenerAnteil` aus der Liste kann daher um einige Cent abweichen.
+  - `kostenProMonat`: über die laufenden Verträge aus den heute gültigen Beträgen, auf den Monat umgelegt, nicht
+    abgebucht; in eine andere Währung mit dem neuesten Kurs. Summiert werden die exakten Jahreswerte (Betrag × 12 ÷
+    Monate der Zahlweise), der Monatswert ist Summe ÷ 12, erst dann gerundet. Die Summe der `kostenProMonat` aus der Liste kann daher um einige Cent
     abweichen ([ADR 0011](../entscheidungen/0011-rundung-von-geldbetraegen.md)).
   - `kostenImJahr`: Summe von `berechnet.kostenImJahr` über die laufenden Verträge **und** die im Jahr
     beendeten oder noch nicht begonnenen mit Abbuchungen im Jahr; `jahr` wie dort. Sie passt also nicht zwingend zu
-    `laufendeVertraege` und ist auch nicht `kostenProMonat` × 12 (Preisänderungen im Jahr, Rundung). Ohne
-    Einmalkosten, mit der Prognose wie am Vertrag.
+    `laufendeVertraege` und ist auch nicht `kostenProMonat` × 12 (Preisänderungen im Jahr, Rundung, Kurse). Ohne
+    Einmalkosten, mit der Prognose wie am Vertrag. In eine andere Währung wird jede Abbuchung mit dem Kurs ihres Tages
+    umgerechnet, künftige mit dem neuesten.
   - `kostenImJahrMitPrognose`: `true`, wenn ein Vertrag mit `berechnet.kostenImJahrMitPrognose` in `kostenImJahr`
     eingeht („inkl. Prognose“).
   - `einmalkostenImJahr`: Summe der im Kalenderjahr `jahr` fälligen [Einmalkosten](#einmalkosten) über **alle**
     Verträge, auch beendete, noch nicht begonnene und stornierte (eine Gebühr im März zählt, auch wenn der Vertrag im
-    Juni endet); leer ohne solche Einträge.
+    Juni endet); `0` ohne solche Einträge. In eine andere Währung jeder Eintrag mit dem Kurs seiner Fälligkeit,
+    künftige mit dem neuesten.
+- **`umgerechnet`:** `true`, wenn eine der drei Summen einen Betrag aus einer anderen Währung enthält; die SPA weist
+  dann auf die Umrechnung hin, mit **`kursVom`**, dem Tag des neuesten verwendeten Kurses (`null` ohne Umrechnung).
+- **`unvollstaendig`:** `true`, wenn für einen Vertrag kein Kurs da war (EZB nicht erreichbar und nichts im Cache).
+  Er fehlt dann ganz in der betroffenen Summe, die übrigen zählen; die SPA zeigt „Nicht alle Werte konnten aufgrund
+  technischer Probleme berücksichtigt werden.“ Beide Kennzeichen gelten für alle drei Summen zusammen.
 - **`naechsteKuendigungsfristen`:** die fünf ersten Verträge mit `art` `KUENDIGEN_BIS` (auch noch nicht begonnene) in der
   Reihenfolge der [Liste](#verträge-auflisten), nur mit den Angaben für die Kachel (`betrag` = aktueller
   Preis mit der Währung des Vertrags, auch bei geteilten Verträgen voll); `kuendigenBis`,
@@ -537,8 +560,8 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
   eingeht, ein `anteilProzent` unter 100 hat; die SPA zeigt dann „Bei geteilten Verträgen nur dein Anteil“.
 - **`hatNichtBegonnene`:** `true`, wenn ein Vertrag wegen eines späteren Beginns (`NICHT_BEGONNEN`) nicht in
   `kostenProMonat` zählt; die SPA zeigt dann „Ohne Verträge, die erst später beginnen“.
-- Ohne laufende Verträge, im Jahr beendete und Einmalkosten im Jahr: `laufendeVertraege` 0, leere Listen,
-  `hatAnteile` und `hatNichtBegonnene` `false`.
+- Ohne laufende Verträge, im Jahr beendete und Einmalkosten im Jahr: `laufendeVertraege` 0, alle Summen `0` in der
+  Haushaltswährung, `umgerechnet`, `unvollstaendig`, `hatAnteile` und `hatNichtBegonnene` `false`, `kursVom` `null`.
 
 ## Vorschau
 
@@ -560,11 +583,12 @@ speichern → **200** (ohne `Location`):
 }
 ```
 
-- **Anfrage:** die Formularwerte `preise`, `zahlweise`, `anteilProzent`, `einmalkosten`,
+- **Anfrage:** die Formularwerte `waehrung`, `preise`, `zahlweise`, `anteilProzent`, `einmalkosten`,
   `preissteigerung`, `preisgarantieBis`, `preissteigerungBetrachtetBis`, `kuendbar`, `beginn`, `laufzeitende`, `verlaengerung`,
   `kuendigungsfristMonate`, `gekuendigtZum` und `unterbrechungen` wie beim [Anlegen](#vertrag-anlegen); weitere Felder ignoriert das
-  Backend, die SPA kann also das ganze Formular schicken, auch `waehrung`: Die Vorschau rechnet nur innerhalb des
-  Vertrags, alle Beträge der Antwort sind Zahlen in der Währung des Formulars, mit der die SPA sie formatiert.
+  Backend, die SPA kann also das ganze Formular schicken. Die Vorschau rechnet nur innerhalb des Vertrags, alle
+  Beträge der Antwort sind Zahlen in `waehrung`, gerundet auf deren Nachkommastellen; ohne `waehrung` rundet sie auf
+  zwei und prüft `Nachkommastellen` nicht.
   `kuendbar` ist Pflicht, alle anderen dürfen fehlen, auch
   `beginn` (ohne Beginn ist der Status `AKTIV`, und ohne Laufzeitende ist kein Vertragsende bestimmbar). Ohne
   `beginn` rechnet die Vorschau ohne Preise, weil der früheste ab dem Beginn gilt und spätere sonst rückwirkend
@@ -580,7 +604,8 @@ speichern → **200** (ohne `Location`):
   „Noch offen“); die übrigen werden trotzdem berechnet. **Unvollständige Zeilen** ignoriert die Vorschau: eine
   Preiszeile ohne `gueltigAb` oder `betrag`, Einmalkosten ohne `bezeichnung`, `betrag` oder `faelligAm`, eine Preissteigerung ohne
   `art`, `rhythmus`, `naechsteAm` oder den Wert zur `art` (dann keine Prognose; der Wert der anderen Art zählt
-  nicht). Die Regeln über die Liste (`GueltigAbEindeutig`, `PreisNichtVorBeginn`, `ErsterPreisAbBeginn`) gelten für
+  nicht). Die Regeln über die Liste (`GueltigAbEindeutig`, `PreisNichtVorBeginn`, `ErsterPreisAbBeginn`, mit
+  `waehrung` auch `Nachkommastellen`, dort zusätzlich an jedem `betrag` der Einmalkosten) gelten für
   die vollständigen Zeilen; `ErsterPreisAbBeginn` also erst mit `beginn` und einer
   vollständigen Zeile.
 - **Antwort**, je Wert wie in `berechnet` eines gespeicherten Vertrags ([Antwort](#antwort)); dieselbe Berechnung,

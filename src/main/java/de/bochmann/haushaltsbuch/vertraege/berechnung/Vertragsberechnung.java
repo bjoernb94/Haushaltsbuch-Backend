@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung;
 
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Abbuchung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kostenberechnung;
@@ -70,11 +71,13 @@ public class Vertragsberechnung {
 		var liste = grundlage.preise();
 		var prognose = grundlage.prognose();
 		var anteil = grundlage.anteil();
+		int stellen = grundlage.nachkommastellen();
 		BigDecimal betrag = null;
 		boolean betragErrechnet = false;
 		List<Preiszeile> preiszeilen = List.of();
 		BigDecimal kostenProMonat = null;
 		BigDecimal kostenImJahr = null;
+		List<Abbuchung> abbuchungenImJahr = List.of();
 		boolean mitPrognose = false;
 		BigDecimal anteilBetrag = null;
 		BigDecimal anteilProMonat = null;
@@ -87,24 +90,25 @@ public class Vertragsberechnung {
 			betrag = aktuell.betrag();
 			betragErrechnet = aktuell.herkunft() == Preisherkunft.ERRECHNET;
 			preiszeilen = preise.preiszeilen(daten, liste);
-			anteilBetrag = anteil.geteilt() ? Geld.gerundet(anteil.von(betrag)) : null;
+			anteilBetrag = anteil.geteilt() ? Geld.gerundet(anteil.von(betrag), stellen) : null;
 			naechstePreisaenderung = preise.naechstePreisaenderung(daten, liste, prognose).orElse(null);
 			prognosepreise = preise.prognose(daten, liste, prognose);
 			preisverlauf = preise.preisverlauf(daten, liste, prognose);
 			if (daten.zahlweise() != null) {
 				BigDecimal proJahr = Kosten.proJahr(betrag, daten.zahlweise());
-				kostenProMonat = Kosten.proMonat(proJahr);
-				anteilProMonat = anteil.geteilt() ? Kosten.proMonat(anteil.von(proJahr)) : null;
+				kostenProMonat = Kosten.proMonat(proJahr, stellen);
+				anteilProMonat = anteil.geteilt() ? Kosten.proMonat(anteil.von(proJahr), stellen) : null;
 				if (daten.beginn() != null) {
-					kostenImJahr = kosten.kostenImJahr(daten, liste, prognose);
+					abbuchungenImJahr = kosten.abbuchungenImJahr(daten, liste, prognose);
+					kostenImJahr = abbuchungenImJahr.stream().map(Abbuchung::betrag).reduce(Geld.NULL, BigDecimal::add);
 					mitPrognose = kosten.kostenImJahrMitPrognose(daten, liste, prognose);
-					anteilImJahr = anteil.geteilt() ? Geld.gerundet(anteil.von(kostenImJahr)) : null;
+					anteilImJahr = anteil.geteilt() ? Geld.gerundet(anteil.von(kostenImJahr), stellen) : null;
 				}
 			}
 		}
 		var einmalkosten = grundlage.einmalkosten();
 		return new Vertragswerte(laufzeit.status(daten), betrag, betragErrechnet, preiszeilen, kostenProMonat,
-				kostenImJahr, mitPrognose, anteilBetrag, anteilProMonat, anteilImJahr,
+				kostenImJahr, abbuchungenImJahr, mitPrognose, anteilBetrag, anteilProMonat, anteilImJahr,
 				liste != null || !einmalkosten.isEmpty() ? Einmalkosten.summe(einmalkosten) : null,
 				laufzeit.vertragsende(daten).orElse(null), daten.aktuellerBeginn(),
 				laufzeit.wiederaufnahme(daten).orElse(null), naechstePreisaenderung, prognosepreise, preisverlauf,

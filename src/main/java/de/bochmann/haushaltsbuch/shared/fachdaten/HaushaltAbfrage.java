@@ -1,10 +1,12 @@
 package de.bochmann.haushaltsbuch.shared.fachdaten;
 
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Liefert den Haushalt eines Nutzers für den {@link HaushaltKontext}. Wird vom Modul
+ * Liefert den Haushalt eines Nutzers und dessen Währung für den {@link HaushaltKontext}. Wird vom Modul
  * {@code haushalt} implementiert, damit {@code shared} nicht von diesem Modul abhängt.
  * <p>
  * Die Implementierung darf nicht über JPA lesen: Sie läuft, während Hibernate eine Session öffnet
@@ -18,5 +20,10 @@ public interface HaushaltAbfrage {
 	 *         Registrierung)
 	 */
 	Optional<UUID> haushaltVon(UUID nutzerId);
+
+	/**
+	 * @return die Währung des Haushalts (ADR 0030), leer wenn es ihn nicht gibt
+	 */
+	Optional<Waehrung> waehrungVon(UUID haushaltId);
 
 }

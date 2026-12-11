@@ -123,7 +123,8 @@ Criteria, `findById`, `deleteById`, Massenlöschen per JPQL) auf den aktuellen H
 schlicht „nicht gefunden“ (404).
 
 - **Aktueller Haushalt** (`HaushaltKontext`): im Request der Haushalt des angemeldeten Nutzers,
-  einmal je Request ermittelt (`HaushaltAbfrage`, implementiert im Modul `haushalt` per JDBC).
+  einmal je Request ermittelt (`HaushaltAbfrage`, implementiert im Modul `haushalt` per JDBC). Seine Währung, die
+  Zielwährung von Summen, liefert `HaushaltKontext.waehrung()`.
 - **Ohne Request** (Jobs, asynchrone Listener): `HaushaltKontext.fuer(haushaltId, () -> …)`; die
   Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
   Einstiegsmethode trägt deshalb kein `@Transactional` (auch kein `@ApplicationModuleListener`, das
@@ -335,14 +336,23 @@ Beim Speichern ist zu beachten:
 - Die Währung steht einmal am Fachobjekt (Feld `waehrung`, Enum `shared.geld.Waehrung`), nicht an jedem Betrag
   ([ADR 0030](entscheidungen/0030-waehrung-je-haushalt.md)); der Haushalt hat eine als Vorbelegung und Zielwährung.
   Beträge innerhalb eines Fachobjekts sind `BigDecimal`, in Entity und DTO, eingegeben wie berechnet; Rechenhilfen in
-  `shared.geld.Geld` (`normiert`, `gerundet`, `mal`, `geteilt`). Request-DTOs prüfen sie mit
+  `shared.geld.Geld` (`normiert`, `gerundet`, `mal`, `geteilt`; die rundenden mit den Nachkommastellen der Währung,
+  `Waehrung.nachkommastellen()`, 2 oder bei `ISK` 0). Request-DTOs prüfen sie mit
   `@Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`, Preise u.&nbsp;ä. dazu mit `@Positive`;
   die Währung ist dort ein `String` mit `@NotNull @ErlaubteWaehrung` (ein Enum scheiterte schon beim Lesen des JSON),
   der Service wandelt sie mit `Waehrung.aus`. Records mit Beträgen normieren sie im Konstruktor (`Geld.normiert`),
   damit derselbe Betrag aus Anfrage und Datenbank gleich ist.
+- Die Nachkommastellen der Währung prüft die Aggregatregel des Objekts mit `shared.geld.Nachkommastellen` (Code
+  `Nachkommastellen`, Parameter `stellen`), weil die Währung ein anderes Feld ist. Wechselt ein Objekt die Währung,
+  gibt die Entity jeden Betrag durch `shared.geld.Waehrungswechsel.angepasst`, bevor die Regeln laufen: gerundet auf
+  die neuen Stellen, nicht umgerechnet ([ADR 0033](entscheidungen/0033-summen-in-der-haushaltswaehrung.md); Beispiel
+  `Vertrag.setzen`). Berechnungen bekommen die Stellen mit (Verträge: `Preisprognose.nachkommastellen`).
 - `shared.geld.Betrag` (Wert und `Waehrung`) gibt es nur außerhalb eines Fachobjekts: Summen über mehrere Objekte und
   Beträge einzelner Objekte in Übersichten, als reiner Ausgabetyp. Nie eine einzige Währung annehmen: `Betrag.plus`
-  rechnet nur innerhalb einer Währung, Summen gruppieren nach Währung (bis zur Umrechnung, #30).
+  rechnet nur innerhalb einer Währung. Summen über Objekte stehen in der Haushaltswährung (`HaushaltKontext.waehrung()`):
+  jeder Betrag ungerundet mit dem Kurs seines Tages umgerechnet, erst die Summe gerundet; fehlt ein Kurs, fehlt das
+  Objekt und die Antwort sagt es (`unvollstaendig`). Muster: `Vertragsuebersicht`
+  ([ADR 0033](entscheidungen/0033-summen-in-der-haushaltswaehrung.md)).
 - Wechselkurse liefert `shared.wechselkurse.Wechselkurse`: `kurs(quelle, ziel, datum)` für einen Tag,
   `kurse(quelle, ziel, von, bis)` als `Kursreihe` für einen Zeitraum (eine Abfrage, dann `am(datum)` je Tag). Es gilt
   der letzte Kurs bis zum Tag; `Kurs.datum` nennt, von wann er ist. Ohne Kurs ist das Ergebnis leer, damit muss der
@@ -478,6 +488,10 @@ Keycloak-Zugriffe:
 - MockMvc baut ein eigenes `DispatcherServlet`, das nicht alle `spring.mvc.*`-Einstellungen übernimmt;
   `MockMvcWieImBetrieb` gleicht an, worauf Tests sich verlassen (`publish-request-handled-events`).
 
+Statt der EZB liefert `FesteKurse` die Wechselkurse, in `@IntegrationTest` wie in `@ModuleTest`: an jedem Werktag
+derselbe Kurs je Währung (`FesteKurse.jeEuro`), kein Test geht ins Internet. Feinheiten der Umrechnung (Kurs am
+Abbuchungstag, fehlender Kurs) prüfen Tests ohne Spring mit eigenen Kursen.
+
 Tests holen sich die Mocks per `@Autowired` und legen ihr Verhalten mit `when(...)` fest; Spring
 setzt sie nach jedem Test zurück. `KeycloakTokenClient` ist package-private; Tests anderer Pakete lassen eine
 Anmeldung mit `GemockteAnmeldung.nimmtAn(...)` gelingen (z.&nbsp;B. die Registrierung, die danach anmeldet). Eigene `@MockitoBean`s nur in begründeten Ausnahmen, ebenso
@@ -504,8 +518,9 @@ ersetzen. Spring Modulith legt sonst eine Testinstanz für alle Tests einer Klas
 
 Fachmodule testen ihre Services und Repositories mit `@FachmodulTest`. `shared` braucht
 `HaushaltAbfrage` und `KomponentenAbfrage`, die das Modul `haushalt` implementiert; dort sind beide
-Mocks. Den Haushalt setzt der Test selbst, und die Transaktion beginnt darin, daher Testklasse und
--methode nicht `@Transactional`:
+Mocks. Braucht der Test die Währung des Haushalts (Summen), stubbt er
+`when(haushaltAbfrage.waehrungVon(haushalt)).thenReturn(Optional.of(Waehrung.EUR))`. Den Haushalt setzt der Test
+selbst, und die Transaktion beginnt darin, daher Testklasse und -methode nicht `@Transactional`:
 
 ```java
 @FachmodulTest
@@ -595,6 +610,8 @@ im dev-Profil). Ein zweites Konto zeigt auch, dass Verträge eines fremden Haush
   Februar zum Monatsletzten), Beginn heute (Kosten im Jahr nur ab heute). Ohne eigenen Beginn liegt er ein Jahr
   zurück im Raster von heute + 9 Tagen.
 - **Anteil:** geteilte Verträge mit 50&nbsp;% und 33,3&nbsp;% sowie einer mit 100&nbsp;% (zählt wie ohne Anteil).
+- **Fremdwährungen:** je ein Vertrag in USD und in ISK (ohne Nachkommastellen); die Übersicht rechnet sie mit den
+  Kursen der EZB in EUR um, das Backend braucht dafür Internet.
 - **Einmalkosten:** im laufenden Jahr, im Vorjahr und im nächsten Jahr (zählen nicht zu `einmalkostenImJahr`),
   einmal bei einem geteilten Vertrag.
 - **Vergangene Erhöhungen:** ein Vertrag seit fünf Jahren mit jährlich +2&nbsp;%; das Speichern legt fünf
@@ -612,14 +629,14 @@ Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, d
 angegeben `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`,
 `berechnet.einmalkosten`, die Prognosepreise (drei, am Vertragsende weniger) samt nächster Preisänderung (wo
 angegeben mit Terminen und Beträgen), ob es `eigenerAnteil` und `wiederaufnahme` gibt und wie viele Unterbrechungen, in der Übersicht `hatAnteile`,
-`hatNichtBegonnene` und `einmalkostenImJahr`, und bricht bei einer Abweichung ab, ebenso wenn eine Feldvariante
+`hatNichtBegonnene`, `einmalkostenImJahr`, `umgerechnet`, `unvollstaendig` und `kursVom`, und bricht bei einer Abweichung ab, ebenso wenn eine Feldvariante
 (auch ein Rhythmus der Preissteigerung) fehlt oder ein vorhandenes Konto andere Komponenten hat. Am Ende gibt es je Konto
 eine Tabelle aus. Es läuft nicht in der CI, weil es ein echtes Keycloak braucht.
 
 **Nicht abgedeckt**, weil sich das nicht mit Testdaten herstellen lässt: Datenbank, Keycloak oder Backend nicht
 erreichbar; Komponente zur Laufzeit abbestellt ([#3](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/3));
-falsches Passwort, Feldfehler, Konflikt 409; gesperrtes Konto und Keycloak-Pflichtschritte; Fremdwährungen
-([#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)).
+falsches Passwort, Feldfehler, Konflikt 409; gesperrtes Konto und Keycloak-Pflichtschritte; EZB nicht erreichbar
+(`unvollstaendig`); ein Haushalt in einer anderen Währung als EUR.
 
 ## Arbeitsweise mit Git
 

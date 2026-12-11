@@ -23,9 +23,9 @@ public record Einmalkosten(LocalDate faelligAm, BigDecimal betrag) {
 				.reduce(Geld.NULL, BigDecimal::add);
 	}
 
-	/** Summe der im Kalenderjahr {@code jahr} fälligen Einträge; ohne solche 0. */
-	public static BigDecimal imJahr(List<Einmalkosten> eintraege, int jahr) {
-		return summe(eintraege.stream().filter(eintrag -> eintrag.faelligAm().getYear() == jahr).toList());
+	/** Die im Kalenderjahr {@code jahr} fälligen Einträge. */
+	public static List<Einmalkosten> imJahr(List<Einmalkosten> eintraege, int jahr) {
+		return eintraege.stream().filter(eintrag -> eintrag.faelligAm().getYear() == jahr).toList();
 	}
 
 }

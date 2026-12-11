@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrungswechsel;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Anteil;
@@ -75,7 +76,8 @@ class Vertrag extends FachEntity {
 
 	/**
 	 * Die Währung aller Beträge des Vertrags (ADR 0030); sie speichern nur ihren Wert. Beim Ändern wird nichts
-	 * umgerechnet.
+	 * umgerechnet, die Beträge passen sich nur an die Nachkommastellen einer neuen Währung an
+	 * ({@link Waehrungswechsel}).
 	 */
 	@Enumerated(EnumType.STRING)
 	@Column(name = "waehrung", nullable = false, length = 40)
@@ -190,8 +192,11 @@ class Vertrag extends FachEntity {
 		this.bezeichnung = anfrage.bezeichnung();
 		this.kategorie = kategorie;
 		this.vertragsnummer = anfrage.vertragsnummer();
-		this.waehrung = Waehrung.aus(anfrage.waehrung());
-		this.preissteigerung = anfrage.preissteigerung() != null ? anfrage.preissteigerung().preissteigerung() : null;
+		// Wechselt die Währung, passen sich alle Beträge an ihre Nachkommastellen an (ADR 0033).
+		var wechsel = new Waehrungswechsel(this.waehrung, Waehrung.aus(anfrage.waehrung()));
+		this.waehrung = wechsel.neu();
+		this.preissteigerung = anfrage.preissteigerung() != null
+				? anfrage.preissteigerung().preissteigerung().angepasst(wechsel) : null;
 		this.preisgarantieBis = anfrage.preisgarantieBis();
 		this.erinnerungSonderkuendigung = anfrage.erinnerungSonderkuendigung();
 		this.zahlweise = anfrage.zahlweise();
@@ -199,7 +204,7 @@ class Vertrag extends FachEntity {
 		// Mit fester Nachkommastelle wie aus der Datenbank, damit die Antwort beim Anlegen dieselbe ist (50 → 50.0).
 		this.anteilProzent = anfrage.anteilProzent() != null ? anfrage.anteilProzent().setScale(1) : null;
 		var einmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
-				.sorted(EINMALKOSTEN_REIHENFOLGE).toList();
+				.map(eintrag -> eintrag.angepasst(wechsel)).sorted(EINMALKOSTEN_REIHENFOLGE).toList();
 		// Wie bei den Preisen nur bei einer Änderung ersetzen.
 		if (!getEinmalkosten().equals(einmalkosten)) {
 			this.einmalkosten.clear();
@@ -216,7 +221,8 @@ class Vertrag extends FachEntity {
 		this.notiz = anfrage.notiz();
 		// Zuletzt, weil die fälligen Stufen von Regel, Garantie und Vertragsende abhängen.
 		var bisher = getPreise();
-		preiseSpeichern(anfrage.preise().stream().map(preis -> preis.vertragPreis(bisher)).toList(), berechnung);
+		preiseSpeichern(anfrage.preise().stream().map(preis -> preis.vertragPreis(bisher).angepasst(wechsel)).toList(),
+				berechnung);
 	}
 
 	/**
@@ -300,7 +306,8 @@ class Vertrag extends FachEntity {
 		return Vertragsregeln.pruefe(new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum,
 				daten().vertragsende().orElse(null),
 				getPreise().stream().map(VertragPreis::preis).toList(), preissteigerung,
-				getUnterbrechungen().stream().map(VertragUnterbrechung::unterbrechung).toList(), false));
+				getUnterbrechungen().stream().map(VertragUnterbrechung::unterbrechung).toList(),
+				getEinmalkosten().stream().map(VertragEinmalkosten::betrag).toList(), waehrung, false));
 	}
 
 	/** Die Preise ergänzt um die fälligen Stufen, sortiert. */
@@ -377,7 +384,7 @@ class Vertrag extends FachEntity {
 	/** Steigerungsregel und Garantie für die Berechnung. */
 	Preisprognose preisprognose() {
 		return new Preisprognose(preissteigerung != null ? preissteigerung.preissteigerung() : null, preisgarantieBis,
-				preissteigerungBetrachtetBis);
+				preissteigerungBetrachtetBis, waehrung.nachkommastellen());
 	}
 
 	Zahlweise getZahlweise() {

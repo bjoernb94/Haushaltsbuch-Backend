@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.wechselkurse;
 
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
@@ -23,7 +24,7 @@ class WechselkurseHealthIndicatorTests {
 	private final WechselkurseHealthIndicator indicator = new WechselkurseHealthIndicator(wechselkurse);
 
 	private void abfragen() {
-		wechselkurse.kurs("EUR", "USD", LocalDate.parse("2026-12-08"));
+		wechselkurse.kurs(Waehrung.EUR, Waehrung.USD, LocalDate.parse("2026-12-08"));
 	}
 
 	@Test

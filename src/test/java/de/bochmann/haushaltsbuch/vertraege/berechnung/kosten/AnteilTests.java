@@ -22,7 +22,7 @@ class AnteilTests {
 	void rechnetUngerundet() {
 		assertThat(Anteil.aus(new BigDecimal("33.3")).von(geld("10.01"))).isEqualByComparingTo("3.33333");
 		assertThat(Anteil.aus(new BigDecimal("50")).von(geld("10.01"))).isEqualByComparingTo("5.005");
-		assertThat(Geld.gerundet(Anteil.GANZ.von(geld("10.01")))).isEqualTo(geld("10.01"));
+		assertThat(Geld.gerundet(Anteil.GANZ.von(geld("10.01")), 2)).isEqualTo(geld("10.01"));
 	}
 
 }

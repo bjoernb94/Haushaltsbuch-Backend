@@ -216,9 +216,10 @@ class VertragControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"laufendeVertraege": 1,
-						 "kostenProMonat": [{"wert": 13.99, "waehrung": "EUR"}],
-						 "kostenImJahr": [{"wert": 167.88, "waehrung": "EUR"}], "kostenImJahrMitPrognose": false,
-						 "einmalkostenImJahr": [], "jahr": %d,
+						 "kostenProMonat": {"wert": 13.99, "waehrung": "EUR"},
+						 "kostenImJahr": {"wert": 167.88, "waehrung": "EUR"}, "kostenImJahrMitPrognose": false,
+						 "einmalkostenImJahr": {"wert": 0.00, "waehrung": "EUR"},
+						 "umgerechnet": false, "unvollstaendig": false, "kursVom": null, "jahr": %d,
 						 "hatAnteile": false, "hatNichtBegonnene": false,
 						 "naechsteKuendigungsfristen": [{"id": "%s", "anbieter": "Streamingdienst", "bezeichnung": null,
 						   "betrag": {"wert": 13.99, "waehrung": "EUR"}, "zahlweise": "MONATLICH",
@@ -237,8 +238,10 @@ class VertragControllerTests {
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(fremder.anmeldung()))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						{"laufendeVertraege": 0, "kostenProMonat": [], "kostenImJahr": [], "kostenImJahrMitPrognose": false,
-						 "einmalkostenImJahr": [], "jahr": %d,
+						{"laufendeVertraege": 0, "kostenProMonat": {"wert": 0.00, "waehrung": "EUR"},
+						 "kostenImJahr": {"wert": 0.00, "waehrung": "EUR"}, "kostenImJahrMitPrognose": false,
+						 "einmalkostenImJahr": {"wert": 0.00, "waehrung": "EUR"},
+						 "umgerechnet": false, "unvollstaendig": false, "kursVom": null, "jahr": %d,
 						 "hatAnteile": false, "hatNichtBegonnene": false, "naechsteKuendigungsfristen": []}
 						""".formatted(heute.getYear()), JsonCompareMode.STRICT));
 	}
@@ -262,8 +265,8 @@ class VertragControllerTests {
 
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.kostenProMonat[0].wert").value(4.66))
-				.andExpect(jsonPath("$.kostenImJahr[0].wert").value(55.90))
+				.andExpect(jsonPath("$.kostenProMonat.wert").value(4.66))
+				.andExpect(jsonPath("$.kostenImJahr.wert").value(55.90))
 				.andExpect(jsonPath("$.hatAnteile").value(true));
 	}
 
@@ -321,8 +324,8 @@ class VertragControllerTests {
 		// Nur der im Jahr fällige Eintrag, zur Hälfte: 99,99 × 50 % = 49,995 → 50,00.
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.einmalkostenImJahr[0].wert").value(50.00))
-				.andExpect(jsonPath("$.kostenImJahr[0].wert").value(83.94));
+				.andExpect(jsonPath("$.einmalkostenImJahr.wert").value(50.00))
+				.andExpect(jsonPath("$.kostenImJahr.wert").value(83.94));
 	}
 
 	@Test
@@ -679,10 +682,90 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.felder", hasSize(1)));
 	}
 
+	/** {@code abo} in der Währung {@code waehrung}. */
+	private static String inWaehrung(String abo, String waehrung) {
+		return abo.replace("\"waehrung\": \"EUR\"", "\"waehrung\": \"" + waehrung + "\"");
+	}
+
+	/**
+	 * Kein Betrag hat mehr Nachkommastellen als die Währung des Vertrags: ISK hat keine. Geprüft an Preisen,
+	 * Einmalkosten und dem Betrag der Preissteigerung, mit den Positionen in der Anfrage.
+	 */
+	@Test
+	void prueftNachkommastellenDerWaehrung() throws Exception {
+		String mitEinmalkosten = mitEinmalkosten(inWaehrung(abo("1250.50", null, null, 0), "ISK"),
+				einmalkosten("Gebühr", "100", "2026-01-01") + ", " + einmalkosten("Gerät", "99.90", "2025-01-01"));
+		mockMvc.perform(anlegen(mitSteigerung(mitEinmalkosten, """
+						{"art": "BETRAG", "betrag": 10.5, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}""")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[*].feld", containsInAnyOrder("preise[0].betrag", "einmalkosten[1].betrag",
+						"preissteigerung.betrag")))
+				.andExpect(jsonPath("$.felder[*].code", containsInAnyOrder("Nachkommastellen", "Nachkommastellen",
+						"Nachkommastellen")))
+				.andExpect(jsonPath("$.felder[0].parameter.stellen").value(0));
+
+		mockMvc.perform(anlegen(inWaehrung(abo("1250", null, null, 0), "ISK")))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.waehrung").value("ISK"))
+				.andExpect(jsonPath("$.betrag").value(1250.00));
+	}
+
+	/**
+	 * Wechselt der Vertrag die Währung, passen sich seine Beträge an deren Nachkommastellen an (gerundet, nicht
+	 * umgerechnet); ohne Wechsel werden zu viele Stellen abgelehnt.
+	 */
+	@Test
+	void waehrungswechselPasstBetraegeAn() throws Exception {
+		String id = JsonPath.read(angelegt(), "$.id");
+
+		mockMvc.perform(aendern(id, inWaehrung(aenderung(0, "13.99"), "ISK")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.waehrung").value("ISK"))
+				.andExpect(jsonPath("$.betrag").value(14.00))
+				.andExpect(jsonPath("$.preise[0].betrag").value(14.00));
+		mockMvc.perform(aendern(id, inWaehrung(aenderung(1, "13.99"), "ISK")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("preise[0].betrag"))
+				.andExpect(jsonPath("$.felder[0].code").value("Nachkommastellen"));
+	}
+
+	/**
+	 * Ändert der Haushalt seine Währung, behalten die Verträge ihre (#224); die Übersicht rechnet sie in die neue um
+	 * ({@code FesteKurse}: 1 EUR = 1,10 USD an jedem Werktag).
+	 */
+	@Test
+	void haushaltswaehrungAendernRechnetDieUebersichtUm() throws Exception {
+		String id = JsonPath.read(angelegt(), "$.id");
+
+		mockMvc.perform(put("/api/haushalt/waehrung").with(csrf()).with(haushalt.anmeldung())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"waehrung\": \"USD\", \"version\": 0}"))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"waehrung": "USD", "version": 1}
+						""", JsonCompareMode.STRICT));
+
+		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
+				.andExpect(jsonPath("$.waehrung").value("EUR"))
+				.andExpect(jsonPath("$.betrag").value(13.99))
+				.andExpect(jsonPath("$.version").value(0));
+		// 13,99 × 1,10 = 15,389; im Jahr 167,88 × 1,10 = 184,668.
+		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.kostenProMonat.wert").value(15.39))
+				.andExpect(jsonPath("$.kostenProMonat.waehrung").value("USD"))
+				.andExpect(jsonPath("$.kostenImJahr.wert").value(184.67))
+				.andExpect(jsonPath("$.einmalkostenImJahr.waehrung").value("USD"))
+				.andExpect(jsonPath("$.umgerechnet").value(true))
+				.andExpect(jsonPath("$.unvollstaendig").value(false))
+				.andExpect(jsonPath("$.kursVom").isNotEmpty());
+	}
+
 	/** Die Währung steht einmal am Vertrag; eine unbekannte ist ein Feldfehler, kein {@code ANFRAGE_UNGUELTIG}. */
 	@Test
 	void prueftWaehrung() throws Exception {
-		for (String waehrung : new String[] {"\"USD\"", "\"XYZ\""}) {
+		for (String waehrung : new String[] {"\"XAU\"", "\"XYZ\""}) {
 			mockMvc.perform(anlegen(abo("10.00", null, null, 0).replace("\"waehrung\": \"EUR\"", "\"waehrung\": " + waehrung)))
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("VALIDIERUNG"))

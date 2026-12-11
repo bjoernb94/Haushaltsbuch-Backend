@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch;
 
 import de.bochmann.haushaltsbuch.shared.security.NutzerAbfrage;
 import org.junit.jupiter.api.TestInstance;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.FesteKurse;
 import org.springframework.context.annotation.Import;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.test.context.ActiveProfiles;
@@ -23,7 +24,7 @@ import java.lang.annotation.Target;
  * weiterhin; braucht das Modul welche, schlägt der Start fehl, dann mit {@code @MockitoBean}
  * ersetzen. {@link NutzerAbfrage} (für die Anmeldung, implementiert vom Modul {@code nutzer}) ist hier immer ein
  * Mock. Fachmodule nutzen {@link FachmodulTest}, das die Schnittstellen von {@code shared}
- * ersetzt, die das Modul {@code haushalt} implementiert.
+ * ersetzt, die das Modul {@code haushalt} implementiert. Statt der EZB liefert {@link FesteKurse} die Wechselkurse.
  * <p>
  * {@code @ApplicationModuleTest} setzt (über {@code @ModuleSlicing}) {@code @TestInstance(PER_CLASS)}, dann
  * teilen sich alle Tests einer Klasse eine Instanz und damit ihre Felder (#59). Hier steht deshalb wieder
@@ -37,7 +38,7 @@ import java.lang.annotation.Target;
 @ApplicationModuleTest(extraIncludes = "shared")
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 @ActiveProfiles("dev")
-@Import(TestcontainersConfiguration.class)
+@Import({ TestcontainersConfiguration.class, FesteKurse.class })
 @MockitoBean(types = NutzerAbfrage.class)
 public @interface ModuleTest {
 

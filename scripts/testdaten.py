@@ -374,25 +374,40 @@ def geteilt(fall):
     return anteil is not None and anteil < 100
 
 
+def in_fremdwaehrung(fall):
+    return fall.felder.get("waehrung", "EUR") != "EUR"
+
+
 def einmalkosten_im_jahr(faelle, jahr):
-    """Wie das Backend: je Vertrag der Anteil ungerundet, erst die Summe gerundet; None ohne Einträge im Jahr."""
-    summe, vorhanden = Decimal(0), False
+    """Wie das Backend: je Vertrag der Anteil ungerundet, erst die Summe gerundet; 0 ohne Einträge im Jahr.
+
+    Nur Verträge in EUR, der Währung der Testhaushalte; Fälle in Fremdwährung haben keine Einmalkosten.
+    """
+    summe = Decimal(0)
     for fall in faelle:
         anteil = Decimal(str(fall.felder.get("anteilProzent") or 100)) / 100
         for eintrag in fall.felder.get("einmalkosten", []):
             if date.fromisoformat(eintrag["faelligAm"]).year == jahr:
+                if in_fremdwaehrung(fall):
+                    raise Abbruch(f"{fall.anbieter}: Einmalkosten in Fremdwährung prüft das Skript nicht.")
                 summe += Decimal(str(eintrag["betrag"])) * anteil
-                vorhanden = True
-    return summe.quantize(Decimal("0.01"), ROUND_HALF_UP) if vorhanden else None
+    return summe.quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
 def pruefe_uebersicht(sitzung, konto, heute):
     status, antwort = sitzung.anfrage("GET", "/api/vertraege/uebersicht")
     erwarte(status, 200, f"{konto.email}: Übersicht", antwort)
     erwartet = einmalkosten_im_jahr(konto.faelle, heute.year)
-    einmal = [Decimal(str(betrag["wert"])) for betrag in antwort["einmalkostenImJahr"]]
-    if einmal != ([erwartet] if erwartet is not None else []):
-        raise Abbruch(f"{konto.email}: einmalkostenImJahr {einmal} statt {erwartet}")
+    einmal = antwort["einmalkostenImJahr"]
+    if (Decimal(str(einmal["wert"])), einmal["waehrung"]) != (erwartet, "EUR"):
+        raise Abbruch(f"{konto.email}: einmalkostenImJahr {einmal} statt {erwartet} EUR")
+    # Die Kurse kommen von der EZB; ohne sie (offline) fehlen die Verträge in Fremdwährung.
+    if antwort["unvollstaendig"]:
+        raise Abbruch(f"{konto.email}: Übersicht unvollständig, die EZB war für das Backend nicht erreichbar.")
+    umgerechnet = any(in_fremdwaehrung(fall) for fall in konto.faelle)
+    if antwort["umgerechnet"] != umgerechnet or (antwort["kursVom"] is not None) != umgerechnet:
+        raise Abbruch(f"{konto.email}: umgerechnet {antwort['umgerechnet']}, kursVom {antwort['kursVom']} "
+                      f"statt umgerechnet {umgerechnet}")
     # Die Testfälle mit Anteil laufen alle noch.
     hat_anteile = any(geteilt(fall) for fall in konto.faelle)
     if antwort["hatAnteile"] != hat_anteile:
@@ -545,6 +560,12 @@ def faelle_alles(heute):
         # Beginn im laufenden Jahr: Abbuchungen erst ab heute, je am heutigen Tag des Monats.
         Fall("Kosten im Jahr – Beginn heute", "KEINE_LAUFZEIT", felder={"beginn": heute},
              kosten_im_jahr=Decimal("9.99") * (13 - heute.month)),
+        # Fremdwährungen (#30): Beträge am Vertrag in seiner Währung, die Übersicht rechnet in EUR um.
+        Fall("Fremdwährung – USD", "KEINE_LAUFZEIT", felder={"waehrung": "USD"},
+             aktueller_preis=Decimal("9.99")),
+        Fall("Fremdwährung – ISK ohne Nachkommastellen", "KEINE_LAUFZEIT",
+             felder={"waehrung": "ISK", "preise": [{"gueltigAb": standardbeginn(heute).isoformat(), "betrag": 1500}]},
+             aktueller_preis=Decimal("1500.00")),
         # Kündigungsart NICHT_KUENDBAR
         Fall("Nicht kündbar", "NICHT_KUENDBAR", kuendbar=False, felder={"beginn": tage(-1000)}),
         # Kündigungsart GEKUENDIGT

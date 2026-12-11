@@ -23,8 +23,8 @@ class EinmalkostenTests {
 
 	@Test
 	void imJahrNurDieDortFaelligen() {
-		assertThat(Einmalkosten.imJahr(eintraege, 2026)).isEqualTo(geld("100.00"));
-		assertThat(Einmalkosten.imJahr(eintraege, 2027)).isEqualTo(geld("0.00"));
+		assertThat(Einmalkosten.summe(Einmalkosten.imJahr(eintraege, 2026))).isEqualTo(geld("100.00"));
+		assertThat(Einmalkosten.imJahr(eintraege, 2027)).isEmpty();
 	}
 
 }

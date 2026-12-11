@@ -111,7 +111,7 @@ class HaushaltControllerTests {
 	/** Unbekannte Währung als Feldfehler, nicht als unlesbare Anfrage (ADR 0030). */
 	@Test
 	void unbekannteWaehrungUngueltig() throws Exception {
-		mockMvc.perform(einrichten(anmeldung(UUID.randomUUID()), "\"USD\"", "[\"PORTFOLIO\"]"))
+		mockMvc.perform(einrichten(anmeldung(UUID.randomUUID()), "\"XAU\"", "[\"PORTFOLIO\"]"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[0].feld").value("waehrung"))
@@ -159,9 +159,22 @@ class HaushaltControllerTests {
 	}
 
 	/**
-	 * Vorerst ist nur EUR erlaubt, ein echter Wechsel lässt sich erst mit #30 testen (dann auch, dass bestehende
-	 * Verträge ihre Währung behalten).
+	 * Ein echter Wechsel ergibt eine neue Version; dass bestehende Verträge ihre Währung behalten und die Übersicht
+	 * umrechnet, prüft {@code VertragControllerTests#haushaltswaehrungAendernRechnetDieUebersichtUm}.
 	 */
+	@Test
+	void waehrungAendern() throws Exception {
+		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
+
+		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"ISK\"", "0"))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"waehrung": "ISK", "version": 1}
+						""", JsonCompareMode.STRICT));
+		assertThat(haushaltRepository.findById(haushalt.haushaltId()))
+				.hasValueSatisfying(h -> assertThat(h.getWaehrung()).isEqualTo(Waehrung.ISK));
+	}
+
 	@Test
 	void dieselbeWaehrungLaesstVersionUnveraendert() throws Exception {
 		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
@@ -190,7 +203,7 @@ class HaushaltControllerTests {
 	void waehrungAendernUnbekannteWaehrungUngueltig() throws Exception {
 		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
 
-		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"USD\"", "0"))
+		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"XAU\"", "0"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[0].feld").value("waehrung"))

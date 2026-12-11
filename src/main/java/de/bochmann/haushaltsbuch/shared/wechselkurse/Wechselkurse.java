@@ -47,8 +47,6 @@ public class Wechselkurse {
 
 	private static final Logger log = LoggerFactory.getLogger(Wechselkurse.class);
 
-	private static final String EURO = Waehrung.EUR.name();
-
 	private final Kursquelle quelle;
 
 	private final Cache cache;
@@ -93,7 +91,7 @@ public class Wechselkurse {
 	 * @return leer, wenn kein Kurs verfügbar ist (EZB nicht erreichbar und nichts im Cache)
 	 */
 	public Optional<Kurs> kurs(Waehrung quelle, Waehrung ziel, LocalDate datum) {
-		return kurs(quelle.name(), ziel.name(), datum);
+		return kurse(quelle, ziel, datum, datum).am(datum);
 	}
 
 	/**
@@ -103,19 +101,10 @@ public class Wechselkurse {
 	 * @throws IllegalArgumentException wenn {@code bis} vor {@code von} liegt
 	 */
 	public Kursreihe kurse(Waehrung quelle, Waehrung ziel, LocalDate von, LocalDate bis) {
-		return kurse(quelle.name(), ziel.name(), von, bis);
-	}
-
-	/** Mit ISO-Codes, solange das Enum {@link Waehrung} nur EUR kennt (#30); für Tests. */
-	Optional<Kurs> kurs(String quelle, String ziel, LocalDate datum) {
-		return kurse(quelle, ziel, datum, datum).am(datum);
-	}
-
-	Kursreihe kurse(String quelle, String ziel, LocalDate von, LocalDate bis) {
 		if (bis.isBefore(von)) {
 			throw new IllegalArgumentException("Range end " + bis + " before start " + von);
 		}
-		if (quelle.equals(ziel)) {
+		if (quelle == ziel) {
 			return Kursreihe.gleicheWaehrung(von, bis);
 		}
 		List<Monatskurse> monate = monate(von, bis);
@@ -126,10 +115,11 @@ public class Wechselkurse {
 		return stand;
 	}
 
-	private static @Nullable NavigableMap<LocalDate, BigDecimal> reihe(List<Monatskurse> monate, String code) {
-		if (EURO.equals(code)) {
+	private static @Nullable NavigableMap<LocalDate, BigDecimal> reihe(List<Monatskurse> monate, Waehrung waehrung) {
+		if (waehrung == Waehrung.EUR) {
 			return null;
 		}
+		String code = waehrung.name();
 		var reihe = new TreeMap<LocalDate, BigDecimal>();
 		monate.forEach(monat -> reihe.putAll(monat.kurse().getOrDefault(code, new TreeMap<>())));
 		return reihe;

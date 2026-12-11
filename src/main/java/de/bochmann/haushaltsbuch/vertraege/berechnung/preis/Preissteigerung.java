@@ -26,12 +26,13 @@ public record Preissteigerung(
 	}
 
 	/**
-	 * Der Preis nach einer Erhöhung, kaufmännisch gerundet: Ein prognostizierter Preis entsteht wie ein abgebuchter,
-	 * die nächste Erhöhung rechnet mit dem gerundeten weiter (ADR 0011).
+	 * Der Preis nach einer Erhöhung, kaufmännisch auf die Stellen der Währung gerundet: Ein prognostizierter Preis
+	 * entsteht wie ein abgebuchter, die nächste Erhöhung rechnet mit dem gerundeten weiter (ADR 0011). Ein Betrag
+	 * bleibt ungerundet; er hat nach der Regel {@code Nachkommastellen} nicht mehr Stellen als die Währung.
 	 */
-	public BigDecimal erhoeht(BigDecimal preis) {
+	public BigDecimal erhoeht(BigDecimal preis, int nachkommastellen) {
 		return switch (art) {
-			case PROZENT -> Geld.mal(preis, BigDecimal.ONE.add(prozent.movePointLeft(2)));
+			case PROZENT -> Geld.mal(preis, BigDecimal.ONE.add(prozent.movePointLeft(2)), nachkommastellen);
 			case BETRAG -> preis.add(betrag);
 		};
 	}

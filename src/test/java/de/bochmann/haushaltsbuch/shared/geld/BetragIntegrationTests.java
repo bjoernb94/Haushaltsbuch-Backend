@@ -33,13 +33,15 @@ class BetragIntegrationTests {
 
 	@Test
 	void erlaubteWaehrung() {
-		assertThat(validator.validate(new Anfrage("EUR"))).isEmpty();
+		for (Waehrung waehrung : Waehrung.values()) {
+			assertThat(validator.validate(new Anfrage(waehrung.name()))).as(waehrung.name()).isEmpty();
+		}
 	}
 
 	/** Ein Feldfehler, kein {@code ANFRAGE_UNGUELTIG}: auch Codes, die es gar nicht gibt. */
 	@Test
-	void andereWaehrungVorerstUngueltig() {
-		for (String waehrung : new String[] {"USD", "XYZ", "eur"}) {
+	void andereWaehrungUngueltig() {
+		for (String waehrung : new String[] {"XAU", "JPY", "XYZ", "eur"}) {
 			assertThat(validator.validate(new Anfrage(waehrung))).as(waehrung)
 					.extracting(v -> v.getPropertyPath().toString(),
 							v -> v.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName())

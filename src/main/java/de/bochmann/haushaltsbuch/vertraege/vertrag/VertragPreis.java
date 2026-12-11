@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrungswechsel;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
 import jakarta.persistence.Column;
@@ -33,6 +34,11 @@ record VertragPreis(
 	/** Eine fällige Stufe, die das Speichern anlegt. */
 	static VertragPreis stufe(Preis preis) {
 		return new VertragPreis(preis.gueltigAb(), preis.betrag(), true);
+	}
+
+	/** Mit dem Betrag angepasst an eine neue Währung ({@link Waehrungswechsel#angepasst}). */
+	VertragPreis angepasst(Waehrungswechsel wechsel) {
+		return new VertragPreis(gueltigAb, wechsel.angepasst(betrag), automatisch);
 	}
 
 	Preis preis() {

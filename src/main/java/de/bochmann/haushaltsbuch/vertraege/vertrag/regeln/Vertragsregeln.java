@@ -1,11 +1,14 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,6 +40,9 @@ public final class Vertragsregeln {
 	 * @param preise in der Reihenfolge, auf die sich die Pfade beziehen; {@code null} für eine unvollständige Zeile
 	 *        (nur in der Vorschau), die keine Regel prüft
 	 * @param unterbrechungen wie {@code preise}, in beliebiger Reihenfolge
+	 * @param einmalkosten die Beträge der Einmalkosten in der Reihenfolge, auf die sich die Pfade beziehen;
+	 *        {@code null}, wo einer fehlt
+	 * @param waehrung die des Vertrags, für {@code Nachkommastellen}; leer nur in der Vorschau ohne Währung
 	 * @param entwurf {@code true} in der Vorschau: Das Formular ist womöglich halb ausgefüllt, daher entfällt
 	 *        {@code PassenderWert} (ein noch fehlender Wert der Preissteigerung ist dort kein Fehler)
 	 */
@@ -48,7 +54,19 @@ public final class Vertragsregeln {
 			List<@Nullable Preis> preise,
 			@Nullable Steigerungsangabe preissteigerung,
 			List<@Nullable Unterbrechung> unterbrechungen,
+			List<@Nullable BigDecimal> einmalkosten,
+			@Nullable Waehrung waehrung,
 			boolean entwurf) {
+
+		/** Ohne Einmalkosten und Währung, {@code Nachkommastellen} prüft dann nur nichts; für Tests der übrigen Regeln. */
+		public Regeldaten(@Nullable LocalDate beginn, @Nullable LocalDate laufzeitende,
+				@Nullable LocalDate gekuendigtZum, @Nullable LocalDate vertragsende, List<@Nullable Preis> preise,
+				@Nullable Steigerungsangabe preissteigerung, List<@Nullable Unterbrechung> unterbrechungen,
+				boolean entwurf) {
+			this(beginn, laufzeitende, gekuendigtZum, vertragsende, preise, preissteigerung, unterbrechungen, List.of(),
+					null, entwurf);
+		}
+
 	}
 
 	/** Alle Verstöße, leer, wenn alles passt. */
@@ -60,7 +78,32 @@ public final class Vertragsregeln {
 		gueltigAbEindeutig(daten, verstoesse);
 		passenderWert(daten, verstoesse);
 		unterbrechungen(daten, verstoesse);
+		nachkommastellen(daten, verstoesse);
 		return List.copyOf(verstoesse);
+	}
+
+	/**
+	 * {@code Nachkommastellen} (Parameter {@code stellen}): Kein Betrag hat mehr Nachkommastellen als die Währung des
+	 * Vertrags: Preise, Einmalkosten und der Betrag der Preissteigerung. Ohne Währung (Vorschau) nicht.
+	 */
+	private static void nachkommastellen(Regeldaten daten, List<Verstoss> verstoesse) {
+		Waehrung waehrung = daten.waehrung();
+		if (waehrung == null) {
+			return;
+		}
+		for (int i = 0; i < daten.preise().size(); i++) {
+			var preis = daten.preise().get(i);
+			if (preis != null) {
+				Nachkommastellen.pruefe(Verstoss.pfad("preise", i, "betrag"), preis.betrag(), waehrung, verstoesse);
+			}
+		}
+		for (int i = 0; i < daten.einmalkosten().size(); i++) {
+			Nachkommastellen.pruefe(Verstoss.pfad("einmalkosten", i, "betrag"), daten.einmalkosten().get(i), waehrung,
+					verstoesse);
+		}
+		if (daten.preissteigerung() != null) {
+			Nachkommastellen.pruefe("preissteigerung.betrag", daten.preissteigerung().betrag(), waehrung, verstoesse);
+		}
 	}
 
 	/** {@code LaufzeitendeNachBeginn}: Das Laufzeitende liegt nicht vor dem Beginn. */
