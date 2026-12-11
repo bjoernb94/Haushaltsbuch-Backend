@@ -55,7 +55,7 @@ class Haushalt {
 
 	/**
 	 * Vorbelegung neuer Fachobjekte und Zielwährung der Summen über sie (ADR 0030); ändert keine bestehenden Daten.
-	 * Gewählt beim Einrichten des Haushalts (Schritt 2 der Registrierung); Ändern: #224.
+	 * Gewählt beim Einrichten des Haushalts (Schritt 2 der Registrierung), änderbar in den Einstellungen.
 	 */
 	@Enumerated(EnumType.STRING)
 	@Column(name = "waehrung", nullable = false, length = 40)
@@ -151,6 +151,14 @@ class Haushalt {
 			komponenten.clear();
 			komponenten.addAll(neu);
 		}
+	}
+
+	/**
+	 * Setzt die Währung des Haushalts. Bestehende Fachobjekte behalten ihre Währung (ADR 0030); Summen folgen der neuen,
+	 * weil sie beim Lesen berechnet werden. Dieselbe Währung ändert nichts, auch nicht die Version.
+	 */
+	void waehrungSetzen(Waehrung neu) {
+		this.waehrung = neu;
 	}
 
 	/**

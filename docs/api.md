@@ -1,7 +1,7 @@
 # API für die SPA
 
 Vertrag zwischen Backend und SPA: Anmeldung, Endpunkte, Fehlerantworten und Datenformate. Hier steht, was für alle
-Endpunkte gilt, dazu Anmeldung, Registrierung, Haushalt einrichten, Komponenten und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
+Endpunkte gilt, dazu Anmeldung, Registrierung, Haushalt einrichten und ändern, Komponenten und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
 Dokument:
 
 | Fachmodul | Komponente           | Dokument                               |
@@ -16,6 +16,8 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 |-----------------------------------|-----------------|-------------------------------------------------|
 | `POST /api/registrierung`         | öffentlich      | Konto in Keycloak und Nutzer anlegen            |
 | `POST /api/haushalt`              | angemeldet      | Haushalt einrichten, siehe [Haushalt einrichten](#haushalt-einrichten) |
+| `GET /api/haushalt`               | angemeldet      | Haushalt lesen, siehe [Haushalt](#haushalt)     |
+| `PUT /api/haushalt/waehrung`      | angemeldet      | Währung des Haushalts ändern, siehe [Haushalt](#haushalt) |
 | `GET /api/nutzer/passwortrichtlinie` | öffentlich   | Regeln für Passwörter, siehe [Passwortrichtlinie](#passwortrichtlinie) |
 | `GET /api/nutzer/ich`             | angemeldet      | Profil: `vorname`, `name`, `email`              |
 | `GET /api/nutzer/ich/komponenten` | angemeldet      | Gebuchte Komponenten, siehe [Komponenten](#komponenten) |
@@ -506,8 +508,34 @@ angemeldeten Nutzers an, mit ihm als einzigem Mitglied.
 - **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), keine Komponente
   (`komponenten`, `NotEmpty`)
 - **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
-- **409** `KONFLIKT`: Der Nutzer hat schon einen Haushalt (z.&nbsp;B. doppelt abgeschickt); die SPA lädt die
-  Komponenten neu.
+- **409** `KONFLIKT`: Der Nutzer hat schon einen Haushalt (z.&nbsp;B. doppelt abgeschickt); die SPA lädt den
+  [Haushalt](#haushalt) und die Komponenten neu.
+
+## Haushalt
+
+`GET /api/haushalt` (angemeldet) liefert den Haushalt des angemeldeten Nutzers, wie nach dem Einrichten (Schema
+`HaushaltAntwort`):
+
+```json
+{ "waehrung": "EUR", "version": 2 }
+```
+
+`waehrung` belegt neue Verträge vor und ist die Zielwährung der Summen ([Geldbeträge](#geldbeträge-und-datum)). Die
+gebuchten Komponenten liefert `GET /api/nutzer/ich/komponenten` ([Komponenten](#komponenten)).
+
+`PUT /api/haushalt/waehrung` (CSRF-Token nötig) ändert die Währung, z.&nbsp;B. unter „Einstellungen › Währung“: Body
+`{ "waehrung": "EUR", "version": 2 }` mit der zuletzt gelesenen `version` (Schema `HaushaltWaehrungAenderung`) →
+**200** mit dem Haushalt und der neuen `version`. Bestehende Daten ändern sich nicht: Verträge behalten ihre Währung.
+Summen folgen der neuen Währung, weil das Backend sie beim Lesen berechnet. Dieselbe Währung noch einmal ändert
+nichts, auch nicht die `version`. Erlaubt ist vorerst nur `EUR`.
+
+- **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), `version` fehlt
+- **409** `KONFLIKT`: `version` veraltet
+- **404** `KEIN_HAUSHALT` (GET und PUT): wie bei den [Komponenten](#komponenten)
+
+Die `version` gilt für den ganzen Haushalt, Währung und Komponenten haben dieselbe: Nach einer Änderung des einen ist
+die `version` des anderen veraltet. Die SPA lädt deshalb nach dem Speichern beides neu (oder übernimmt die neue
+`version` aus der Antwort).
 
 ## Konto löschen
 
