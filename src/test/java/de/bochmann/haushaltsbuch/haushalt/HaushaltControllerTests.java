@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,12 +21,13 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Schritt 2 der Registrierung: Haushalt einrichten. */
+/** Haushalt einrichten (Schritt 2 der Registrierung), lesen und seine Währung ändern. */
 @IntegrationTest
 class HaushaltControllerTests {
 
@@ -133,6 +135,79 @@ class HaushaltControllerTests {
 				.andExpect(status().isUnauthorized());
 	}
 
+	@Test
+	void liestHaushalt() throws Exception {
+		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
+
+		mockMvc.perform(get("/api/haushalt").with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"waehrung": "EUR", "version": 0}
+						""", JsonCompareMode.STRICT));
+	}
+
+	@Test
+	void ohneHaushaltKeinHaushalt() throws Exception {
+		var nutzer = anmeldung(UUID.randomUUID());
+
+		mockMvc.perform(get("/api/haushalt").with(nutzer))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
+		mockMvc.perform(waehrungAendern(nutzer, "\"EUR\"", "0"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
+	}
+
+	/**
+	 * Vorerst ist nur EUR erlaubt, ein echter Wechsel lässt sich erst mit #30 testen (dann auch, dass bestehende
+	 * Verträge ihre Währung behalten).
+	 */
+	@Test
+	void dieselbeWaehrungLaesstVersionUnveraendert() throws Exception {
+		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
+
+		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"EUR\"", "0"))
+				.andExpect(status().isOk())
+				.andExpect(content().json("""
+						{"waehrung": "EUR", "version": 0}
+						""", JsonCompareMode.STRICT));
+		assertThat(haushaltRepository.findById(haushalt.haushaltId()))
+				.hasValueSatisfying(h -> assertThat(h.getVersion()).isZero());
+	}
+
+	/** Die Version gilt für den ganzen Haushalt: Auch eine Änderung der Komponenten macht sie veraltet. */
+	@Test
+	void veralteteVersionKonflikt() throws Exception {
+		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
+		haushaltService.komponentenAendern(haushalt.nutzerId(), Set.of(Komponente.VERTRAGSUEBERSICHT), 0);
+
+		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"EUR\"", "0"))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("KONFLIKT"));
+	}
+
+	@Test
+	void waehrungAendernUnbekannteWaehrungUngueltig() throws Exception {
+		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
+
+		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"USD\"", "0"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[0].feld").value("waehrung"))
+				.andExpect(jsonPath("$.felder[0].code").value("ErlaubteWaehrung"));
+	}
+
+	@Test
+	void waehrungAendernOhneVersionUngueltig() throws Exception {
+		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.PORTFOLIO);
+
+		mockMvc.perform(waehrungAendern(haushalt.anmeldung(), "\"EUR\"", "null"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[0].feld").value("version"))
+				.andExpect(jsonPath("$.felder[0].code").value("NotNull"));
+	}
+
 	private static RequestPostProcessor anmeldung(UUID nutzerId) {
 		return oidcLogin().idToken(token -> token.subject(nutzerId.toString()));
 	}
@@ -142,6 +217,13 @@ class HaushaltControllerTests {
 		return post("/api/haushalt").with(csrf()).with(nutzer)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"waehrung\": %s, \"komponenten\": %s}".formatted(waehrung, komponenten));
+	}
+
+	private static MockHttpServletRequestBuilder waehrungAendern(RequestPostProcessor nutzer, String waehrung,
+			String version) {
+		return put("/api/haushalt/waehrung").with(csrf()).with(nutzer)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"waehrung\": %s, \"version\": %s}".formatted(waehrung, version));
 	}
 
 }

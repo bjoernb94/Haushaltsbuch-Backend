@@ -12,8 +12,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Haushalt des angemeldeten Nutzers: Anlegen (Schritt 2 der Registrierung, {@code HaushaltController}), Komponenten
- * lesen und ändern und ein Mitglied entfernen; die letzten drei nutzt das Modul {@code nutzer} (Einstellungen, Konto
+ * Haushalt des angemeldeten Nutzers: Anlegen (Schritt 2 der Registrierung), Lesen und Währung ändern (alle drei
+ * {@code HaushaltController}), Komponenten lesen und ändern und ein Mitglied entfernen; die letzten drei nutzt das Modul {@code nutzer} (Einstellungen, Konto
  * löschen).
  */
 @Service
@@ -59,6 +59,35 @@ public class HaushaltService {
 	HaushaltAntwort einrichten(UUID nutzerId, Waehrung waehrung, Set<Komponente> komponenten) {
 		UUID id = anlegen(nutzerId, waehrung, komponenten);
 		return HaushaltAntwort.aus(haushaltRepository.findById(id).orElseThrow());
+	}
+
+	/**
+	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
+	 * @throws KeinHaushaltException wenn der Nutzer keinem Haushalt angehört (404)
+	 */
+	@Transactional(readOnly = true)
+	HaushaltAntwort haushalt(UUID nutzerId) {
+		return HaushaltAntwort.aus(haushaltVon(nutzerId));
+	}
+
+	/**
+	 * Ändert die Währung des Haushalts, dem der Nutzer angehört; bestehende Fachobjekte behalten ihre (ADR 0030).
+	 *
+	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
+	 * @param waehrung die neue Währung; dieselbe wie bisher ändert nichts, auch nicht die Version
+	 * @param version die Version, die der Client zuletzt gesehen hat
+	 * @return der Haushalt mit der neuen Version
+	 * @throws KeinHaushaltException wenn der Nutzer keinem Haushalt angehört (404)
+	 * @throws KonfliktException bei veralteter Version (409)
+	 */
+	@Transactional
+	HaushaltAntwort waehrungAendern(UUID nutzerId, Waehrung waehrung, long version) {
+		var haushalt = haushaltVon(nutzerId);
+		haushalt.pruefeVersion(version);
+		haushalt.waehrungSetzen(waehrung);
+		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
+		haushaltRepository.flush();
+		return HaushaltAntwort.aus(haushalt);
 	}
 
 	/**

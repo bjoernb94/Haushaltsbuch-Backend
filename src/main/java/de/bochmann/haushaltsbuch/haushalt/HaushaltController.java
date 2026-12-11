@@ -9,7 +9,9 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -22,7 +24,8 @@ import java.util.UUID;
 /**
  * Der Haushalt des angemeldeten Nutzers. Nach der Registrierung (Schritt 1, nur das Konto) richtet der Nutzer hier
  * seinen Haushalt ein (Schritt 2); bis dahin liefert {@code GET /api/nutzer/ich/komponenten} 404
- * {@value Probleme#KEIN_HAUSHALT}.
+ * {@value Probleme#KEIN_HAUSHALT}. Danach liest und ändert er ihn hier (Einstellungen); die Komponenten liegen unter
+ * {@code /api/nutzer/ich/komponenten}, mit derselben Version.
  */
 @RestController
 @Tag(name = "Haushalt")
@@ -46,6 +49,25 @@ class HaushaltController {
 		// Der Haushalt hat keine ID im Pfad: Jeder Nutzer hat höchstens einen.
 		var location = ServletUriComponentsBuilder.fromCurrentRequest().build().toUri();
 		return ResponseEntity.created(location).body(haushalt);
+	}
+
+	/** Noch kein Haushalt eingerichtet (Schritt 2 der Registrierung): 404 {@value Probleme#KEIN_HAUSHALT}. */
+	@GetMapping
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
+	HaushaltAntwort meinHaushalt(Authentication authentication) {
+		return haushaltService.haushalt(nutzerId(authentication));
+	}
+
+	/**
+	 * Ändert die Währung des Haushalts; bestehende Fachobjekte behalten ihre. Veraltete {@code version}: 409, noch kein
+	 * Haushalt: 404 {@value Probleme#KEIN_HAUSHALT}.
+	 */
+	@PutMapping("/waehrung")
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
+	HaushaltAntwort haushaltWaehrungAendern(Authentication authentication,
+			@Valid @RequestBody HaushaltWaehrungAenderung aenderung) {
+		return haushaltService.waehrungAendern(nutzerId(authentication), Waehrung.aus(aenderung.waehrung()),
+				aenderung.version());
 	}
 
 	private static UUID nutzerId(Authentication authentication) {
