@@ -28,14 +28,15 @@ status_zeigen() {
 
 # Schreibt Verweise auf GitHub-Issues und -PRs als "inhaber/repo#12" bzw. "#12" (eigenes Repo), damit sie zum
 # richtigen Repo aufgelöst werden: Links (der Linktext wie "Frontend #216" fiele sonst als "#216" ins eigene Repo),
-# nackte URLs und "Frontend #12" ohne Link (Frontend-Repo neben diesem).
+# nackte URLs und "Frontend #12"/"Backend #12" ohne Link (Repos inhaber/Haushaltsbuch-Frontend bzw. -Backend).
+# Gleich im Backend und im Frontend.
 referenzen_vereinheitlichen() {
   local repo=$1
-  local frontend=${repo%-Backend}-Frontend
+  local basis=${repo%-*}
   sed -E \
     -e 's#\[[^]]*\]\(https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(issues|pull)/([0-9]+)[^)]*\)#\1\#\3#g' \
     -e 's#https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(issues|pull)/([0-9]+)#\1\#\3#g' \
-    -e "s#Frontend \\#([0-9]+)#$frontend\\#\\1#g" \
+    -e "s#(Frontend|Backend) \\#([0-9]+)#$basis-\\1\\#\\2#g" \
     -e "s#(^|[^A-Za-z0-9_.-])$repo\\##\\1\\##g"
 }
 
