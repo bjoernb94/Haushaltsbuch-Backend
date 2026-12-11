@@ -26,6 +26,19 @@ status_zeigen() {
     printf '  %-40s (nicht gefunden)\n' "$3"
 }
 
+# Schreibt Verweise auf GitHub-Issues und -PRs als "inhaber/repo#12" bzw. "#12" (eigenes Repo), damit sie zum
+# richtigen Repo aufgelöst werden: Links (der Linktext wie "Frontend #216" fiele sonst als "#216" ins eigene Repo),
+# nackte URLs und "Frontend #12" ohne Link (Frontend-Repo neben diesem).
+referenzen_vereinheitlichen() {
+  local repo=$1
+  local frontend=${repo%-Backend}-Frontend
+  sed -E \
+    -e 's#\[[^]]*\]\(https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(issues|pull)/([0-9]+)[^)]*\)#\1\#\3#g' \
+    -e 's#https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/(issues|pull)/([0-9]+)#\1\#\3#g' \
+    -e "s#Frontend \\#([0-9]+)#$frontend\\#\\1#g" \
+    -e "s#(^|[^A-Za-z0-9_.-])$repo\\##\\1\\##g"
+}
+
 issue_zeigen() {
   local nummer=$1
   local repo
@@ -39,7 +52,7 @@ issue_zeigen() {
   echo
   echo '──── Genannte Issues und PRs ────'
   local text
-  text=$(gh issue view "$nummer" --json body,comments -q '.body, .comments[].body')
+  text=$(gh issue view "$nummer" --json body,comments -q '.body, .comments[].body' | referenzen_vereinheitlichen "$repo")
   local referenzen
   referenzen=$(grep -oE '([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+\b' <<<"$text" | sort -u || true)
   if [ -z "$referenzen" ]; then
