@@ -133,7 +133,7 @@ de.bochmann.haushaltsbuch
 ├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
 ├── nutzer       Registrierung, Profil, Konto löschen, Konto in Keycloak
 └── shared       Security, Fehlerbehandlung, Fach-Entities und Trennung der Haushalte (fachdaten),
-                 Betrag (geld), Clock (zeit), Bereinigung von Texten (eingabe), Systemstatus, OpenAPI-Beschreibung (openapi),
+                 Geld und Währung (geld), Clock (zeit), Bereinigung von Texten (eingabe), Systemstatus, OpenAPI-Beschreibung (openapi),
                  gemeinsame Typen (z. B. Komponente)
 ```
 

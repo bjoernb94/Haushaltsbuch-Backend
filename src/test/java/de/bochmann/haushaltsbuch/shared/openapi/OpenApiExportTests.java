@@ -201,8 +201,11 @@ class OpenApiExportTests {
 						.value("#/components/schemas/VertragAenderung"))
 				.andExpect(jsonPath("$.components.schemas.VertragAenderung.required").value(hasItem("version")))
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.version").doesNotExist())
-				// Currency als ISO-Code wie im JSON, nicht als Objekt.
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung.type").value("string"));
+				// Beträge im Vertrag sind Zahlen, die Währung steht einmal am Vertrag (ADR 0030).
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag.type").value("number"))
+				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.betrag.type").value("number"))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung.$ref")
+						.value("#/components/schemas/Waehrung"));
 	}
 
 	@Test
@@ -216,7 +219,13 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.zahlungsweg.oneOf[0].$ref")
 						.value("#/components/schemas/Zahlungsweg"))
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.zahlungsweg.oneOf[1].type").value("null"))
-				.andExpect(jsonPath("$.components.schemas.VertragKategorieSchluessel.enum").value(hasItem("VERSICHERUNG")));
+				.andExpect(jsonPath("$.components.schemas.VertragKategorieSchluessel.enum").value(hasItem("VERSICHERUNG")))
+				// In Anfragen ein String mit ErlaubteWaehrung, beschrieben wie in Antworten.
+				.andExpect(jsonPath("$.components.schemas.Waehrung.enum").value(contains("EUR")))
+				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.waehrung.$ref")
+						.value("#/components/schemas/Waehrung"))
+				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.waehrung.$ref")
+						.value("#/components/schemas/Waehrung"));
 	}
 
 	@Test
@@ -241,14 +250,13 @@ class OpenApiExportTests {
 		}
 	}
 
-	/** Betrag steckt auch in Anfragen; seine Felder sind dort Pflicht ({@code @NotNull}). */
 	@Test
 	void inAnfragenIstNullableWasNichtPflichtIst() throws Exception {
 		Map<String, Object> api = beschreibung();
 		Set<String> namen = new TreeSet<>();
 		sammleSchemas(JsonPath.read(api, "$.paths[*][*].requestBody"), schemas(api), namen);
 
-		assertThat(namen).contains("VertragAnfrage", "VertragAenderung", "VertragVorschauAnfrage", "Betrag");
+		assertThat(namen).contains("VertragAnfrage", "VertragAenderung", "VertragVorschauAnfrage", "VertragPreisAnfrage");
 		for (String name : namen) {
 			if (schemas(api).get(name).get("properties") instanceof Map<?, ?> felder) {
 				var pflicht = (List<String>) schemas(api).get(name).getOrDefault("required", List.of());
@@ -268,7 +276,7 @@ class OpenApiExportTests {
 		Set<String> namen = new TreeSet<>();
 		sammleSchemas(JsonPath.read(api, "$.paths[*][*].requestBody"), schemas(api), namen);
 
-		assertThat(namen).contains("RegistrierungAnfrage", "VertragAnfrage", "Betrag");
+		assertThat(namen).contains("RegistrierungAnfrage", "VertragAnfrage", "VertragPreisAnfrage");
 		for (String name : namen) {
 			var felder = (Map<String, Map<String, Object>>) schemas(api).get(name).get("properties");
 			for (String pflicht : (List<String>) schemas(api).get(name).getOrDefault("required", List.of())) {
@@ -306,8 +314,8 @@ class OpenApiExportTests {
 		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.VERTRAGSUEBERSICHT);
 		LocalDate heute = LocalDate.now(clock);
 		String nurPflichtfelder = """
-				{"anbieter": "Streamingdienst", "kategorieId": "%s",
-				 "preise": [{"gueltigAb": "%2$s", "betrag": {"wert": 10, "waehrung": "EUR"}}],
+				{"anbieter": "Streamingdienst", "kategorieId": "%s", "waehrung": "EUR",
+				 "preise": [{"gueltigAb": "%2$s", "betrag": 10}],
 				 "zahlweise": "MONATLICH", "beginn": "%2$s", "einmalkosten": [], "erinnerungSonderkuendigung": true,
 				 "kuendbar": true%3$s}
 				""";
@@ -338,7 +346,7 @@ class OpenApiExportTests {
 		// Die Vorschau eines leeren und eines halb ausgefüllten Formulars: fast alles null.
 		for (String formular : List.of("{\"kuendbar\": true}", """
 				{"kuendbar": true, "zahlweise": "MONATLICH", "anteilProzent": 50,
-				 "preise": [{"betrag": {"wert": 10, "waehrung": "EUR"}}]}""")) {
+				 "preise": [{"betrag": 10}]}""")) {
 			String vorschau = mockMvc.perform(post("/api/vertraege/vorschau").with(csrf()).with(haushalt.anmeldung())
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(formular))
@@ -359,7 +367,7 @@ class OpenApiExportTests {
 		Map<String, Map<String, Object>> schemas = schemas(beschreibung());
 		Set<Class<?>> klassen = anfrageklassen();
 		assertThat(klassen).extracting(Class::getSimpleName)
-				.contains("VertragAnfrage", "VertragPreisAnfrage", "VertragVorschauPreis", "Betrag", "RegistrierungAnfrage");
+				.contains("VertragAnfrage", "VertragPreisAnfrage", "VertragVorschauPreis", "RegistrierungAnfrage");
 
 		for (Class<?> klasse : klassen) {
 			var felder = (Map<String, Map<String, Object>>) schemas.get(klasse.getSimpleName()).get("properties");
@@ -384,19 +392,17 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.gueltigAb['x-regeln'][?(@.code == 'PlausiblesDatum')].parameter")
 						.value(contains(Map.of("von", "1900-01-01", "bis", "2199-12-31"))))
 				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][*].code")
-						.value(contains("NotNull", "PositiverBetrag")))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung['x-regeln'][?(@.code == 'ErlaubteWaehrung')].parameter.waehrungen[0]")
+						.value(contains("Digits", "NotNull", "Positive")))
+				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.waehrung['x-regeln'][?(@.code == 'ErlaubteWaehrung')].parameter.waehrungen[0]")
 						.value(contains("EUR")))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][?(@.code == 'Digits')].parameter.integer")
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][?(@.code == 'Digits')].parameter.integer")
 						.value(contains(17)))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][?(@.code == 'Digits')].parameter.fraction")
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][?(@.code == 'Digits')].parameter.fraction")
 						.value(contains(2)))
 				// @NotEmpty neben @Size(max = …): springdoc allein schriebe minItems 0.
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.preise.minItems").value(1))
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.preise.items['x-regeln'][0].code")
 						.value("NotNull"))
-				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert['x-regeln'][*].code")
-						.value(contains("Digits", "NotNull")))
 				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.passwort['x-unbereinigt']").value(true))
 				.andExpect(jsonPath("$.components.schemas.AnmeldungAnfrage.properties.email['x-unbereinigt']").doesNotExist());
 	}
@@ -404,7 +410,7 @@ class OpenApiExportTests {
 	/**
 	 * Die SPA bereinigt genau die Texte, die das Backend bereinigt (#210). Ob es das tut, ermittelt der Test an Jackson
 	 * selbst: Ein Text mit Leerraum je Feld der Anfrage, ankommen muss er getrimmt ({@code x-bereinigt}), unverändert
-	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. {@code Currency}).
+	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. {@code BigDecimal}).
 	 */
 	@Test
 	void jederBereinigteTextIstGekennzeichnet() throws Exception {
@@ -432,8 +438,8 @@ class OpenApiExportTests {
 			}
 		}
 
-		assertThat(bereinigt).contains("VertragAnfrage.notiz", "RegistrierungAnfrage.email", "AnmeldungAnfrage.email")
-				.doesNotContain("Betrag.waehrung", "AnmeldungAnfrage.passwort");
+		assertThat(bereinigt).contains("VertragAnfrage.notiz", "VertragAnfrage.waehrung", "RegistrierungAnfrage.email",
+				"AnmeldungAnfrage.email").doesNotContain("VertragPreisAnfrage.betrag", "AnmeldungAnfrage.passwort");
 	}
 
 	/** Nur Anfragen werden bereinigt; in Schemas, die nur in Antworten vorkommen, wäre die Angabe irreführend. */

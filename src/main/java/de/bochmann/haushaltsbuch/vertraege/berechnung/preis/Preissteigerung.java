@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -17,18 +17,22 @@ import java.time.LocalDate;
 public record Preissteigerung(
 		Steigerungsart art,
 		@Nullable BigDecimal prozent,
-		@Nullable Betrag betrag,
+		@Nullable BigDecimal betrag,
 		Erhoehungsrhythmus rhythmus,
 		LocalDate naechsteAm) {
+
+	public Preissteigerung {
+		betrag = Geld.normiert(betrag);
+	}
 
 	/**
 	 * Der Preis nach einer Erhöhung, kaufmännisch gerundet: Ein prognostizierter Preis entsteht wie ein abgebuchter,
 	 * die nächste Erhöhung rechnet mit dem gerundeten weiter (ADR 0011).
 	 */
-	public Betrag erhoeht(Betrag preis) {
+	public BigDecimal erhoeht(BigDecimal preis) {
 		return switch (art) {
-			case PROZENT -> preis.mal(BigDecimal.ONE.add(prozent.movePointLeft(2)));
-			case BETRAG -> preis.plus(betrag);
+			case PROZENT -> Geld.mal(preis, BigDecimal.ONE.add(prozent.movePointLeft(2)));
+			case BETRAG -> preis.add(betrag);
 		};
 	}
 

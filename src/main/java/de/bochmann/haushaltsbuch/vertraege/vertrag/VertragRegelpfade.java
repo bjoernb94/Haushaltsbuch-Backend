@@ -16,26 +16,22 @@ import java.util.regex.Pattern;
  */
 final class VertragRegelpfade {
 
-	/** Ein Feld eines Listeneintrags, z.&nbsp;B. {@code preise[2].betrag.waehrung}. */
+	/** Ein Feld eines Listeneintrags, z.&nbsp;B. {@code preise[2].gueltigAb}. */
 	private static final Pattern LISTENFELD = Pattern.compile("(\\w+)\\[(\\d+)]\\.(.+)");
 
 	private VertragRegelpfade() {
 	}
 
 	/**
-	 * Beim Anlegen und Ändern: Preise über {@code gueltigAb}, Einmalkosten über alle ihre Angaben, bei Wiederholungen
-	 * das k-te Vorkommen im Vertrag als k-tes in der Anfrage. Eine Stufe, die erst dieses Speichern anlegt, hat keine
-	 * Zeile in der Anfrage; ihr Verstoß hängt am auslösenden Feld ({@code beginn} bzw. dem Betrag der
-	 * Preissteigerung), sonst an keinem. Gespeicherte Unterbrechungen schickt die Anfrage nur als IDs mit, ihre
+	 * Beim Anlegen und Ändern: Preise über {@code gueltigAb}, bei Wiederholungen das k-te Vorkommen im Vertrag als k-tes
+	 * in der Anfrage. Eine Stufe, die erst dieses Speichern anlegt, hat keine
+	 * Zeile in der Anfrage; ihr Verstoß hängt am auslösenden Feld ({@code beginn}), sonst an keinem. Gespeicherte Unterbrechungen schickt die Anfrage nur als IDs mit, ihre
 	 * Verstöße hängen an keinem Feld.
 	 */
 	static UngueltigeEingabeException inAnfrage(UngueltigeEingabeException fehler, Vertrag vertrag,
 			Vertragsangaben anfrage) {
 		var preise = vertrag.getPreise().stream().map(VertragPreis::gueltigAb).toList();
 		var angefragtePreise = anfrage.preise().stream().map(VertragPreisAnfrage::gueltigAb).toList();
-		var einmalkosten = vertrag.getEinmalkosten();
-		var angefragteEinmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
-				.toList();
 		return zugeordnet(fehler, verstoss -> {
 			var listenfeld = LISTENFELD.matcher(String.valueOf(verstoss.feld()));
 			if (!listenfeld.matches()) {
@@ -48,10 +44,6 @@ final class VertragRegelpfade {
 					int inAnfrage = gleicherEintrag(preise, index, angefragtePreise);
 					yield inAnfrage >= 0 ? Verstoss.pfad("preise", inAnfrage, rest) : ausloeserEinerStufe(verstoss);
 				}
-				case "einmalkosten" -> {
-					int inAnfrage = gleicherEintrag(einmalkosten, index, angefragteEinmalkosten);
-					yield inAnfrage >= 0 ? Verstoss.pfad("einmalkosten", inAnfrage, rest) : null;
-				}
 				default -> null;
 			};
 		});
@@ -59,7 +51,7 @@ final class VertragRegelpfade {
 
 	/**
 	 * Bei der Wiederaufnahme: Die Anfrage hat keine Listen. Ein Verstoß am neuen Preis ab {@code datum} hängt an
-	 * {@code betrag} (bzw. {@code betrag.waehrung}), einer an der neuen Unterbrechung an {@code datum}, einer am
+	 * {@code betrag}, einer an der neuen Unterbrechung an {@code datum}, einer am
 	 * Laufzeitende an {@code laufzeitende}; alle übrigen betreffen gespeicherte Angaben, die die Wiederaufnahme nicht
 	 * ändert (Altdaten), und hängen an keinem Feld.
 	 */
@@ -79,7 +71,7 @@ final class VertragRegelpfade {
 					var preis = preise.get(Integer.parseInt(listenfeld.group(2)));
 					boolean neu = wiederaufnahme.betrag() != null && !preis.automatisch()
 							&& preis.gueltigAb().equals(wiederaufnahme.datum());
-					yield !neu ? null : listenfeld.group(3).equals("betrag.waehrung") ? "betrag.waehrung" : "betrag";
+					yield neu ? "betrag" : null;
 				}
 				case "unterbrechungen" -> "datum";
 				default -> null;
@@ -91,7 +83,6 @@ final class VertragRegelpfade {
 	private static @Nullable String ausloeserEinerStufe(Verstoss verstoss) {
 		return switch (verstoss.code()) {
 			case "PreisNichtVorBeginn", "ErsterPreisAbBeginn" -> "beginn";
-			case "GleicheWaehrung" -> "preissteigerung.betrag.waehrung";
 			default -> null;
 		};
 	}

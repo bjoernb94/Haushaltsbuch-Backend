@@ -157,7 +157,8 @@ class VertragService {
 				.map(vertrag -> {
 					var grundlage = vertrag.grundlage();
 					var werte = berechnung.werte(grundlage);
-					return new Vertragsuebersicht.Eintrag<>(VertragAntwort.aus(vertrag, werte, jahr), grundlage, werte);
+					return new Vertragsuebersicht.Eintrag<>(VertragAntwort.aus(vertrag, werte, jahr), vertrag.getWaehrung(),
+							grundlage, werte);
 				})
 				.sorted(Comparator.comparing(Vertragsuebersicht.Eintrag::vertrag, REIHENFOLGE))
 				.toList();

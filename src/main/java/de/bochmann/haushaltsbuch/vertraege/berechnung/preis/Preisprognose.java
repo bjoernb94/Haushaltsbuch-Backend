@@ -1,9 +1,9 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Monate;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -91,7 +91,7 @@ public record Preisprognose(@Nullable Preissteigerung steigerung, @Nullable Loca
 	}
 
 	/** Die Stufen an den Terminen nach {@code grenze} bis einschließlich {@code bis}, ausgehend von {@code preis}. */
-	private List<Preis> stufen(Betrag preis, LocalDate grenze, LocalDate bis, int hoechstens, Preisherkunft herkunft) {
+	private List<Preis> stufen(BigDecimal preis, LocalDate grenze, LocalDate bis, int hoechstens, Preisherkunft herkunft) {
 		long k = ersterTerminNach(grenze);
 		List<Preis> stufen = new ArrayList<>();
 		for (LocalDate termin = termin(k); stufen.size() < hoechstens && !termin.isAfter(bis); termin = termin(++k)) {

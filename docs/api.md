@@ -235,7 +235,7 @@ enthält deren gesetzte Attribute (z.&nbsp;B. `min`, `max`), bei eigenen Regeln 
 
 **Ein Code, eine Bedeutung:** Die SPA hat je `code` einen Text für alle Formulare (ADR
 [0025](entscheidungen/0025-validierung-in-der-spa.md)). Derselbe Code bedeutet daher überall dieselbe Regel und hat
-dieselben `parameter`, auch in anderen Modulen (`GleicheWaehrung` bei Verträgen wie später bei Buchungen); er ist
+dieselben `parameter`, auch in anderen Modulen (`ErlaubteWaehrung` bei Verträgen wie später bei Konten); er ist
 nicht je Modul eindeutig, sondern je Bedeutung. Eine Regel mit anderer Bedeutung bekommt einen eigenen Namen. Ein
 Formular überschreibt den Text für ein Feld nur, um ihn genauer zu machen, nicht weil der Code dort etwas anderes
 meint.
@@ -285,7 +285,7 @@ meldet nur das Backend (Vorschau oder Speichern).
 - **Standardangaben von JSON Schema** stehen zusätzlich, wo sie die Regel ausdrücken können: `required`,
   `maxLength`/`minLength`, `maxItems`/`minItems`, `minimum`/`maximum`/`exclusiveMinimum`, `format: email` und
   `pattern`, Enums als `enum`. Ein `minLength`/`minItems` von 0 fehlt, es sagt nichts. Maßgeblich ist `x-regeln`;
-  eigene Regeln wie `PlausiblesDatum`, `PositiverBetrag`, `ErlaubteWaehrung` und `Digits` stehen nur dort. Jedes Feld
+  eigene Regeln wie `PlausiblesDatum`, `ErlaubteWaehrung` und `Digits` stehen nur dort. Jedes Feld
   in `required` hat dort auch `NotNull` oder `NotEmpty`.
 - **E-Mail-Adressen** prüft das Backend mit einem Muster, das als `pattern` und als `parameter.regexp` der Regel
   `Email` dasteht. Es bedeutet in JavaScript dasselbe (`RegExp` mit `u`- oder `v`-Flag, wie im HTML-Attribut
@@ -307,30 +307,37 @@ Welche Felder bereinigte Texte sind, steht in der OpenAPI als `x-bereinigt` an j
 (auch an E-Mail-Adressen mit `format: email`). Die SPA prüft diese Felder ebenso bereinigt: `required` bzw. `NotNull`
 heißt dort „nicht leer und nicht nur Leerzeichen“, auch wenn die OpenAPI dafür kein `minLength` angibt, und
 `maxLength` gilt für den getrimmten Text. Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind. Andere
-`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. `Betrag.waehrung`, Datum und
-IDs; aus dem Fehlen eines `format` lässt sich das nicht ablesen. In Antworten steht `x-bereinigt` nicht.
+`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. Enums, Datum und IDs; aus dem
+Fehlen eines `format` lässt sich das nicht ablesen. Die Währung in Anfragen (`waehrung`) ist bereinigt, obwohl sie auf
+das Schema `Waehrung` verweist (siehe [Geldbeträge](#geldbeträge-und-datum)). In Antworten steht `x-bereinigt` nicht.
 
 ## Geldbeträge und Datum
 
-Geldbeträge haben überall dasselbe Format mit Wert und Währung:
+Die Währung steht einmal am Fachobjekt (z.&nbsp;B. `waehrung` am Vertrag), nicht an jedem Betrag
+([ADR 0030](entscheidungen/0030-waehrung-je-haushalt.md)):
 
-```json
-{ "wert": 12.34, "waehrung": "EUR" }
-```
+- **Innerhalb eines Fachobjekts** sind alle Beträge reine JSON-Zahlen in seiner Währung, eingegebene wie berechnete
+  (`"betrag": 12.34`). Summen und andere Berechnungen macht das Backend, die SPA formatiert nur.
+- **Außerhalb eines Fachobjekts**, in Übersichten und Listen über mehrere Objekte, haben Beträge Wert und Währung
+  (Schema `Betrag`, nur in Antworten):
 
-- Der Wert ist eine JSON-Zahl mit höchstens 2 Nachkommastellen und darf negativ sein. Summen und
-  andere Berechnungen macht das Backend, die SPA formatiert nur.
-- Vorerst ist nur `EUR` erlaubt; der Typ ist für weitere Währungen ausgelegt (Fremdwährungen:
-  [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)). Rechnen geht nur mit
-  Beträgen derselben Währung, Summen gruppieren nach Währung.
-- Eingaben mit mehr als 2 Nachkommastellen werden abgelehnt. Berechnete Beträge rechnet das Backend
-  ungerundet und rundet erst bei der Ausgabe kaufmännisch (2,345 → 2,35); verbindlich ist nur der
-  Betrag je Abbuchung, umgerechnete Werte und Summen können um wenige Cent abweichen
-  ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
-- Ungültige Beträge erscheinen in `felder`, z.&nbsp;B.
-  `{ "feld": "preis.wert", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }`,
-  `{ "feld": "preis.wert", "code": "NotNull", "parameter": {} }` (Wert fehlt) oder
-  `{ "feld": "preis.waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR"] } }`.
+  ```json
+  { "wert": 12.34, "waehrung": "EUR" }
+  ```
+
+  Rechnen geht nur mit Beträgen derselben Währung, Summen gruppieren vorerst nach Währung (Umrechnung in die Währung
+  des Haushalts: [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)).
+- **Währungen** sind ISO-Codes aus dem Schema `Waehrung`; vorerst nur `EUR` (weitere mit #30). Jeder Haushalt hat
+  eine Währung, die neue Fachobjekte vorbelegt; gespeichert wird die des Objekts, ein Wechsel ändert nichts Bestehendes.
+- Werte haben höchstens 2 Nachkommastellen und dürfen negativ sein, wo nichts anderes steht. Eingaben mit mehr
+  Nachkommastellen werden abgelehnt. Berechnete Beträge rechnet das Backend ungerundet und rundet erst bei der Ausgabe
+  kaufmännisch (2,345 → 2,35); verbindlich ist nur der Betrag je Abbuchung, umgerechnete Werte und Summen können um
+  wenige Cent abweichen ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
+- Ungültige Werte erscheinen in `felder`, z.&nbsp;B.
+  `{ "feld": "preise[0].betrag", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }`,
+  `{ "feld": "preise[0].betrag", "code": "Positive", "parameter": {} }` oder
+  `{ "feld": "waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR"] } }`. Eine unbekannte
+  Währung ist ein solcher Feldfehler, kein `ANFRAGE_UNGUELTIG`.
 
 Fachliche Daten (Buchungsdatum, Vertragsbeginn) sind Datumswerte ohne Uhrzeit, im JSON ISO-8601
 (`2026-10-31`). „Heute“ bestimmt das Backend in der Zeitzone Europe/Berlin. Fachliche Datumswerte in

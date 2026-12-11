@@ -2,6 +2,8 @@ package de.bochmann.haushaltsbuch.shared.openapi;
 
 import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
+import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -31,10 +33,10 @@ import java.util.Set;
  * <ul>
  *   <li>{@value #REGELN}: alle Regeln des Felds als {@code code} und {@code parameter}, genau wie sie im Feldfehler
  *   stünden ({@link Regelparameter}), auch die, die JSON Schema nicht ausdrücken kann ({@code PlausiblesDatum},
- *   {@code PositiverBetrag}, {@code Digits} …). Regeln an Listeneinträgen stehen an {@code items}.</li>
+ *   {@code ErlaubteWaehrung}, {@code Digits} …). Regeln an Listeneinträgen stehen an {@code items}.</li>
  *   <li>{@value #BEREINIGT}: Texte, die das Backend vor der Prüfung bereinigt ({@code Textbereinigung}), also jedes
- *   {@code String}-Feld ohne {@link Unbereinigt}, bei Listen von Texten an {@code items}. Nicht etwa
- *   {@code Betrag.waehrung}: In der OpenAPI auch ein {@code string}, in Java aber eine {@code Currency}. Nur in Anfragen
+ *   {@code String}-Feld ohne {@link Unbereinigt}, bei Listen von Texten an {@code items}, auch
+ *   {@code waehrung} (in der OpenAPI das Schema {@code Waehrung}, in Java ein {@code String}). Nur in Anfragen
  *   sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@code OpenApiConfig}.</li>
  *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}, die das Backend so prüft, wie sie ankommen.</li>
  * </ul>
@@ -43,6 +45,7 @@ import java.util.Set;
  *   <li>{@code minItems}/{@code minLength}: springdoc übernimmt das {@code min = 0} von {@code @Size(max = …)}, auch
  *   neben {@code @NotEmpty} (dort gilt 1). Eine 0 sagt nichts und entfällt.</li>
  *   <li>{@code pattern} bei {@code @Email(regexp = …)}: springdoc setzt nur {@code format: email}.</li>
+ *   <li>Ein {@code String} mit {@link ErlaubteWaehrung} verweist auf das Schema {@link Waehrung}, siehe dort.</li>
  * </ul>
  */
 @Component
@@ -76,13 +79,13 @@ class Regelbeschreibung implements ModelConverter {
 					? context.getDefinedModels().get(schema.get$ref().substring(SCHEMAS.length()))
 					: schema;
 			if (modell != null && modell.getProperties() != null) {
-				beschreiben(klasse, modell.getProperties());
+				beschreiben(klasse, modell.getProperties(), context);
 			}
 		}
 		return schema;
 	}
 
-	private void beschreiben(Class<?> klasse, Map<String, Schema> felder) {
+	private void beschreiben(Class<?> klasse, Map<String, Schema> felder, ModelConverterContext context) {
 		for (PropertyDescriptor eigenschaft : validator.getConstraintsForClass(klasse).getConstrainedProperties()) {
 			Schema<?> feld = felder.get(eigenschaft.getPropertyName());
 			if (feld == null) {
@@ -107,6 +110,9 @@ class Regelbeschreibung implements ModelConverter {
 			}
 			else if (feld.getType() == String.class) {
 				schema.addExtension(BEREINIGT, true);
+				if (feld.isAnnotationPresent(ErlaubteWaehrung.class)) {
+					alsWaehrung(schema, context);
+				}
 			}
 			else if (Collection.class.isAssignableFrom(feld.getType()) && schema.getItems() != null
 					&& feld.getGenericType() instanceof ParameterizedType liste
@@ -114,6 +120,17 @@ class Regelbeschreibung implements ModelConverter {
 				schema.getItems().addExtension(BEREINIGT, true);
 			}
 		}
+	}
+
+	/**
+	 * In Java ein {@code String}, damit eine unbekannte Währung ein Feldfehler wird ({@link ErlaubteWaehrung}); in der
+	 * OpenAPI das Schema {@link Waehrung} wie in Antworten, damit die SPA einen Typ und die Liste daraus bekommt.
+	 */
+	private static void alsWaehrung(Schema<?> feld, ModelConverterContext context) {
+		context.resolve(new AnnotatedType(Waehrung.class));
+		feld.setType(null);
+		feld.setTypes(null);
+		feld.set$ref(SCHEMAS + Waehrung.class.getSimpleName());
 	}
 
 	private static void mindestlaenge(Schema<?> feld, Set<ConstraintDescriptor<?>> constraints) {

@@ -1,13 +1,14 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
-import de.bochmann.haushaltsbuch.shared.geld.PositiverBetrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
-import jakarta.validation.Valid;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -20,7 +21,7 @@ import java.util.List;
  */
 record VertragPreisAnfrage(
 		@NotNull @PlausiblesDatum LocalDate gueltigAb,
-		@NotNull @Valid @PositiverBetrag Betrag betrag,
+		@NotNull @Positive @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN) BigDecimal betrag,
 		@Nullable Boolean automatisch) implements Preisangabe {
 
 	/**

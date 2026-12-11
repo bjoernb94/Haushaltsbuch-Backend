@@ -1,7 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.TestcontainersConfiguration;
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragswerte;
@@ -24,14 +23,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.LocalDate;
-import java.util.Currency;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -138,7 +136,6 @@ class PreisGueltigAbMigrationTests {
 				.hasMessageContaining("Preis vor dem Vertragsbeginn");
 	}
 
-
 	private static void migrieren(DataSource datenbank, String bis) {
 		Flyway.configure().dataSource(datenbank).locations("classpath:db/migration").target(bis).load().migrate();
 	}
@@ -155,13 +152,13 @@ class PreisGueltigAbMigrationTests {
 				id, SONSTIGES, zahlweise, Date.valueOf(beginn), gekuendigtZum == null ? null : Date.valueOf(gekuendigtZum));
 		for (Preis preis : preise) {
 			jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag_wert, betrag_waehrung)"
-					+ " VALUES (?, ?, ?, ?)", id, preis.gueltigAb() == null ? null : Date.valueOf(preis.gueltigAb()),
-					preis.betrag().wert(), preis.betrag().waehrung().getCurrencyCode());
+					+ " VALUES (?, ?, ?, 'EUR')", id, preis.gueltigAb() == null ? null : Date.valueOf(preis.gueltigAb()),
+					preis.betrag());
 		}
 	}
 
 	private static Preis preis(String gueltigAb, String betrag) {
-		return new Preis(gueltigAb == null ? null : LocalDate.parse(gueltigAb), euro(betrag));
+		return new Preis(gueltigAb == null ? null : LocalDate.parse(gueltigAb), geld(betrag));
 	}
 
 	private static List<UUID> alle() {
@@ -171,11 +168,10 @@ class PreisGueltigAbMigrationTests {
 
 	/** Sortiert; ein Preis ohne Datum (nur vor der Migration) zuerst. */
 	private static List<Preis> preise(UUID vertrag) {
-		return jdbc.query("SELECT gueltig_ab, betrag_wert, betrag_waehrung FROM vertrag_preis WHERE vertrag_id = ?"
+		return jdbc.query("SELECT gueltig_ab, betrag_wert FROM vertrag_preis WHERE vertrag_id = ?"
 						+ " ORDER BY gueltig_ab NULLS FIRST",
 				(zeile, i) -> new Preis(zeile.getObject("gueltig_ab", LocalDate.class),
-						new Betrag(zeile.getBigDecimal("betrag_wert"),
-								Currency.getInstance(zeile.getString("betrag_waehrung")))),
+						zeile.getBigDecimal("betrag_wert")),
 				vertrag);
 	}
 

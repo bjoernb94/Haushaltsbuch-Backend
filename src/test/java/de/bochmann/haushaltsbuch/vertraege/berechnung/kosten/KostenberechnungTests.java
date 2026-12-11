@@ -17,7 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.d;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigt;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigtZum;
@@ -107,15 +107,15 @@ class KostenberechnungTests {
 
 		@Test
 		void kostenImJahrMitPreiswechsel() {
-			var preise = new Preisliste(List.of(new Preis(d("2025-10-01"), euro("10.00")),
-					new Preis(d("2026-07-01"), euro("20.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2025-10-01"), geld("10.00")),
+					new Preis(d("2026-07-01"), geld("20.00"))));
 
 			// Januar bis Juni zu 10 €, Juli bis Dezember zu 20 €.
 			assertThat(berechnung.kostenImJahr(mit(Zahlweise.MONATLICH, "2025-12-01", null, null, null), preise, KEINE))
-					.isEqualTo(euro("180.00"));
+					.isEqualTo(geld("180.00"));
 			// Jährlich im Oktober: nur der neue Preis.
 			assertThat(berechnung.kostenImJahr(mit(Zahlweise.JAEHRLICH, "2025-10-01", null, null, null), preise, KEINE))
-					.isEqualTo(euro("20.00"));
+					.isEqualTo(geld("20.00"));
 		}
 
 	}
@@ -125,7 +125,7 @@ class KostenberechnungTests {
 	class MitPrognose {
 
 		private static Preisliste preis(String wert) {
-			return new Preisliste(List.of(new Preis(d("2025-11-15"), euro(wert))));
+			return new Preisliste(List.of(new Preis(d("2025-11-15"), geld(wert))));
 		}
 
 		private static Preisprognose prozent(String prozent, Erhoehungsrhythmus rhythmus, String naechsteAm,
@@ -135,7 +135,7 @@ class KostenberechnungTests {
 		}
 
 		private static Preisprognose betrag(String betrag, Erhoehungsrhythmus rhythmus, String naechsteAm) {
-			return new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, euro(betrag), rhythmus,
+			return new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, geld(betrag), rhythmus,
 					d(naechsteAm)), null);
 		}
 
@@ -145,7 +145,7 @@ class KostenberechnungTests {
 			var daten = mit(Zahlweise.MONATLICH, "2025-12-15", null, null, null);
 			var prognose = betrag("1.00", Erhoehungsrhythmus.VIERTELJAEHRLICH, "2026-12-01");
 
-			assertThat(berechnung.kostenImJahr(daten, preis("10.00"), prognose)).isEqualTo(euro("121.00"));
+			assertThat(berechnung.kostenImJahr(daten, preis("10.00"), prognose)).isEqualTo(geld("121.00"));
 			assertThat(berechnung.kostenImJahrMitPrognose(daten, preis("10.00"), prognose)).isTrue();
 			// Erhöhung erst im nächsten Jahr bzw. ohne Regel.
 			assertThat(berechnung.kostenImJahrMitPrognose(daten, preis("10.00"),
@@ -161,7 +161,7 @@ class KostenberechnungTests {
 			var prognose = betrag("1.00", Erhoehungsrhythmus.VIERTELJAEHRLICH, "2026-01-01");
 
 			// Je drei Abbuchungen zu 11, 12, 13 und 14 €.
-			assertThat(januar.kostenImJahr(daten, preis("10.00"), prognose)).isEqualTo(euro("150.00"));
+			assertThat(januar.kostenImJahr(daten, preis("10.00"), prognose)).isEqualTo(geld("150.00"));
 			assertThat(new Preisberechnung(new Laufzeitberechnung(d("2026-01-01"))).prognose(daten, preis("10.00"), prognose))
 					.hasSize(3);
 		}

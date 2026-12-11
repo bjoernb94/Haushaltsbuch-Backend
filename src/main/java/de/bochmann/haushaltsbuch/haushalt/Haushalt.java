@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.haushalt;
 
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -52,6 +53,14 @@ class Haushalt {
 	@Column(name = "name", length = 100)
 	private String name;
 
+	/**
+	 * Vorbelegung neuer Fachobjekte und Zielwährung der Summen über sie (ADR 0030); ändert keine bestehenden Daten.
+	 * Vorerst immer EUR (Wahl bei der Registrierung: #223, Ändern: #224).
+	 */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "waehrung", nullable = false, length = 40)
+	private Waehrung waehrung;
+
 	@Column(name = "angelegt_am", nullable = false)
 	private Instant angelegtAm;
 
@@ -84,6 +93,7 @@ class Haushalt {
 	Haushalt(UUID gruenderId, Set<Komponente> komponenten, Instant angelegtAm) {
 		this.mitglieder.add(gruenderId);
 		this.komponenten = EnumSet.copyOf(komponenten);
+		this.waehrung = Waehrung.EUR;
 		this.angelegtAm = angelegtAm;
 		this.angelegtVon = gruenderId;
 	}
@@ -98,6 +108,10 @@ class Haushalt {
 
 	String getName() {
 		return name;
+	}
+
+	Waehrung getWaehrung() {
+		return waehrung;
 	}
 
 	Instant getAngelegtAm() {

@@ -1,9 +1,9 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,7 +36,7 @@ public class Preisberechnung {
 	 * Eintrag nach dem Ende wurde nie gezahlt); beginnt der Vertrag erst in der Zukunft, der erste. Ist seit dem
 	 * letzten Speichern eine Stufe der Preissteigerung fällig geworden, ist es diese (siehe {@link #mitErrechneten}).
 	 */
-	public Betrag aktuellerPreis(Vertragsdaten vertrag, Preisliste preise, Preisprognose prognose) {
+	public BigDecimal aktuellerPreis(Vertragsdaten vertrag, Preisliste preise, Preisprognose prognose) {
 		return aktuellerEintrag(vertrag, preise, prognose).betrag();
 	}
 

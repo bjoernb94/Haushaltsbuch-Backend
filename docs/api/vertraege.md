@@ -39,15 +39,16 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
   "bezeichnung": "Kfz-Versicherung",
   "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec",
   "vertragsnummer": "KFZ-4711-23",
+  "waehrung": "EUR",
   "preise": [
-    { "gueltigAb": "2023-01-01", "betrag": { "wert": 549.00, "waehrung": "EUR" } },
-    { "gueltigAb": "2026-01-01", "betrag": { "wert": 586.80, "waehrung": "EUR" } }
+    { "gueltigAb": "2023-01-01", "betrag": 549.00 },
+    { "gueltigAb": "2026-01-01", "betrag": 586.80 }
   ],
   "zahlweise": "JAEHRLICH",
   "zahlungsweg": "LASTSCHRIFT",
   "anteilProzent": null,
   "einmalkosten": [
-    { "bezeichnung": "Anschlussgebühr", "betrag": { "wert": 49.00, "waehrung": "EUR" }, "faelligAm": "2023-01-15" }
+    { "bezeichnung": "Anschlussgebühr", "betrag": 49.00, "faelligAm": "2023-01-15" }
   ],
   "preissteigerung": { "art": "PROZENT", "prozent": 2.5, "betrag": null, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01" },
   "preisgarantieBis": null,
@@ -68,6 +69,7 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 | `bezeichnung` | nein | höchstens 200 Zeichen; leer = die SPA zeigt den Anbieter |
 | `kategorieId` | ja | Standardkategorie oder eigene des Haushalts, sonst Feldfehler `Unbekannt` |
 | `vertragsnummer` | nein | höchstens 100 Zeichen |
+| `waehrung` | ja | Währung aller Beträge des Vertrags ([ADR 0030](../entscheidungen/0030-waehrung-je-haushalt.md)), Schema `Waehrung`, vorerst nur `EUR` (sonst Feldfehler `ErlaubteWaehrung`, `parameter.waehrungen`); die SPA belegt neue Verträge mit der Währung des Haushalts vor. Alle Beträge sind reine Zahlen in dieser Währung, mit höchstens 2 Nachkommastellen (`Digits`). Beim Ändern wird nichts umgerechnet |
 | `preise` | ja | 1–1200 Einträge `{ gueltigAb, betrag, automatisch }` in beliebiger Reihenfolge, siehe [Preise](#preise) |
 | `zahlweise` | ja | `MONATLICH`, `VIERTELJAEHRLICH`, `HALBJAEHRLICH`, `JAEHRLICH` |
 | `zahlungsweg` | nein | `LASTSCHRIFT`, `KREDITKARTE`, `PAYPAL`, `WERO`, `UEBERWEISUNG`, `DAUERAUFTRAG` |
@@ -92,9 +94,9 @@ berechnet (siehe unten).
 [Einmalkosten](#einmalkosten), [Preissteigerung](#preissteigerung) und
 [Unterbrechungen](#vertrag-ändern)) prüft der Vertrag bei jedem Speichern: Anlegen, Ändern,
 [Wiederaufnahme](#wieder-aufnehmen) und beim Anlegen [fälliger Stufen](#faellige-stufen); die [Vorschau](#vorschau)
-prüft dieselben. Er prüft Preise und Einmalkosten sortiert, `feld` nennt trotzdem die Position in der Anfrage (bei
+prüft dieselben. Er prüft die Preise sortiert, `feld` nennt trotzdem die Position in der Anfrage (bei
 gleichen Einträgen ist die spätere Wiederholung der Fehler). Verletzt eine Stufe, die erst dieses Speichern anlegt,
-eine Regel, hängt der Fehler am auslösenden Feld (`beginn` bzw. `preissteigerung.betrag.waehrung`). Verstöße in
+eine Regel, hängt der Fehler am auslösenden Feld (`beginn`). Verstöße in
 gespeicherten Angaben (Altdaten, neue Regel) fallen bei jedem Speichern auf, auch wenn sonst nichts geändert ist.
 
 ### Preise
@@ -124,8 +126,7 @@ und es gelten dieselben Regeln (z.&nbsp;B. `PreisNichtVorBeginn`, wenn der Begin
 | kein `gueltigAb` vor `beginn`, auch wenn der Beginn später nach hinten verschoben wird | `PreisNichtVorBeginn` an `preise[i].gueltigAb`, `parameter.beginn` |
 | kein `gueltigAb` nach dem letzten Vertragstag (`gekuendigtZum` bzw. Laufzeitende bei Verlängerung `KEINE`, das frühere; am letzten Tag gilt ein Preis noch), auch wenn die Kündigung später vor bestehende Preise rückt, auch automatische; der Nutzer entfernt sie dann. Ein stornierter Vertrag behält seinen Preis ab `beginn` | `PreisNichtNachVertragsende` an `preise[i].gueltigAb`, `parameter.vertragsende` |
 | der früheste Eintrag gilt genau ab `beginn`, nicht später (davor meldet `PreisNichtVorBeginn`) | `ErsterPreisAbBeginn` an `preise[i].gueltigAb` dieses Eintrags, `parameter.beginn` |
-| `betrag` größer 0 | `PositiverBetrag` an `preise[i].betrag` |
-| alle Beträge in derselben Währung wie der früheste (eine Währung am Vertrag kommt mit [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)) | `GleicheWaehrung` an `preise[i].betrag.waehrung`, `parameter.waehrung` (die erwartete, z.&nbsp;B. `EUR`) |
+| `betrag` bei jedem Eintrag, größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Positive` bzw. `Digits` an `preise[i].betrag` |
 
 Dazu wie bei jedem Datum `PlausiblesDatum` an `preise[i].gueltigAb`. Die Antwort liefert `preise` sortiert nach
 `gueltigAb`, jeden Eintrag mit `art`:
@@ -152,8 +153,7 @@ vorab bezahlte Hardware); gleiche Einträge auch (zwei Geräte am selben Tag).
 |---|---|
 | Liste angegeben, höchstens 100 Einträge | `NotNull` bzw. `Size` an `einmalkosten` |
 | `bezeichnung` („Wofür“) angegeben, höchstens 200 Zeichen | `NotNull` bzw. `Size` an `einmalkosten[i].bezeichnung` |
-| `betrag` größer 0 | `PositiverBetrag` an `einmalkosten[i].betrag` |
-| `betrag` in derselben Währung wie der früheste Preis | `GleicheWaehrung` an `einmalkosten[i].betrag.waehrung`, `parameter.waehrung` |
+| `betrag` angegeben, größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Positive` bzw. `Digits` an `einmalkosten[i].betrag` |
 | `faelligAm` angegeben | `NotNull` an `einmalkosten[i].faelligAm` |
 
 Dazu `PlausiblesDatum` an `einmalkosten[i].faelligAm`. Die Antwort liefert `einmalkosten` sortiert nach
@@ -198,7 +198,7 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 |---|---|---|
 | `art` | ja | `PROZENT` oder `BETRAG` |
 | `prozent` | bei `PROZENT` | größer 0, höchstens 100, höchstens zwei Nachkommastellen (z.&nbsp;B. `2.75`); die Antwort liefert zwei (`2.50`) |
-| `betrag` | bei `BETRAG` | größer 0, in derselben Währung wie der erste Preis |
+| `betrag` | bei `BETRAG` | größer 0, höchstens 2 Nachkommastellen, in der Währung des Vertrags |
 | `rhythmus` | ja | `VIERTELJAEHRLICH`, `HALBJAEHRLICH`, `JAEHRLICH`, `ZWEIJAEHRLICH`, `DREIJAEHRLICH` |
 | `naechsteAm` | ja | Datum der nächsten (bzw. ersten) Erhöhung; Anker im Rhythmus wie `beginn` für die Abbuchungen, darf in der Vergangenheit liegen. Die [Vorschau](#vorschau) schlägt `beginn` plus einen Rhythmus vor (`vorschlagNaechsteAm`) |
 
@@ -207,7 +207,7 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 | `art`, `rhythmus`, `naechsteAm` angegeben | `NotNull` |
 | zur `art` genau der passende Wert (`prozent` bzw. `betrag`), der andere leer | `PassenderWert` an `prozent` bzw. `betrag` |
 | `prozent` größer 0, höchstens 100, zwei Nachkommastellen | `DecimalMin`, `DecimalMax`, `Digits` an `prozent` |
-| `betrag` größer 0, Währung wie der früheste Preis | `PositiverBetrag` an `betrag`, `GleicheWaehrung` an `betrag.waehrung` (`parameter.waehrung`) |
+| `betrag` größer 0, höchstens 2 Nachkommastellen | `Positive`, `Digits` an `betrag` |
 
 Dazu `PlausiblesDatum` an `naechsteAm` und an `preisgarantieBis`.
 
@@ -222,36 +222,37 @@ ignoriert, ebenso `preissteigerungBetrachtetBis` (Datum oder `null`, siehe
 `unterbrechungen` (`[{ id, von, bis, art }]`, sortiert nach `von`, siehe [Wieder aufnehmen](#wieder-aufnehmen)) ist
 gespeichert, wird beim Ändern aber nicht als Liste zurückgeschickt, sondern über `unterbrechungIds`.
 Was das Backend sonst berechnet, steht in `berechnet`; das hängt vom heutigen Tag ab und wird beim Ändern
-nicht zurückgeschickt:
+nicht zurückgeschickt. Alle Beträge, auch die berechneten, sind reine Zahlen in `waehrung`:
 
 ```json
-"betrag": { "wert": 586.80, "waehrung": "EUR" },
+"waehrung": "EUR",
+"betrag": 586.80,
 "betragErrechnet": false,
 "preise": [
-  { "gueltigAb": "2023-01-01", "betrag": { "wert": 549.00, "waehrung": "EUR" }, "art": "FRUEHER", "automatisch": false },
-  { "gueltigAb": "2026-01-01", "betrag": { "wert": 586.80, "waehrung": "EUR" }, "art": "AKTUELL", "automatisch": false }
+  { "gueltigAb": "2023-01-01", "betrag": 549.00, "art": "FRUEHER", "automatisch": false },
+  { "gueltigAb": "2026-01-01", "betrag": 586.80, "art": "AKTUELL", "automatisch": false }
 ],
 "berechnet": {
   "status": "AKTIV",
-  "kostenProMonat": { "wert": 48.90, "waehrung": "EUR" },
-  "kostenImJahr": { "wert": 586.80, "waehrung": "EUR" },
+  "kostenProMonat": 48.90,
+  "kostenImJahr": 586.80,
   "kostenImJahrMitPrognose": false,
   "jahr": 2026,
   "eigenerAnteil": null,
-  "einmalkosten": { "wert": 49.00, "waehrung": "EUR" },
+  "einmalkosten": 49.00,
   "vertragsende": null,
   "aktuellerBeginn": "2023-01-01",
   "wiederaufnahme": null,
-  "naechstePreisaenderung": { "ab": "2027-01-01", "betrag": { "wert": 601.47, "waehrung": "EUR" }, "art": "PROGNOSE" },
+  "naechstePreisaenderung": { "ab": "2027-01-01", "betrag": 601.47, "art": "PROGNOSE" },
   "prognose": [
-    { "ab": "2027-01-01", "betrag": { "wert": 601.47, "waehrung": "EUR" } },
-    { "ab": "2028-01-01", "betrag": { "wert": 616.51, "waehrung": "EUR" } },
-    { "ab": "2029-01-01", "betrag": { "wert": 631.92, "waehrung": "EUR" } }
+    { "ab": "2027-01-01", "betrag": 601.47 },
+    { "ab": "2028-01-01", "betrag": 616.51 },
+    { "ab": "2029-01-01", "betrag": 631.92 }
   ],
   "preisverlauf": [
-    { "ab": "2023-01-01", "betrag": { "wert": 549.00, "waehrung": "EUR" }, "art": "GEZAHLT" },
-    { "ab": "2026-01-01", "betrag": { "wert": 586.80, "waehrung": "EUR" }, "art": "GEZAHLT" },
-    { "ab": "2027-01-01", "betrag": { "wert": 601.47, "waehrung": "EUR" }, "art": "PROGNOSE" },
+    { "ab": "2023-01-01", "betrag": 549.00, "art": "GEZAHLT" },
+    { "ab": "2026-01-01", "betrag": 586.80, "art": "GEZAHLT" },
+    { "ab": "2027-01-01", "betrag": 601.47, "art": "PROGNOSE" },
     …
   ],
   "kuendigung": { "art": "KUENDIGEN_BIS", "kuendigenBis": "2026-11-30", "zum": "2026-12-31", "fristMonate": 1, "dringend": true }
@@ -302,7 +303,7 @@ nicht zurückgeschickt:
   `eigenerAnteil.betrag` umgerechnet nicht zwingend cent-genau `eigenerAnteil.kostenProMonat`. `betrag` und
   `naechstePreisaenderung` bleiben die vollen Beträge, denn so viel wird abgebucht.
 - **`einmalkosten`:** Summe aller [Einmalkosten](#einmalkosten) des Vertrags, unabhängig vom Jahr und mit dem vollen
-  Betrag (ohne Anteil; die Details zeigen sie als „Gesamt“). Ohne Einträge 0 in der Währung der Preise.
+  Betrag (ohne Anteil; die Details zeigen sie als „Gesamt“). Ohne Einträge 0.
 - **`naechstePreisaenderung`:** `{ ab, betrag, art }`, der Eintrag der Preisliste nach dem heute gültigen, `art`
   `ANGEKUENDIGT`. Beginnt der Vertrag erst in der Zukunft, ist der erste Eintrag keine Änderung (er ist schon
   `betrag`). Sonst der erste Preis der [Prognose](#prognose) mit `art` `PROGNOSE`; ein angekündigter Eintrag kommt
@@ -435,7 +436,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 
 ```json
 { "version": 3, "datum": "2026-09-01", "laufzeitende": null, "verlaengerung": "ZAHLUNGSINTERVALL",
-  "kuendigungsfristMonate": 0, "betrag": { "wert": 13.99, "waehrung": "EUR" } }
+  "kuendigungsfristMonate": 0, "betrag": 13.99 }
 ```
 
 | Feld | Pflicht | Bedeutung |
@@ -445,7 +446,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 | `laufzeitende` | nein | neue Mindestlaufzeit, wie beim Ändern auch bei nicht kündbaren Verträgen gespeichert |
 | `verlaengerung` | bei kündbaren | wie beim Anlegen; bei `kuendbar: false` ignoriert |
 | `kuendigungsfristMonate` | nein | 0–24; bei `kuendbar: false` ignoriert |
-| `betrag` | nein | neuer Preis ab `datum`, nur wenn er sich ändert |
+| `betrag` | nein | neuer Preis ab `datum` in der Währung des Vertrags, nur wenn er sich ändert (`Positive`, `Digits`) |
 
 **Wirkung:**
 - Liegt zwischen `vertragsende` + 1 und `datum` − 1 mindestens ein Tag, wird das eine Unterbrechung
@@ -478,7 +479,6 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 
   | Regel | Feld | Wann |
   |---|---|---|
-  | `GleicheWaehrung` | `betrag.waehrung` | andere Währung als die Preise; `parameter.waehrung` |
   | `GueltigAbEindeutig` | `betrag` | an `datum` gibt es schon einen eingetragenen Preis (nur in Altdaten, siehe `PreisNichtNachVertragsende` unter [Preise](#preise)) |
   | jede andere | `null` | gespeicherte Angaben verletzen sie (Altdaten); korrigieren lässt sich das über [Ändern](#vertrag-ändern) |
 - **404** `NICHT_GEFUNDEN`: unbekannte ID oder Vertrag eines anderen Haushalts.
@@ -509,7 +509,10 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
 - **Laufend** sind die Verträge mit `berechnet.status` `AKTIV` oder `GEKUENDIGT` (Stand heute): gekündigte zählen
   bis zu ihrem Ende mit, noch nicht begonnene erst ab ihrem Beginn (ein Vertrag ab 01.12. ab dem 01.12.),
   beendete, unterbrochene und stornierte nicht.
-- **Kosten:** je Währung ein Eintrag, nach Währungscode sortiert. Geteilte Verträge zählen nur mit ihrem
+- **Kosten:** Beträge mit Wert und Währung (außerhalb eines Vertrags, siehe
+  [Geldbeträge](../api.md#geldbeträge-und-datum)), je Währung ein Eintrag, nach Währungscode sortiert; jeder Vertrag
+  zählt in seiner Währung (Umrechnung in die Währung des Haushalts:
+  [#30](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/30)). Geteilte Verträge zählen nur mit ihrem
   `anteilProzent`; der Anteil wird je Vertrag ungerundet angewendet und erst die Summe gerundet, die Summe der
   `berechnet.eigenerAnteil` aus der Liste kann daher um einige Cent abweichen.
   - `kostenProMonat`: über die laufenden Verträge aus den heute gültigen Beträgen, umgerechnet, nicht
@@ -527,7 +530,7 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
     Juni endet); leer ohne solche Einträge.
 - **`naechsteKuendigungsfristen`:** die fünf ersten Verträge mit `art` `KUENDIGEN_BIS` (auch noch nicht begonnene) in der
   Reihenfolge der [Liste](#verträge-auflisten), nur mit den Angaben für die Kachel (`betrag` = aktueller
-  Preis, auch bei geteilten Verträgen voll); `kuendigenBis`,
+  Preis mit der Währung des Vertrags, auch bei geteilten Verträgen voll); `kuendigenBis`,
   `zum` und `dringend` wie in `berechnet.kuendigung`. Endende und monatlich kündbare Verträge stehen
   nicht darin.
 - **`hatAnteile`:** `true`, wenn ein Vertrag, der in `kostenProMonat`, `kostenImJahr` oder `einmalkostenImJahr`
@@ -545,10 +548,10 @@ speichern → **200** (ohne `Location`):
 
 ```json
 {
-  "betrag": { "wert": 13.99, "waehrung": "EUR" },
-  "preise": [{ "gueltigAb": "2024-11-22", "betrag": { "wert": 13.99, "waehrung": "EUR" }, "art": "AKTUELL", "automatisch": false, "neu": false }],
-  "kostenProMonat": { "wert": 13.99, "waehrung": "EUR" },
-  "eigenerAnteil": { "betrag": { "wert": 7.00, "waehrung": "EUR" }, "kostenProMonat": { "wert": 7.00, "waehrung": "EUR" } },
+  "betrag": 13.99,
+  "preise": [{ "gueltigAb": "2024-11-22", "betrag": 13.99, "art": "AKTUELL", "automatisch": false, "neu": false }],
+  "kostenProMonat": 13.99,
+  "eigenerAnteil": { "betrag": 7.00, "kostenProMonat": 7.00 },
   "naechstePreisaenderung": null,
   "prognose": [],
   "einmalkosten": null,
@@ -560,7 +563,9 @@ speichern → **200** (ohne `Location`):
 - **Anfrage:** die Formularwerte `preise`, `zahlweise`, `anteilProzent`, `einmalkosten`,
   `preissteigerung`, `preisgarantieBis`, `preissteigerungBetrachtetBis`, `kuendbar`, `beginn`, `laufzeitende`, `verlaengerung`,
   `kuendigungsfristMonate`, `gekuendigtZum` und `unterbrechungen` wie beim [Anlegen](#vertrag-anlegen); weitere Felder ignoriert das
-  Backend, die SPA kann also das ganze Formular schicken. `kuendbar` ist Pflicht, alle anderen dürfen fehlen, auch
+  Backend, die SPA kann also das ganze Formular schicken, auch `waehrung`: Die Vorschau rechnet nur innerhalb des
+  Vertrags, alle Beträge der Antwort sind Zahlen in der Währung des Formulars, mit der die SPA sie formatiert.
+  `kuendbar` ist Pflicht, alle anderen dürfen fehlen, auch
   `beginn` (ohne Beginn ist der Status `AKTIV`, und ohne Laufzeitende ist kein Vertragsende bestimmbar). Ohne
   `beginn` rechnet die Vorschau ohne Preise, weil der früheste ab dem Beginn gilt und spätere sonst rückwirkend
   gälten. `preissteigerungBetrachtetBis` übernimmt die SPA beim Bearbeiten unverändert aus der Antwort, bei einem
@@ -575,8 +580,8 @@ speichern → **200** (ohne `Location`):
   „Noch offen“); die übrigen werden trotzdem berechnet. **Unvollständige Zeilen** ignoriert die Vorschau: eine
   Preiszeile ohne `gueltigAb` oder `betrag`, Einmalkosten ohne `bezeichnung`, `betrag` oder `faelligAm`, eine Preissteigerung ohne
   `art`, `rhythmus`, `naechsteAm` oder den Wert zur `art` (dann keine Prognose; der Wert der anderen Art zählt
-  nicht). Die Regeln über die Liste (`GueltigAbEindeutig`, `PreisNichtVorBeginn`, `ErsterPreisAbBeginn`,
-  `GleicheWaehrung`) gelten für die vollständigen Zeilen; `ErsterPreisAbBeginn` also erst mit `beginn` und einer
+  nicht). Die Regeln über die Liste (`GueltigAbEindeutig`, `PreisNichtVorBeginn`, `ErsterPreisAbBeginn`) gelten für
+  die vollständigen Zeilen; `ErsterPreisAbBeginn` also erst mit `beginn` und einer
   vollständigen Zeile.
 - **Antwort**, je Wert wie in `berechnet` eines gespeicherten Vertrags ([Antwort](#antwort)); dieselbe Berechnung,
   für dieselben Werte steht nach dem Speichern dasselbe in der Liste:
@@ -590,7 +595,7 @@ speichern → **200** (ohne `Location`):
   | `eigenerAnteil.kostenProMonat` | keine `zahlweise` |
   | `naechstePreisaenderung` | kein Preis oder keine Änderung bekannt |
   | `prognose` | nie; leere Liste ohne oder mit unvollständiger Preissteigerung |
-  | `einmalkosten` (Summe) | keine vollständige Zeile; ohne Preis in der Währung der Einmalkosten |
+  | `einmalkosten` (Summe) | keine vollständige Zeile |
   | `kuendigung` | nie; ohne Angaben z.&nbsp;B. `KEINE_LAUFZEIT`, bei `kuendbar: false` zählen Verlängerung und Frist wie beim Speichern nicht |
 
   | `vorschlagNaechsteAm` (Vorschlag für `preissteigerung.naechsteAm`: `beginn` plus einen `rhythmus`, ein Monatsletzter bleibt einer: 31.01. vierteljährlich → 30.04.) | kein `beginn` oder kein `preissteigerung.rhythmus` |
@@ -604,7 +609,7 @@ speichern → **200** (ohne `Location`):
   `kostenImJahr`, `preisverlauf` und der Anteil am Jahr stehen nicht in der Vorschau. Das Objekt kann später weitere
   Werte bekommen; die SPA liest nur, was sie braucht.
 - **Fehler:** Vorhandene Werte prüft die Vorschau wie das Anlegen, nur ohne Pflicht: **400** `VALIDIERUNG` mit
-  `felder`, z.&nbsp;B. `Max` bei `kuendigungsfristMonate` oder `PositiverBetrag` an `preise[i].betrag`, mit gültigen
+  `felder`, z.&nbsp;B. `Max` bei `kuendigungsfristMonate` oder `Positive` an `preise[i].betrag`, mit gültigen
   Feldern dann die [Regeln über mehrere Felder](#vertragsregeln) wie `LaufzeitendeNachBeginn` oder
   `GueltigAbEindeutig` an `preise[i].gueltigAb` (Positionen wie in der Anfrage; unvollständige Zeilen prüft keine
   Regel). Die Vorschau zeigt also nie Werte, die sich nicht speichern lassen; `PassenderWert` gibt es in

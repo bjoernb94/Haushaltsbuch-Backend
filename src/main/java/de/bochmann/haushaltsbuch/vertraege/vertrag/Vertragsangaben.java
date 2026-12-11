@@ -27,6 +27,8 @@ public interface Vertragsangaben extends Berechnungsangaben {
 
 	String vertragsnummer();
 
+	String waehrung();
+
 	List<VertragPreisAnfrage> preise();
 
 	Zahlungsweg zahlungsweg();

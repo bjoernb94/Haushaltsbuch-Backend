@@ -1,9 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
-
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /** Die nächste bekannte Preisänderung eines Vertrags; siehe {@link Preisliste#naechsteAenderung}. */
-public record Preisaenderung(LocalDate ab, Betrag betrag, Preisaenderungsart art) {
+public record Preisaenderung(LocalDate ab, BigDecimal betrag, Preisaenderungsart art) {
 }

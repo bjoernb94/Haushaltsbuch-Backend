@@ -1,12 +1,12 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Einmalkostenangabe;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import jakarta.persistence.Embedded;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -19,10 +19,15 @@ import java.time.LocalDate;
 record VertragEinmalkosten(
 		@Column(name = "bezeichnung")
 		String bezeichnung,
-		@Embedded
-		Betrag betrag,
+		@Column(name = "betrag", precision = 19, scale = Geld.NACHKOMMASTELLEN)
+		BigDecimal betrag,
 		@Column(name = "faellig_am")
 		LocalDate faelligAm) implements Einmalkostenangabe {
+
+	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit derselbe Eintrag aus Anfrage und Datenbank gleich ist. */
+	VertragEinmalkosten {
+		betrag = Geld.normiert(betrag);
+	}
 
 	Einmalkosten einmalkosten() {
 		return new Einmalkosten(faelligAm, betrag);

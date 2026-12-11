@@ -1,7 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
-
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -10,10 +9,10 @@ import java.time.LocalDate;
  * @param gueltigAb wie {@link Preis#gueltigAb()}
  * @param automatisch eine beim Speichern angelegte Stufe der Preissteigerung ({@link Preisherkunft#AUTOMATISCH})
  */
-public record Preiszeile(LocalDate gueltigAb, Betrag betrag, Preiszeilenart art, boolean automatisch) {
+public record Preiszeile(LocalDate gueltigAb, BigDecimal betrag, Preiszeilenart art, boolean automatisch) {
 
 	/** Eine eingetragene Zeile. */
-	public Preiszeile(LocalDate gueltigAb, Betrag betrag, Preiszeilenart art) {
+	public Preiszeile(LocalDate gueltigAb, BigDecimal betrag, Preiszeilenart art) {
 		this(gueltigAb, betrag, art, false);
 	}
 

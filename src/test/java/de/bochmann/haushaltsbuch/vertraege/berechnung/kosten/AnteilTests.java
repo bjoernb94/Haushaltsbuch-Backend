@@ -1,10 +1,11 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.kosten;
 
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AnteilTests {
@@ -19,9 +20,9 @@ class AnteilTests {
 
 	@Test
 	void rechnetUngerundet() {
-		assertThat(Anteil.aus(new BigDecimal("33.3")).von(euro("10.01")).wert()).isEqualByComparingTo("3.33333");
-		assertThat(Anteil.aus(new BigDecimal("50")).von(euro("10.01")).wert()).isEqualByComparingTo("5.005");
-		assertThat(Anteil.GANZ.von(euro("10.01")).gerundet()).isEqualTo(euro("10.01"));
+		assertThat(Anteil.aus(new BigDecimal("33.3")).von(geld("10.01"))).isEqualByComparingTo("3.33333");
+		assertThat(Anteil.aus(new BigDecimal("50")).von(geld("10.01"))).isEqualByComparingTo("5.005");
+		assertThat(Geld.gerundet(Anteil.GANZ.von(geld("10.01")))).isEqualTo(geld("10.01"));
 	}
 
 }

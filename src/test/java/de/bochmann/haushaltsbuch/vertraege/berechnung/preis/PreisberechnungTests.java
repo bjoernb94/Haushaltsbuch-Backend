@@ -12,7 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-import static de.bochmann.haushaltsbuch.shared.geld.Betrag.euro;
+import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.d;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigt;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Testvertraege.gekuendigtZum;
@@ -33,7 +33,7 @@ class PreisberechnungTests {
 	class Prognose {
 
 		private static Preisliste preis(String wert) {
-			return new Preisliste(List.of(new Preis(d("2025-11-15"), euro(wert))));
+			return new Preisliste(List.of(new Preis(d("2025-11-15"), geld(wert))));
 		}
 
 		private static Preisprognose prozent(String prozent, Erhoehungsrhythmus rhythmus, String naechsteAm,
@@ -43,7 +43,7 @@ class PreisberechnungTests {
 		}
 
 		private static Preisprognose betrag(String betrag, Erhoehungsrhythmus rhythmus, String naechsteAm) {
-			return new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, euro(betrag), rhythmus,
+			return new Preisprognose(new Preissteigerung(Steigerungsart.BETRAG, null, geld(betrag), rhythmus,
 					d(naechsteAm)), null);
 		}
 
@@ -53,9 +53,9 @@ class PreisberechnungTests {
 			var prognose = prozent("2.5", Erhoehungsrhythmus.JAEHRLICH, "2027-01-01", null);
 
 			assertThat(berechnung.prognose(vertrag(), preis("100.00"), prognose)).containsExactly(
-					new Prognosepreis(d("2027-01-01"), euro("102.50")),
-					new Prognosepreis(d("2028-01-01"), euro("105.06")),
-					new Prognosepreis(d("2029-01-01"), euro("107.69")));
+					new Prognosepreis(d("2027-01-01"), geld("102.50")),
+					new Prognosepreis(d("2028-01-01"), geld("105.06")),
+					new Prognosepreis(d("2029-01-01"), geld("107.69")));
 		}
 
 		@Test
@@ -63,22 +63,22 @@ class PreisberechnungTests {
 			var prognose = betrag("1.00", Erhoehungsrhythmus.VIERTELJAEHRLICH, "2026-12-01");
 
 			assertThat(berechnung.prognose(vertrag(), preis("9.99"), prognose)).containsExactly(
-					new Prognosepreis(d("2026-12-01"), euro("10.99")),
-					new Prognosepreis(d("2027-03-01"), euro("11.99")),
-					new Prognosepreis(d("2027-06-01"), euro("12.99")));
+					new Prognosepreis(d("2026-12-01"), geld("10.99")),
+					new Prognosepreis(d("2027-03-01"), geld("11.99")),
+					new Prognosepreis(d("2027-06-01"), geld("12.99")));
 		}
 
 		/** Erst nach dem letzten Eintrag, ein Termin genau an seinem Tag zählt nicht; angekündigt kommt zuerst. */
 		@Test
 		void setztBeimLetztenPreisAn() {
-			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00")),
-					new Preis(d("2027-02-01"), euro("12.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), geld("10.00")),
+					new Preis(d("2027-02-01"), geld("12.00"))));
 			var prognose = prozent("10", Erhoehungsrhythmus.JAEHRLICH, "2026-02-01", null);
 
 			assertThat(berechnung.prognose(vertrag(), preise, prognose)).first()
-					.isEqualTo(new Prognosepreis(d("2028-02-01"), euro("13.20")));
+					.isEqualTo(new Prognosepreis(d("2028-02-01"), geld("13.20")));
 			assertThat(berechnung.naechstePreisaenderung(vertrag(), preise, prognose))
-					.contains(new Preisaenderung(d("2027-02-01"), euro("12.00"), Preisaenderungsart.ANGEKUENDIGT));
+					.contains(new Preisaenderung(d("2027-02-01"), geld("12.00"), Preisaenderungsart.ANGEKUENDIGT));
 		}
 
 		@Test
@@ -86,7 +86,7 @@ class PreisberechnungTests {
 			var prognose = prozent("10", Erhoehungsrhythmus.JAEHRLICH, "2027-03-01", null);
 
 			assertThat(berechnung.naechstePreisaenderung(vertrag(), preis("100.00"), prognose))
-					.contains(new Preisaenderung(d("2027-03-01"), euro("110.00"), Preisaenderungsart.PROGNOSE));
+					.contains(new Preisaenderung(d("2027-03-01"), geld("110.00"), Preisaenderungsart.PROGNOSE));
 		}
 
 		/** Bis einschließlich des Garantietags keine Erhöhung. */
@@ -95,7 +95,7 @@ class PreisberechnungTests {
 			var prognose = prozent("10", Erhoehungsrhythmus.JAEHRLICH, "2026-12-01", "2027-12-01");
 
 			assertThat(berechnung.prognose(vertrag(), preis("100.00"), prognose)).first()
-					.isEqualTo(new Prognosepreis(d("2028-12-01"), euro("110.00")));
+					.isEqualTo(new Prognosepreis(d("2028-12-01"), geld("110.00")));
 		}
 
 		/**
@@ -106,11 +106,11 @@ class PreisberechnungTests {
 		void aufDenFaelligenStufen() {
 			assertThat(berechnung.prognose(vertrag(), preis("100.00"),
 					prozent("10", Erhoehungsrhythmus.JAEHRLICH, "2020-03-01", null)))
-					.first().isEqualTo(new Prognosepreis(d("2027-03-01"), euro("121.00")));
+					.first().isEqualTo(new Prognosepreis(d("2027-03-01"), geld("121.00")));
 			var heute = prozent("10", Erhoehungsrhythmus.JAEHRLICH, "2020-11-01", null);
-			assertThat(berechnung.aktuellerPreis(vertrag(), preis("100.00"), heute)).isEqualTo(euro("110.00"));
+			assertThat(berechnung.aktuellerPreis(vertrag(), preis("100.00"), heute)).isEqualTo(geld("110.00"));
 			assertThat(berechnung.prognose(vertrag(), preis("100.00"), heute))
-					.first().isEqualTo(new Prognosepreis(d("2027-11-01"), euro("121.00")));
+					.first().isEqualTo(new Prognosepreis(d("2027-11-01"), geld("121.00")));
 		}
 
 		@Test
@@ -145,35 +145,35 @@ class PreisberechnungTests {
 		@Test
 		void keineErhoehungBisZumBeginn() {
 			var daten = mit(Zahlweise.MONATLICH, "2027-01-01", null, null, null);
-			var preise = new Preisliste(List.of(new Preis(d("2027-01-01"), euro("10.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2027-01-01"), geld("10.00"))));
 			var prognose = betrag("1.00", Erhoehungsrhythmus.VIERTELJAEHRLICH, "2026-10-01");
 
 			assertThat(berechnung.prognose(daten, preise, prognose)).first()
-					.isEqualTo(new Prognosepreis(d("2027-04-01"), euro("11.00")));
+					.isEqualTo(new Prognosepreis(d("2027-04-01"), geld("11.00")));
 		}
 
 		@Test
 		void preisverlaufMitAllenArten() {
 			var daten = mit(Zahlweise.MONATLICH, "2024-01-01", null, null, null);
-			var preise = new Preisliste(List.of(new Preis(d("2024-01-01"), euro("10.00")),
-					new Preis(d("2025-06-01"), euro("11.00")),
-					new Preis(d("2027-01-01"), euro("12.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2024-01-01"), geld("10.00")),
+					new Preis(d("2025-06-01"), geld("11.00")),
+					new Preis(d("2027-01-01"), geld("12.00"))));
 			var prognose = prozent("10", Erhoehungsrhythmus.JAEHRLICH, "2027-06-01", null);
 
 			assertThat(berechnung.preisverlauf(daten, preise, prognose)).containsExactly(
-					new Preispunkt(d("2024-01-01"), euro("10.00"), Preispunktart.GEZAHLT),
-					new Preispunkt(d("2025-06-01"), euro("11.00"), Preispunktart.GEZAHLT),
-					new Preispunkt(d("2027-01-01"), euro("12.00"), Preispunktart.ANGEKUENDIGT),
-					new Preispunkt(d("2027-06-01"), euro("13.20"), Preispunktart.PROGNOSE),
-					new Preispunkt(d("2028-06-01"), euro("14.52"), Preispunktart.PROGNOSE),
-					new Preispunkt(d("2029-06-01"), euro("15.97"), Preispunktart.PROGNOSE));
+					new Preispunkt(d("2024-01-01"), geld("10.00"), Preispunktart.GEZAHLT),
+					new Preispunkt(d("2025-06-01"), geld("11.00"), Preispunktart.GEZAHLT),
+					new Preispunkt(d("2027-01-01"), geld("12.00"), Preispunktart.ANGEKUENDIGT),
+					new Preispunkt(d("2027-06-01"), geld("13.20"), Preispunktart.PROGNOSE),
+					new Preispunkt(d("2028-06-01"), geld("14.52"), Preispunktart.PROGNOSE),
+					new Preispunkt(d("2029-06-01"), geld("15.97"), Preispunktart.PROGNOSE));
 		}
 
 		/** Ein angekündigter Preis am letzten Vertragstag gilt noch; danach gibt es keinen (PreisNichtNachVertragsende). */
 		@Test
 		void preisverlaufBisZumVertragsende() {
-			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00")),
-					new Preis(d("2027-06-01"), euro("11.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), geld("10.00")),
+					new Preis(d("2027-06-01"), geld("11.00"))));
 
 			assertThat(berechnung.preisverlauf(gekuendigtZum("2027-06-01"), preise, KEINE)).extracting(Preispunkt::art)
 					.containsExactly(Preispunktart.GEZAHLT, Preispunktart.ANGEKUENDIGT);
@@ -187,8 +187,8 @@ class PreisberechnungTests {
 
 		@Test
 		void preisaenderungBisZumLetztenTag() {
-			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), euro("10.00")),
-					new Preis(d("2027-01-01"), euro("12.00"))));
+			var preise = new Preisliste(List.of(new Preis(d("2025-11-15"), geld("10.00")),
+					new Preis(d("2027-01-01"), geld("12.00"))));
 
 			assertThat(berechnung.naechstePreisaenderung(vertrag(), preise, KEINE)).isPresent();
 			assertThat(berechnung.naechstePreisaenderung(gekuendigtZum("2027-01-01"), preise, KEINE)).isPresent();

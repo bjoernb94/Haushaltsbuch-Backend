@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung;
 
-import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kostenberechnung;
@@ -13,8 +13,8 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunkt;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Currency;
 import java.util.List;
 
 /**
@@ -70,15 +70,15 @@ public class Vertragsberechnung {
 		var liste = grundlage.preise();
 		var prognose = grundlage.prognose();
 		var anteil = grundlage.anteil();
-		Betrag betrag = null;
+		BigDecimal betrag = null;
 		boolean betragErrechnet = false;
 		List<Preiszeile> preiszeilen = List.of();
-		Betrag kostenProMonat = null;
-		Betrag kostenImJahr = null;
+		BigDecimal kostenProMonat = null;
+		BigDecimal kostenImJahr = null;
 		boolean mitPrognose = false;
-		Betrag anteilBetrag = null;
-		Betrag anteilProMonat = null;
-		Betrag anteilImJahr = null;
+		BigDecimal anteilBetrag = null;
+		BigDecimal anteilProMonat = null;
+		BigDecimal anteilImJahr = null;
 		Preisaenderung naechstePreisaenderung = null;
 		List<Prognosepreis> prognosepreise = List.of();
 		List<Preispunkt> preisverlauf = List.of();
@@ -87,27 +87,25 @@ public class Vertragsberechnung {
 			betrag = aktuell.betrag();
 			betragErrechnet = aktuell.herkunft() == Preisherkunft.ERRECHNET;
 			preiszeilen = preise.preiszeilen(daten, liste);
-			anteilBetrag = anteil.geteilt() ? anteil.von(betrag).gerundet() : null;
+			anteilBetrag = anteil.geteilt() ? Geld.gerundet(anteil.von(betrag)) : null;
 			naechstePreisaenderung = preise.naechstePreisaenderung(daten, liste, prognose).orElse(null);
 			prognosepreise = preise.prognose(daten, liste, prognose);
 			preisverlauf = preise.preisverlauf(daten, liste, prognose);
 			if (daten.zahlweise() != null) {
-				Betrag proJahr = Kosten.proJahr(betrag, daten.zahlweise());
+				BigDecimal proJahr = Kosten.proJahr(betrag, daten.zahlweise());
 				kostenProMonat = Kosten.proMonat(proJahr);
 				anteilProMonat = anteil.geteilt() ? Kosten.proMonat(anteil.von(proJahr)) : null;
 				if (daten.beginn() != null) {
 					kostenImJahr = kosten.kostenImJahr(daten, liste, prognose);
 					mitPrognose = kosten.kostenImJahrMitPrognose(daten, liste, prognose);
-					anteilImJahr = anteil.geteilt() ? anteil.von(kostenImJahr).gerundet() : null;
+					anteilImJahr = anteil.geteilt() ? Geld.gerundet(anteil.von(kostenImJahr)) : null;
 				}
 			}
 		}
 		var einmalkosten = grundlage.einmalkosten();
-		Currency waehrung = liste != null ? liste.waehrung()
-				: einmalkosten.isEmpty() ? null : einmalkosten.getFirst().betrag().waehrung();
 		return new Vertragswerte(laufzeit.status(daten), betrag, betragErrechnet, preiszeilen, kostenProMonat,
 				kostenImJahr, mitPrognose, anteilBetrag, anteilProMonat, anteilImJahr,
-				waehrung != null ? Einmalkosten.summe(einmalkosten, waehrung) : null,
+				liste != null || !einmalkosten.isEmpty() ? Einmalkosten.summe(einmalkosten) : null,
 				laufzeit.vertragsende(daten).orElse(null), daten.aktuellerBeginn(),
 				laufzeit.wiederaufnahme(daten).orElse(null), naechstePreisaenderung, prognosepreise, preisverlauf,
 				laufzeit.kuendigung(daten));
