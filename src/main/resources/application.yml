@@ -33,8 +33,8 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
-  # Timeouts für alle ausgehenden HTTP-Aufrufe (bisher nur Keycloak: Token-Endpunkt, Schlüssel des Realms,
-  # Admin API). Antwortet Keycloak nicht rechtzeitig, gibt es 503 KEYCLOAK_NICHT_ERREICHBAR. Der Health-Check
+  # Timeouts für alle ausgehenden HTTP-Aufrufe (Keycloak: Token-Endpunkt, Schlüssel des Realms, Admin API;
+  # EZB: Wechselkurse). Antwortet Keycloak nicht rechtzeitig, gibt es 503 KEYCLOAK_NICHT_ERREICHBAR. Der Health-Check
   # hat eigene 2 s (SystemstatusConfig).
   http:
     clients:
@@ -82,10 +82,25 @@ management:
           include: db, keycloak
           show-components: always
           show-details: never
+        # Stand der Wechselkurse für die Einstellungen der SPA: öffentlich, mit Details (Zeitpunkte, neuester Kurs).
+        # Nicht in systemstatus, ein Ausfall der EZB sperrt weder Login noch Registrierung.
+        wechselkurse:
+          include: ezb
+          show-components: always
+          show-details: always
 
 haushaltsbuch:
   security:
     openapi-public: false
+  # Euro-Referenzkurse der EZB, nur im Cache (ADR 0031, Wechselkurse). Timeouts aus spring.http.clients.
+  wechselkurse:
+    url: https://data-api.ecb.europa.eu/service/data/EXR
+    # Neue Kurse an Werktagen etwa um diese Uhrzeit (Europe/Berlin); danach wird der laufende Monat neu geladen.
+    veroeffentlichung: "16:00"
+    # Fehlt nach der Veröffentlichung der Tag noch (EZB spät, Feiertag), so oft neu laden, bis der Tag vorbei ist.
+    erneut-versuchen: 30m
+    # Nach einem Fehler so lange nur den Cache nutzen, damit nicht jede Abfrage auf den Timeout wartet.
+    pause-nach-fehler: 5m
 
 # OpenAPI-Beschreibung, eingecheckt als docs/openapi.json: sortiert und eingerückt, damit der Diff
 # nur echte Änderungen zeigt; Antworten als JSON statt */*. @Nullable an Record-Feldern als nullable beschreiben.

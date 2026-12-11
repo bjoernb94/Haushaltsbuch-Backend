@@ -57,7 +57,18 @@ class SecurityConfigTests {
 				.andExpect(jsonPath("$.components.db.status").value("UP"))
 				.andExpect(jsonPath("$.components.keycloak.status").value("UP"))
 				.andExpect(jsonPath("$.components.db.details").doesNotExist())
-				.andExpect(jsonPath("$.components.diskSpace").doesNotExist());
+				.andExpect(jsonPath("$.components.diskSpace").doesNotExist())
+				.andExpect(jsonPath("$.components.ezb").doesNotExist());
+	}
+
+	/** Ohne Abfrage von Kursen {@code UNKNOWN}; die Zustände prüft {@code WechselkurseHealthIndicatorTests}. */
+	@Test
+	void wechselkurseArePublicWithOnlyTheirComponent() throws Exception {
+		mockMvc.perform(get("/actuator/health/wechselkurse"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("UNKNOWN"))
+				.andExpect(jsonPath("$.components.length()").value(1))
+				.andExpect(jsonPath("$.components.ezb.status").value("UNKNOWN"));
 	}
 
 	@Test

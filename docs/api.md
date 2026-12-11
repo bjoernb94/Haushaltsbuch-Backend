@@ -34,6 +34,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `POST /api/vertraege/vorschau`    | `VERTRAGSUEBERSICHT` | Werte fürs Formular berechnen, siehe [Vorschau](api/vertraege.md#vorschau) |
 | `/actuator/health`                | öffentlich      | Health Check, inkl. Probes `liveness`/`readiness`|
 | `/actuator/health/systemstatus`   | öffentlich      | Status für die Login-Seite: `db`, `keycloak`     |
+| `/actuator/health/wechselkurse`   | öffentlich      | Stand der Wechselkurse, siehe [Wechselkurse](#wechselkurse) |
 | `GET /actuator/info`              | öffentlich      | Version und Umgebung, siehe [Version und Umgebung](#version-und-umgebung) |
 
 Die vollständige API-Beschreibung (OpenAPI 3.1) liegt als [`openapi.json`](openapi.json) im Repo,
@@ -55,6 +56,27 @@ ohne Details; ist eine Komponente `DOWN`, antwortet der Endpunkt mit 503:
 
 Wie die Prüfung von `keycloak` arbeitet und was für Container-Healthchecks gilt, steht unter
 [Betrieb](betrieb.md#systemstatus).
+
+### Wechselkurse
+
+Für die Einstellungen: `GET /actuator/health/wechselkurse` meldet, wie aktuell die Wechselkurse der EZB sind, mit
+der einen Komponente `ezb`. Das Backend lädt die Kurse erst, wenn eine Umrechnung sie braucht
+([ADR 0031](entscheidungen/0031-wechselkurse-nur-im-cache.md)), und fragt für diesen Endpunkt nicht selbst bei der
+EZB an.
+
+| `status`  | HTTP | Bedeutung                                                                         |
+|-----------|------|-----------------------------------------------------------------------------------|
+| `UNKNOWN` | 200  | Seit dem Start des Backends wurden noch keine Kurse gebraucht                     |
+| `UP`      | 200  | Der letzte Abruf hat geklappt                                                     |
+| `DOWN`    | 503  | Der letzte Abruf ist gescheitert; vorhandene Kurse werden weiter genutzt, Summen können unvollständig sein |
+
+Details, soweit bekannt: `letzterErfolg` und `letzterFehler` (Zeitstempel in UTC) und `neuesterKurs` (Tag des
+neuesten geladenen Kurses, vor 16 Uhr meist der Vortag):
+
+```json
+{ "status": "UP", "components": { "ezb": { "status": "UP",
+  "details": { "letzterErfolg": "2026-12-11T15:05:12Z", "neuesterKurs": "2026-12-11" } } } }
+```
 
 ### Version und Umgebung
 
