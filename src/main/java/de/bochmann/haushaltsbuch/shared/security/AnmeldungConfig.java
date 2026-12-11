@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.shared.security;
 
-import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
 import com.nimbusds.jose.proc.SecurityContext;
@@ -116,9 +115,9 @@ class AnmeldungConfig {
 	}
 
 	@Bean
-	Anmeldung anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm keycloakRealm, HaushaltAbfrage haushaltAbfrage,
+	Anmeldung anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm keycloakRealm, NutzerAbfrage nutzerAbfrage,
 			CsrfTokenRepository csrfTokenRepository) {
-		return new Anmeldung(tokenClient, keycloakRealm, haushaltAbfrage, new CompositeSessionAuthenticationStrategy(List.of(
+		return new Anmeldung(tokenClient, keycloakRealm, nutzerAbfrage, new CompositeSessionAuthenticationStrategy(List.of(
 				new ChangeSessionIdAuthenticationStrategy(),
 				new CsrfAuthenticationStrategy(csrfTokenRepository))), csrfTokenRepository);
 	}

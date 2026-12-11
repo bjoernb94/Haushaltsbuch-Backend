@@ -1,8 +1,10 @@
 package de.bochmann.haushaltsbuch.shared.security;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.TestNutzer;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException.Grund;
 import jakarta.servlet.http.HttpServletRequestWrapper;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
@@ -68,6 +71,9 @@ class SitzungControllerTests {
 
 	@Autowired
 	private HaushaltService haushaltService;
+
+	@Autowired
+	private JdbcClient jdbc;
 
 	@Test
 	void anmeldungLiefertRestzeit() throws Exception {
@@ -193,8 +199,8 @@ class SitzungControllerTests {
 	/** Ohne bekanntes Ende keine Anmeldung, und die Sitzung bei Keycloak bleibt nicht offen. */
 	@Test
 	void anmeldungScheitertOhneSitzungsdauer() throws Exception {
-		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID nutzerId = TestNutzer.anlegen(jdbc);
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		when(tokenClient.anmelden("max@example.org", "Geheim123!")).thenReturn(new KeycloakTokenClient.Anmeldedaten(
 				idToken(nutzerId), new KeycloakTokens("rt", Instant.now().plusSeconds(300), null)));
 		when(keycloakRealm.sitzungHoechstdauer())
@@ -264,8 +270,8 @@ class SitzungControllerTests {
 
 	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/nutzer/ich/komponenten} 404. */
 	private MvcResult anmeldenMitErgebnis(Instant accessTokenAblauf, Instant refreshTokenAblauf) throws Exception {
-		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID nutzerId = TestNutzer.anlegen(jdbc);
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		when(tokenClient.anmelden("max@example.org", "Geheim123!")).thenReturn(new KeycloakTokenClient.Anmeldedaten(
 				idToken(nutzerId), new KeycloakTokens("rt", accessTokenAblauf, refreshTokenAblauf)));
 

@@ -16,8 +16,8 @@ import java.util.UUID;
  * <ol>
  *   <li>Passwort bei Keycloak prüfen. Scheitert das, wird nichts gelöscht; die Prüfung stellt auch sicher, dass
  *   Keycloak erreichbar ist.</li>
- *   <li>In einer Transaktion: Nutzer aus seinem Haushalt entfernen (war er das letzte Mitglied, löschen die Module
- *   die Daten des Haushalts, {@code HaushaltGeloescht}) und den Nutzer löschen. Scheitert etwas, wird alles
+ *   <li>In einer Transaktion: Nutzer aus seinem Haushalt entfernen, falls er schon einen hat (war er das letzte
+ *   Mitglied, löschen die Module die Daten des Haushalts, {@code HaushaltGeloescht}), und den Nutzer löschen. Scheitert etwas, wird alles
  *   zurückgerollt.</li>
  *   <li>Erst danach das Konto in Keycloak löschen, weil sich das nicht zurückrollen lässt: Im schlimmsten Fall bleibt
  *   nur das Konto übrig, nie Finanzdaten ohne Konto. Scheitert es, steht die Keycloak-ID im Log und die Antwort sagt
@@ -87,7 +87,8 @@ class KontoLoeschungService {
 			throw switch (e.getGrund()) {
 				case UNGUELTIG -> new UngueltigeEingabeException("passwort", PASSWORT_FALSCH, "Wrong password.");
 				case GESPERRT -> e;
-				// Ein angemeldeter Nutzer hat ein eingerichtetes Konto mit Haushalt; sonst ein Fehler der Umgebung.
+				// Ein angemeldeter Nutzer hat ein eingerichtetes, registriertes Konto (mit oder ohne Haushalt); sonst ein
+				// Fehler der Umgebung.
 				case NICHT_EINGERICHTET, KONTO_UNVOLLSTAENDIG ->
 						new IllegalStateException("Password check failed: " + e.getGrund(), e);
 			};

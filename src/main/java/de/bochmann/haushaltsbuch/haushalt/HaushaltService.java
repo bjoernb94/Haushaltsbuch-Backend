@@ -1,7 +1,8 @@
 package de.bochmann.haushaltsbuch.haushalt;
 
 import de.bochmann.haushaltsbuch.shared.Komponente;
-import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,8 +12,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Öffentliche API zum Anlegen eines Haushalts, zum Ändern seiner Komponenten und zum Entfernen eines Mitglieds,
- * genutzt vom Modul {@code nutzer} (Registrierung, Einstellungen, Konto löschen).
+ * Haushalt des angemeldeten Nutzers: Anlegen (Schritt 2 der Registrierung, {@code HaushaltController}), Komponenten
+ * lesen und ändern und ein Mitglied entfernen; die letzten drei nutzt das Modul {@code nutzer} (Einstellungen, Konto
+ * löschen).
  */
 @Service
 public class HaushaltService {
@@ -34,19 +36,34 @@ public class HaushaltService {
 	 * des Aufrufers, falls vorhanden.
 	 *
 	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
+	 * @param waehrung Vorbelegung neuer Fachobjekte und Zielwährung der Summen
 	 * @param komponenten die gebuchten Komponenten, mindestens eine
 	 * @return die ID des neuen Haushalts
-	 * @throws org.springframework.dao.DataIntegrityViolationException wenn der Nutzer bereits
-	 *         einem Haushalt angehört
+	 * @throws KonfliktException wenn der Nutzer bereits einem Haushalt angehört (409); legen zwei Anfragen
+	 *         gleichzeitig an, verhindert es der eindeutige Index auf {@code haushalt_mitglied.nutzer_id}
+	 *         (ebenfalls 409)
 	 */
 	@Transactional
-	public UUID anlegen(UUID nutzerId, Set<Komponente> komponenten) {
-		return haushaltRepository.saveAndFlush(new Haushalt(nutzerId, komponenten, clock.instant())).getId();
+	public UUID anlegen(UUID nutzerId, Waehrung waehrung, Set<Komponente> komponenten) {
+		haushaltRepository.findByMitglied(nutzerId).ifPresent(vorhanden -> {
+			throw new KonfliktException("User %s already belongs to household %s."
+					.formatted(nutzerId, vorhanden.getId()));
+		});
+		return haushaltRepository.saveAndFlush(new Haushalt(nutzerId, waehrung, komponenten, clock.instant())).getId();
+	}
+
+	/**
+	 * Legt einen Haushalt an wie {@link #anlegen} und liefert ihn für die Antwort.
+	 */
+	@Transactional
+	HaushaltAntwort einrichten(UUID nutzerId, Waehrung waehrung, Set<Komponente> komponenten) {
+		UUID id = anlegen(nutzerId, waehrung, komponenten);
+		return HaushaltAntwort.aus(haushaltRepository.findById(id).orElseThrow());
 	}
 
 	/**
 	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
-	 * @throws NichtGefundenException wenn der Nutzer keinem Haushalt angehört (404)
+	 * @throws KeinHaushaltException wenn der Nutzer keinem Haushalt angehört (404)
 	 */
 	@Transactional(readOnly = true)
 	public GebuchteKomponenten komponenten(UUID nutzerId) {
@@ -61,8 +78,8 @@ public class HaushaltService {
 	 * @param komponenten die neue Auswahl, mindestens eine
 	 * @param version die Version, die der Client zuletzt gesehen hat
 	 * @return die neue Auswahl mit der neuen Version
-	 * @throws NichtGefundenException wenn der Nutzer keinem Haushalt angehört (404)
-	 * @throws de.bochmann.haushaltsbuch.shared.fehler.KonfliktException bei veralteter Version (409)
+	 * @throws KeinHaushaltException wenn der Nutzer keinem Haushalt angehört (404)
+	 * @throws KonfliktException bei veralteter Version (409)
 	 */
 	@Transactional
 	public GebuchteKomponenten komponentenAendern(UUID nutzerId, Set<Komponente> komponenten, long version) {
@@ -95,7 +112,7 @@ public class HaushaltService {
 
 	private Haushalt haushaltVon(UUID nutzerId) {
 		return haushaltRepository.findByMitglied(nutzerId)
-				.orElseThrow(() -> new NichtGefundenException("No household for user %s.".formatted(nutzerId)));
+				.orElseThrow(() -> new KeinHaushaltException("No household for user %s.".formatted(nutzerId)));
 	}
 
 }

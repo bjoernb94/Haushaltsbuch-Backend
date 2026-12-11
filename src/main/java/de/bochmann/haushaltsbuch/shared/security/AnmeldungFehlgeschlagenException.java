@@ -17,8 +17,9 @@ public class AnmeldungFehlgeschlagenException extends RuntimeException {
 		NICHT_EINGERICHTET,
 
 		/**
-		 * Keycloak kennt das Konto, das Backend hat dazu aber keinen Haushalt, z.&nbsp;B. nach einem
-		 * Abbruch bei der Registrierung. Erneutes Anmelden hilft nicht, das Konto muss von Hand weg.
+		 * Keycloak kennt das Konto, das Backend hat dazu aber keinen Nutzer, z.&nbsp;B. nach einem
+		 * Abbruch bei der Registrierung. Erneutes Anmelden hilft nicht, das Konto muss von Hand weg. Ein Nutzer ohne
+		 * Haushalt ist dagegen vollständig, er richtet den Haushalt nach der Anmeldung ein.
 		 */
 		KONTO_UNVOLLSTAENDIG
 

@@ -3,7 +3,6 @@ package de.bochmann.haushaltsbuch.haushalt;
 import de.bochmann.haushaltsbuch.ModuleTest;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
-import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.security.KomponentenAbfrage;
 import org.hibernate.exception.ConstraintViolationException;
@@ -21,6 +20,7 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -55,7 +55,7 @@ class HaushaltTests {
 	void legtHaushaltMitNutzerAlsEinzigemMitgliedAn() {
 		UUID nutzerId = UUID.randomUUID();
 
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
 		assertThat(haushaltRepository.findById(haushaltId)).hasValueSatisfying(haushalt -> {
 			assertThat(haushalt.getMitglieder()).containsExactly(nutzerId);
@@ -73,10 +73,23 @@ class HaushaltTests {
 	@Test
 	void nutzerGehoertHoechstensEinemHaushaltAn() {
 		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
+
+		assertThatThrownBy(() -> haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.FINANZUEBERSICHT)))
+				.isInstanceOf(KonfliktException.class);
+		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).contains(haushaltId);
+		assertThat(komponentenAbfrage.komponentenVon(nutzerId)).containsExactly(Komponente.PORTFOLIO);
+	}
+
+	/** Legen zwei Anfragen gleichzeitig an, kommen beide an der Prüfung in {@code anlegen} vorbei; dann hält die DB. */
+	@Test
+	void gleichzeitigAngelegterHaushaltScheitertAnDerDatenbank() {
+		UUID nutzerId = UUID.randomUUID();
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
 		// Als UNIQUE erkannt (FehlerBehandlung antwortet 409), ohne die Werte der Zeile, die ins Log gingen.
-		assertThatThrownBy(() -> haushaltService.anlegen(nutzerId, Set.of(Komponente.FINANZUEBERSICHT)))
+		assertThatThrownBy(() -> haushaltRepository.saveAndFlush(
+						new Haushalt(nutzerId, Waehrung.EUR, Set.of(Komponente.FINANZUEBERSICHT), Instant.now())))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.satisfies(e -> assertThat(stackTrace(e)).doesNotContain(nutzerId.toString()))
 				.cause().isInstanceOfSatisfying(ConstraintViolationException.class, regel -> {
@@ -88,7 +101,7 @@ class HaushaltTests {
 	@Test
 	void haushaltDesMitglieds() {
 		UUID nutzerId = UUID.randomUUID();
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.VERTRAGSUEBERSICHT));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT));
 
 		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).contains(haushaltId);
 	}
@@ -101,7 +114,7 @@ class HaushaltTests {
 	@Test
 	void aendertKomponentenUndErhoehtVersion() {
 		UUID nutzerId = UUID.randomUUID();
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		anmelden(nutzerId);
 
 		var geaendert = haushaltService.komponentenAendern(nutzerId,
@@ -122,7 +135,7 @@ class HaushaltTests {
 	@Test
 	void gleicheAuswahlLaesstVersion() {
 		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO, Komponente.FINANZUEBERSICHT));
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO, Komponente.FINANZUEBERSICHT));
 
 		var unveraendert = haushaltService.komponentenAendern(nutzerId,
 				Set.of(Komponente.FINANZUEBERSICHT, Komponente.PORTFOLIO), 0);
@@ -133,7 +146,7 @@ class HaushaltTests {
 	@Test
 	void veralteteVersionKonflikt() {
 		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		haushaltService.komponentenAendern(nutzerId, Set.of(Komponente.FINANZUEBERSICHT), 0);
 
 		assertThatThrownBy(() -> haushaltService.komponentenAendern(nutzerId, Set.of(Komponente.VERTRAGSUEBERSICHT), 0))
@@ -144,26 +157,26 @@ class HaushaltTests {
 	@Test
 	void ohneKomponenteAbgelehnt() {
 		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
 		assertThatThrownBy(() -> haushaltService.komponentenAendern(nutzerId, Set.of(), 0))
 				.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test
-	void komponentenOhneHaushaltNichtGefunden() {
+	void komponentenOhneHaushalt() {
 		UUID nutzerId = UUID.randomUUID();
 
-		assertThatThrownBy(() -> haushaltService.komponenten(nutzerId)).isInstanceOf(NichtGefundenException.class);
+		assertThatThrownBy(() -> haushaltService.komponenten(nutzerId)).isInstanceOf(KeinHaushaltException.class);
 		assertThatThrownBy(() -> haushaltService.komponentenAendern(nutzerId, Set.of(Komponente.PORTFOLIO), 0))
-				.isInstanceOf(NichtGefundenException.class);
+				.isInstanceOf(KeinHaushaltException.class);
 	}
 
 	/** Letztes Mitglied: Erst löschen die Module die Daten ({@link HaushaltGeloescht}), dann ist der Haushalt weg. */
 	@Test
 	void letztesMitgliedEntfernenLoeschtHaushalt(AssertablePublishedEvents ereignisse) {
 		UUID nutzerId = UUID.randomUUID();
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
 		haushaltService.mitgliedEntfernen(nutzerId);
 
@@ -179,7 +192,7 @@ class HaushaltTests {
 	@Test
 	void weitereMitgliederBehaltenHaushalt(AssertablePublishedEvents ereignisse) {
 		UUID nutzerId = UUID.randomUUID();
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		UUID weiteres = UUID.randomUUID();
 		jdbc.sql("INSERT INTO haushalt_mitglied (haushalt_id, nutzer_id) VALUES (?, ?)").params(haushaltId, weiteres)
 				.update();

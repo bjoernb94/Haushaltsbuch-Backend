@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.shared.security;
 
-import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException.Grund;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -30,9 +29,10 @@ import java.util.List;
  * Der angemeldete Nutzer ist wie beim OIDC-Login ein {@link DefaultOidcUser};
  * {@link org.springframework.security.core.Authentication#getName()} liefert den Claim {@code sub}.
  * <p>
- * Angemeldet wird nur, wer im Backend einen Haushalt hat. Ein Konto, das nur in Keycloak existiert
- * (Abbruch bei der Registrierung, von Hand angelegt), wird abgewiesen und bei Keycloak gleich wieder
- * abgemeldet, statt halb angemeldet zu bleiben.
+ * Angemeldet wird nur, wer im Backend als Nutzer registriert ist; einen Haushalt braucht er nicht, den richtet er
+ * nach der Anmeldung ein (Schritt 2 der Registrierung, #223). Ein Konto, das nur in Keycloak existiert (Abbruch bei
+ * der Registrierung, von Hand angelegt), wird abgewiesen und bei Keycloak gleich wieder abgemeldet, statt halb
+ * angemeldet zu bleiben.
  * <p>
  * Außerdem für Endpunkte anderer Module: das Passwort des angemeldeten Nutzers prüfen
  * ({@link #passwortPruefen}) und seine Session beenden ({@link #beenden}), z.&nbsp;B. beim Löschen des Kontos.
@@ -51,7 +51,7 @@ public class Anmeldung {
 
 	private final KeycloakRealm realm;
 
-	private final HaushaltAbfrage haushaltAbfrage;
+	private final NutzerAbfrage nutzerAbfrage;
 
 	private final SessionAuthenticationStrategy sessionStrategie;
 
@@ -62,11 +62,11 @@ public class Anmeldung {
 	private final SecurityContextHolderStrategy securityContextHolderStrategy =
 			SecurityContextHolder.getContextHolderStrategy();
 
-	Anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm realm, HaushaltAbfrage haushaltAbfrage,
+	Anmeldung(KeycloakTokenClient tokenClient, KeycloakRealm realm, NutzerAbfrage nutzerAbfrage,
 			SessionAuthenticationStrategy sessionStrategie, CsrfTokenRepository csrfTokenRepository) {
 		this.tokenClient = tokenClient;
 		this.realm = realm;
-		this.haushaltAbfrage = haushaltAbfrage;
+		this.nutzerAbfrage = nutzerAbfrage;
 		this.sessionStrategie = sessionStrategie;
 		// Wie die Abmeldung über Spring Security (POST /api/abmeldung): Session und SecurityContext weg, CSRF-Token neu.
 		var securityContext = new SecurityContextLogoutHandler();
@@ -78,8 +78,8 @@ public class Anmeldung {
 	}
 
 	/**
-	 * @throws AnmeldungFehlgeschlagenException wenn Keycloak die Anmeldedaten ablehnt oder das Konto im
-	 *         Backend keinen Haushalt hat ({@link Grund#KONTO_UNVOLLSTAENDIG})
+	 * @throws AnmeldungFehlgeschlagenException wenn Keycloak die Anmeldedaten ablehnt oder es zum Konto
+	 *         im Backend keinen Nutzer gibt ({@link Grund#KONTO_UNVOLLSTAENDIG})
 	 * @throws de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException wenn Keycloak nicht
 	 *         rechtzeitig antwortet, auch beim Lesen der Sitzungsdauer des Realms
 	 */
@@ -90,7 +90,7 @@ public class Anmeldung {
 		var nutzer = new DefaultOidcUser(List.of(), anmeldedaten.idToken(), IdTokenClaimNames.SUB);
 		var authentication = new OAuth2AuthenticationToken(nutzer, nutzer.getAuthorities(), "keycloak");
 		// Erst nach der Passwortprüfung: Wer das Passwort nicht kennt, erfährt nichts über das Konto.
-		if (AngemeldeterNutzer.id(authentication).flatMap(haushaltAbfrage::haushaltVon).isEmpty()) {
+		if (!AngemeldeterNutzer.id(authentication).map(nutzerAbfrage::istRegistriert).orElse(false)) {
 			abweisen(nutzer.getSubject(), anmeldedaten.tokens());
 		}
 		KeycloakSitzung sitzung;
@@ -152,10 +152,10 @@ public class Anmeldung {
 	/** Beendet die eben begonnene Sitzung bei Keycloak; eine Session im Backend gibt es noch nicht. */
 	private void abweisen(String kontoId, KeycloakTokens tokens) {
 		// Keine E-Mail ins Log, die Keycloak-ID reicht dem Support (docs/betrieb.md, „Konten und Registrierung“).
-		log.warn("Konto {} hat keinen Haushalt, Anmeldung abgewiesen.", kontoId);
+		log.warn("Konto {} ist im Backend nicht registriert, Anmeldung abgewiesen.", kontoId);
 		sitzungBeenden(kontoId, tokens);
 		throw new AnmeldungFehlgeschlagenException(Grund.KONTO_UNVOLLSTAENDIG,
-				"Account " + kontoId + " has no household.");
+				"Account " + kontoId + " is not registered in the backend.");
 	}
 
 	/** Scheitert das, wird nur gewarnt; die Sitzung bei Keycloak läuft dann von selbst ab. */

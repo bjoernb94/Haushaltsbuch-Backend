@@ -5,6 +5,7 @@ import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException.Grund;
@@ -77,7 +78,7 @@ class KontoLoeschungControllerTests {
 	@BeforeEach
 	void setUp() throws Exception {
 		nutzerRepository.save(new Nutzer(nutzerId, Instant.now()));
-		haushaltId = haushaltService.anlegen(nutzerId, Set.of(Komponente.VERTRAGSUEBERSICHT));
+		haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT));
 		GemockteAnmeldung.nimmtAn(context, email, PASSWORT, nutzerId);
 		session = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
@@ -112,6 +113,31 @@ class KontoLoeschungControllerTests {
 		// Nur die Sitzung der Passwortprüfung; die aus der Anmeldung hat Keycloak mit dem Konto beendet.
 		GemockteAnmeldung.abgemeldet(context, 1);
 		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session)).andExpect(status().isUnauthorized());
+	}
+
+	/** Abbruch nach Schritt 1 der Registrierung: Auch ohne Haushalt lässt sich das Konto löschen. */
+	@Test
+	void loeschtKontoOhneHaushalt() throws Exception {
+		UUID ohneHaushalt = UUID.randomUUID();
+		String andereEmail = "ohne-haushalt-" + ohneHaushalt + "@example.org";
+		nutzerRepository.save(new Nutzer(ohneHaushalt, Instant.now()));
+		GemockteAnmeldung.nimmtAn(context, andereEmail, PASSWORT, ohneHaushalt);
+		var andereSession = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"email\": \"%s\", \"passwort\": \"%s\"}".formatted(andereEmail, PASSWORT)))
+				.andExpect(status().isNoContent())
+				.andReturn().getRequest().getSession(false);
+
+		mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).session(andereSession)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"passwort\": \"%s\"}".formatted(PASSWORT)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.kontoGeloescht").value(true));
+
+		assertThat(nutzerRepository.findById(ohneHaushalt)).isEmpty();
+		verify(identitaetsanbieter).benutzerLoeschen(ohneHaushalt);
+		// Der Haushalt des anderen Nutzers aus setUp bleibt.
+		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).contains(haushaltId);
 	}
 
 	/** Die Daten sind weg, das Konto bleibt: Antwort sagt es, Log nennt die Keycloak-ID, nicht die E-Mail. */

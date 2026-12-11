@@ -107,8 +107,9 @@ Haushaltsbuch kann so von mehreren Nutzern gemeinsam geführt werden.
 - Tabellen: `haushalt` (`id`, optionaler `name`, `angelegt_am`), `haushalt_mitglied`
   (`haushalt_id`, `nutzer_id`) und `haushalt_komponente`. Vorerst gehört ein Nutzer zu genau
   einem Haushalt (Unique auf `nutzer_id`); das Schema erlaubt mehrere Mitglieder je Haushalt.
-- Die Registrierung legt einen Haushalt mit dem Nutzer als einzigem Mitglied und den gewählten
-  Komponenten an. Gebuchte Komponenten gelten für den ganzen Haushalt.
+- Der Nutzer richtet seinen Haushalt nach der Registrierung selbst ein (`POST /api/haushalt`, ADR 0032): mit ihm als
+  einzigem Mitglied, Währung und gewählten Komponenten. Bis dahin ist er angemeldet, aber ohne Haushalt. Gebuchte
+  Komponenten gelten für den ganzen Haushalt.
 - **Fachtabellen speichern `haushalt_id` (UUID), nicht `nutzer_id`**, ohne Fremdschlüssel über
   Modulgrenzen. Daten eines fremden Haushalts liefern **404**, nicht 403, damit keine Rückschlüsse
   auf fremde Daten möglich sind.
@@ -141,9 +142,8 @@ schlicht „nicht gefunden“ (404).
   Aufrufstelle. Beispiel und Falle in `HaushaltTrennungTests`.
 - **Ohne Haushalt**: Platzhalter `HaushaltKontext.KEIN_HAUSHALT`, weil Hibernate für jede Session
   einen Wert verlangt. Abfragen auf Fachdaten liefern dann nichts; Speichern schlägt fehl. Das
-  betrifft anonyme Requests (auch die Registrierung, die den Haushalt erst anlegt) und Code ohne
-  Request und ohne `fuer(...)`. Registrierte Nutzer haben immer einen Haushalt; nur Konten, die
-  direkt in Keycloak angelegt wurden, fallen zur Sicherheit ebenfalls darunter.
+  betrifft anonyme Requests, angemeldete Nutzer, die ihren Haushalt noch nicht eingerichtet haben, und Code ohne
+  Request und ohne `fuer(...)`.
 - **Kindtabellen** einer Fach-Entity (`@ElementCollection`, z.&nbsp;B. `vertrag_preis`, `vertrag_einmalkosten`, `vertrag_unterbrechung`) haben keine eigene
   `haushalt_id`: Hibernate lädt sie nur über ihre Entity, die schon gefiltert ist. Native SQL auf ihnen muss
   über die Tabelle der Entity einschränken. Gelöscht werden sie mit der Entity per Kaskade (siehe
@@ -561,7 +561,8 @@ python3 scripts/testdaten.py --url http://localhost:8081  # anderer lokaler Port
 ```
 
 Es braucht nur Python 3.9 oder neuer (das von macOS reicht) ohne Zusatzpakete und arbeitet über die öffentliche API. Beliebig oft ausführbar:
-Vorhandene Konten bleiben, ihre Verträge werden ersetzt (die IDs ändern sich also) und ihre Komponenten wieder
+Neue Konten registriert es in beiden Schritten (Konto, dann Haushalt in EUR). Vorhandene Konten bleiben, fehlt ihnen
+der Haushalt, richtet es ihn ein; ihre Verträge werden ersetzt (die IDs ändern sich also) und ihre Komponenten wieder
 auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Die Daten hängen vom
 heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Die E2E-Tests der SPA nutzen diese
 Konten nicht.

@@ -1,17 +1,14 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
-import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.util.Set;
-
 /**
- * Daten des Registrierungsformulars. Die Checkboxen des Formulars werden als Liste der
- * gewählten {@link Komponente}n übertragen.
+ * Daten des Registrierungsformulars (Schritt 1, nur das Konto). Währung und Komponenten wählt der Nutzer danach beim
+ * Einrichten des Haushalts ({@code POST /api/haushalt}).
  * <p>
  * Höchstlängen wie in Keycloak (Spalten mit 255 Zeichen), damit zu lange Werte als
  * {@code VALIDIERUNG} abgelehnt werden statt erst von Keycloak. Die Regeln für das Passwort prüft nur Keycloak
@@ -21,8 +18,7 @@ record RegistrierungAnfrage(
 		@NotNull @Email(regexp = RegistrierungAnfrage.EMAIL_MUSTER) @Size(max = 255) String email,
 		@NotEmpty @Unbereinigt @Size(max = 255) String passwort,
 		@NotNull @Size(max = 255) String vorname,
-		@NotNull @Size(max = 255) String name,
-		@NotEmpty Set<Komponente> komponenten) {
+		@NotNull @Size(max = 255) String name) {
 
 	/**
 	 * Muster für die E-Mail-Adresse, das die SPA aus der OpenAPI übernimmt ({@code pattern} und {@code regexp} in
@@ -42,8 +38,7 @@ record RegistrierungAnfrage(
 	@Override
 	public String toString() {
 		// Passwort nicht versehentlich loggen.
-		return "RegistrierungAnfrage[email=%s, vorname=%s, name=%s, komponenten=%s]"
-				.formatted(email, vorname, name, komponenten);
+		return "RegistrierungAnfrage[email=%s, vorname=%s, name=%s]".formatted(email, vorname, name);
 	}
 
 }

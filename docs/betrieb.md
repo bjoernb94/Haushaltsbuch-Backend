@@ -240,8 +240,8 @@ Rolle (spätestens nach dessen Ablauf, Standard 5 Minuten).
 
 ### Konten und Registrierung
 
-Ablauf: Erst wird das Konto über die Keycloak Admin API angelegt, dann werden in einer
-Transaktion der Nutzer und sein Haushalt mit den Komponenten gespeichert. Schlägt das Speichern fehl, wird das Konto wieder gelöscht. Schlägt
+Ablauf: Erst wird das Konto über die Keycloak Admin API angelegt, dann der Nutzer gespeichert. Schlägt das Speichern
+fehl, wird das Konto wieder gelöscht. Schlägt
 auch das Löschen fehl, steht im Log *„Konto … konnte nicht gelöscht werden und muss manuell
 entfernt werden“*; das Konto dann in Keycloak unter *Users* löschen.
 
@@ -250,12 +250,16 @@ trotzdem entstanden sein, ohne dass das Backend davon weiß. Eine neue Registrie
 `EMAIL_BEREITS_VERGEBEN`.
 
 Ein Konto, das nur in Keycloak existiert (nach den Fällen oben oder direkt in Keycloak angelegt), hat
-keinen Nutzer und keinen Haushalt in unserer Datenbank. Die Anmeldung weist es nach der Passwortprüfung
+keinen Nutzer in unserer Datenbank. Die Anmeldung weist es nach der Passwortprüfung
 mit 403 `KONTO_UNVOLLSTAENDIG` ab und beendet die Sitzung bei Keycloak wieder; im Log steht
-*„Konto `<Keycloak-ID>` hat keinen Haushalt, Anmeldung abgewiesen.“* Meldet sich der Nutzer beim
+*„Konto `<Keycloak-ID>` ist im Backend nicht registriert, Anmeldung abgewiesen.“* Meldet sich der Nutzer beim
 Support: Das Konto in Keycloak unter *Users* suchen (über die E-Mail-Adresse des Nutzers oder die ID aus
 dem Log) und löschen. Danach kann er sich neu registrieren. Konten deshalb nicht direkt in Keycloak
 anlegen, sondern über die Registrierung.
+
+Den Haushalt richtet der Nutzer danach selbst ein (Schritt 2, [API](api.md#haushalt-einrichten)). Ein Nutzer ohne
+Haushalt ist kein Fehler: Er wird angemeldet und landet wieder bei Schritt 2. Solche Konten werden bisher nicht
+aufgeräumt.
 
 ### Konto löschen
 

@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch;
 
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.Set;
@@ -23,7 +24,7 @@ public record TestHaushalt(UUID nutzerId, UUID haushaltId) {
 
 	public static TestHaushalt anlegen(HaushaltService haushaltService, Komponente... komponenten) {
 		UUID nutzerId = UUID.randomUUID();
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Set.of(komponenten));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(komponenten));
 		return new TestHaushalt(nutzerId, haushaltId);
 	}
 

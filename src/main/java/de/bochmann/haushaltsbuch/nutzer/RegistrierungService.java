@@ -1,20 +1,18 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
-import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.util.UUID;
 
 /**
- * Registriert einen Nutzer in zwei Schritten: Konto im Identity Provider anlegen, dann in einer
- * Transaktion den Nutzer und seinen Haushalt mit den gewählten Komponenten speichern. Das Konto
- * lässt sich nicht in diese Transaktion einbeziehen; schlägt das Speichern fehl, wird es wieder
- * gelöscht.
+ * Registriert einen Nutzer: Konto im Identity Provider anlegen, dann den Nutzer speichern. Das Konto lässt sich nicht
+ * mit dem Speichern zurückrollen; schlägt das Speichern fehl, wird es wieder gelöscht. Einen Haushalt legt die
+ * Registrierung nicht an, den richtet der Nutzer danach selbst ein ({@code POST /api/haushalt}); bis dahin ist er
+ * angemeldet, sieht aber nur diesen Schritt.
  * <p>
  * Ohne Passwortrichtlinie gibt es keine Registrierung: Keycloak nähme sonst jedes Passwort an (#212).
  */
@@ -27,18 +25,12 @@ class RegistrierungService {
 
 	private final NutzerRepository nutzerRepository;
 
-	private final HaushaltService haushaltService;
-
-	private final TransactionOperations transaktion;
-
 	private final Clock clock;
 
 	RegistrierungService(Identitaetsanbieter identitaetsanbieter, NutzerRepository nutzerRepository,
-			HaushaltService haushaltService, TransactionOperations transaktion, Clock clock) {
+			Clock clock) {
 		this.identitaetsanbieter = identitaetsanbieter;
 		this.nutzerRepository = nutzerRepository;
-		this.haushaltService = haushaltService;
-		this.transaktion = transaktion;
 		this.clock = clock;
 	}
 
@@ -58,10 +50,7 @@ class RegistrierungService {
 			throw new UngueltigeEingabeException("passwort", e.regel().code(), e.regel().parameter(), e.getMessage());
 		}
 		try {
-			transaktion.executeWithoutResult(status -> {
-				nutzerRepository.saveAndFlush(new Nutzer(id, clock.instant()));
-				haushaltService.anlegen(id, anfrage.komponenten());
-			});
+			nutzerRepository.saveAndFlush(new Nutzer(id, clock.instant()));
 		}
 		catch (RuntimeException e) {
 			log.warn("Nutzer {} konnte nicht gespeichert werden, Konto wird wieder gelöscht.", id, e);

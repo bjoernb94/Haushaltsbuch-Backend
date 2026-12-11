@@ -33,6 +33,12 @@ public final class Probleme {
 	/** Auch für Daten eines fremden Haushalts, siehe {@link NichtGefundenException}. */
 	public static final String NICHT_GEFUNDEN = "NICHT_GEFUNDEN";
 
+	/**
+	 * Der angemeldete Nutzer hat noch keinen Haushalt eingerichtet (Schritt 2 der Registrierung); die SPA zeigt dann
+	 * diesen Schritt. Geworfen vom Modul {@code haushalt}.
+	 */
+	public static final String KEIN_HAUSHALT = "KEIN_HAUSHALT";
+
 	public static final String METHODE_NICHT_ERLAUBT = "METHODE_NICHT_ERLAUBT";
 
 	/** Gleichzeitige Änderung: Version veraltet, siehe {@link KonfliktException}. */

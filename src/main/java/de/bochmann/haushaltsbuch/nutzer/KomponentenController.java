@@ -33,19 +33,19 @@ class KomponentenController {
 		this.haushaltService = haushaltService;
 	}
 
-	/** Konto ohne Haushalt (nur nach Fehlern oder Eingriffen von Hand): 404. */
+	/** Noch kein Haushalt eingerichtet (Schritt 2 der Registrierung): 404 {@value Probleme#KEIN_HAUSHALT}. */
 	@GetMapping
-	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.NICHT_GEFUNDEN)
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
 	KomponentenAntwort meineKomponenten(Authentication authentication) {
 		return KomponentenAntwort.aus(haushaltService.komponenten(nutzerId(authentication)));
 	}
 
 	/**
 	 * Ersetzt die Auswahl; die Fachdaten ausgeschalteter Komponenten bleiben erhalten. Veraltete
-	 * {@code version}: 409, Konto ohne Haushalt: 404.
+	 * {@code version}: 409, noch kein Haushalt: 404 {@value Probleme#KEIN_HAUSHALT}.
 	 */
 	@PutMapping
-	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.NICHT_GEFUNDEN)
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
 	KomponentenAntwort meineKomponentenAendern(Authentication authentication,
 			@Valid @RequestBody KomponentenAenderung aenderung) {
 		return KomponentenAntwort.aus(haushaltService.komponentenAendern(nutzerId(authentication),

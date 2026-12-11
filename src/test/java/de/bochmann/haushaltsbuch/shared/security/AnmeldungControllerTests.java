@@ -1,8 +1,10 @@
 package de.bochmann.haushaltsbuch.shared.security;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.TestNutzer;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException.Grund;
 import org.junit.jupiter.api.Test;
@@ -12,6 +14,7 @@ import org.springframework.boot.http.client.HttpClientSettings;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,6 +53,9 @@ class AnmeldungControllerTests {
 	@Autowired
 	private HaushaltService haushaltService;
 
+	@Autowired
+	private JdbcClient jdbc;
+
 	/** Aus {@code spring.http.clients.*}; daraus baut Boot die Request-Factory der Keycloak-Clients. */
 	@Autowired
 	private HttpClientSettings httpClientSettings;
@@ -87,15 +93,31 @@ class AnmeldungControllerTests {
 				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
 	}
 
+	/** Registriert, aber noch ohne Haushalt (Schritt 2 der Registrierung fehlt): angemeldet, die SPA zeigt Schritt 2. */
+	@Test
+	void nutzerOhneHaushaltAngemeldet() throws Exception {
+		UUID nutzerId = TestNutzer.anlegen(jdbc);
+		when(tokenClient.anmelden("max@example.org", "Geheim123!")).thenReturn(anmeldedaten(nutzerId, "rt"));
+
+		var session = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON).content(ANFRAGE))
+				.andExpect(status().isNoContent())
+				.andReturn().getRequest().getSession(false);
+
+		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
+	}
+
 	/**
-	 * Konto nur in Keycloak (#179): abgewiesen, bei Keycloak gleich wieder abgemeldet, keine Session im
-	 * Backend. Das Log nennt die Keycloak-ID, nicht die E-Mail.
+	 * Konto nur in Keycloak, ohne Nutzer im Backend (#179): abgewiesen, bei Keycloak gleich wieder abgemeldet, keine
+	 * Session im Backend. Das Log nennt die Keycloak-ID, nicht die E-Mail.
 	 */
 	@Test
 	@ExtendWith(OutputCaptureExtension.class)
-	void kontoOhneHaushaltAbgewiesen(CapturedOutput ausgabe) throws Exception {
+	void kontoOhneNutzerAbgewiesen(CapturedOutput ausgabe) throws Exception {
 		UUID kontoId = UUID.randomUUID();
-		when(tokenClient.anmelden("max@example.org", "Geheim123!")).thenReturn(anmeldedaten(kontoId, "rt-ohne-haushalt"));
+		when(tokenClient.anmelden("max@example.org", "Geheim123!")).thenReturn(anmeldedaten(kontoId, "rt-ohne-nutzer"));
 
 		var ergebnis = mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(ANFRAGE))
@@ -104,7 +126,7 @@ class AnmeldungControllerTests {
 				.andExpect(jsonPath("$.code").value("KONTO_UNVOLLSTAENDIG"))
 				.andReturn();
 
-		verify(tokenClient).abmelden("rt-ohne-haushalt");
+		verify(tokenClient).abmelden("rt-ohne-nutzer");
 		MockHttpSession session = (MockHttpSession) ergebnis.getRequest().getSession(false);
 		if (session != null) {
 			assertThat(session.getAttribute(KeycloakSitzung.ATTRIBUT)).isNull();
@@ -112,17 +134,17 @@ class AnmeldungControllerTests {
 					.andExpect(status().isUnauthorized());
 		}
 		assertThat(ausgabe.getAll())
-				.contains("Konto " + kontoId + " hat keinen Haushalt, Anmeldung abgewiesen.")
+				.contains("Konto " + kontoId + " ist im Backend nicht registriert, Anmeldung abgewiesen.")
 				.doesNotContain("max@example.org");
 	}
 
 	/** Die Sitzung bei Keycloak läuft dann von selbst ab; der Nutzer bleibt trotzdem abgewiesen. */
 	@Test
-	void kontoOhneHaushaltAuchOhneKeycloakAbmeldungAbgewiesen() throws Exception {
+	void kontoOhneNutzerAuchOhneKeycloakAbmeldungAbgewiesen() throws Exception {
 		when(tokenClient.anmelden("max@example.org", "Geheim123!"))
-				.thenReturn(anmeldedaten(UUID.randomUUID(), "rt-ohne-haushalt"));
+				.thenReturn(anmeldedaten(UUID.randomUUID(), "rt-ohne-nutzer"));
 		doThrow(new KeycloakNichtErreichbarException(new ResourceAccessException("Read timed out")))
-				.when(tokenClient).abmelden("rt-ohne-haushalt");
+				.when(tokenClient).abmelden("rt-ohne-nutzer");
 
 		mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(ANFRAGE))
@@ -232,8 +254,8 @@ class AnmeldungControllerTests {
 
 	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/nutzer/ich/komponenten} 404. */
 	private MockHttpSession anmelden(Instant accessTokenAblauf) throws Exception {
-		UUID nutzerId = UUID.randomUUID();
-		haushaltService.anlegen(nutzerId, Set.of(Komponente.PORTFOLIO));
+		UUID nutzerId = TestNutzer.anlegen(jdbc);
+		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		when(tokenClient.anmelden("max@example.org", "Geheim123!"))
 				.thenReturn(new KeycloakTokenClient.Anmeldedaten(idToken(nutzerId),
 						tokens("rt", accessTokenAblauf)));

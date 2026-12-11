@@ -162,7 +162,7 @@ class KeycloakAnbindungTests {
 
 	private static String registrierung(String email, String passwort) {
 		return """
-				{"email": "%s", "passwort": "%s", "vorname": "Max", "name": "Muster", "komponenten": ["FINANZUEBERSICHT"]}
+				{"email": "%s", "passwort": "%s", "vorname": "Max", "name": "Muster"}
 				""".formatted(email, passwort);
 	}
 
