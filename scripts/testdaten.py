@@ -165,15 +165,14 @@ def erwarte(status, erwartet, was, antwort):
 
 
 def anmelden(sitzung, konto):
-    """Registriert das Konto oder meldet es an, wenn es das schon gibt."""
+    """Registriert das Konto (Schritt 1, ohne Haushalt) oder meldet es an, wenn es das schon gibt."""
     status, antwort = sitzung.anfrage("POST", "/api/registrierung", {
         "email": konto.email,
         "passwort": PASSWORT,
         "vorname": "Testkonto",
         "name": konto.name,
-        "komponenten": sorted(konto.komponenten),
     })
-    if status == 201 and sitzung.anfrage("GET", "/api/nutzer/ich/komponenten")[0] == 200:
+    if status == 201 and sitzung.anfrage("GET", "/api/nutzer/ich")[0] == 200:
         return "angelegt"
     if status not in (201, 409):
         raise Abbruch(f"{konto.email}: Registrierung ergab Status {status}: {antwort}")
@@ -181,8 +180,30 @@ def anmelden(sitzung, konto):
     if status == 401:
         raise Abbruch(f"{konto.email}: Das Konto gibt es, aber das Passwort stimmt nicht mehr. Konto in Keycloak "
                       "löschen oder Passwort zurücksetzen.")
+    if status == 403 and isinstance(antwort, dict) and antwort.get("code") == "KONTO_UNVOLLSTAENDIG":
+        raise Abbruch(f"{konto.email}: Das Konto gibt es in Keycloak, aber nicht im Backend. Meist wurde die lokale "
+                      "Datenbank zurückgesetzt, Keycloak aber nicht. Konto in Keycloak löschen und das Skript neu "
+                      "starten.")
     erwarte(status, 204, f"{konto.email}: Anmeldung", antwort)
     return "vorhanden"
+
+
+def haushalt_einrichten(sitzung, konto):
+    """Schritt 2 der Registrierung, falls er noch fehlt (auch nach einem Abbruch beim letzten Lauf).
+
+    Gibt zurück, ob der Haushalt neu ist.
+    """
+    status, antwort = sitzung.anfrage("GET", "/api/nutzer/ich/komponenten")
+    if status == 200:
+        return False
+    if status != 404 or not isinstance(antwort, dict) or antwort.get("code") != "KEIN_HAUSHALT":
+        raise Abbruch(f"{konto.email}: Komponenten ergaben Status {status}: {antwort}")
+    status, antwort = sitzung.anfrage("POST", "/api/haushalt", {
+        "waehrung": "EUR",
+        "komponenten": sorted(konto.komponenten),
+    })
+    erwarte(status, 201, f"{konto.email}: Haushalt einrichten", antwort)
+    return True
 
 
 def komponenten_zuruecksetzen(sitzung, konto):
@@ -191,10 +212,6 @@ def komponenten_zuruecksetzen(sitzung, konto):
     Gibt zurück, ob sie abwichen.
     """
     status, antwort = sitzung.anfrage("GET", "/api/nutzer/ich/komponenten")
-    if status == 404:
-        raise Abbruch(f"{konto.email}: Das Konto gibt es in Keycloak, aber nicht im Backend. Meist wurde die lokale "
-                      "Datenbank zurückgesetzt, Keycloak aber nicht. Konto in Keycloak löschen und das Skript neu "
-                      "starten.")
     erwarte(status, 200, f"{konto.email}: Komponenten", antwort)
     if set(antwort["komponenten"]) == konto.komponenten:
         return False
@@ -391,8 +408,11 @@ def pruefe_uebersicht(sitzung, konto, heute):
 def einrichten(url, konto, heute):
     sitzung = Sitzung(url)
     zustand = anmelden(sitzung, konto)
-    # Vor den Verträgen: Ohne VERTRAGSUEBERSICHT ließen sie sich nicht ersetzen.
-    if komponenten_zuruecksetzen(sitzung, konto):
+    # Vor den Verträgen: Ohne VERTRAGSUEBERSICHT ließen sie sich nicht ersetzen. Ein neuer Haushalt hat sie schon.
+    if haushalt_einrichten(sitzung, konto):
+        if zustand == "vorhanden":
+            zustand += ", Haushalt eingerichtet"
+    elif komponenten_zuruecksetzen(sitzung, konto):
         zustand += ", Komponenten zurückgesetzt"
     zeilen = []
     if konto.fristen_in_uebersicht is None:

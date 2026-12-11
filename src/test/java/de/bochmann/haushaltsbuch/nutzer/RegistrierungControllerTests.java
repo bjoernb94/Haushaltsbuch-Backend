@@ -1,11 +1,10 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
-import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
 import de.bochmann.haushaltsbuch.shared.security.GemockteAnmeldung;
-import de.bochmann.haushaltsbuch.shared.security.KomponentenAbfrage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,12 +18,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -52,7 +49,7 @@ class RegistrierungControllerTests {
 	private NutzerRepository nutzerRepository;
 
 	@Autowired
-	private KomponentenAbfrage komponentenAbfrage;
+	private HaushaltAbfrage haushaltAbfrage;
 
 	@Autowired
 	private RegistrierungService registrierungService;
@@ -64,7 +61,10 @@ class RegistrierungControllerTests {
 	@Autowired
 	private Anmeldung anmeldung;
 
-	/** Danach direkt angemeldet: Dieselbe Session sieht die gewählten Komponenten des neuen Nutzers. */
+	/**
+	 * Danach direkt angemeldet, aber noch ohne Haushalt: Die SPA erkennt an {@code KEIN_HAUSHALT}, dass sie Schritt 2
+	 * zeigen muss.
+	 */
 	@Test
 	void registriertUndMeldetAn() throws Exception {
 		UUID id = UUID.randomUUID();
@@ -74,20 +74,18 @@ class RegistrierungControllerTests {
 
 		MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("max@example.org", "[\"FINANZUEBERSICHT\", \"PORTFOLIO\"]")))
+						.content(anfrage("max@example.org")))
 				.andExpect(status().isCreated())
 				.andReturn().getRequest().getSession(false);
 
 		assertThat(session).isNotNull();
 		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.komponenten").value(containsInAnyOrder("FINANZUEBERSICHT", "PORTFOLIO")));
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 
 		assertThat(nutzerRepository.findById(id)).hasValueSatisfying(nutzer ->
 				assertThat(nutzer.getAngelegtAm()).isNotNull());
-		// Die Komponenten gehören dem bei der Registrierung angelegten Haushalt.
-		assertThat(komponentenAbfrage.komponentenVon(id))
-				.containsExactlyInAnyOrder(Komponente.FINANZUEBERSICHT, Komponente.PORTFOLIO);
+		assertThat(haushaltAbfrage.haushaltVon(id)).isEmpty();
 		verify(anmeldung).anmelden(eq("max@example.org"), eq("geheim123"), any(), any());
 	}
 
@@ -101,8 +99,7 @@ class RegistrierungControllerTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": " rand@example.org ", "passwort": " geheim123 ", "vorname": " Max", "name": "Muster ",
-								 "komponenten": ["PORTFOLIO"]}
+								{"email": " rand@example.org ", "passwort": " geheim123 ", "vorname": " Max", "name": "Muster "}
 								"""))
 				.andExpect(status().isCreated());
 
@@ -122,7 +119,7 @@ class RegistrierungControllerTests {
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("ohne-anmeldung@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("ohne-anmeldung@example.org")))
 				.andExpect(status().isCreated());
 
 		assertThat(ausgabe.getAll())
@@ -134,50 +131,17 @@ class RegistrierungControllerTests {
 	void ohneCsrfTokenAbgelehnt() throws Exception {
 		mockMvc.perform(post("/api/registrierung")
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("ohne-csrf@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("ohne-csrf@example.org")))
 				.andExpect(status().isForbidden())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("CSRF_TOKEN_UNGUELTIG"));
 	}
 
 	@Test
-	void ohneKomponenteUngueltig() throws Exception {
-		mockMvc.perform(post("/api/registrierung").with(csrf())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("leer@example.org", "[]")))
-				.andExpect(status().isBadRequest())
-				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
-				.andExpect(jsonPath("$.felder[0].feld").value("komponenten"))
-				.andExpect(jsonPath("$.felder[0].code").value("NotEmpty"));
-	}
-
-	/** {@code null} in der Menge lehnt schon Jackson beim Lesen ab, nicht erst die Validierung. */
-	@Test
-	void nullAlsKomponenteUngueltig() throws Exception {
-		mockMvc.perform(post("/api/registrierung").with(csrf())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("null@example.org", "[\"PORTFOLIO\", null]")))
-				.andExpect(status().isBadRequest())
-				.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
-		verifyNoInteractions(identitaetsanbieter);
-	}
-
-	@Test
-	void unbekannteKomponenteUngueltig() throws Exception {
-		mockMvc.perform(post("/api/registrierung").with(csrf())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("unbekannt@example.org", "[\"KALENDER\"]")))
-				.andExpect(status().isBadRequest())
-				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
-				.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
-	}
-
-	@Test
 	void ungueltigeEmailUngueltig() throws Exception {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("keine-email", "[\"PORTFOLIO\"]")))
+						.content(anfrage("keine-email")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[0].feld").value("email"))
@@ -190,8 +154,7 @@ class RegistrierungControllerTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": "lang@example.org", "passwort": "%s", "vorname": "Max", "name": "Muster",
-								 "komponenten": ["PORTFOLIO"]}
+								{"email": "lang@example.org", "passwort": "%s", "vorname": "Max", "name": "Muster"}
 								""".formatted("Geheim123!".repeat(26))))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -208,8 +171,7 @@ class RegistrierungControllerTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": "lang@example.org", "passwort": "Geheim123!", "vorname": "Max", "name": "%s",
-								 "komponenten": ["PORTFOLIO"]}
+								{"email": "lang@example.org", "passwort": "Geheim123!", "vorname": "Max", "name": "%s"}
 								""".formatted("x".repeat(256))))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
@@ -226,7 +188,7 @@ class RegistrierungControllerTests {
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("vergeben@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("vergeben@example.org")))
 				.andExpect(status().isConflict())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("EMAIL_BEREITS_VERGEBEN"))
@@ -241,7 +203,7 @@ class RegistrierungControllerTests {
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("timeout@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("timeout@example.org")))
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
@@ -254,7 +216,7 @@ class RegistrierungControllerTests {
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("ohnerichtlinie@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("ohnerichtlinie@example.org")))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.code").value("INTERNER_FEHLER"));
 		verify(identitaetsanbieter, never()).benutzerAnlegen(any(), any(), any(), any());
@@ -269,7 +231,7 @@ class RegistrierungControllerTests {
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("kurz@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("kurz@example.org")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.detail").value("Invalid password: minimum length 12."))
@@ -287,7 +249,7 @@ class RegistrierungControllerTests {
 
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("abgelehnt@example.org", "[\"PORTFOLIO\"]")))
+						.content(anfrage("abgelehnt@example.org")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("REGISTRIERUNG_ABGELEHNT"))
 				.andExpect(jsonPath("$.detail").value("error-invalid-email"));
@@ -298,8 +260,7 @@ class RegistrierungControllerTests {
 		// Liefert der Identity Provider eine bereits vergebene ID, schlägt das Speichern fehl.
 		UUID id = UUID.randomUUID();
 		when(identitaetsanbieter.benutzerAnlegen(any(), any(), any(), any())).thenReturn(id);
-		var anfrage = new RegistrierungAnfrage("doppelt@example.org", "geheim123", "Max", "Muster",
-				Set.of(Komponente.VERTRAGSUEBERSICHT));
+		var anfrage = new RegistrierungAnfrage("doppelt@example.org", "geheim123", "Max", "Muster");
 		registrierungService.registrieren(anfrage);
 
 		assertThatThrownBy(() -> registrierungService.registrieren(anfrage))
@@ -312,8 +273,7 @@ class RegistrierungControllerTests {
 	void loeschfehlerHaengtAmUrspruenglichenFehler() {
 		UUID id = UUID.randomUUID();
 		when(identitaetsanbieter.benutzerAnlegen(any(), any(), any(), any())).thenReturn(id);
-		var anfrage = new RegistrierungAnfrage("doppelt-ohne-loeschen@example.org", "geheim123", "Max", "Muster",
-				Set.of(Komponente.VERTRAGSUEBERSICHT));
+		var anfrage = new RegistrierungAnfrage("doppelt-ohne-loeschen@example.org", "geheim123", "Max", "Muster");
 		registrierungService.registrieren(anfrage);
 		var loeschfehler = new IllegalStateException("Keycloak nicht erreichbar");
 		doThrow(loeschfehler).when(identitaetsanbieter).benutzerLoeschen(id);
@@ -323,11 +283,10 @@ class RegistrierungControllerTests {
 				.satisfies(e -> assertThat(e.getSuppressed()).containsExactly(loeschfehler));
 	}
 
-	private static String anfrage(String email, String komponenten) {
+	private static String anfrage(String email) {
 		return """
-				{"email": "%s", "passwort": "geheim123", "vorname": "Max", "name": "Muster",
-				 "komponenten": %s}
-				""".formatted(email, komponenten);
+				{"email": "%s", "passwort": "geheim123", "vorname": "Max", "name": "Muster"}
+				""".formatted(email);
 	}
 
 }

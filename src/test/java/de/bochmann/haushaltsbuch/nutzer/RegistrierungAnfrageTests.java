@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
-import de.bochmann.haushaltsbuch.shared.Komponente;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.ValidatorFactory;
@@ -75,7 +74,7 @@ class RegistrierungAnfrageTests {
 	}
 
 	private static Set<String> fehler(String email) {
-		var anfrage = new RegistrierungAnfrage(email, "geheim123", "Max", "Muster", Set.of(Komponente.PORTFOLIO));
+		var anfrage = new RegistrierungAnfrage(email, "geheim123", "Max", "Muster");
 		return validator.validate(anfrage).stream()
 				.map(verstoss -> verstoss.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName())
 				.collect(Collectors.toSet());

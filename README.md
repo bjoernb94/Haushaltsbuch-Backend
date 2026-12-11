@@ -60,7 +60,9 @@ dann aber fehl, und der [Systemstatus](docs/betrieb.md#systemstatus) meldet `key
 2. Backend starten: `./mvnw spring-boot:run`. Das Client-Secret ist in dev mit dem Realm-Import
    abgestimmt (`dev-secret`) und muss nicht gesetzt werden.
 3. Konto über `POST /api/registrierung` anlegen (siehe [Registrierung](docs/api.md#registrierung)), danach
-   Anmeldung testen, z.&nbsp;B. mit curl (CSRF-Token aus dem Cookie holen, dann anmelden):
+   Anmeldung testen, z.&nbsp;B. mit curl (CSRF-Token aus dem Cookie holen, dann anmelden). Bis der Haushalt
+   eingerichtet ist ([`POST /api/haushalt`](docs/api.md#haushalt-einrichten)), liefern die Komponenten 404
+   `KEIN_HAUSHALT`:
 
    ```bash
    curl -s -c /tmp/kc.txt http://localhost:8080/actuator/health >/dev/null

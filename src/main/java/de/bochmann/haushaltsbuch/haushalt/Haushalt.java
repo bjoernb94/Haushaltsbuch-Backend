@@ -34,7 +34,7 @@ import java.util.UUID;
  * Version und Audit-Spalten wie bei einer {@code FachEntity}, aber ohne Tenant: Der Haushalt ist
  * selbst der Tenant. Die Version gilt für den ganzen Haushalt; Hibernate erhöht sie auch, wenn sich
  * nur Mitglieder oder Komponenten ändern. {@code geaendert_*} füllt Spring Data, {@code angelegt_von}
- * ist der Gründer (bei der Registrierung ist noch niemand angemeldet).
+ * ist der Gründer.
  */
 @Entity
 @Table(name = "haushalt")
@@ -55,7 +55,7 @@ class Haushalt {
 
 	/**
 	 * Vorbelegung neuer Fachobjekte und Zielwährung der Summen über sie (ADR 0030); ändert keine bestehenden Daten.
-	 * Vorerst immer EUR (Wahl bei der Registrierung: #223, Ändern: #224).
+	 * Gewählt beim Einrichten des Haushalts (Schritt 2 der Registrierung); Ändern: #224.
 	 */
 	@Enumerated(EnumType.STRING)
 	@Column(name = "waehrung", nullable = false, length = 40)
@@ -90,10 +90,10 @@ class Haushalt {
 	}
 
 	/** Neuer Haushalt mit dem gründenden Nutzer als einzigem Mitglied. */
-	Haushalt(UUID gruenderId, Set<Komponente> komponenten, Instant angelegtAm) {
+	Haushalt(UUID gruenderId, Waehrung waehrung, Set<Komponente> komponenten, Instant angelegtAm) {
 		this.mitglieder.add(gruenderId);
 		this.komponenten = EnumSet.copyOf(komponenten);
-		this.waehrung = Waehrung.EUR;
+		this.waehrung = waehrung;
 		this.angelegtAm = angelegtAm;
 		this.angelegtVon = gruenderId;
 	}

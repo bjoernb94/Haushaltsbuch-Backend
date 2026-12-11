@@ -1,6 +1,7 @@
 # 0004 Fachdaten gehören dem Haushalt
 
-**Status:** angenommen, 2026-10-31 ([#14](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/14), PR [#21](https://github.com/bjoernb94/Haushaltsbuch-Backend/pull/21))
+**Status:** angenommen, 2026-10-31 ([#14](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/14), PR [#21](https://github.com/bjoernb94/Haushaltsbuch-Backend/pull/21));
+das Anlegen des Haushalts bei der Registrierung ersetzt durch [0032](0032-registrierung-in-zwei-schritten.md)
 
 ## Kontext
 

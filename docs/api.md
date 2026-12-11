@@ -1,7 +1,7 @@
 # API für die SPA
 
 Vertrag zwischen Backend und SPA: Anmeldung, Endpunkte, Fehlerantworten und Datenformate. Hier steht, was für alle
-Endpunkte gilt, dazu Anmeldung, Registrierung, Komponenten und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
+Endpunkte gilt, dazu Anmeldung, Registrierung, Haushalt einrichten, Komponenten und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
 Dokument:
 
 | Fachmodul | Komponente           | Dokument                               |
@@ -15,6 +15,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | Endpunkt                          | Zugriff         | Beschreibung                                    |
 |-----------------------------------|-----------------|-------------------------------------------------|
 | `POST /api/registrierung`         | öffentlich      | Konto in Keycloak und Nutzer anlegen            |
+| `POST /api/haushalt`              | angemeldet      | Haushalt einrichten, siehe [Haushalt einrichten](#haushalt-einrichten) |
 | `GET /api/nutzer/passwortrichtlinie` | öffentlich   | Regeln für Passwörter, siehe [Passwortrichtlinie](#passwortrichtlinie) |
 | `GET /api/nutzer/ich`             | angemeldet      | Profil: `vorname`, `name`, `email`              |
 | `GET /api/nutzer/ich/komponenten` | angemeldet      | Gebuchte Komponenten, siehe [Komponenten](#komponenten) |
@@ -107,21 +108,23 @@ Session-Cookie. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das
   schreibende Anfrage, auch Anmeldung und Registrierung, schickt den Wert im Header
   `X-XSRF-TOKEN` zurück. Nach der Anmeldung wird das Token erneuert; Angular liest es dafür
   ohnehin vor jeder Anfrage neu aus dem Cookie.
-- **Beim Start:** `GET /api/nutzer/ich/komponenten`. **401** → Login-Seite zeigen, **200** →
-  angemeldet, Bereiche nach `komponenten` einblenden.
+- **Beim Start** (und nach Anmeldung oder Registrierung): `GET /api/nutzer/ich/komponenten`. **401** →
+  Login-Seite zeigen, **404** `KEIN_HAUSHALT` → angemeldet, aber noch ohne Haushalt: Schritt 2 der Registrierung
+  zeigen ([Haushalt einrichten](#haushalt-einrichten)), **200** → angemeldet, Bereiche nach `komponenten` einblenden.
 - **Anmeldung:** `POST /api/anmeldung` mit `{"email": "...", "passwort": "..."}`.
   - **204**: angemeldet, Session-Cookie gesetzt
   - **401**, `code` `ANMELDUNG_UNGUELTIG`: E-Mail-Adresse oder Passwort falsch
   - **403**, `code` `ANMELDUNG_GESPERRT`: Konto deaktiviert oder nach Fehlversuchen vorübergehend gesperrt
   - **403**, `code` `ANMELDUNG_NICHT_EINGERICHTET`: in Keycloak stehen Pflichtschritte aus
-  - **403**, `code` `KONTO_UNVOLLSTAENDIG`: Passwort stimmt, aber das Konto hat im Backend keinen
-    Haushalt (z.&nbsp;B. nach einem Abbruch bei der Registrierung). Erneutes Anmelden hilft nicht, nur
-    der Support ([Betrieb](betrieb.md#konten-und-registrierung)); die SPA verweist darauf.
+  - **403**, `code` `KONTO_UNVOLLSTAENDIG`: Passwort stimmt, aber zum Konto gibt es im Backend keinen
+    Nutzer (z.&nbsp;B. nach einem Fehler bei der Registrierung oder einem direkt in Keycloak angelegten Konto).
+    Erneutes Anmelden hilft nicht, nur der Support ([Betrieb](betrieb.md#konten-und-registrierung)); die SPA verweist
+    darauf. Ein Nutzer ohne Haushalt wird dagegen angemeldet.
   - **400**, `code` `VALIDIERUNG`: Felder fehlen oder sind leer
   - **503**, `code` `KEYCLOAK_NICHT_ERREICHBAR`: Keycloak antwortet nicht rechtzeitig (Token-Endpunkt oder Admin API)
-- **Registrierung:** Nach **201** ist der Nutzer direkt angemeldet. Scheitert nur die automatische
-  Anmeldung, bleibt es bei 201 und die SPA zeigt die Login-Seite (erkennbar an der 401 beim
-  nächsten Aufruf).
+- **Registrierung:** Nach **201** ist der Nutzer direkt angemeldet, hat aber noch keinen Haushalt; die SPA zeigt
+  Schritt 2 ([Haushalt einrichten](#haushalt-einrichten)). Scheitert nur die automatische Anmeldung, bleibt es bei
+  201 und die SPA zeigt die Login-Seite (erkennbar an der 401 beim nächsten Aufruf).
 - **Abmeldung:** `POST /api/abmeldung` → **204**. Beendet die Session im Backend und die Sitzung
   bei Keycloak. Ist Keycloak nicht erreichbar, endet nur die Session im Backend (trotzdem 204); die
   Sitzung bei Keycloak läuft dann von selbst ab.
@@ -181,7 +184,7 @@ Berechtigung (`KEIN_ZUGRIFF`) oder fehlendem CSRF-Token (`CSRF_TOKEN_UNGUELTIG`)
 
 ## Komponenten
 
-Bei der Registrierung wählt der Nutzer Komponenten; sie entscheiden, welche Fachbereiche er
+Beim [Einrichten des Haushalts](#haushalt-einrichten) wählt der Nutzer Komponenten; sie entscheiden, welche Fachbereiche er
 nutzen darf. Die Komponenten gehören seinem Haushalt und liegen in unserer Datenbank
 (`haushalt_komponente`), nicht als Rollen in Keycloak. Änderungen greifen so sofort und nicht erst nach einem neuen Login.
 
@@ -193,7 +196,7 @@ nutzen darf. Die Komponenten gehören seinem Haushalt und liegen in unserer Date
 | `PORTFOLIO`            | `portfolio`  | `/api/portfolio/**`   |
 
 Das Backend prüft bei jeder Anfrage auf einen dieser Pfade, ob der Haushalt des Nutzers die
-Komponente gebucht hat, sonst **403** `KEIN_ZUGRIFF`.
+Komponente gebucht hat, sonst **403** `KEIN_ZUGRIFF`, auch solange der Nutzer noch keinen Haushalt hat.
 
 Die SPA fragt die gebuchten Komponenten über `GET /api/nutzer/ich/komponenten` ab und blendet
 danach Bereiche ein oder aus. Das ist reine Anzeige, der Schutz liegt im Backend. Die Antwort
@@ -214,8 +217,8 @@ Dieselbe Auswahl noch einmal ändert nichts, auch nicht die `version`.
 - **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
 - **409** `KONFLIKT`: `version` veraltet. Sie gilt für den ganzen Haushalt, ändert sich also auch,
   wenn sich später etwas anderes daran ändert (z.&nbsp;B. Mitglieder); die SPA lädt dann neu.
-- **404** `NICHT_GEFUNDEN` (GET und PUT): Das Konto gehört zu keinem Haushalt. Das kommt nur nach
-  Fehlern oder Eingriffen von Hand vor (z.&nbsp;B. Konto direkt in Keycloak angelegt).
+- **404** `KEIN_HAUSHALT` (GET und PUT): Der Nutzer hat noch keinen Haushalt eingerichtet (Schritt 2 der
+  Registrierung fehlt, z.&nbsp;B. nach „Abmelden“ dort); die SPA zeigt diesen Schritt.
 
 ## Fehlerantworten
 
@@ -270,6 +273,7 @@ meint.
 | `KEIN_ZUGRIFF`         | 403    | Keine Berechtigung, z.&nbsp;B. Komponente nicht gebucht       |
 | `CSRF_TOKEN_UNGUELTIG` | 403    | CSRF-Token fehlt oder ist ungültig                            |
 | `NICHT_GEFUNDEN`       | 404    | Unbekannter Pfad oder Datensatz, auch eines fremden Haushalts |
+| `KEIN_HAUSHALT`        | 404    | Noch kein Haushalt eingerichtet (Schritt 2 der Registrierung), siehe [Haushalt einrichten](#haushalt-einrichten) |
 | `METHODE_NICHT_ERLAUBT`| 405    | HTTP-Methode nicht unterstützt                                |
 | `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
@@ -282,7 +286,8 @@ gezielt prüfen. `INTERNER_FEHLER` (500) steht an jedem Endpunkt; `METHODE_NICHT
 unbekannte Pfade gehören zu keinem Endpunkt und stehen nur hier.
 
 Dazu kommen die Codes der einzelnen Endpunkte: bei der [Anmeldung](#ablauf-für-die-spa),
-[Registrierung](#registrierung) und beim [Löschen des Kontos](#konto-löschen) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments
+[Registrierung](#registrierung), beim [Einrichten des Haushalts](#haushalt-einrichten) und beim
+[Löschen des Kontos](#konto-löschen) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments
 (z.&nbsp;B. [Verträge](api/vertraege.md#fehlercodes)).
 
 ## Feldregeln
@@ -393,6 +398,10 @@ Moduls (siehe oben).
 
 ## Registrierung
 
+Die Registrierung hat zwei Schritte: Schritt 1 legt nur das Konto an und meldet den Nutzer an, Schritt 2 richtet den
+Haushalt mit Währung und Komponenten ein ([Haushalt einrichten](#haushalt-einrichten)). Ein Nutzer ohne Haushalt ist
+ein gültiger Zwischenzustand: Meldet er sich in Schritt 2 ab, geht es nach der nächsten Anmeldung dort weiter.
+
 `POST /api/registrierung` (CSRF-Token nötig):
 
 ```json
@@ -400,8 +409,7 @@ Moduls (siehe oben).
   "email": "max@example.org",
   "passwort": "Geheim123!",
   "vorname": "Max",
-  "name": "Muster",
-  "komponenten": ["FINANZUEBERSICHT", "PORTFOLIO"]
+  "name": "Muster"
 }
 ```
 
@@ -410,7 +418,7 @@ Antworten: **201** angelegt, **400** ungültige Daten (`VALIDIERUNG`, auch bei e
 (`REGISTRIERUNG_ABGELEHNT`), **409** E-Mail bereits vergeben
 (`EMAIL_BEREITS_VERGEBEN`), **500** auch ohne [Passwortrichtlinie](#passwortrichtlinie), **503** Keycloak
 antwortet nicht rechtzeitig (`KEYCLOAK_NICHT_ERREICHBAR`).
-Nach 201 ist der Nutzer direkt angemeldet. Nach 503 kann das Konto in Keycloak trotzdem angelegt
+Nach 201 ist der Nutzer direkt angemeldet, noch ohne Haushalt. Nach 503 kann das Konto in Keycloak trotzdem angelegt
 worden sein, siehe [Betrieb](betrieb.md#konten-und-registrierung).
 
 Alle Textfelder sind Pflicht und höchstens 255 Zeichen lang. Welche Regeln für das Passwort gelten, liefert die
@@ -480,6 +488,27 @@ Keycloak nennt nur die **erste** verletzte Regel (in der Reihenfolge der Richtli
 solchen Feldfehler. Lässt sich die Ablehnung keiner Regel der Richtlinie zuordnen (z.&nbsp;B. weil sie gerade
 geändert wurde), bleibt es beim allgemeinen Code des Endpunkts (`REGISTRIERUNG_ABGELEHNT`).
 
+## Haushalt einrichten
+
+`POST /api/haushalt` (angemeldet, CSRF-Token nötig) ist Schritt 2 der Registrierung: Er legt den Haushalt des
+angemeldeten Nutzers an, mit ihm als einzigem Mitglied.
+
+```json
+{ "waehrung": "EUR", "komponenten": ["VERTRAGSUEBERSICHT", "PORTFOLIO"] }
+```
+
+`waehrung` ist die Währung des Haushalts: Vorbelegung neuer Verträge und Zielwährung der Summen
+([Geldbeträge](#geldbeträge-und-datum)); erlaubt ist vorerst nur `EUR`. `komponenten` sind die gebuchten
+[Komponenten](#komponenten). Antworten:
+
+- **201** mit `Location: /api/haushalt` und `{ "waehrung": "EUR", "version": 0 }` (Schema `HaushaltAntwort`). Danach
+  liefert `GET /api/nutzer/ich/komponenten` die Auswahl, die Fachbereiche sind sofort freigeschaltet.
+- **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), keine Komponente
+  (`komponenten`, `NotEmpty`)
+- **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
+- **409** `KONFLIKT`: Der Nutzer hat schon einen Haushalt (z.&nbsp;B. doppelt abgeschickt); die SPA lädt die
+  Komponenten neu.
+
 ## Konto löschen
 
 `POST /api/nutzer/ich/loeschung` (angemeldet, CSRF-Token nötig) löscht das Konto des angemeldeten Nutzers sofort und
@@ -490,7 +519,8 @@ endgültig, bestätigt mit seinem Passwort. `POST` statt `DELETE`, weil das Pass
 ```
 
 Das Backend prüft das Passwort bei Keycloak, löscht dann in einer Transaktion den Nutzer und, wenn er das letzte
-Mitglied war, seinen Haushalt mit allen Fachdaten, und erst danach das Konto in Keycloak. Danach ist die Session in
+Mitglied war, seinen Haushalt mit allen Fachdaten (ein Nutzer ohne Haushalt, etwa in Schritt 2 der Registrierung, kann
+sein Konto ebenso löschen), und erst danach das Konto in Keycloak. Danach ist die Session in
 jedem Fall beendet. Antworten:
 
 - **200** `{ "kontoGeloescht": true }`: Daten und Konto sind gelöscht.

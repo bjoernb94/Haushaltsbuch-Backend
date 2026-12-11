@@ -1,8 +1,9 @@
 /**
- * Modul Haushalt: Besitzer der Fachdaten, seine Mitglieder und die gebuchten Komponenten.
+ * Modul Haushalt: Besitzer der Fachdaten, seine Mitglieder, Währung und gebuchten Komponenten. Der Nutzer richtet
+ * seinen Haushalt nach der Registrierung selbst ein ({@code POST /api/haushalt}, Schritt 2).
  * <p>
- * Öffentliche API: {@link de.bochmann.haushaltsbuch.haushalt.HaushaltService} zum Anlegen bei der
- * Registrierung, für die Komponenten und zum Entfernen eines Mitglieds; das Ereignis
+ * Öffentliche API: {@link de.bochmann.haushaltsbuch.haushalt.HaushaltService} zum Anlegen, für die Komponenten und zum
+ * Entfernen eines Mitglieds, mit {@link de.bochmann.haushaltsbuch.haushalt.KeinHaushaltException}; das Ereignis
  * {@link de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht}, auf das die Fachmodule die Daten des Haushalts
  * löschen. Den Haushalt des angemeldeten Nutzers liefert das Modul über {@code shared.fachdaten.HaushaltAbfrage} an
  * den {@code HaushaltKontext}; dafür hängen Fachmodule nicht von diesem Modul ab.

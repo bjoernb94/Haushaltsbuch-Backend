@@ -228,6 +228,178 @@
         "tags" : [ "Anmeldung" ]
       }
     },
+    "/api/haushalt" : {
+      "post" : {
+        "operationId" : "haushaltEinrichten",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HaushaltAnfrage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HaushaltAntwort"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KONFLIKT" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Haushalt" ]
+      }
+    },
     "/api/nutzer/ich" : {
       "get" : {
         "operationId" : "meinProfil",
@@ -358,14 +530,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "NICHT_GEFUNDEN" ]
+                        "enum" : [ "KEIN_HAUSHALT" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "description" : "Not Found: KEIN_HAUSHALT.",
             "headers" : {
               "Sitzung-Max-Rest" : {
                 "$ref" : "#/components/headers/Sitzung-Max-Rest"
@@ -527,14 +699,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "NICHT_GEFUNDEN" ]
+                        "enum" : [ "KEIN_HAUSHALT" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "description" : "Not Found: KEIN_HAUSHALT.",
             "headers" : {
               "Sitzung-Max-Rest" : {
                 "$ref" : "#/components/headers/Sitzung-Max-Rest"
@@ -2661,6 +2833,50 @@
         },
         "required" : [ "code", "parameter" ]
       },
+      "HaushaltAnfrage" : {
+        "type" : "object",
+        "properties" : {
+          "komponenten" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Komponente"
+            },
+            "minItems" : 1,
+            "uniqueItems" : true,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            } ]
+          },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung",
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "ErlaubteWaehrung",
+              "parameter" : {
+                "waehrungen" : [ "EUR" ]
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          }
+        },
+        "required" : [ "komponenten", "waehrung" ]
+      },
+      "HaushaltAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung"
+          }
+        },
+        "required" : [ "version", "waehrung" ]
+      },
       "Komponente" : {
         "type" : "string",
         "enum" : [ "FINANZUEBERSICHT", "VERTRAGSUEBERSICHT", "VERSORGUNGSVERTRAEGE", "PORTFOLIO" ]
@@ -2913,18 +3129,6 @@
               }
             } ]
           },
-          "komponenten" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Komponente"
-            },
-            "minItems" : 1,
-            "uniqueItems" : true,
-            "x-regeln" : [ {
-              "code" : "NotEmpty",
-              "parameter" : { }
-            } ]
-          },
           "name" : {
             "type" : "string",
             "maxLength" : 255,
@@ -2969,7 +3173,7 @@
             } ]
           }
         },
-        "required" : [ "email", "komponenten", "name", "passwort", "vorname" ]
+        "required" : [ "email", "name", "passwort", "vorname" ]
       },
       "Steigerungsart" : {
         "type" : "string",

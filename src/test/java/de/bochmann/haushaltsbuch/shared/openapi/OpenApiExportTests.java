@@ -151,7 +151,8 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.paths['/api/registrierung'].post.responses.409." + codes).value(contains("EMAIL_BEREITS_VERGEBEN")))
 				.andExpect(jsonPath("$.paths['/api/nutzer/passwortrichtlinie'].get.responses.503." + codes)
 						.value(contains("KEYCLOAK_NICHT_ERREICHBAR")))
-				.andExpect(jsonPath("$.paths['/api/nutzer/ich/komponenten'].get.responses.404." + codes).value(contains("NICHT_GEFUNDEN")))
+				.andExpect(jsonPath("$.paths['/api/nutzer/ich/komponenten'].get.responses.404." + codes).value(contains("KEIN_HAUSHALT")))
+				.andExpect(jsonPath("$.paths['/api/haushalt'].post.responses.409." + codes).value(contains("KONFLIKT")))
 				.andExpect(jsonPath("$.paths['/api/vertraege/{id}/wiederaufnahme'].post.responses.409." + codes)
 						.value(contains("KONFLIKT", "WIEDERAUFNAHME_NICHT_MOEGLICH")))
 				// Nur intern, um die Annotationen bis zum Zusammenführen zu merken.

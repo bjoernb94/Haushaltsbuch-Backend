@@ -9,7 +9,7 @@ bekommt den Status *ersetzt durch …*.
 | [0001](0001-modularer-monolith.md)                   | Modularer Monolith mit Spring Modulith                  | angenommen |
 | [0002](0002-anmeldung-ueber-backend.md)              | Anmeldung über das Backend mit Password Grant           | angenommen |
 | [0003](0003-komponenten-in-eigener-datenbank.md)     | Gebuchte Komponenten in der eigenen Datenbank           | angenommen |
-| [0004](0004-fachdaten-gehoeren-dem-haushalt.md)      | Fachdaten gehören dem Haushalt                          | angenommen |
+| [0004](0004-fachdaten-gehoeren-dem-haushalt.md)      | Fachdaten gehören dem Haushalt                          | angenommen, Anlegen des Haushalts ersetzt durch [0032](0032-registrierung-in-zwei-schritten.md) |
 | [0005](0005-keine-fremdschluessel-ueber-module.md)   | Keine Fremdschlüssel über Modulgrenzen                  | angenommen |
 | [0006](0006-haushaltstrennung-per-tenantid.md)       | Trennung der Haushalte per Hibernate-`@TenantId`        | angenommen |
 | [0007](0007-fehler-als-problemdetail-mit-code.md)    | Fehler als `ProblemDetail` mit stabilem Code            | angenommen |
@@ -37,6 +37,7 @@ bekommt den Status *ersetzt durch …*.
 | [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session | angenommen |
 | [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt          | angenommen |
 | [0031](0031-wechselkurse-nur-im-cache.md)            | Wechselkurse der EZB nur im Cache                     | angenommen |
+| [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

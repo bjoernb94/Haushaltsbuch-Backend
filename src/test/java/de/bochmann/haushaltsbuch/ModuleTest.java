@@ -1,9 +1,11 @@
 package de.bochmann.haushaltsbuch;
 
+import de.bochmann.haushaltsbuch.shared.security.NutzerAbfrage;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.context.annotation.Import;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -19,7 +21,8 @@ import java.lang.annotation.Target;
  * des getesteten Moduls, auch Konfiguration aus {@code shared} wie {@code FachdatenConfig}
  * (Auditing, Trennung der Haushalte) und das {@code Clock}-Bean. Beans anderer Module fehlen
  * weiterhin; braucht das Modul welche, schlägt der Start fehl, dann mit {@code @MockitoBean}
- * ersetzen. Fachmodule nutzen {@link FachmodulTest}, das die Schnittstellen von {@code shared}
+ * ersetzen. {@link NutzerAbfrage} (für die Anmeldung, implementiert vom Modul {@code nutzer}) ist hier immer ein
+ * Mock. Fachmodule nutzen {@link FachmodulTest}, das die Schnittstellen von {@code shared}
  * ersetzt, die das Modul {@code haushalt} implementiert.
  * <p>
  * {@code @ApplicationModuleTest} setzt (über {@code @ModuleSlicing}) {@code @TestInstance(PER_CLASS)}, dann
@@ -35,6 +38,7 @@ import java.lang.annotation.Target;
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 @ActiveProfiles("dev")
 @Import(TestcontainersConfiguration.class)
+@MockitoBean(types = NutzerAbfrage.class)
 public @interface ModuleTest {
 
 }

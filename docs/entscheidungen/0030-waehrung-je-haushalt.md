@@ -14,7 +14,7 @@ braucht es außerdem eine Zielwährung, in die Summen über mehrere Fachobjekte 
 ## Entscheidung
 
 - **Haushalt:** Jeder Haushalt hat eine Währung. Sie belegt neue Fachobjekte vor und ist die Zielwährung aller Summen
-  über Fachobjekte (Umrechnung: #30). Gewählt wird sie bei der Registrierung
+  über Fachobjekte (Umrechnung: #30). Gewählt wird sie beim Einrichten des Haushalts nach der Registrierung
   ([#223](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/223)), geändert in den Einstellungen
   ([#224](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/224)); bestehende Haushalte bekommen EUR.
 - **Fachobjekt:** Ein Fachobjekt mit Geldbeträgen hat genau eine Währung (Vertrag, später z.&nbsp;B. Konto oder

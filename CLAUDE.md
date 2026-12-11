@@ -119,8 +119,12 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   `AngemeldeterNutzer.claims(...)` for name/email: `GET /api/nutzer/ich` reads them from the login token,
   not from Keycloak (users don't edit their data in Keycloak; a future profile area must update the session).
 - Business data belongs to a household (module `haushalt`), not to a single user, so several users can share one
-  Haushaltsbuch; booked components belong to the household (`haushalt_komponente`). Registration (`nutzer`) creates
-  the household via `HaushaltService` in the same transaction as the user. Business tables store `haushalt_id`
+  Haushaltsbuch; booked components belong to the household (`haushalt_komponente`). Registration has two steps (ADR 0032):
+  `POST /api/registrierung` (`nutzer`) creates only the account and user and logs in; `POST /api/haushalt` (`haushalt`)
+  then creates the household with currency and components (409 if one exists). A user without household is valid:
+  login checks the user exists (`shared.security.NutzerAbfrage`, else `KONTO_UNVOLLSTAENDIG`), not the household;
+  `GET/PUT /api/nutzer/ich/komponenten` give 404 `KEIN_HAUSHALT` (`haushalt.KeinHaushaltException`) so the SPA shows
+  step 2. Business tables store `haushalt_id`
   (no FK across modules; `@ElementCollection` child tables like `vertrag_preis` don't, they're loaded only via their entity), never `nutzer_id` as owner (audit columns `angelegt_von`/`geaendert_von` are fine). Another
   household's IDs must yield 404, not 403. Household separation is automatic: `FachEntity.haushaltId` is a Hibernate
   `@TenantId`, resolved by `HaushaltTenantResolver` from `HaushaltKontext` (request: logged-in user's household via

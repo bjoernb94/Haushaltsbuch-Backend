@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.shared.security;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -119,7 +120,7 @@ class SecurityConfigTests {
 	@Test
 	void bereichMitGebuchterKomponenteErlaubt() throws Exception {
 		UUID id = UUID.randomUUID();
-		haushaltService.anlegen(id, Set.of(Komponente.PORTFOLIO));
+		haushaltService.anlegen(id, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
 		// Noch kein Controller unter /api/portfolio: 404 heißt, die Security hat durchgelassen.
 		mockMvc.perform(get("/api/portfolio").with(anmeldung(id)))
@@ -130,7 +131,7 @@ class SecurityConfigTests {
 	@Test
 	void bereichOhneGebuchteKomponenteVerboten() throws Exception {
 		UUID id = UUID.randomUUID();
-		haushaltService.anlegen(id, Set.of(Komponente.PORTFOLIO));
+		haushaltService.anlegen(id, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
 		mockMvc.perform(get("/api/buchungen/2026").with(anmeldung(id)))
 				.andExpect(status().isForbidden())

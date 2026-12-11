@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -39,7 +40,7 @@ class KomponentenControllerTests {
 	@Test
 	void liefertGebuchteKomponentenSortiertMitVersion() throws Exception {
 		UUID id = UUID.randomUUID();
-		haushaltService.anlegen(id, Set.of(Komponente.PORTFOLIO, Komponente.FINANZUEBERSICHT));
+		haushaltService.anlegen(id, Waehrung.EUR, Set.of(Komponente.PORTFOLIO, Komponente.FINANZUEBERSICHT));
 
 		mockMvc.perform(get("/api/nutzer/ich/komponenten")
 						.with(oidcLogin().idToken(token -> token.subject(id.toString()))))
@@ -49,17 +50,17 @@ class KomponentenControllerTests {
 						""", JsonCompareMode.STRICT));
 	}
 
-	/** Nur nach Fehlern oder Eingriffen von Hand: Konto in Keycloak, aber kein Haushalt bei uns. */
+	/** Registriert, aber Schritt 2 (Haushalt einrichten) fehlt noch: daran erkennt die SPA, dass sie ihn zeigt. */
 	@Test
-	void ohneHaushaltNichtGefunden() throws Exception {
+	void ohneHaushaltKeinHaushalt() throws Exception {
 		var ohneHaushalt = oidcLogin().idToken(token -> token.subject(UUID.randomUUID().toString()));
 
 		mockMvc.perform(get("/api/nutzer/ich/komponenten").with(ohneHaushalt))
 				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 		mockMvc.perform(aendern(ohneHaushalt, "[\"PORTFOLIO\"]", 0))
 				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 	}
 
 	@Test
