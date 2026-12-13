@@ -742,9 +742,8 @@ class VertragControllerTests {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"waehrung\": \"USD\", \"version\": 0}"))
 				.andExpect(status().isOk())
-				.andExpect(content().json("""
-						{"waehrung": "USD", "version": 1}
-						""", JsonCompareMode.STRICT));
+				.andExpect(jsonPath("$.waehrung").value("USD"))
+				.andExpect(jsonPath("$.version").value(1));
 
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
 				.andExpect(jsonPath("$.waehrung").value("EUR"))

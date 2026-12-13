@@ -503,6 +503,206 @@
         "tags" : [ "Haushalt" ]
       }
     },
+    "/api/haushalt/komponenten" : {
+      "put" : {
+        "operationId" : "haushaltKomponentenAendern",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HaushaltKomponentenAenderung"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HaushaltAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_HAUSHALT" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: KEIN_HAUSHALT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KONFLIKT" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Haushalt" ]
+      }
+    },
     "/api/haushalt/waehrung" : {
       "put" : {
         "operationId" : "haushaltWaehrungAendern",
@@ -775,309 +975,6 @@
           }
         },
         "security" : [ {
-          "session" : [ ]
-        } ],
-        "tags" : [ "Nutzer" ]
-      }
-    },
-    "/api/nutzer/ich/komponenten" : {
-      "get" : {
-        "operationId" : "meineKomponenten",
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KomponentenAntwort"
-                }
-              }
-            },
-            "description" : "OK",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "401" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "NICHT_ANGEMELDET" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Unauthorized: NICHT_ANGEMELDET."
-          },
-          "404" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "KEIN_HAUSHALT" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Not Found: KEIN_HAUSHALT.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "500" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "INTERNER_FEHLER" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Internal Server Error: INTERNER_FEHLER.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          }
-        },
-        "security" : [ {
-          "session" : [ ]
-        } ],
-        "tags" : [ "Nutzer" ]
-      },
-      "put" : {
-        "operationId" : "meineKomponentenAendern",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/KomponentenAenderung"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/KomponentenAntwort"
-                }
-              }
-            },
-            "description" : "OK",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "400" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "401" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "NICHT_ANGEMELDET" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Unauthorized: NICHT_ANGEMELDET."
-          },
-          "403" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "CSRF_TOKEN_UNGUELTIG" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "404" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "KEIN_HAUSHALT" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Not Found: KEIN_HAUSHALT.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "409" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "KONFLIKT" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Conflict: KONFLIKT.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "500" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "INTERNER_FEHLER" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Internal Server Error: INTERNER_FEHLER.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          }
-        },
-        "security" : [ {
-          "csrf" : [ ],
           "session" : [ ]
         } ],
         "tags" : [ "Nutzer" ]
@@ -3170,6 +3067,12 @@
       "HaushaltAntwort" : {
         "type" : "object",
         "properties" : {
+          "komponenten" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Komponente"
+            }
+          },
           "version" : {
             "type" : "integer",
             "format" : "int64"
@@ -3178,7 +3081,33 @@
             "$ref" : "#/components/schemas/Waehrung"
           }
         },
-        "required" : [ "version", "waehrung" ]
+        "required" : [ "komponenten", "version", "waehrung" ]
+      },
+      "HaushaltKomponentenAenderung" : {
+        "type" : "object",
+        "properties" : {
+          "komponenten" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Komponente"
+            },
+            "minItems" : 1,
+            "uniqueItems" : true,
+            "x-regeln" : [ {
+              "code" : "NotEmpty",
+              "parameter" : { }
+            } ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          }
+        },
+        "required" : [ "komponenten", "version" ]
       },
       "HaushaltWaehrungAenderung" : {
         "type" : "object",
@@ -3210,48 +3139,6 @@
       "Komponente" : {
         "type" : "string",
         "enum" : [ "FINANZUEBERSICHT", "VERTRAGSUEBERSICHT", "VERSORGUNGSVERTRAEGE", "PORTFOLIO" ]
-      },
-      "KomponentenAenderung" : {
-        "type" : "object",
-        "properties" : {
-          "komponenten" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Komponente"
-            },
-            "minItems" : 1,
-            "uniqueItems" : true,
-            "x-regeln" : [ {
-              "code" : "NotEmpty",
-              "parameter" : { }
-            } ]
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64",
-            "x-regeln" : [ {
-              "code" : "NotNull",
-              "parameter" : { }
-            } ]
-          }
-        },
-        "required" : [ "komponenten", "version" ]
-      },
-      "KomponentenAntwort" : {
-        "type" : "object",
-        "properties" : {
-          "komponenten" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/Komponente"
-            }
-          },
-          "version" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        },
-        "required" : [ "komponenten", "version" ]
       },
       "KontoLoeschungAnfrage" : {
         "type" : "object",

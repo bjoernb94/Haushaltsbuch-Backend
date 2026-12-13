@@ -37,8 +37,9 @@ bekommt den Status *ersetzt durch …*.
 | [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session | angenommen |
 | [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt          | angenommen |
 | [0031](0031-wechselkurse-nur-im-cache.md)            | Wechselkurse der EZB nur im Cache                     | angenommen |
-| [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt | angenommen |
+| [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt | angenommen, Erkennen von Schritt 2 ersetzt durch [0034](0034-haushalt-als-eine-ressource.md) |
 | [0033](0033-summen-in-der-haushaltswaehrung.md)      | Summen in der Haushaltswährung, Anpassung beim Währungswechsel | angenommen |
+| [0034](0034-haushalt-als-eine-ressource.md)         | Haushalt als eine Ressource mit einer Version         | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

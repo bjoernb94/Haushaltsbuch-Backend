@@ -12,9 +12,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Haushalt des angemeldeten Nutzers: Anlegen (Schritt 2 der Registrierung), Lesen und Währung ändern (alle drei
- * {@code HaushaltController}), Komponenten lesen und ändern und ein Mitglied entfernen; die letzten drei nutzt das Modul {@code nutzer} (Einstellungen, Konto
- * löschen).
+ * Haushalt des angemeldeten Nutzers: Anlegen (Schritt 2 der Registrierung), Lesen, Währung und Komponenten ändern (alle
+ * {@code HaushaltController}) und ein Mitglied entfernen (Modul {@code nutzer}, Konto löschen).
  */
 @Service
 public class HaushaltService {
@@ -91,33 +90,24 @@ public class HaushaltService {
 	}
 
 	/**
-	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
-	 * @throws KeinHaushaltException wenn der Nutzer keinem Haushalt angehört (404)
-	 */
-	@Transactional(readOnly = true)
-	public GebuchteKomponenten komponenten(UUID nutzerId) {
-		return GebuchteKomponenten.aus(haushaltVon(nutzerId));
-	}
-
-	/**
 	 * Ersetzt die gebuchten Komponenten des Haushalts, dem der Nutzer angehört. Die Fachdaten
 	 * ausgeschalteter Komponenten bleiben erhalten, nur der Zugriff ist gesperrt.
 	 *
 	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
-	 * @param komponenten die neue Auswahl, mindestens eine
+	 * @param komponenten die neue Auswahl, mindestens eine; dieselbe wie bisher ändert nichts, auch nicht die Version
 	 * @param version die Version, die der Client zuletzt gesehen hat
-	 * @return die neue Auswahl mit der neuen Version
+	 * @return der Haushalt mit der neuen Version
 	 * @throws KeinHaushaltException wenn der Nutzer keinem Haushalt angehört (404)
 	 * @throws KonfliktException bei veralteter Version (409)
 	 */
 	@Transactional
-	public GebuchteKomponenten komponentenAendern(UUID nutzerId, Set<Komponente> komponenten, long version) {
+	HaushaltAntwort komponentenAendern(UUID nutzerId, Set<Komponente> komponenten, long version) {
 		var haushalt = haushaltVon(nutzerId);
 		haushalt.pruefeVersion(version);
 		haushalt.komponentenSetzen(komponenten);
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		haushaltRepository.flush();
-		return GebuchteKomponenten.aus(haushalt);
+		return HaushaltAntwort.aus(haushalt);
 	}
 
 	/**

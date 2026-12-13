@@ -18,10 +18,9 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `POST /api/haushalt`              | angemeldet      | Haushalt einrichten, siehe [Haushalt einrichten](#haushalt-einrichten) |
 | `GET /api/haushalt`               | angemeldet      | Haushalt lesen, siehe [Haushalt](#haushalt)     |
 | `PUT /api/haushalt/waehrung`      | angemeldet      | Währung des Haushalts ändern, siehe [Haushalt](#haushalt) |
+| `PUT /api/haushalt/komponenten`   | angemeldet      | Komponenten des Haushalts ändern, siehe [Haushalt](#haushalt) |
 | `GET /api/nutzer/passwortrichtlinie` | öffentlich   | Regeln für Passwörter, siehe [Passwortrichtlinie](#passwortrichtlinie) |
 | `GET /api/nutzer/ich`             | angemeldet      | Profil: `vorname`, `name`, `email`              |
-| `GET /api/nutzer/ich/komponenten` | angemeldet      | Gebuchte Komponenten, siehe [Komponenten](#komponenten) |
-| `PUT /api/nutzer/ich/komponenten` | angemeldet      | Komponenten ändern, siehe [Komponenten](#komponenten) |
 | `POST /api/nutzer/ich/loeschung`  | angemeldet      | Konto löschen, siehe [Konto löschen](#konto-löschen) |
 | `POST /api/anmeldung`             | öffentlich      | Anmeldung mit E-Mail und Passwort (Session)     |
 | `POST /api/abmeldung`             | angemeldet      | Abmeldung, auch bei Keycloak                    |
@@ -110,7 +109,7 @@ Session-Cookie. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das
   schreibende Anfrage, auch Anmeldung und Registrierung, schickt den Wert im Header
   `X-XSRF-TOKEN` zurück. Nach der Anmeldung wird das Token erneuert; Angular liest es dafür
   ohnehin vor jeder Anfrage neu aus dem Cookie.
-- **Beim Start** (und nach Anmeldung oder Registrierung): `GET /api/nutzer/ich/komponenten`. **401** →
+- **Beim Start** (und nach Anmeldung oder Registrierung): `GET /api/haushalt`. **401** →
   Login-Seite zeigen, **404** `KEIN_HAUSHALT` → angemeldet, aber noch ohne Haushalt: Schritt 2 der Registrierung
   zeigen ([Haushalt einrichten](#haushalt-einrichten)), **200** → angemeldet, Bereiche nach `komponenten` einblenden.
 - **Anmeldung:** `POST /api/anmeldung` mit `{"email": "...", "passwort": "..."}`.
@@ -200,27 +199,11 @@ nutzen darf. Die Komponenten gehören seinem Haushalt und liegen in unserer Date
 Das Backend prüft bei jeder Anfrage auf einen dieser Pfade, ob der Haushalt des Nutzers die
 Komponente gebucht hat, sonst **403** `KEIN_ZUGRIFF`, auch solange der Nutzer noch keinen Haushalt hat.
 
-Die SPA fragt die gebuchten Komponenten über `GET /api/nutzer/ich/komponenten` ab und blendet
-danach Bereiche ein oder aus. Das ist reine Anzeige, der Schutz liegt im Backend. Die Antwort
-enthält die Komponenten sortiert und die `version` des Haushalts:
-
-```json
-{ "komponenten": ["FINANZUEBERSICHT", "PORTFOLIO"], "version": 3 }
-```
-
-`PUT /api/nutzer/ich/komponenten` (CSRF-Token nötig) ersetzt die Auswahl, z.&nbsp;B. in den
-Einstellungen: Body wie die Antwort, mit der zuletzt gelesenen `version` (Schema
-`KomponentenAenderung`) → **200** mit der neuen Auswahl und der neuen `version`. Die Änderung gilt für
-den ganzen Haushalt und sofort, auch für die Zugriffsprüfung. Wird eine Komponente ausgeschaltet,
-**bleiben ihre Daten erhalten**, nur der Zugriff ist gesperrt; nach dem Einschalten sind sie wieder da.
-Dieselbe Auswahl noch einmal ändert nichts, auch nicht die `version`.
-
-- **400** `VALIDIERUNG`: keine Komponente (`komponenten`, `NotEmpty`) oder `version` fehlt
-- **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
-- **409** `KONFLIKT`: `version` veraltet. Sie gilt für den ganzen Haushalt, ändert sich also auch,
-  wenn sich später etwas anderes daran ändert (z.&nbsp;B. Mitglieder); die SPA lädt dann neu.
-- **404** `KEIN_HAUSHALT` (GET und PUT): Der Nutzer hat noch keinen Haushalt eingerichtet (Schritt 2 der
-  Registrierung fehlt, z.&nbsp;B. nach „Abmelden“ dort); die SPA zeigt diesen Schritt.
+Die SPA liest die gebuchten Komponenten mit dem [Haushalt](#haushalt) (`GET /api/haushalt`) und blendet danach
+Bereiche ein oder aus. Das ist reine Anzeige, der Schutz liegt im Backend. Ändern lassen sie sich mit
+`PUT /api/haushalt/komponenten` ([Haushalt](#haushalt)); die Änderung gilt sofort, auch für die Zugriffsprüfung. Wird
+eine Komponente ausgeschaltet, **bleiben ihre Daten erhalten**, nur der Zugriff ist gesperrt; nach dem Einschalten sind
+sie wieder da.
 
 ## Fehlerantworten
 
@@ -511,39 +494,50 @@ angemeldeten Nutzers an, mit ihm als einzigem Mitglied.
 ([Geldbeträge](#geldbeträge-und-datum)). `komponenten` sind die gebuchten
 [Komponenten](#komponenten). Antworten:
 
-- **201** mit `Location: /api/haushalt` und `{ "waehrung": "EUR", "version": 0 }` (Schema `HaushaltAntwort`). Danach
-  liefert `GET /api/nutzer/ich/komponenten` die Auswahl, die Fachbereiche sind sofort freigeschaltet.
+- **201** mit `Location: /api/haushalt` und dem [Haushalt](#haushalt) (Schema `HaushaltAntwort`), die Fachbereiche
+  der gewählten Komponenten sind sofort freigeschaltet.
 - **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), keine Komponente
   (`komponenten`, `NotEmpty`)
 - **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
 - **409** `KONFLIKT`: Der Nutzer hat schon einen Haushalt (z.&nbsp;B. doppelt abgeschickt); die SPA lädt den
-  [Haushalt](#haushalt) und die Komponenten neu.
+  [Haushalt](#haushalt) neu.
 
 ## Haushalt
 
-`GET /api/haushalt` (angemeldet) liefert den Haushalt des angemeldeten Nutzers, wie nach dem Einrichten (Schema
-`HaushaltAntwort`):
+`GET /api/haushalt` (angemeldet) liefert den ganzen Haushalt des angemeldeten Nutzers (Schema `HaushaltAntwort`), die
+Komponenten sortiert:
 
 ```json
-{ "waehrung": "EUR", "version": 2 }
+{ "waehrung": "EUR", "komponenten": ["FINANZUEBERSICHT", "PORTFOLIO"], "version": 2 }
 ```
 
-`waehrung` belegt neue Verträge vor und ist die Zielwährung der Summen ([Geldbeträge](#geldbeträge-und-datum)). Die
-gebuchten Komponenten liefert `GET /api/nutzer/ich/komponenten` ([Komponenten](#komponenten)).
+`waehrung` belegt neue Verträge vor und ist die Zielwährung der Summen ([Geldbeträge](#geldbeträge-und-datum)),
+`komponenten` sind die gebuchten [Komponenten](#komponenten).
 
-`PUT /api/haushalt/waehrung` (CSRF-Token nötig) ändert die Währung, z.&nbsp;B. unter „Einstellungen › Währung“: Body
-`{ "waehrung": "EUR", "version": 2 }` mit der zuletzt gelesenen `version` (Schema `HaushaltWaehrungAenderung`) →
-**200** mit dem Haushalt und der neuen `version`. Bestehende Daten ändern sich nicht: Verträge behalten ihre Währung.
-Summen folgen der neuen Währung, weil das Backend sie beim Lesen berechnet und umrechnet. Dieselbe Währung noch einmal
-ändert nichts, auch nicht die `version`.
+- **404** `KEIN_HAUSHALT` (auch bei den Änderungen unten): Der Nutzer hat noch keinen Haushalt eingerichtet (Schritt 2
+  der Registrierung fehlt, z.&nbsp;B. nach „Abmelden“ dort); die SPA zeigt diesen Schritt
+  ([Haushalt einrichten](#haushalt-einrichten)).
+
+Geändert wird der Haushalt in Teilen, je Teil ein `PUT` (CSRF-Token nötig) mit der zuletzt gelesenen `version`; jedes
+antwortet mit **200** und dem ganzen Haushalt mit der neuen `version`. Dieselben Werte noch einmal ändern nichts, auch
+nicht die `version`. Die `version` gilt für den ganzen Haushalt (ADR [0034](entscheidungen/0034-haushalt-als-eine-ressource.md)):
+Nach einer Änderung des einen Teils ist die `version` des anderen veraltet (**409** `KONFLIKT`), auch wenn sich später
+etwas anderes am Haushalt ändert (z.&nbsp;B. Mitglieder). Die SPA übernimmt deshalb nach jedem Speichern die `version`
+aus der Antwort und lädt bei 409 neu.
+
+`PUT /api/haushalt/waehrung` ändert die Währung, z.&nbsp;B. unter „Einstellungen › Währung“: Body
+`{ "waehrung": "EUR", "version": 2 }` (Schema `HaushaltWaehrungAenderung`). Bestehende Daten ändern sich nicht:
+Verträge behalten ihre Währung. Summen folgen der neuen Währung, weil das Backend sie beim Lesen berechnet und umrechnet.
 
 - **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), `version` fehlt
 - **409** `KONFLIKT`: `version` veraltet
-- **404** `KEIN_HAUSHALT` (GET und PUT): wie bei den [Komponenten](#komponenten)
 
-Die `version` gilt für den ganzen Haushalt, Währung und Komponenten haben dieselbe: Nach einer Änderung des einen ist
-die `version` des anderen veraltet. Die SPA lädt deshalb nach dem Speichern beides neu (oder übernimmt die neue
-`version` aus der Antwort).
+`PUT /api/haushalt/komponenten` ersetzt die gebuchten Komponenten, z.&nbsp;B. unter „Einstellungen › Komponenten“: Body
+`{ "komponenten": ["FINANZUEBERSICHT", "PORTFOLIO"], "version": 2 }` (Schema `HaushaltKomponentenAenderung`).
+
+- **400** `VALIDIERUNG`: keine Komponente (`komponenten`, `NotEmpty`) oder `version` fehlt
+- **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
+- **409** `KONFLIKT`: `version` veraltet
 
 ## Konto löschen
 
