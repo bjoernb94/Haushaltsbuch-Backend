@@ -112,7 +112,7 @@ class KontoLoeschungControllerTests {
 		verify(identitaetsanbieter).benutzerLoeschen(nutzerId);
 		// Nur die Sitzung der Passwortprüfung; die aus der Anmeldung hat Keycloak mit dem Konto beendet.
 		GemockteAnmeldung.abgemeldet(context, 1);
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/haushalt").session(session)).andExpect(status().isUnauthorized());
 	}
 
 	/** Abbruch nach Schritt 1 der Registrierung: Auch ohne Haushalt lässt sich das Konto löschen. */
@@ -154,7 +154,7 @@ class KontoLoeschungControllerTests {
 		assertThat(datenGeloescht()).isTrue();
 		// Die Sitzung aus der Anmeldung besteht bei Keycloak noch und wird beendet.
 		GemockteAnmeldung.abgemeldet(context, 2);
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/haushalt").session(session)).andExpect(status().isUnauthorized());
 		assertThat(ausgabe.getAll())
 				.contains("Konto " + nutzerId + " konnte nach dem Löschen der Daten nicht in Keycloak gelöscht werden")
 				.doesNotContain(email);
@@ -256,7 +256,7 @@ class KontoLoeschungControllerTests {
 		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).contains(haushaltId);
 		assertThat(vertraege()).isOne();
 		verify(identitaetsanbieter, never()).benutzerLoeschen(any());
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/haushalt").session(session)).andExpect(status().isOk());
 	}
 
 	private int vertraege() {

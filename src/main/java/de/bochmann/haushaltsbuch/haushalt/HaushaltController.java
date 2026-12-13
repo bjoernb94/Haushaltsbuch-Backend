@@ -23,9 +23,10 @@ import java.util.UUID;
 
 /**
  * Der Haushalt des angemeldeten Nutzers. Nach der Registrierung (Schritt 1, nur das Konto) richtet der Nutzer hier
- * seinen Haushalt ein (Schritt 2); bis dahin liefert {@code GET /api/nutzer/ich/komponenten} 404
- * {@value Probleme#KEIN_HAUSHALT}. Danach liest und ändert er ihn hier (Einstellungen); die Komponenten liegen unter
- * {@code /api/nutzer/ich/komponenten}, mit derselben Version.
+ * seinen Haushalt ein (Schritt 2); bis dahin liefert {@code GET /api/haushalt} 404 {@value Probleme#KEIN_HAUSHALT}.
+ * Danach liest er ihn hier ganz und ändert ihn in Teilen (Einstellungen), jede Änderung liefert wieder den ganzen
+ * Haushalt mit der neuen Version (ADR 0034). Den Zugriff auf die Fachbereiche sichert die Security-Konfiguration ab; sie
+ * liest die Komponenten bei jeder Anfrage, Änderungen greifen also sofort.
  */
 @RestController
 @Tag(name = "Haushalt")
@@ -67,6 +68,18 @@ class HaushaltController {
 	HaushaltAntwort haushaltWaehrungAendern(Authentication authentication,
 			@Valid @RequestBody HaushaltWaehrungAenderung aenderung) {
 		return haushaltService.waehrungAendern(nutzerId(authentication), Waehrung.aus(aenderung.waehrung()),
+				aenderung.version());
+	}
+
+	/**
+	 * Ersetzt die gebuchten Komponenten; die Fachdaten ausgeschalteter Komponenten bleiben erhalten. Veraltete
+	 * {@code version}: 409, noch kein Haushalt: 404 {@value Probleme#KEIN_HAUSHALT}.
+	 */
+	@PutMapping("/komponenten")
+	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
+	HaushaltAntwort haushaltKomponentenAendern(Authentication authentication,
+			@Valid @RequestBody HaushaltKomponentenAenderung aenderung) {
+		return haushaltService.komponentenAendern(nutzerId(authentication), aenderung.komponenten(),
 				aenderung.version());
 	}
 

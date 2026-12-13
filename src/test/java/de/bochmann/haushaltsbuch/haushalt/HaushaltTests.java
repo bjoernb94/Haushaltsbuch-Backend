@@ -123,7 +123,7 @@ class HaushaltTests {
 		assertThat(geaendert.komponenten())
 				.containsExactlyInAnyOrder(Komponente.FINANZUEBERSICHT, Komponente.VERTRAGSUEBERSICHT);
 		assertThat(geaendert.version()).isEqualTo(1);
-		assertThat(haushaltService.komponenten(nutzerId)).isEqualTo(geaendert);
+		assertThat(haushaltService.haushalt(nutzerId)).isEqualTo(geaendert);
 		assertThat(komponentenAbfrage.komponentenVon(nutzerId))
 				.containsExactlyInAnyOrder(Komponente.FINANZUEBERSICHT, Komponente.VERTRAGSUEBERSICHT);
 		assertThat(haushaltRepository.findById(haushaltId)).hasValueSatisfying(haushalt -> {
@@ -167,7 +167,7 @@ class HaushaltTests {
 	void komponentenOhneHaushalt() {
 		UUID nutzerId = UUID.randomUUID();
 
-		assertThatThrownBy(() -> haushaltService.komponenten(nutzerId)).isInstanceOf(KeinHaushaltException.class);
+		assertThatThrownBy(() -> haushaltService.haushalt(nutzerId)).isInstanceOf(KeinHaushaltException.class);
 		assertThatThrownBy(() -> haushaltService.komponentenAendern(nutzerId, Set.of(Komponente.PORTFOLIO), 0))
 				.isInstanceOf(KeinHaushaltException.class);
 	}

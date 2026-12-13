@@ -27,7 +27,7 @@ class CsrfCookieTests {
 		mockMvc.perform(get("/actuator/health"))
 				.andExpect(cookie().exists("XSRF-TOKEN"));
 		// Auch die 401 beim Prüfen, ob der Nutzer angemeldet ist, liefert das Cookie.
-		mockMvc.perform(get("/api/nutzer/ich/komponenten"))
+		mockMvc.perform(get("/api/haushalt"))
 				.andExpect(status().isUnauthorized())
 				.andExpect(cookie().exists("XSRF-TOKEN"));
 	}

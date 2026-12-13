@@ -61,7 +61,7 @@ dann aber fehl, und der [Systemstatus](docs/betrieb.md#systemstatus) meldet `key
    abgestimmt (`dev-secret`) und muss nicht gesetzt werden.
 3. Konto über `POST /api/registrierung` anlegen (siehe [Registrierung](docs/api.md#registrierung)), danach
    Anmeldung testen, z.&nbsp;B. mit curl (CSRF-Token aus dem Cookie holen, dann anmelden). Bis der Haushalt
-   eingerichtet ist ([`POST /api/haushalt`](docs/api.md#haushalt-einrichten)), liefern die Komponenten 404
+   eingerichtet ist ([`POST /api/haushalt`](docs/api.md#haushalt-einrichten)), liefert `GET /api/haushalt` 404
    `KEIN_HAUSHALT`:
 
    ```bash
@@ -69,7 +69,7 @@ dann aber fehl, und der [Systemstatus](docs/betrieb.md#systemstatus) meldet `key
    XSRF=$(awk '/XSRF-TOKEN/{print $7}' /tmp/kc.txt)
    curl -i -b /tmp/kc.txt -c /tmp/kc.txt -H "X-XSRF-TOKEN: $XSRF" -H 'Content-Type: application/json' \
      -d '{"email":"max@example.org","passwort":"Geheim123!"}' http://localhost:8080/api/anmeldung
-   curl -b /tmp/kc.txt http://localhost:8080/api/nutzer/ich/komponenten
+   curl -b /tmp/kc.txt http://localhost:8080/api/haushalt
    ```
 
 Testkonten mit Verträgen für alle fachlichen Zustände legt `python3 scripts/testdaten.py` an, siehe

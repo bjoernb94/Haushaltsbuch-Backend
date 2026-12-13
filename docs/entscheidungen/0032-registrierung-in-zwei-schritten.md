@@ -2,7 +2,8 @@
 
 **Status:** angenommen, 2026-12-11 ([#223](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/223),
 Frontend [#218](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/218)); ersetzt in
-[0004](0004-fachdaten-gehoeren-dem-haushalt.md) das Anlegen des Haushalts bei der Registrierung
+[0004](0004-fachdaten-gehoeren-dem-haushalt.md) das Anlegen des Haushalts bei der Registrierung; woran die SPA
+Schritt 2 erkennt, ersetzt durch [0034](0034-haushalt-als-eine-ressource.md)
 
 ## Kontext
 

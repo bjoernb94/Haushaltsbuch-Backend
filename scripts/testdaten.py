@@ -193,11 +193,11 @@ def haushalt_einrichten(sitzung, konto):
 
     Gibt zurück, ob der Haushalt neu ist.
     """
-    status, antwort = sitzung.anfrage("GET", "/api/nutzer/ich/komponenten")
+    status, antwort = sitzung.anfrage("GET", "/api/haushalt")
     if status == 200:
         return False
     if status != 404 or not isinstance(antwort, dict) or antwort.get("code") != "KEIN_HAUSHALT":
-        raise Abbruch(f"{konto.email}: Komponenten ergaben Status {status}: {antwort}")
+        raise Abbruch(f"{konto.email}: Haushalt ergab Status {status}: {antwort}")
     status, antwort = sitzung.anfrage("POST", "/api/haushalt", {
         "waehrung": "EUR",
         "komponenten": sorted(konto.komponenten),
@@ -211,11 +211,11 @@ def komponenten_zuruecksetzen(sitzung, konto):
 
     Gibt zurück, ob sie abwichen.
     """
-    status, antwort = sitzung.anfrage("GET", "/api/nutzer/ich/komponenten")
-    erwarte(status, 200, f"{konto.email}: Komponenten", antwort)
+    status, antwort = sitzung.anfrage("GET", "/api/haushalt")
+    erwarte(status, 200, f"{konto.email}: Haushalt", antwort)
     if set(antwort["komponenten"]) == konto.komponenten:
         return False
-    status, antwort = sitzung.anfrage("PUT", "/api/nutzer/ich/komponenten", {
+    status, antwort = sitzung.anfrage("PUT", "/api/haushalt/komponenten", {
         "komponenten": sorted(konto.komponenten),
         "version": antwort["version"],
     })

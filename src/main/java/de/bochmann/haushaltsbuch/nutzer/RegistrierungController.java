@@ -58,7 +58,7 @@ class RegistrierungController {
 			anmeldung.anmelden(anfrage.email(), anfrage.passwort(), request, response);
 		}
 		catch (RuntimeException e) {
-			// Das Konto ist angelegt; die SPA merkt an der 401 von /api/nutzer/ich/komponenten,
+			// Das Konto ist angelegt; die SPA merkt an der 401 von /api/nutzer/ich,
 			// dass sich der Nutzer selbst anmelden muss.
 			// Keine E-Mail ins Log, nur die Keycloak-ID (docs/entwicklung.md, „Logs“).
 			log.warn("Konto {} registriert, automatische Anmeldung fehlgeschlagen.", id, e);

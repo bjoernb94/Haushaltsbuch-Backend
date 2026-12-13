@@ -79,7 +79,7 @@ class RegistrierungControllerTests {
 				.andReturn().getRequest().getSession(false);
 
 		assertThat(session).isNotNull();
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 

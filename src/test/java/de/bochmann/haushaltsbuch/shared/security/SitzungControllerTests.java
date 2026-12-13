@@ -87,7 +87,7 @@ class SitzungControllerTests {
 	void jedeAntwortUnterApiLiefertRestzeit() throws Exception {
 		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 
-		MvcResult ergebnis = mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		MvcResult ergebnis = mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isOk())
 				.andReturn();
 
@@ -111,14 +111,14 @@ class SitzungControllerTests {
 	void refreshTokenBegrenztRestzeit() throws Exception {
 		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(1500));
 
-		MvcResult ergebnis = mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session)).andReturn();
+		MvcResult ergebnis = mockMvc.perform(get("/api/haushalt").session(session)).andReturn();
 
 		assertThat(rest(ergebnis)).isCloseTo(1500, within(2L));
 	}
 
 	@Test
 	void ohneSessionKeineRestzeit() throws Exception {
-		mockMvc.perform(get("/api/nutzer/ich/komponenten"))
+		mockMvc.perform(get("/api/haushalt"))
 				.andExpect(status().isUnauthorized())
 				.andExpect(header().doesNotExist(SitzungRestzeitFilter.REST))
 				.andExpect(header().doesNotExist(SitzungRestzeitFilter.MAX_REST));
@@ -247,7 +247,7 @@ class SitzungControllerTests {
 		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 		List<String> zugriffe = new ArrayList<>();
 
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session).with(sessionZugriffe(zugriffe)))
+		mockMvc.perform(get("/api/haushalt").session(session).with(sessionZugriffe(zugriffe)))
 				.andExpect(status().isOk());
 
 		assertThat(zugriffe).isNotEmpty();
@@ -268,7 +268,7 @@ class SitzungControllerTests {
 				.getSession(false);
 	}
 
-	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/nutzer/ich/komponenten} 404. */
+	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/haushalt} 404. */
 	private MvcResult anmeldenMitErgebnis(Instant accessTokenAblauf, Instant refreshTokenAblauf) throws Exception {
 		UUID nutzerId = TestNutzer.anlegen(jdbc);
 		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));

@@ -64,7 +64,7 @@ class AnmeldungControllerTests {
 	void anmeldungLegtSessionAn() throws Exception {
 		MockHttpSession session = anmelden(Instant.now().plusSeconds(300));
 
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isOk());
 	}
 
@@ -104,7 +104,7 @@ class AnmeldungControllerTests {
 				.andExpect(status().isNoContent())
 				.andReturn().getRequest().getSession(false);
 
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 	}
@@ -130,7 +130,7 @@ class AnmeldungControllerTests {
 		MockHttpSession session = (MockHttpSession) ergebnis.getRequest().getSession(false);
 		if (session != null) {
 			assertThat(session.getAttribute(KeycloakSitzung.ATTRIBUT)).isNull();
-			mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+			mockMvc.perform(get("/api/haushalt").session(session))
 					.andExpect(status().isUnauthorized());
 		}
 		assertThat(ausgabe.getAll())
@@ -203,7 +203,7 @@ class AnmeldungControllerTests {
 		MockHttpSession session = anmelden(Instant.now().minusSeconds(1));
 		when(tokenClient.erneuern("rt")).thenReturn(tokens("rt-neu", Instant.now().plusSeconds(300)));
 
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isOk());
 
 		verify(tokenClient).erneuern("rt");
@@ -218,7 +218,7 @@ class AnmeldungControllerTests {
 		when(tokenClient.erneuern("rt"))
 				.thenThrow(new KeycloakNichtErreichbarException(new ResourceAccessException("Read timed out")));
 
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isOk());
 
 		assertThat(session.isInvalid()).isFalse();
@@ -245,14 +245,14 @@ class AnmeldungControllerTests {
 		when(tokenClient.erneuern("rt"))
 				.thenThrow(new AnmeldungFehlgeschlagenException(Grund.UNGUELTIG, "Session not active"));
 
-		mockMvc.perform(get("/api/nutzer/ich/komponenten").session(session))
+		mockMvc.perform(get("/api/haushalt").session(session))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"));
 
 		assertThat(session.isInvalid()).isTrue();
 	}
 
-	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/nutzer/ich/komponenten} 404. */
+	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/haushalt} 404. */
 	private MockHttpSession anmelden(Instant accessTokenAblauf) throws Exception {
 		UUID nutzerId = TestNutzer.anlegen(jdbc);
 		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
