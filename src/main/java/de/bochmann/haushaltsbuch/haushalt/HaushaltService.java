@@ -7,7 +7,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
 import java.util.Set;
 import java.util.UUID;
 
@@ -22,12 +21,9 @@ public class HaushaltService {
 
 	private final ApplicationEventPublisher ereignisse;
 
-	private final Clock clock;
-
-	HaushaltService(HaushaltRepository haushaltRepository, ApplicationEventPublisher ereignisse, Clock clock) {
+	HaushaltService(HaushaltRepository haushaltRepository, ApplicationEventPublisher ereignisse) {
 		this.haushaltRepository = haushaltRepository;
 		this.ereignisse = ereignisse;
-		this.clock = clock;
 	}
 
 	/**
@@ -48,7 +44,7 @@ public class HaushaltService {
 			throw new KonfliktException("User %s already belongs to household %s."
 					.formatted(nutzerId, vorhanden.getId()));
 		});
-		return haushaltRepository.saveAndFlush(new Haushalt(nutzerId, waehrung, komponenten, clock.instant())).getId();
+		return haushaltRepository.saveAndFlush(new Haushalt(nutzerId, waehrung, komponenten)).getId();
 	}
 
 	/**
