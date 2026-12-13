@@ -143,7 +143,9 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   (no FK across modules; `@ElementCollection` child tables like `vertrag_preis` don't, they're loaded only via their entity), never `nutzer_id` as owner (audit columns `angelegt_von`/`geaendert_von` are fine). Another
   household's IDs must yield 404, not 403. Household separation is automatic: `FachEntity.haushaltId` is a Hibernate
   `@TenantId`, resolved by `HaushaltTenantResolver` from `HaushaltKontext` (request: logged-in user's household via
-  `HaushaltAbfrage`, implemented in `haushalt` with JDBC since it runs while Hibernate opens a session; jobs (listeners run in the request, ADR 0028):
+  `HaushaltAbfrage`, implemented in `haushalt` with JDBC since it runs while Hibernate opens a session;
+  `HaushaltStandAbfrage` implements it and `KomponentenAbfrage` with one query per request and user (#251),
+  remembered in a request attribute, cleared by `HaushaltService` on changes, nothing remembered outside a request; jobs (listeners run in the request, ADR 0028):
   `HaushaltKontext.fuer(id, ...)` with the transaction started inside, so no `@Transactional`/`@ApplicationModuleListener` on the entry method (`fuer` warns otherwise); none: `KEIN_HAUSHALT`, reads empty, saving
   fails). Don't filter business entities by hand; native SQL and tables with mixed rows (standard rows with
   `haushalt_id IS NULL`) aren't filtered and must use `HaushaltKontext.id()`; their entity carries

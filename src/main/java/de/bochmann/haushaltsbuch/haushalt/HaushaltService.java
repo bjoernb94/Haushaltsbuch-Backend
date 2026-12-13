@@ -21,9 +21,13 @@ public class HaushaltService {
 
 	private final ApplicationEventPublisher ereignisse;
 
-	HaushaltService(HaushaltRepository haushaltRepository, ApplicationEventPublisher ereignisse) {
+	private final HaushaltStandAbfrage haushaltStandAbfrage;
+
+	HaushaltService(HaushaltRepository haushaltRepository, ApplicationEventPublisher ereignisse,
+			HaushaltStandAbfrage haushaltStandAbfrage) {
 		this.haushaltRepository = haushaltRepository;
 		this.ereignisse = ereignisse;
+		this.haushaltStandAbfrage = haushaltStandAbfrage;
 	}
 
 	/**
@@ -44,7 +48,9 @@ public class HaushaltService {
 			throw new KonfliktException("User %s already belongs to household %s."
 					.formatted(nutzerId, vorhanden.getId()));
 		});
-		return haushaltRepository.saveAndFlush(new Haushalt(nutzerId, waehrung, komponenten)).getId();
+		UUID id = haushaltRepository.saveAndFlush(new Haushalt(nutzerId, waehrung, komponenten)).getId();
+		haushaltStandAbfrage.vergessen();
+		return id;
 	}
 
 	/**
@@ -82,6 +88,7 @@ public class HaushaltService {
 		haushalt.waehrungSetzen(waehrung);
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		haushaltRepository.flush();
+		haushaltStandAbfrage.vergessen();
 		return HaushaltAntwort.aus(haushalt);
 	}
 
@@ -103,6 +110,7 @@ public class HaushaltService {
 		haushalt.komponentenSetzen(komponenten);
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		haushaltRepository.flush();
+		haushaltStandAbfrage.vergessen();
 		return HaushaltAntwort.aus(haushalt);
 	}
 
@@ -122,6 +130,7 @@ public class HaushaltService {
 				haushaltRepository.delete(haushalt);
 			}
 			haushaltRepository.flush();
+			haushaltStandAbfrage.vergessen();
 		});
 	}
 

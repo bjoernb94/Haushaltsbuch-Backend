@@ -10,7 +10,8 @@ import java.util.UUID;
  * {@code haushalt} implementiert, damit {@code shared} nicht von diesem Modul abhängt.
  * <p>
  * Die Implementierung darf nicht über JPA lesen: Sie läuft, während Hibernate eine Session öffnet
- * und dafür den Haushalt ermittelt.
+ * und dafür den Haushalt ermittelt. Sie merkt sich das Ergebnis je Anfrage (Hibernate fragt bei jeder Session), ohne
+ * Anfrage nicht.
  */
 public interface HaushaltAbfrage {
 

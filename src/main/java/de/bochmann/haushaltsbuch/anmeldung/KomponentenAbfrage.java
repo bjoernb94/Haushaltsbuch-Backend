@@ -7,7 +7,8 @@ import java.util.UUID;
 
 /**
  * Liefert die gebuchten Komponenten des Haushalts, dem ein Nutzer angehört. Wird vom Modul
- * {@code haushalt} implementiert, damit die Security-Konfiguration nicht von diesem Modul abhängt.
+ * {@code haushalt} implementiert, damit die Security-Konfiguration nicht von diesem Modul abhängt. Die
+ * Implementierung liest höchstens einmal je Anfrage, damit eine Änderung ab der nächsten greift.
  */
 public interface KomponentenAbfrage {
 

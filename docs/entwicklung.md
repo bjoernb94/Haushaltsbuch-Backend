@@ -97,7 +97,7 @@ Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.Haushalt
 
 - `SecurityConfig` (Modul `anmeldung`) ordnet die API-Pfade der Fachmodule ihren Komponenten zu (Tabelle in der
   [API](api.md#komponenten)) und prüft sie bei jeder Anfrage über `KomponentenAbfrage`
-  (implementiert im Modul `haushalt`). **Neue Endpunkte eines Fachmoduls müssen unter dessen
+  (implementiert im Modul `haushalt`), sodass eine Änderung ab der nächsten Anfrage greift. **Neue Endpunkte eines Fachmoduls müssen unter dessen
   API-Pfad liegen**; ein Endpunkt außerhalb ist für jeden angemeldeten Nutzer erreichbar.
 - Die Nutzer-ID im Code ist immer die Keycloak-ID (Claim `sub`), als `UUID` ermittelt über
   `AngemeldeterNutzer.id(...)`; Name und E-Mail über `AngemeldeterNutzer.claims(...)` aus dem
@@ -130,9 +130,11 @@ Criteria, `findById`, `deleteById`, Massenlöschen per JPQL) auf den aktuellen H
 `haushalt_id` beim Anlegen selbst. Fachmodule filtern also nicht selbst; eine fremde ID ist
 schlicht „nicht gefunden“ (404).
 
-- **Aktueller Haushalt** (`HaushaltKontext`): im Request der Haushalt des angemeldeten Nutzers,
-  einmal je Request ermittelt (`HaushaltAbfrage`, implementiert im Modul `haushalt` per JDBC). Seine Währung, die
-  Zielwährung von Summen, liefert `HaushaltKontext.waehrung()`.
+- **Aktueller Haushalt** (`HaushaltKontext`): im Request der Haushalt des angemeldeten Nutzers (`HaushaltAbfrage`).
+  Seine Währung, die Zielwährung von Summen, liefert `HaushaltKontext.waehrung()`. Eine Anfrage liest ID, Währung und
+  Komponenten des Haushalts nur einmal: `haushalt.HaushaltStandAbfrage` implementiert `HaushaltAbfrage` und
+  `KomponentenAbfrage`, liest per JDBC (Hibernate fragt beim Öffnen jeder Session) und merkt sich das Ergebnis je
+  Anfrage und Nutzer; ohne Request nicht. Ändert eine Anfrage den Haushalt, verwirft `HaushaltService` das Gemerkte.
 - **Ohne Request** (Jobs): `HaushaltKontext.fuer(haushaltId, () -> …)`; die
   Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
   Einstiegsmethode trägt deshalb kein `@Transactional` (auch kein `@ApplicationModuleListener`, das
