@@ -20,19 +20,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Ein Vertrag mit den gespeicherten Angaben (wie in {@link VertragAnfrage}, Kategorie als Objekt) und
- * den berechneten in {@code berechnet}. Die gespeicherten Angaben schickt die SPA beim Ändern
- * unverändert zurück; {@code berechnet} nie. {@code betrag} ist berechnet (der heute gültige Preis aus
- * {@code preise}, bei einem beendeten Vertrag der an seinem letzten Tag gültige; der Eintrag hat {@code art}
- * {@code AKTUELL}) und wird beim Ändern ignoriert, ebenso {@code art} und {@code betragErrechnet}. Ist seit dem
- * letzten Speichern eine Stufe der Preissteigerung fällig geworden, ist {@code betrag} diese
- * ({@code betragErrechnet}); {@code preise} enthält nur Gespeichertes. {@code preissteigerungBetrachtetBis} schickt
- * die SPA unverändert an die Vorschau, damit sie gelöschte Stufen nicht wieder anlegt; beim Ändern wird er ignoriert.
- * <p>
- * Alle Beträge, auch die berechneten, sind reine Zahlen in {@code waehrung} (ADR 0030).
- *
- * @param unterbrechungen sortiert nach {@code von}; die SPA schickt beim Ändern die IDs der verbleibenden als
- *        {@code unterbrechungIds}, an die Vorschau die verbleibenden selbst
+ * Ein Vertrag mit den gespeicherten Angaben (wie in {@link VertragAnfrage}, Kategorie als Objekt) und den berechneten
+ * in {@code berechnet}. Bedeutung der Felder, auch welche die SPA beim Ändern zurückschickt:
+ * {@code docs/api/vertraege.md}, Abschnitt „Antwort“.
  */
 record VertragAntwort(
 		UUID id,
@@ -64,25 +54,8 @@ record VertragAntwort(
 		VertragBerechnet berechnet) {
 
 	/**
-	 * Zum Stichtag berechnet, ändert sich also mit der Zeit.
-	 *
-	 * @param kostenProMonat {@code betrag} auf einen Monat umgerechnet
-	 * @param kostenImJahr Summe der Abbuchungen im Kalenderjahr {@code jahr}, jede mit ihrem Preis; ab einem Termin
-	 *        der Prognose mit dem prognostizierten
-	 * @param kostenImJahrMitPrognose ob {@code kostenImJahr} einen prognostizierten Preis enthält („inkl. Prognose“)
-	 * @param jahr das laufende Jahr laut Backend, für die Beschriftung „Kosten &lt;Jahr&gt;“
-	 * @param eigenerAnteil der eigene Anteil an den Kosten; leer ohne Anteil unter 100&nbsp;% (dann sind die vollen
-	 *        Kosten der eigene Anteil)
-	 * @param einmalkosten Summe aller Einmalkosten, unabhängig vom Jahr und mit dem vollen Betrag; ohne Einträge 0
-	 * @param vertragsende der letzte Vertragstag ({@code gekuendigtZum} bzw. Laufzeitende ohne Verlängerung, das
-	 *        frühere); leer bei offenem Ende
-	 * @param aktuellerBeginn Beginn der letzten Phase: nach einer Unterbrechung der Tag der Wiederaufnahme, sonst
-	 *        {@code beginn}; ab ihm zählen Laufzeit und Verlängerung
-	 * @param wiederaufnahme wann sich der Vertrag wieder aufnehmen lässt; leer, wenn nicht (nur gekündigt oder beendet)
-	 * @param naechstePreisaenderung der nächste Eintrag nach dem heute gültigen, sonst der erste der Prognose; leer,
-	 *        wenn keiner bekannt ist
-	 * @param prognose die nächsten drei Preise aus der Preissteigerung; leer ohne Regel
-	 * @param preisverlauf die Punkte für das Diagramm, sortiert
+	 * Zum Stichtag berechnet, ändert sich also mit der Zeit; Felder siehe {@code docs/api/vertraege.md}, Abschnitt
+	 * „Antwort“.
 	 */
 	record VertragBerechnet(
 			Vertragsstatus status,
@@ -101,10 +74,7 @@ record VertragAntwort(
 			Kuendigung kuendigung) {
 	}
 
-	/**
-	 * Der eigene Anteil an {@code betrag} (je Abbuchung), {@code kostenProMonat} und {@code kostenImJahr}, jeder aus
-	 * dem ungerundeten Wert gerechnet und dann gerundet (ADR 0011).
-	 */
+	/** {@code berechnet.eigenerAnteil}, siehe {@code docs/api/vertraege.md}, Abschnitt „Antwort“. */
 	record VertragEigenerAnteil(BigDecimal betrag, BigDecimal kostenProMonat, BigDecimal kostenImJahr) {
 	}
 

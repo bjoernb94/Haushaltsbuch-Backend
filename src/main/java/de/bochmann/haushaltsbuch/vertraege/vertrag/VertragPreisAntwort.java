@@ -6,13 +6,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/**
- * Ein Eintrag der Preisliste in der Antwort, wie in {@link VertragPreisAnfrage}.
- *
- * @param art {@link Preiszeilenart#AKTUELL} bei genau dem Eintrag, aus dem {@code betrag} des Vertrags stammt (bzw.
- *        auf dem er aufbaut, wenn er errechnet ist)
- * @param automatisch vom Backend aus der Preissteigerung angelegt; beim Ändern unverändert zurückschicken
- */
+/** Ein Eintrag der Preisliste in der Antwort; Felder siehe {@code docs/api/vertraege.md}, Abschnitt „Preise“. */
 record VertragPreisAntwort(LocalDate gueltigAb, BigDecimal betrag, Preiszeilenart art, boolean automatisch) {
 
 	static VertragPreisAntwort aus(Preiszeile preis) {

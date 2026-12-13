@@ -21,26 +21,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Angaben des Formulars „Neuer Vertrag“. Der Status wird nicht mitgeschickt, sondern berechnet;
- * gekündigt ist ein Vertrag mit {@code gekuendigtZum}.
+ * Angaben des Formulars „Neuer Vertrag“. Bedeutung und Regeln der Felder: {@code docs/api/vertraege.md}, Abschnitt
+ * „Vertrag anlegen“. Regeln über mehrere Felder prüft {@link Vertragsregeln} am Vertrag.
  *
- * @param bezeichnung leer, wenn der Anbieter als Name genügt
- * @param waehrung ISO-Code der Währung aller Beträge des Vertrags (ADR 0030), die SPA belegt neue Verträge mit der des
- *        Haushalts vor; die Beträge sind reine Zahlen. Beim Ändern wird nichts umgerechnet
- * @param preise Preise mit Gültigkeitsdatum in beliebiger Reihenfolge, der früheste ab {@code beginn}; der heute
- *        gültige ist der Betrag des Vertrags. Regeln über mehrere Felder prüft {@link Vertragsregeln} am Vertrag
- * @param anteilProzent eigener Anteil an einem geteilten Vertrag (1–100, eine Nachkommastelle); leer = 100&nbsp;%.
- *        Übersichten zählen nur diesen Anteil der Kosten, Beträge und Abbuchungen bleiben die vollen
- * @param einmalkosten einmalige Kosten wie eine Anschlussgebühr in beliebiger Reihenfolge, auch leer; Pflicht, damit
- *        ein {@code PUT} ohne das Feld sie nicht still löscht. Sie zählen nicht zu den laufenden Kosten
- * @param preissteigerung „Preis steigt regelmäßig“; leer, wenn nicht. Daraus rechnet das Backend die Prognose
- * @param preisgarantieBis bis einschließlich dieses Tages rechnet die Prognose keine Erhöhung ein; auch ohne Regel
- * @param erinnerungSonderkuendigung „Vor jeder Preiserhöhung daran erinnern“, im Formular standardmäßig an; wird nur
- *        gespeichert und angezeigt
- * @param kuendbar {@code false} z.&nbsp;B. für den Rundfunkbeitrag; dann werden {@code verlaengerung} und
- *        {@code kuendigungsfristMonate} nicht gespeichert, {@code beginn} und {@code laufzeitende} bleiben (#67)
- * @param beginn Vertragsbeginn und Anker des Zahlungsrhythmus: ab diesem Tag wird im Takt der Zahlweise abgebucht
- * @param gekuendigtZum gesetzt, wenn gekündigt; ein vergangenes Datum erfasst einen beendeten Vertrag
+ * @param einmalkosten Pflicht, auch leer, damit ein {@code PUT} ohne das Feld sie nicht still löscht
  */
 record VertragAnfrage(
 		@NotNull @Size(max = Feldlaengen.ANBIETER) String anbieter,

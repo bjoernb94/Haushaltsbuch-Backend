@@ -11,10 +11,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Ein Eintrag der Einmalkosten beim Anlegen und Ändern, {@code betrag} in der Währung des Vertrags. Fällig vor dem
- * Beginn oder nach dem Ende ist erlaubt, z.&nbsp;B. vorab bezahlte Hardware.
- *
- * @param bezeichnung wofür die Kosten anfallen; im Formular „Wofür“
+ * Ein Eintrag der Einmalkosten beim Anlegen und Ändern; Felder siehe {@code docs/api/vertraege.md}, Abschnitt
+ * „Einmalkosten“.
  */
 record VertragEinmalkostenAnfrage(
 		@NotNull @Size(max = Feldlaengen.BEZEICHNUNG) String bezeichnung,

@@ -12,7 +12,7 @@ import java.time.LocalDate;
 
 /**
  * Eine Zeile der Einmalkosten in der Vorschau: geprüft wie {@code VertragEinmalkostenAnfrage}, aber ohne Pflicht.
- * Ohne Bezeichnung, Betrag oder Fälligkeit ignoriert die Vorschau die Zeile.
+ * Unvollständige Zeilen ignoriert die Vorschau ({@code docs/api/vertraege.md}, Abschnitt „Vorschau“).
  */
 public record VertragVorschauEinmalkosten(
 		@Size(max = Feldlaengen.BEZEICHNUNG) @Nullable String bezeichnung,

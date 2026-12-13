@@ -8,10 +8,8 @@ import java.time.LocalDate;
 import java.util.Set;
 
 /**
- * Ein Eintrag der Preisliste in der Vorschau, wie {@code VertragPreisAntwort}.
- *
- * @param automatisch bei einer Zeile der Anfrage wie dort angegeben (ungeprüft), bei einer neuen {@code true}
- * @param neu eine fällige Stufe der Preissteigerung, die erst das Speichern anlegt; die SPA schickt sie nicht mit
+ * Ein Eintrag der Preisliste in der Vorschau, wie {@code VertragPreisAntwort} plus {@code neu}; siehe
+ * {@code docs/api/vertraege.md}, Abschnitt „Vorschau“.
  */
 public record VertragVorschauPreisAntwort(LocalDate gueltigAb, BigDecimal betrag, Preiszeilenart art, boolean automatisch,
 		boolean neu) {

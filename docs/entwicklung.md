@@ -191,6 +191,12 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   `VertragVorschauAnfrage`) nimmt nur die Felder der Berechnung, über ein kleineres Interface
   (`Berechnungsangaben`), das auch die Bereinigung vor der Berechnung enthält; so rechnen Vorschau und
   gespeicherter Vertrag gleich. Ihre Prüfungen gleichen denen beim Anlegen, nur ohne `NotNull` (Test wie oben).
+- **Bedeutung der Felder** steht nur in der Doku des Endpunkts, für die SPA wie für den Code: im Dokument des Moduls
+  unter [`api/`](api/vertraege.md), bei Modulen ohne eigenes Dokument (`haushalt`, `nutzer`) in [`api.md`](api.md).
+  Das Javadoc eines DTOs verweist auf den Abschnitt dort (z.&nbsp;B. `docs/api/vertraege.md`, Abschnitt „Preise“;
+  Abschnittsname statt Anker, der bricht beim Umbenennen still) und sagt nur, was für den Code gilt: warum ein Feld
+  Pflicht ist (`einmalkosten`, damit ein `PUT` ohne das Feld nichts löscht), welche Klasse eine Regel prüft, warum es
+  ein eigenes Schema gibt. Ändert sich die Bedeutung, ändert sich nur die Doku.
 - **Texte** bereinigt `shared.eingabe.Textbereinigung` zentral beim Lesen des JSON
   ([API](api.md#texte)); Pflichttexte brauchen `@NotNull`, kein `@NotBlank`, und der Code trimmt nicht selbst.
   Muss ein Text unverändert bleiben (Passwort), bekommt er `@Unbereinigt` und als Pflichtfeld `@NotEmpty`, weil

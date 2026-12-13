@@ -14,12 +14,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Die Regel „Preis steigt regelmäßig“ beim Anlegen und Ändern. Ob der Wert zur Art passt, prüft
- * {@link Vertragsregeln} am Vertrag.
- *
- * @param prozent nur bei {@link Steigerungsart#PROZENT}, z.&nbsp;B. 2,5
- * @param betrag nur bei {@link Steigerungsart#BETRAG}, in der Währung des Vertrags
- * @param naechsteAm Datum der nächsten Erhöhung, Anker im Rhythmus wie {@code beginn} für die Abbuchungen; darf vergangen sein
+ * Die Regel „Preis steigt regelmäßig“ beim Anlegen und Ändern; Felder siehe {@code docs/api/vertraege.md}, Abschnitt
+ * „Preissteigerung“. Ob der Wert zur Art passt, prüft {@link Vertragsregeln} am Vertrag.
  */
 record VertragPreissteigerungAnfrage(
 		@NotNull Steigerungsart art,

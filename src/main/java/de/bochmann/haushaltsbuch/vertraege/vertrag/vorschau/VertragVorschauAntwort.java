@@ -15,21 +15,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * Ergebnis der Vorschau: was Zusammenfassung und Statuszeilen des Formulars zeigen, wie in {@code berechnet} eines
- * gespeicherten Vertrags. Fehlt eine Angabe für einen Wert, ist er {@code null} (die SPA zeigt „Noch offen“).
- *
- * @param betrag der aktuelle Preis wie am gespeicherten Vertrag; leer ohne {@code beginn} oder vollständige Preiszeile
- * @param preise die vollständigen Preiszeilen, wie sie nach dem Speichern wären: sortiert und mit {@code art} wie
- *        {@code preise} eines gespeicherten Vertrags, dazu mit {@code neu} die fälligen Stufen der Preissteigerung,
- *        die das Speichern anlegt; leer ohne {@code beginn} oder vollständige Preiszeile
- * @param kostenProMonat braucht Preis und Zahlweise
- * @param eigenerAnteil nur bei einem Anteil unter 100&nbsp;% und mit Preis
- * @param naechstePreisaenderung angekündigt oder Prognose; leer, wenn keine bekannt ist
- * @param prognose die nächsten drei Preise; leer ohne oder mit unvollständiger Preissteigerung
- * @param einmalkosten Summe der vollständigen Einmalkosten; leer ohne solche
- * @param kuendigung wie {@code berechnet.kuendigung} eines gespeicherten Vertrags
- * @param vorschlagNaechsteAm Vorschlag für {@code preissteigerung.naechsteAm}: {@code beginn} plus einen Rhythmus;
- *        leer ohne {@code beginn} oder {@code preissteigerung.rhythmus}
+ * Ergebnis der Vorschau: was Zusammenfassung und Statuszeilen des Formulars zeigen, gerechnet wie {@code berechnet}
+ * eines gespeicherten Vertrags. Felder und wann sie {@code null} sind: {@code docs/api/vertraege.md}, Abschnitt
+ * „Vorschau“.
  */
 public record VertragVorschauAntwort(
 		@Nullable BigDecimal betrag,
@@ -42,11 +30,7 @@ public record VertragVorschauAntwort(
 		Kuendigung kuendigung,
 		@Nullable LocalDate vorschlagNaechsteAm) {
 
-	/**
-	 * Der eigene Anteil an {@code betrag} und {@code kostenProMonat}; den Anteil am Jahr zeigt das Formular nicht.
-	 *
-	 * @param kostenProMonat braucht zusätzlich die Zahlweise
-	 */
+	/** {@code eigenerAnteil} der Vorschau, siehe {@code docs/api/vertraege.md}, Abschnitt „Vorschau“. */
 	public record VertragVorschauEigenerAnteil(BigDecimal betrag, @Nullable BigDecimal kostenProMonat) {
 	}
 

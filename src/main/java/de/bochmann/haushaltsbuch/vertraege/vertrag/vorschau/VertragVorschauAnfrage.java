@@ -24,19 +24,10 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Die Formularwerte für die Vorschau (Zusammenfassung und Statuszeilen). Bedeutung und Prüfungen wie in
- * {@code VertragAnfrage}, aber außer {@code kuendbar} darf alles fehlen, weil das Formular noch halb ausgefüllt sein
- * kann: Ein fehlender Wert ist kein Fehler, nur das Ergebnis, das ihn braucht, bleibt leer. Ohne {@code beginn} rechnet
- * sie ohne Preise, weil der erste ab dem Beginn gilt. Unvollständige Zeilen (Preis ohne Datum oder Betrag,
- * Einmalkosten ohne Bezeichnung, Betrag oder Fälligkeit, Preissteigerung ohne alle Angaben) ignoriert die Vorschau.
- * Ungültige Werte lehnt sie ab wie das Speichern, damit sie nichts für Werte zeigt, die sich nicht speichern lassen:
- * Feldregeln hier, Regeln über mehrere Felder der Service ({@link Vertragsregeln}).
- *
- * @param waehrung wie beim Speichern; ohne Angabe rundet die Vorschau auf zwei Nachkommastellen und prüft
- *        {@code Nachkommastellen} nicht
- * @param preissteigerungBetrachtetBis aus der Antwort des gespeicherten Vertrags, unverändert; leer bei einem neuen
- * @param unterbrechungen die verbleibenden des gespeicherten Vertrags, ohne die im Formular zum Entfernen markierten;
- *        leer bei einem neuen. Kündigung und Laufzeit zählen ab der letzten Wiederaufnahme
+ * Die Formularwerte für die Vorschau; Bedeutung der Felder, was fehlen darf und welche Zeilen sie ignoriert:
+ * {@code docs/api/vertraege.md}, Abschnitt „Vorschau“. Feldregeln wie in {@code VertragAnfrage}, aber außer
+ * {@code kuendbar} ohne Pflicht, weil das Formular noch halb ausgefüllt sein kann; Regeln über mehrere Felder prüft der
+ * Service ({@link Vertragsregeln}), damit die Vorschau nichts für Werte zeigt, die sich nicht speichern lassen.
  */
 public record VertragVorschauAnfrage(
 		@ErlaubteWaehrung @Nullable String waehrung,
