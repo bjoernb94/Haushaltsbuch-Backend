@@ -195,11 +195,22 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   leer dort nicht zu `null` wird.
 - **Fach-Entities** erben von `shared.fachdaten.FachEntity`: UUID, Haushalt (siehe
   [Trennung der Haushalte](#trennung-der-haushalte)), `@Version` und Audit-Spalten (Spalten siehe
-  [Datenbank](#datenbank)). ID, Version, Audit-Spalten und `pruefeVersion` stammen aus
+  [Datenbank](#datenbank)). ID, Version, Audit-Spalten und `versionPruefen` stammen aus
   `shared.fachdaten.VersionierteEntity`; davon erben auch änderbare Objekte außerhalb der Fachdaten wie der
   `Haushalt` (ohne Haushaltstrennung und Aggregatregeln).
+- **Methodennamen der Entities:**
+  - **Lesen:** `get…`/`is…` liefern nur gespeicherte Werte, Listen und Mengen als unveränderliche Kopie, bei Bedarf
+    sortiert (`getPreise()`, `isKuendbar()`). Methoden ohne Präfix mit einem Substantiv als Namen bauen daraus ein
+    abgeleitetes Objekt, meist für die Berechnung (`daten()`, `preisliste()`, `anteil()`).
+  - **Ändern und Prüfen:** Es gibt keine JavaBean-Setter. Änderungen laufen über fachliche Methoden, die die Regeln
+    und die Version beachten. Sie heißen nach dem Muster Objekt + Infinitiv (`waehrungSetzen`, `mitgliedEntfernen`,
+    `versionPruefen`, `regelnPruefen`). Betrifft eine Methode das ganze Objekt, heißt sie nur nach dem Verb
+    (`setzen`, `wiederaufnehmen`).
+  - **Parameter:** Braucht eine fachliche Methode viele Angaben, fasst ein kleiner Record im Paket der Entity sie
+    zusammen. Das DTO wird dafür nicht verwendet, weil es Version und Validierung mitbringt. Beispiel:
+    `Wiederaufnahme` für `Vertrag.wiederaufnehmen`. Was der Service selbst ermittelt, bleibt ein eigener Parameter.
 - **Version:** DTOs liefern `version` aus. Beim `PUT` ruft der Service
-  `entity.pruefeVersion(dto.version())`, bevor er Felder ändert, beim `DELETE` mit dem Parameter
+  `entity.versionPruefen(dto.version())`, bevor er Felder ändert, beim `DELETE` mit dem Parameter
   `@RequestParam long version`, bevor er löscht (erst `findById`, dann `delete`, damit Unbekanntes 404 ergibt); eine veraltete Version wirft
   `KonfliktException` (409 `KONFLIKT`). Gleichzeitige Speichervorgänge bildet die
   Fehlerbehandlung ebenfalls auf 409 ab. Hibernate erhöht die Version erst beim Schreiben, daher

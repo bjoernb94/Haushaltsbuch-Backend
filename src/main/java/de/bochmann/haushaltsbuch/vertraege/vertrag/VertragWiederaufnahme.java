@@ -36,4 +36,10 @@ record VertragWiederaufnahme(
 		@Nullable Verlaengerung verlaengerung,
 		@Min(0) @Max(24) @Nullable Integer kuendigungsfristMonate,
 		@Positive @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN) @Nullable BigDecimal betrag) implements Wiederaufnahmeangabe {
+
+	/** Die Angaben für {@link Vertrag#wiederaufnehmen}, ohne {@code version}. */
+	Wiederaufnahme wiederaufnahme() {
+		return new Wiederaufnahme(datum, laufzeitende, verlaengerung, kuendigungsfristMonate, betrag);
+	}
+
 }
