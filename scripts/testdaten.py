@@ -61,6 +61,8 @@ class Fall:
     status: str | None = None
     # Erwartetes berechnet.kostenImJahr; None prüft es nicht.
     kosten_im_jahr: Decimal | None = None
+    # Erwartetes berechnet.kostenImJahrMitPrognose; None prüft es nicht (hängt bei vielen Fällen vom Datum ab).
+    mit_prognose: bool | None = None
     # Erwartetes berechnet.kuendigung.zum; None prüft es nicht.
     zum: date | None = None
     # Erwartetes berechnet.kuendigung.kuendigenBis; None prüft es nicht.
@@ -312,6 +314,8 @@ def pruefe_berechnung(fall, anfrage, antwort):
         fehler.append(f"{len(antwort['unterbrechungen'])} Unterbrechungen statt {fall.unterbrechungen}")
     if fall.kosten_im_jahr is not None and Decimal(str(berechnet["kostenImJahr"])) != fall.kosten_im_jahr:
         fehler.append(f"kostenImJahr {berechnet['kostenImJahr']} statt {fall.kosten_im_jahr}")
+    if fall.mit_prognose is not None and berechnet["kostenImJahrMitPrognose"] != fall.mit_prognose:
+        fehler.append(f"kostenImJahrMitPrognose {berechnet['kostenImJahrMitPrognose']} statt {fall.mit_prognose}")
     einmalkosten = sum((Decimal(str(eintrag["betrag"])) for eintrag in fall.felder.get("einmalkosten", [])),
                        Decimal(0))
     if Decimal(str(berechnet["einmalkosten"])) != einmalkosten:
@@ -394,7 +398,35 @@ def einmalkosten_im_jahr(faelle, jahr):
     return summe.quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
+def laeuft(vertrag):
+    """Wie das Backend: zählt in laufendeVertraege und kostenProMonat."""
+    return vertrag["berechnet"]["status"] in ("AKTIV", "GEKUENDIGT")
+
+
+def im_jahr(vertrag):
+    """Wie das Backend: zählt in kostenImJahr, laufend oder mit Abbuchungen im Jahr (Preise sind größer 0)."""
+    return laeuft(vertrag) or Decimal(str(vertrag["berechnet"]["kostenImJahr"])) != 0
+
+
+def anteil(vertrag):
+    return Decimal(str(vertrag["anteilProzent"] or 100)) / 100
+
+
+def summen(vertraege):
+    """kostenProMonat und kostenImJahr wie das Backend aus den Werten je Vertrag: der Anteil ungerundet je Vertrag,
+    erst die Summe gerundet; der Monat aus der Summe der exakten Jahreswerte. Nur für Verträge in EUR."""
+    monate = {"MONATLICH": 1, "VIERTELJAEHRLICH": 3, "HALBJAEHRLICH": 6, "JAEHRLICH": 12}
+    pro_jahr = sum((Decimal(str(vertrag["betrag"])) * (12 // monate[vertrag["zahlweise"]]) * anteil(vertrag)
+                    for vertrag in vertraege if laeuft(vertrag)), Decimal(0))
+    im_jahr_summe = sum((Decimal(str(vertrag["berechnet"]["kostenImJahr"])) * anteil(vertrag)
+                         for vertrag in vertraege if im_jahr(vertrag)), Decimal(0))
+    cent = Decimal("0.01")
+    return (pro_jahr / 12).quantize(cent, ROUND_HALF_UP), im_jahr_summe.quantize(cent, ROUND_HALF_UP)
+
+
 def pruefe_uebersicht(sitzung, konto, heute):
+    status, vertraege = sitzung.anfrage("GET", "/api/vertraege")
+    erwarte(status, 200, f"{konto.email}: Liste", vertraege)
     status, antwort = sitzung.anfrage("GET", "/api/vertraege/uebersicht")
     erwarte(status, 200, f"{konto.email}: Übersicht", antwort)
     erwartet = einmalkosten_im_jahr(konto.faelle, heute.year)
@@ -408,6 +440,20 @@ def pruefe_uebersicht(sitzung, konto, heute):
     if antwort["umgerechnet"] != umgerechnet or (antwort["kursVom"] is not None) != umgerechnet:
         raise Abbruch(f"{konto.email}: umgerechnet {antwort['umgerechnet']}, kursVom {antwort['kursVom']} "
                       f"statt umgerechnet {umgerechnet}")
+    laufende = sum(1 for vertrag in vertraege if laeuft(vertrag))
+    if antwort["laufendeVertraege"] != laufende:
+        raise Abbruch(f"{konto.email}: laufendeVertraege {antwort['laufendeVertraege']} statt {laufende}")
+    mit_prognose = any(vertrag["berechnet"]["kostenImJahrMitPrognose"] for vertrag in vertraege if im_jahr(vertrag))
+    if antwort["kostenImJahrMitPrognose"] != mit_prognose:
+        raise Abbruch(f"{konto.email}: kostenImJahrMitPrognose {antwort['kostenImJahrMitPrognose']} "
+                      f"statt {mit_prognose}")
+    # Umgerechnete Summen rechnet das Skript nicht nach, dafür bräuchte es die Kurse der EZB; das Konto „nur-euro“
+    # prüft sie ohne Fremdwährung.
+    if not umgerechnet:
+        for name, erwartet in zip(("kostenProMonat", "kostenImJahr"), summen(vertraege)):
+            summe = antwort[name]
+            if (Decimal(str(summe["wert"])), summe["waehrung"]) != (erwartet, "EUR"):
+                raise Abbruch(f"{konto.email}: {name} {summe} statt {erwartet} EUR")
     # Die Testfälle mit Anteil laufen alle noch.
     hat_anteile = any(geteilt(fall) for fall in konto.faelle)
     if antwort["hatAnteile"] != hat_anteile:
@@ -494,6 +540,32 @@ def ende_bei_beginn_am_31(heute):
         jahr, monat = (jahr + 1, 1) if monat == 12 else (jahr, monat + 1)
 
 
+def abbuchungen_im_jahr(beginn, monate, jahr):
+    """Wie das Backend ohne Ende und Unterbrechung: ab Beginn im Takt der Zahlweise, immer vom Beginn aus gezählt."""
+    tage, k = [], 0
+    while (tag := plus_monate(beginn, k * monate)).year <= jahr:
+        if tag.year == jahr:
+            tage.append(tag)
+        k += 1
+    return tage
+
+
+def erhoehung_morgen(heute):
+    """Monatlich, Erhöhung um 1 € ab morgen, Abbuchungen im Raster von übermorgen: Bis zum 29.12. rechnet eine
+    Abbuchung im Jahr mit dem prognostizierten Preis (kostenImJahrMitPrognose), danach liegt keine mehr im Jahr."""
+    morgen = heute + timedelta(days=1)
+    beginn = vor_einem_jahr(heute + timedelta(days=2))
+    abbuchungen = abbuchungen_im_jahr(beginn, 1, heute.year)
+    erhoeht = sum(1 for tag in abbuchungen if tag >= morgen)
+    return Fall("Kosten im Jahr – Erhöhung ab morgen (inkl. Prognose bis 29.12.)", "KEINE_LAUFZEIT",
+                kosten_im_jahr=Decimal("9.99") * len(abbuchungen) + erhoeht, mit_prognose=erhoeht > 0,
+                prognose_ab=termine(morgen, 12, nach=heute),
+                prognose_betraege=[Decimal("10.99"), Decimal("11.99"), Decimal("12.99")],
+                felder={"beginn": beginn,
+                        "preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": 1.00, "rhythmus": "JAEHRLICH",
+                                            "naechsteAm": morgen.isoformat()}})
+
+
 def faelle_alles(heute):
     """Jeder Fall aus #77. Abstände mit Reserve zu den 45 Tagen, damit kurze Monate nichts kippen."""
 
@@ -560,6 +632,7 @@ def faelle_alles(heute):
         # Beginn im laufenden Jahr: Abbuchungen erst ab heute, je am heutigen Tag des Monats.
         Fall("Kosten im Jahr – Beginn heute", "KEINE_LAUFZEIT", felder={"beginn": heute},
              kosten_im_jahr=Decimal("9.99") * (13 - heute.month)),
+        erhoehung_morgen(heute),
         # Fremdwährungen (#30): Beträge am Vertrag in seiner Währung, die Übersicht rechnet in EUR um.
         Fall("Fremdwährung – USD", "KEINE_LAUFZEIT", felder={"waehrung": "USD"},
              aktueller_preis=Decimal("9.99")),
@@ -733,11 +806,17 @@ def faelle_ohne_fristen(heute):
     return [fall for fall in faelle_alles(heute) if fall.art not in ("KUENDIGEN_BIS", "MONATLICH_KUENDBAR")]
 
 
+def faelle_nur_euro(heute):
+    """Ohne Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann."""
+    return [fall for fall in faelle_alles(heute) if not in_fremdwaehrung(fall)]
+
+
 def konten(heute):
     return [
         Konto("alles", ALLE_KOMPONENTEN, faelle_alles(heute), 5),
         Konto("leer", {"VERTRAGSUEBERSICHT"}, [], 0),
         Konto("ohne-fristen", {"VERTRAGSUEBERSICHT"}, faelle_ohne_fristen(heute), 0),
+        Konto("nur-euro", {"VERTRAGSUEBERSICHT"}, faelle_nur_euro(heute), 5),
         Konto("ohne-vertragsbereich", {"PORTFOLIO"}, [], None),
     ]
 
