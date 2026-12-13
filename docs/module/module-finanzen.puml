@@ -1,5 +1,5 @@
 @startuml
-title <size:24>Buchungen</size>
+title <size:24>Finanzen</size>
 
 set separator none
 top to bottom direction
@@ -17,7 +17,7 @@ top to bottom direction
 
 System_Boundary("HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBackendApplication", $tags="") {
   Container_Boundary("HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBackendApplication", $tags="") {
-    Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Buchungen, "Buchungen", $techn="Module", $descr="", $tags="", $link="")
+    Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, "Finanzen", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }

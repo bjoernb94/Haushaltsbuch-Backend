@@ -32,7 +32,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `PUT /api/vertraege/{id}`         | `VERTRAGSUEBERSICHT` | Vertrag ändern, siehe [Verträge](api/vertraege.md#vertrag-ändern)     |
 | `DELETE /api/vertraege/{id}`      | `VERTRAGSUEBERSICHT` | Vertrag löschen, siehe [Verträge](api/vertraege.md#vertrag-löschen)    |
 | `POST /api/vertraege/{id}/wiederaufnahme` | `VERTRAGSUEBERSICHT` | Gekündigten Vertrag wieder aufnehmen, siehe [Wieder aufnehmen](api/vertraege.md#wieder-aufnehmen) |
-| `GET /api/vertraege/uebersicht`   | `VERTRAGSUEBERSICHT` | Kennzahlen, siehe [Verträge](api/vertraege.md#vertragsübersicht)         |
+| `GET /api/vertraege/uebersicht`   | `VERTRAGSUEBERSICHT` | Kennzahlen, siehe [Verträge](api/vertraege.md#übersicht-der-verträge)         |
 | `POST /api/vertraege/vorschau`    | `VERTRAGSUEBERSICHT` | Werte fürs Formular berechnen, siehe [Vorschau](api/vertraege.md#vorschau) |
 | `/actuator/health`                | öffentlich      | Health Check, inkl. Probes `liveness`/`readiness`|
 | `/actuator/health/systemstatus`   | öffentlich      | Status für die Login-Seite: `db`, `keycloak`     |
@@ -191,10 +191,13 @@ nutzen darf. Die Komponenten gehören seinem Haushalt und liegen in unserer Date
 
 | Komponente             | Modul        | API-Pfad              |
 |------------------------|--------------|-----------------------|
-| `FINANZUEBERSICHT`     | `buchungen`  | `/api/buchungen/**`   |
+| `FINANZUEBERSICHT`     | `finanzen`   | `/api/finanzen/**`    |
 | `VERTRAGSUEBERSICHT`   | `vertraege`  | `/api/vertraege/**`   |
 | `VERSORGUNGSVERTRAEGE` | `versorgung` | `/api/versorgung/**`  |
 | `PORTFOLIO`            | `portfolio`  | `/api/portfolio/**`   |
+
+Welcher Begriff zu welcher Komponente gehört (z.&nbsp;B. Finanzübersicht und Modul `finanzen`), steht im
+[Glossar](glossar.md).
 
 Das Backend prüft bei jeder Anfrage auf einen dieser Pfade, ob der Haushalt des Nutzers die
 Komponente gebucht hat, sonst **403** `KEIN_ZUGRIFF`, auch solange der Nutzer noch keinen Haushalt hat.
@@ -340,7 +343,7 @@ Die Währung steht einmal am Fachobjekt (z.&nbsp;B. `waehrung` am Vertrag), nich
   Summen über Objekte stehen in der Währung des Haushalts: Beträge in einer anderen rechnet das Backend beim Lesen
   mit den Referenzkursen der EZB um, gespeichert wird nur der Betrag in der Währung des Objekts
   ([ADR 0033](entscheidungen/0033-summen-in-der-haushaltswaehrung.md)). Welcher Kurs gilt und was ohne Kurs passiert,
-  steht beim Endpunkt, z.&nbsp;B. in der [Vertragsübersicht](api/vertraege.md#vertragsübersicht).
+  steht beim Endpunkt, z.&nbsp;B. in der [Übersicht der Verträge](api/vertraege.md#übersicht-der-verträge).
 - **Währungen** sind ISO-Codes aus dem Schema `Waehrung`, in der Reihenfolge des Designs: `EUR`, `USD`, `GBP`, `CHF`,
   `DKK`, `SEK`, `NOK`, `PLN`, `CZK`, `HUF`, `RON`, `ISK`, `TRY`. Jeder Haushalt hat eine Währung, die neue Fachobjekte
   vorbelegt; gespeichert wird die des Objekts, ein Wechsel des Haushalts ändert nichts Bestehendes.
@@ -367,7 +370,7 @@ ISO-8601 in UTC (`2026-10-31T19:21:54Z`).
 
 ## Fachendpunkte
 
-Regeln für alle Endpunkte der Fachmodule (Verträge, Buchungen …); die Endpunkte selbst stehen im Dokument des
+Regeln für alle Endpunkte der Fachmodule (Verträge, Finanzen …); die Endpunkte selbst stehen im Dokument des
 Moduls (siehe oben).
 
 - **Methoden:** `GET` liest, `POST` legt an (**201** mit `Location`-Header und dem angelegten

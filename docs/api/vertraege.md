@@ -4,7 +4,9 @@ Endpunkte des Moduls Verträge für die SPA. Was für alle Endpunkte gilt (Anmel
 Datenformate, Methoden und `version`), steht in der [API](../api.md).
 
 Komponente `VERTRAGSUEBERSICHT`. Datumsangaben und Beträge im Format aus
-[Geldbeträge und Datum](../api.md#geldbeträge-und-datum).
+[Geldbeträge und Datum](../api.md#geldbeträge-und-datum). Die Fachbegriffe und ihre Namen in Code, API und Datenbank
+stehen im [Glossar](../glossar.md#verträge); „Vertragsübersicht“ meint dort die Komponente, die Kennzahlen heißen
+[Übersicht der Verträge](#übersicht-der-verträge).
 
 ## Fehlercodes
 
@@ -146,7 +148,7 @@ ist der zuletzt gezahlte `AKTUELL`. `art` wird beim Ändern ignoriert.
 
 Einmalige Kosten wie Anschlussgebühr, Aufnahmegebühr oder Hardware. Sie zählen **nicht** zu den laufenden Kosten
 (`kostenProMonat`, `kostenImJahr`), sondern stehen getrennt in `berechnet.einmalkosten` und in der
-[Übersicht](#vertragsübersicht). `einmalkosten` ist Pflicht, damit ein `PUT` ohne das Feld sie nicht still löscht;
+[Übersicht](#übersicht-der-verträge). `einmalkosten` ist Pflicht, damit ein `PUT` ohne das Feld sie nicht still löscht;
 ohne Einmalkosten schickt die SPA `[]`. Fällig vor `beginn` oder nach dem Vertragsende ist erlaubt (z.&nbsp;B.
 vorab bezahlte Hardware); gleiche Einträge auch (zwei Geräte am selben Tag).
 
@@ -495,7 +497,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
   | jede andere | `null` | gespeicherte Angaben verletzen sie (Altdaten); korrigieren lässt sich das über [Ändern](#vertrag-ändern) |
 - **404** `NICHT_GEFUNDEN`: unbekannte ID oder Vertrag eines anderen Haushalts.
 
-## Vertragsübersicht
+## Übersicht der Verträge
 
 `GET /api/vertraege/uebersicht` → **200** mit den Kennzahlen für die Kachel auf der Startseite und den
 Kopf der Seite „Verträge“, zum heutigen Tag berechnet:

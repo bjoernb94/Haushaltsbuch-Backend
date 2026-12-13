@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Kennzahlen der Verträge für die Startseite und die Seite „Verträge“, gerechnet in {@link Vertragsuebersicht}.
- * Bedeutung der Felder: {@code docs/api/vertraege.md}, Abschnitt „Vertragsübersicht“.
+ * Bedeutung der Felder: {@code docs/api/vertraege.md}, Abschnitt „Übersicht der Verträge“.
  */
 record VertragsuebersichtAntwort(
 		int laufendeVertraege,
@@ -29,7 +29,7 @@ record VertragsuebersichtAntwort(
 
 	/**
 	 * Nur was die Kachel braucht, nicht der ganze Vertrag (Datensparsamkeit); Felder siehe
-	 * {@code docs/api/vertraege.md}, Abschnitt „Vertragsübersicht“.
+	 * {@code docs/api/vertraege.md}, Abschnitt „Übersicht der Verträge“.
 	 */
 	record AnstehendeKuendigung(
 			UUID id,

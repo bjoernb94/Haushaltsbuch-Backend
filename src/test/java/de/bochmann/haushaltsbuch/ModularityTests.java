@@ -18,7 +18,7 @@ class ModularityTests {
 	private final ApplicationModules modules = ApplicationModules.of(HaushaltsbuchBackendApplication.class);
 
 	@Test
-	void verifiesModularStructure() {
+	void modulstrukturIstGueltig() {
 		modules.verify();
 	}
 
@@ -27,7 +27,7 @@ class ModularityTests {
 	 * Die Dateien sind eingecheckt; ändert sich die Modulstruktur, zeigt der Diff das mit an.
 	 */
 	@Test
-	void writesDocumentation() throws IOException {
+	void schreibtDokumentation() throws IOException {
 		new Documenter(modules, Documenter.Options.defaults().withOutputFolder(DOKU.toString()))
 				.writeDocumentation();
 		try (Stream<Path> dateien = Files.list(DOKU)) {

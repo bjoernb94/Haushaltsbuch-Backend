@@ -531,10 +531,10 @@ zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. 
 ## Build und Tests
 
 ```bash
-./mvnw verify                                     # Build inkl. aller Tests
-./mvnw test -Dtest=ModularityTests                # einzelne Testklasse
-./mvnw test -Dtest=SecurityConfigTests#healthIsPublic   # einzelne Testmethode
-./mvnw spring-boot:build-image -DskipTests        # Container-Image bauen
+./mvnw verify                                                # Build inkl. aller Tests
+./mvnw test -Dtest=ModularityTests                           # einzelne Testklasse
+./mvnw test -Dtest=SecurityConfigTests#healthIstOeffentlich  # einzelne Testmethode
+./mvnw spring-boot:build-image -DskipTests                   # Container-Image bauen
 ```
 
 Integrationstests starten PostgreSQL per Testcontainers und benötigen daher eine laufende
@@ -722,6 +722,17 @@ laufen unter Linux und macOS, also auch mit dessen Bash 3.2 und BSD-Werkzeugen: 
   Dependabot-PR: je fehlgeschlagenem Job der Schritt und nur die aussagekräftigen Zeilen (fehlgeschlagene
   Tests mit Meldung, Compiler- und GitHub-Fehler), ohne die Stacktraces, die Tests absichtlich ins Log
   schreiben. `-l <lauf-id>` wertet einen bestimmten Lauf aus; das ganze Log liegt in `target/ci-fehler/`.
+
+## Namen und Sprache
+
+- **Fachbegriffe deutsch**, mit dem Namen aus dem [Glossar](glossar.md): in Klassen, Methoden, Feldern, Tabellen,
+  API-Pfaden und auch in Testklassen und Testmethoden (`healthIstOeffentlich`, nicht `healthIsPublic`). Umlaute
+  werden umschrieben (`Kuendigung`, `vertraege`).
+- **Technische Rollen als englische Endung:** `Controller`, `Service`, `Repository`, `Config`, `Tests`, `Exception`
+  (`VertragController`, `KonfliktException`); ebenso feste Namen aus Bibliotheken (`HealthIndicator`, `@TenantId`,
+  `setUp`).
+- **Fehler:** `code` deutsch, `detail` englisch (siehe [Fehler im Code](#fehler-im-code)).
+- **Neue Fachbegriffe** kommen erst ins Glossar, dann in den Code. „Konto“ ist immer das Nutzerkonto in Keycloak.
 
 ## Formatierung
 

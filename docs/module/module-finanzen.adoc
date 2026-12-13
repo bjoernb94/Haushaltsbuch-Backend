@@ -1,5 +1,5 @@
 [%autowidth.stretch, cols="h,a"]
 |===
 |Base package
-|`de.bochmann.haushaltsbuch.buchungen`
+|`de.bochmann.haushaltsbuch.finanzen`
 |===
