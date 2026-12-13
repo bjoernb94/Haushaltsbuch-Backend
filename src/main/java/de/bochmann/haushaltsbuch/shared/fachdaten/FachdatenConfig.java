@@ -19,7 +19,7 @@ import static org.springframework.data.web.config.EnableSpringDataWebSupport.Pag
 
 /**
  * Gemeinsame Konfiguration für Fachdaten: Trennung der Haushalte ({@link HaushaltTenantResolver}),
- * Auditing der {@link FachEntity} und Paging.
+ * Auditing der {@link VersionierteEntity}s (auch {@link FachEntity}) und Paging.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableJpaAuditing(auditorAwareRef = "angemeldeterNutzerAlsAuditor", dateTimeProviderRef = "auditZeit")

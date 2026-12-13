@@ -20,7 +20,6 @@ import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
-import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -54,6 +53,7 @@ class HaushaltTests {
 	@Test
 	void legtHaushaltMitNutzerAlsEinzigemMitgliedAn() {
 		UUID nutzerId = UUID.randomUUID();
+		anmelden(nutzerId);
 
 		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
@@ -89,7 +89,7 @@ class HaushaltTests {
 
 		// Als UNIQUE erkannt (FehlerBehandlung antwortet 409), ohne die Werte der Zeile, die ins Log gingen.
 		assertThatThrownBy(() -> haushaltRepository.saveAndFlush(
-				new Haushalt(nutzerId, Waehrung.EUR, Set.of(Komponente.FINANZUEBERSICHT), Instant.now())))
+				new Haushalt(nutzerId, Waehrung.EUR, Set.of(Komponente.FINANZUEBERSICHT))))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.satisfies(e -> assertThat(stackTrace(e)).doesNotContain(nutzerId.toString()))
 				.cause().isInstanceOfSatisfying(ConstraintViolationException.class, regel -> {

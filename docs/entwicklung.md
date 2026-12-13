@@ -189,7 +189,9 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   leer dort nicht zu `null` wird.
 - **Fach-Entities** erben von `shared.fachdaten.FachEntity`: UUID, Haushalt (siehe
   [Trennung der Haushalte](#trennung-der-haushalte)), `@Version` und Audit-Spalten (Spalten siehe
-  [Datenbank](#datenbank)).
+  [Datenbank](#datenbank)). ID, Version, Audit-Spalten und `pruefeVersion` stammen aus
+  `shared.fachdaten.VersionierteEntity`; davon erben auch änderbare Objekte außerhalb der Fachdaten wie der
+  `Haushalt` (ohne Haushaltstrennung und Aggregatregeln).
 - **Version:** DTOs liefern `version` aus. Beim `PUT` ruft der Service
   `entity.pruefeVersion(dto.version())`, bevor er Felder ändert, beim `DELETE` mit dem Parameter
   `@RequestParam long version`, bevor er löscht (erst `findById`, dann `delete`, damit Unbekanntes 404 ergibt); eine veraltete Version wirft
@@ -421,7 +423,7 @@ gemeinsamen Container (`TestcontainersConfiguration.postgres()`): Flyway bis zur
 die neue Migration und das Ergebnis prüfen, z.&nbsp;B. `PreisGueltigAbMigrationTests`.
 
 Fach-Entities erben von `shared.fachdaten.FachEntity` (ID, Haushalt, `@Version`, Audit-Spalten) und brauchen in
-ihrer Tabelle diese Spalten:
+ihrer Tabelle diese Spalten (eine `VersionierteEntity` wie der Haushalt dieselben ohne `haushalt_id`):
 
 ```sql
 id            UUID PRIMARY KEY,
@@ -435,7 +437,8 @@ geaendert_von UUID
 
 Spring Data füllt die Audit-Spalten automatisch; `*_von` ist die Keycloak-ID des angemeldeten
 Nutzers (leer ohne Anmeldung). Sie werden gespeichert, aber noch nicht ausgeliefert
-([#42](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/42)).
+([#42](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/42)). Fachlich bedeuten sie nichts: Braucht ein
+Objekt z.&nbsp;B. einen Verantwortlichen, bekommt es dafür ein eigenes Feld statt `angelegt_von`.
 
 Die Tabelle `nutzer` speichert nur die Keycloak-ID; E-Mail, Name und Passwort liegen
 ausschließlich in Keycloak, die gebuchten Komponenten beim [Haushalt](#haushalte).
