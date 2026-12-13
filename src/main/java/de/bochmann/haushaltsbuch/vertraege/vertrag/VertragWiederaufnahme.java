@@ -1,16 +1,13 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Kuendigungsfrist;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeangabe;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -34,8 +31,8 @@ record VertragWiederaufnahme(
 		@NotNull @PlausiblesDatum LocalDate datum,
 		@PlausiblesDatum @Nullable LocalDate laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
-		@Min(0) @Max(24) @Nullable Integer kuendigungsfristMonate,
-		@Positive @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN) @Nullable BigDecimal betrag) implements Wiederaufnahmeangabe {
+		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
+		@Preisbetrag @Nullable BigDecimal betrag) implements Wiederaufnahmeangabe {
 
 	/** Die Angaben für {@link Vertrag#wiederaufnehmen}, ohne {@code version}. */
 	Wiederaufnahme wiederaufnahme() {

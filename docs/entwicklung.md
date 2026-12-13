@@ -289,6 +289,15 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
   denselben Code wiederverwenden, auch modulübergreifend. Andere Bedeutung: neuer Name, keine Modul-Präfixe.
 - **Regeln über mehrere Felder** sind Aggregatregeln, siehe [Aggregatregeln](#aggregatregeln), keine
   Klassen-Constraints an Anfragen. Anfragen tragen nur Regeln für einzelne Felder.
+- **Feldregeln an einer Stelle:** Prüfen mehrere Anfragen dasselbe Feld (z.&nbsp;B. Anlegen, Ändern, Vorschau und
+  Wiederaufnahme eines Vertrags), steht jede Grenze nur einmal. Mehrere Regeln eines Felds werden eine
+  zusammengesetzte Regel: eine Constraint-Annotation mit `@Constraint(validatedBy = {})`, die die einzelnen Regeln
+  trägt (`shared.geld.Preisbetrag`, `vertraege.vertrag.regeln.Anteil`); eine einzelne Länge eine Konstante
+  (`@Size(max = Feldlaengen.ANBIETER)`). Ohne `@ReportAsSingleViolation`: So melden Feldfehler und `x-regeln` weiter
+  die einzelnen Regeln (`Positive`, `Digits`) mit ihren `parameter`n, und die SPA braucht keine neuen Codes
+  (`Regelparameter.einzelregeln`; `minimum` u.&nbsp;ä. setzt springdoc selbst). Pflicht (`@NotNull`) gehört nicht
+  hinein, weil sie sich zwischen Speichern und Vorschau unterscheidet. Dass gemeinsame Felder gleich geprüft werden,
+  hält ein Test fest (`VertragAnfragenTests`).
 - **Verstöße, die nur die Datenbank bemerkt** ([Regeln in der Datenbank](#regeln-in-der-datenbank)):
   `FehlerBehandlung` macht aus einem verletzten `UNIQUE` **409** `KONFLIKT` (zwei haben gleichzeitig dasselbe angelegt).
   Jeder andere verletzte Constraint (`CHECK`, `NOT NULL`, Fremdschlüssel) heißt, dass die Regel in der Anwendung
@@ -368,7 +377,8 @@ Beim Speichern ist zu beachten:
   Beträge innerhalb eines Fachobjekts sind `BigDecimal`, in Entity und DTO, eingegeben wie berechnet; Rechenhilfen in
   `shared.geld.Geld` (`normiert`, `gerundet`, `mal`, `geteilt`; die rundenden mit den Nachkommastellen der Währung,
   `Waehrung.nachkommastellen()`, 2 oder bei `ISK` 0). Request-DTOs prüfen sie mit
-  `@Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`, Preise u.&nbsp;ä. dazu mit `@Positive`;
+  `@Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`, Preise u.&nbsp;ä. mit `@Preisbetrag`
+  (dasselbe plus `@Positive`);
   die Währung ist dort ein `String` mit `@NotNull @ErlaubteWaehrung` (ein Enum scheiterte schon beim Lesen des JSON),
   der Service wandelt sie mit `Waehrung.aus`. Records mit Beträgen normieren sie im Konstruktor (`Geld.normiert`),
   damit derselbe Betrag aus Anfrage und Datenbank gleich ist.

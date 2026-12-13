@@ -25,7 +25,6 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Beschreibt die Feldregeln (Bean Validation) jedes Felds in der OpenAPI, damit die SPA sie vorab prüfen kann
@@ -91,12 +90,13 @@ class Regelbeschreibung implements ModelConverter {
 			if (feld == null) {
 				continue;
 			}
-			regeln(feld, eigenschaft.getConstraintDescriptors());
-			mindestlaenge(feld, eigenschaft.getConstraintDescriptors());
-			muster(feld, eigenschaft.getConstraintDescriptors());
+			var constraints = Regelparameter.einzelregeln(eigenschaft.getConstraintDescriptors());
+			regeln(feld, constraints);
+			mindestlaenge(feld, constraints);
+			muster(feld, constraints);
 			eigenschaft.getConstrainedContainerElementTypes().forEach(eintrag -> {
 				if (feld.getItems() != null) {
-					regeln(feld.getItems(), eintrag.getConstraintDescriptors());
+					regeln(feld.getItems(), Regelparameter.einzelregeln(eintrag.getConstraintDescriptors()));
 				}
 			});
 		}
@@ -133,7 +133,7 @@ class Regelbeschreibung implements ModelConverter {
 		feld.set$ref(SCHEMAS + Waehrung.class.getSimpleName());
 	}
 
-	private static void mindestlaenge(Schema<?> feld, Set<ConstraintDescriptor<?>> constraints) {
+	private static void mindestlaenge(Schema<?> feld, List<ConstraintDescriptor<?>> constraints) {
 		if (constraints.stream().anyMatch(constraint -> constraint.getAnnotation() instanceof NotEmpty)) {
 			if (feld.getMinItems() != null && feld.getMinItems() < 1) {
 				feld.setMinItems(1);
@@ -150,7 +150,7 @@ class Regelbeschreibung implements ModelConverter {
 		}
 	}
 
-	private static void muster(Schema<?> feld, Set<ConstraintDescriptor<?>> constraints) {
+	private static void muster(Schema<?> feld, List<ConstraintDescriptor<?>> constraints) {
 		constraints.stream()
 				.map(ConstraintDescriptor::getAnnotation)
 				.filter(Email.class::isInstance)
@@ -161,7 +161,7 @@ class Regelbeschreibung implements ModelConverter {
 	}
 
 	/** Sortiert, damit die eingecheckte Datei nicht von der Reihenfolge der Metadaten abhängt. */
-	private static void regeln(Schema<?> schema, Set<ConstraintDescriptor<?>> constraints) {
+	private static void regeln(Schema<?> schema, List<ConstraintDescriptor<?>> constraints) {
 		if (constraints.isEmpty()) {
 			return;
 		}

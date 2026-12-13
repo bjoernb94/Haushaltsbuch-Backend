@@ -163,7 +163,10 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   `felder` format; field codes are PascalCase like constraint names (`Unbekannt`). The SPA maps each field code to one
   text across all forms, so a code means exactly one rule with the same `parameter` app-wide (reuse it across modules for
   the same meaning, new name for a different one, no module prefixes). Request DTOs carry only single-field
-  constraints, no class-level ones. Rules over several fields are aggregate rules (ADR 0024, `docs/entwicklung.md` "Aggregatregeln"): a Spring-free
+  constraints, no class-level ones. A limit shared by several requests (contract create/update/preview/resume) lives
+  once: several constraints of a field as a composed constraint (`@Constraint(validatedBy = {})`, e.g. `Preisbetrag`,
+  `vertraege.vertrag.regeln.Anteil`), never `@ReportAsSingleViolation` (codes stay `Positive`, `Digits` …, expanded
+  by `Regelparameter.einzelregeln`), a single length as constant (`Feldlaengen`); `VertragAnfragenTests` compares them. Rules over several fields are aggregate rules (ADR 0024, `docs/entwicklung.md` "Aggregatregeln"): a Spring-free
   rule class returns all `shared.fehler.Verstoss`es, the entity overrides `FachEntity.regelverstoesse()`, which runs
   before every insert/update (also collection-only changes) and throws `UngueltigeEingabeException` with all of them.
   Paths are aggregate paths; the saving service maps them to its request (lists by business key, e.g. `gueltigAb`).
@@ -178,7 +181,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   `VARCHAR(40)`), the household has one as default and target of sums. Amounts inside an object are plain `BigDecimal`
   (column `<feld> NUMERIC(19, 2)`, JSON number), entered and computed alike; helpers in `shared.geld.Geld`; records
   normalise them with `Geld.normiert`. Request DTOs: amounts `@Digits(integer = Geld.VORKOMMASTELLEN, fraction =
-  Geld.NACHKOMMASTELLEN)` (+ `@Positive` for prices), currency a `String` with `@NotNull @ErlaubteWaehrung` (an enum
+  Geld.NACHKOMMASTELLEN)`, prices `@Preisbetrag` (`@Positive` + that), currency a `String` with `@NotNull @ErlaubteWaehrung` (an enum
   would fail as `ANFRAGE_UNGUELTIG`; `Regelbeschreibung` maps it to the `Waehrung` schema). `shared.geld.Betrag`
   (`{"wert": 12.34, "waehrung": "EUR"}`) is output-only, for amounts outside an object (overviews, sums over
   objects). 13 currencies (enum order = design order); never assume one: `Betrag` arithmetic only within a currency.
