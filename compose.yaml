@@ -1,5 +1,6 @@
-# Lokale Entwicklungsumgebung. Wird beim Start im dev-Profil automatisch durch
-# Spring Boot Docker Compose Support hochgefahren. Alle Zugangsdaten sind reine
+# Lokale Entwicklungsumgebung: PostgreSQL und Keycloak. Startet getrennt vom Backend
+# (Run Configuration „Umgebung starten“ oder `podman compose up -d`); der Docker Compose
+# Support von Spring Boot ist aus (`DOCKER_COMPOSE_ENABLED`). Alle Zugangsdaten sind reine
 # Dev-Defaults und lassen sich über Umgebungsvariablen bzw. eine .env-Datei überschreiben.
 services:
   postgres:

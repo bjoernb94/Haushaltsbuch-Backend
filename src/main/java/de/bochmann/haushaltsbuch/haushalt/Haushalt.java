@@ -30,7 +30,7 @@ import java.util.UUID;
 @Table(name = "haushalt")
 class Haushalt extends VersionierteEntity {
 
-	/** Optional, z.&nbsp;B. „Familie Muster“; bisher ohne Endpunkt zum Ändern. */
+	/** Reserviert für mehrere Mitglieder (#15); bisher nie gesetzt und nicht ausgeliefert. */
 	@Column(name = "name", length = 100)
 	private String name;
 
