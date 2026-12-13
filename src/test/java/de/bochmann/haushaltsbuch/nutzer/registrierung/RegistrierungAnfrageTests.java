@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;

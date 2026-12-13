@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.konto;
 
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;

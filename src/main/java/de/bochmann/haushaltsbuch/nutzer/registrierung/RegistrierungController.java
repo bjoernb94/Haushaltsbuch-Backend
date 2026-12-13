@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
 import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
 import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;

@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.konto;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,10 +19,13 @@ import java.util.UUID;
  * Implementiert {@link Persistable}, damit {@code save} einen neuen Nutzer per {@code persist}
  * anlegt statt per {@code merge}: Eine bereits vergebene ID führt so zu einem Fehler, statt
  * einen bestehenden Nutzer still zu überschreiben.
+ * <p>
+ * {@code public}, damit {@code nutzer.registrierung} Nutzer anlegen kann; für andere Module bleibt der Typ intern
+ * (Unterpaket, nicht Teil der Modul-API).
  */
 @Entity
 @Table(name = "nutzer")
-class Nutzer implements Persistable<UUID> {
+public class Nutzer implements Persistable<UUID> {
 
 	@Id
 	private UUID id;
@@ -36,7 +39,7 @@ class Nutzer implements Persistable<UUID> {
 	protected Nutzer() {
 	}
 
-	Nutzer(UUID id, Instant angelegtAm) {
+	public Nutzer(UUID id, Instant angelegtAm) {
 		this.id = id;
 		this.angelegtAm = angelegtAm;
 	}
@@ -46,7 +49,7 @@ class Nutzer implements Persistable<UUID> {
 		return id;
 	}
 
-	Instant getAngelegtAm() {
+	public Instant getAngelegtAm() {
 		return angelegtAm;
 	}
 

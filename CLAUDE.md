@@ -80,7 +80,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
 - Package by business domain, not by technical layer. Business modules split into topic subpackages (e.g.
   `vertraege.vertrag`, `vertraege.kategorie`, `vertraege.berechnung` for Spring-free calculations), each with its
   entity, repository, service, controller and DTOs; what other modules may use goes into the root package. Small
-  modules without topics (`nutzer`) stay flat. See `docs/entwicklung.md` "Aufbau eines Fachmoduls".
+  modules without topics (`haushalt`) stay flat. See `docs/entwicklung.md` "Aufbau eines Fachmoduls".
 - Schema is managed only by Flyway (`src/main/resources/db/migration`); Hibernate runs with
   `ddl-auto: validate`, so every new entity needs a migration. Enums: `VARCHAR(40)` + `@Enumerated(STRING)`, no
   `CHECK` constraint. Child tables of an aggregate (e.g. `@ElementCollection` tables like `vertrag_preis`) reference
@@ -110,7 +110,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   may only read the session: any `getSession` extends it in Tomcat (ADR 0029). `/actuator/**` has its own stateless
   chain, and flash maps and `ServletRequestHandledEvent` are off, so nothing there touches the session (test in
   `SitzungControllerTests`). `POST /api/abmeldung` returns 204 and also ends the Keycloak session. Registration logs the
-  user in directly. Account deletion (`POST /api/nutzer/ich/loeschung`, `nutzer.KontoLoeschungService`) checks the password via
+  user in directly. Account deletion (`POST /api/nutzer/ich/loeschung`, `nutzer.konto.KontoLoeschungService`) checks the password via
   `Anmeldung.passwortPruefen` (wrong → field code `PasswortFalsch`, never 401), deletes our data in one transaction,
   only then the Keycloak account (404 counts as deleted; failure → `kontoGeloescht: false`, data stays deleted) and
   ends the session with `Anmeldung.beenden`. Unauthenticated requests get 401; SPA CSRF cookie (`XSRF-TOKEN`). The token endpoint
