@@ -5,6 +5,7 @@ import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
 import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
 import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException;
+import de.bochmann.haushaltsbuch.shared.security.NutzerId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,7 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.UUID;
 
@@ -47,10 +47,10 @@ class KontoLoeschungController {
 	@PostMapping
 	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = Anmeldung.ANMELDUNG_GESPERRT)
 	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = Probleme.KEYCLOAK_NICHT_ERREICHBAR)
-	KontoLoeschungAntwort kontoLoeschen(Authentication authentication,
+	KontoLoeschungAntwort kontoLoeschen(@NutzerId UUID nutzerId, Authentication authentication,
 			@Valid @RequestBody KontoLoeschungAnfrage anfrage, HttpServletRequest request,
 			HttpServletResponse response) {
-		boolean kontoGeloescht = kontoLoeschungService.loeschen(nutzerId(authentication), email(authentication),
+		boolean kontoGeloescht = kontoLoeschungService.loeschen(nutzerId, email(authentication),
 				anfrage.passwort());
 		// Ist das Konto gelöscht, hat Keycloak dessen Sitzungen schon beendet; sonst besteht die aus der Anmeldung noch.
 		anmeldung.beenden(request, response, !kontoGeloescht);
@@ -62,12 +62,6 @@ class KontoLoeschungController {
 	ProblemDetail anmeldungFehlgeschlagen(AnmeldungFehlgeschlagenException e) {
 		return Probleme.problem(HttpStatus.FORBIDDEN, Anmeldung.ANMELDUNG_GESPERRT,
 				"Account is disabled or temporarily locked.");
-	}
-
-	private static UUID nutzerId(Authentication authentication) {
-		// Kann nicht anonym erreicht werden (SecurityConfig), nur ein Token ohne gültiges sub.
-		return AngemeldeterNutzer.id(authentication)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 	}
 
 	/** Registrierte Nutzer haben immer eine E-Mail; fehlt sie, ist der Nutzer falsch angelegt (500). */

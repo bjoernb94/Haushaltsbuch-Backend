@@ -95,7 +95,9 @@ Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.Haushalt
   API-Pfad liegen**; ein Endpunkt außerhalb ist für jeden angemeldeten Nutzer erreichbar.
 - Die Nutzer-ID im Code ist immer die Keycloak-ID (Claim `sub`), als `UUID` ermittelt über
   `AngemeldeterNutzer.id(...)`; Name und E-Mail über `AngemeldeterNutzer.claims(...)` aus dem
-  Token der Anmeldung, nicht aus Keycloak.
+  Token der Anmeldung, nicht aus Keycloak. Controller bekommen die ID als Parameter `@NutzerId UUID nutzerId`
+  (`shared.security`): Ohne gültiges `sub` antwortet die Anfrage mit 401 `NICHT_ANGEMELDET`, bevor der Controller
+  läuft; in der OpenAPI-Beschreibung erscheint der Parameter nicht.
 - Keycloak-Rollen werden derzeit nicht ausgewertet. Werden sie später gebraucht (z.&nbsp;B. für einen
   Admin-Bereich), steht in `SecurityConfig`, wie sie übernommen werden.
 

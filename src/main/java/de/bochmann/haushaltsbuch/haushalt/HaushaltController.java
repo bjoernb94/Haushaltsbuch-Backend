@@ -3,12 +3,11 @@ package de.bochmann.haushaltsbuch.haushalt;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
-import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
+import de.bochmann.haushaltsbuch.shared.security.NutzerId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.UUID;
@@ -43,10 +41,10 @@ class HaushaltController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED) // für die OpenAPI-Beschreibung; den Status setzt ResponseEntity
 	@Fehlerantwort(status = HttpStatus.CONFLICT, code = Probleme.KONFLIKT)
-	ResponseEntity<HaushaltAntwort> haushaltEinrichten(Authentication authentication,
+	ResponseEntity<HaushaltAntwort> haushaltEinrichten(@NutzerId UUID nutzerId,
 			@Valid @RequestBody HaushaltAnfrage anfrage) {
-		HaushaltAntwort haushalt = haushaltService.einrichten(nutzerId(authentication),
-				Waehrung.aus(anfrage.waehrung()), anfrage.komponenten());
+		HaushaltAntwort haushalt = haushaltService.einrichten(nutzerId, Waehrung.aus(anfrage.waehrung()),
+				anfrage.komponenten());
 		// Der Haushalt hat keine ID im Pfad: Jeder Nutzer hat höchstens einen.
 		var location = ServletUriComponentsBuilder.fromCurrentRequest().build().toUri();
 		return ResponseEntity.created(location).body(haushalt);
@@ -55,8 +53,8 @@ class HaushaltController {
 	/** Noch kein Haushalt eingerichtet (Schritt 2 der Registrierung): 404 {@value Probleme#KEIN_HAUSHALT}. */
 	@GetMapping
 	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
-	HaushaltAntwort meinHaushalt(Authentication authentication) {
-		return haushaltService.haushalt(nutzerId(authentication));
+	HaushaltAntwort meinHaushalt(@NutzerId UUID nutzerId) {
+		return haushaltService.haushalt(nutzerId);
 	}
 
 	/**
@@ -65,10 +63,9 @@ class HaushaltController {
 	 */
 	@PutMapping("/waehrung")
 	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
-	HaushaltAntwort haushaltWaehrungAendern(Authentication authentication,
+	HaushaltAntwort haushaltWaehrungAendern(@NutzerId UUID nutzerId,
 			@Valid @RequestBody HaushaltWaehrungAenderung aenderung) {
-		return haushaltService.waehrungAendern(nutzerId(authentication), Waehrung.aus(aenderung.waehrung()),
-				aenderung.version());
+		return haushaltService.waehrungAendern(nutzerId, Waehrung.aus(aenderung.waehrung()), aenderung.version());
 	}
 
 	/**
@@ -77,16 +74,9 @@ class HaushaltController {
 	 */
 	@PutMapping("/komponenten")
 	@Fehlerantwort(status = HttpStatus.NOT_FOUND, code = Probleme.KEIN_HAUSHALT)
-	HaushaltAntwort haushaltKomponentenAendern(Authentication authentication,
+	HaushaltAntwort haushaltKomponentenAendern(@NutzerId UUID nutzerId,
 			@Valid @RequestBody HaushaltKomponentenAenderung aenderung) {
-		return haushaltService.komponentenAendern(nutzerId(authentication), aenderung.komponenten(),
-				aenderung.version());
-	}
-
-	private static UUID nutzerId(Authentication authentication) {
-		// Kann nicht anonym erreicht werden (SecurityConfig), nur ein Token ohne gültiges sub.
-		return AngemeldeterNutzer.id(authentication)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+		return haushaltService.komponentenAendern(nutzerId, aenderung.komponenten(), aenderung.version());
 	}
 
 }

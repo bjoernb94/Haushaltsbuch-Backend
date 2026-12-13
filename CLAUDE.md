@@ -118,7 +118,8 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
 - Access to business areas depends on the user's booked `Komponente` (stored in our DB, not as Keycloak
   roles): `SecurityConfig` maps `/api/buchungen|vertraege|versorgung|portfolio/**` to a component and
   checks it per request via `KomponentenAbfrage` (implemented in `haushalt`). New module endpoints must live
-  under their module's path. Use `AngemeldeterNutzer.id(...)` for the user ID (`sub`) as UUID and
+  under their module's path. Controllers get the user ID (`sub`) as parameter `@NutzerId UUID nutzerId` (401
+  `NICHT_ANGEMELDET` without a valid `sub`, hidden in OpenAPI), other code uses `AngemeldeterNutzer.id(...)`; use
   `AngemeldeterNutzer.claims(...)` for name/email: `GET /api/nutzer/ich` reads them from the login token,
   not from Keycloak (users don't edit their data in Keycloak; a future profile area must update the session).
 - Business data belongs to a household (module `haushalt`), not to a single user, so several users can share one

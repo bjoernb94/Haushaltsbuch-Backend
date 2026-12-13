@@ -1,15 +1,15 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
-import io.swagger.v3.oas.annotations.tags.Tag;
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
-import org.springframework.http.HttpStatus;
+import de.bochmann.haushaltsbuch.shared.security.NutzerId;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Profil des angemeldeten Nutzers. Name und E-Mail liegen in Keycloak und werden aus dem Token
@@ -21,13 +21,10 @@ import java.util.Map;
 @RequestMapping("/api/nutzer/ich")
 class ProfilController {
 
+	/** Die ID wird nicht gebraucht; {@link NutzerId} weist nur ein Token ohne gültiges {@code sub} mit 401 ab. */
 	@GetMapping
-	ProfilAntwort meinProfil(Authentication authentication) {
+	ProfilAntwort meinProfil(@NutzerId UUID nutzerId, Authentication authentication) {
 		Map<String, Object> claims = AngemeldeterNutzer.claims(authentication);
-		// Kann nicht anonym erreicht werden (SecurityConfig); Absicherung für Tokens ohne Claims.
-		if (claims.isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
-		}
 		return new ProfilAntwort(text(claims, "given_name"), text(claims, "family_name"), text(claims, "email"));
 	}
 
