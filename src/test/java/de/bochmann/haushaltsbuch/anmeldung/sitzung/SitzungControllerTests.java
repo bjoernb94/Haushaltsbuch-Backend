@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.anmeldung.sitzung;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestNutzer;
+import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException.Grund;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
@@ -12,34 +13,25 @@ import de.bochmann.haushaltsbuch.anmeldung.keycloak.KeycloakTokens;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
-import jakarta.servlet.http.HttpServletRequestWrapper;
 import org.junit.jupiter.api.Test;
-import org.mockito.stubbing.Answer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpServletRequest;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.springframework.test.web.servlet.result.PrintingResultHandler;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -51,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Restzeit der Sitzung in den Headern, {@code POST /api/sitzung/verlaengern} und dass {@code /actuator/**} die
- * Session nicht anfasst (#217).
+ * Session nicht anfasst (#217, mit Spring Session #5).
  */
 @IntegrationTest
 class SitzungControllerTests {
@@ -60,7 +52,7 @@ class SitzungControllerTests {
 			{"email": "max@example.org", "passwort": "Geheim123!"}
 			""";
 
-	/** {@code server.servlet.session.timeout}, Standard von Boot. */
+	/** {@code server.servlet.session.timeout}. */
 	private static final long SESSION_TIMEOUT = 1800;
 
 	private static final long SITZUNG_MAX = KeycloakRealmMock.SITZUNG_HOECHSTDAUER.toSeconds();
@@ -80,6 +72,9 @@ class SitzungControllerTests {
 	@Autowired
 	private JdbcClient jdbc;
 
+	@Autowired
+	private SessionRepository<?> sessions;
+
 	@Test
 	void anmeldungLiefertRestzeit() throws Exception {
 		MvcResult ergebnis = anmeldenMitErgebnis(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
@@ -90,9 +85,9 @@ class SitzungControllerTests {
 
 	@Test
 	void jedeAntwortUnterApiLiefertRestzeit() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 
-		MvcResult ergebnis = mockMvc.perform(get("/api/haushalt").session(session))
+		MvcResult ergebnis = mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isOk())
 				.andReturn();
 
@@ -103,9 +98,9 @@ class SitzungControllerTests {
 	/** Auch Fehlerantworten: Die Session besteht danach weiter. */
 	@Test
 	void fehlerantwortLiefertRestzeit() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 
-		mockMvc.perform(get("/api/gibt-es-nicht").session(session))
+		mockMvc.perform(get("/api/gibt-es-nicht").with(sitzung))
 				.andExpect(status().isNotFound())
 				.andExpect(header().exists(SitzungRestzeitFilter.REST))
 				.andExpect(header().exists(SitzungRestzeitFilter.MAX_REST));
@@ -114,9 +109,9 @@ class SitzungControllerTests {
 	/** Das Refresh Token beginnt nur mit einer Erneuerung neu und kann daher früher ablaufen als die Session. */
 	@Test
 	void refreshTokenBegrenztRestzeit() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(1500));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(1500));
 
-		MvcResult ergebnis = mockMvc.perform(get("/api/haushalt").session(session)).andReturn();
+		MvcResult ergebnis = mockMvc.perform(get("/api/haushalt").with(sitzung)).andReturn();
 
 		assertThat(rest(ergebnis)).isCloseTo(1500, within(2L));
 	}
@@ -131,20 +126,20 @@ class SitzungControllerTests {
 
 	@Test
 	void nachAbmeldungKeineRestzeit() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 
-		mockMvc.perform(post("/api/abmeldung").with(csrf()).session(session))
+		mockMvc.perform(post("/api/abmeldung").with(csrf()).with(sitzung))
 				.andExpect(status().isNoContent())
 				.andExpect(header().doesNotExist(SitzungRestzeitFilter.REST));
 	}
 
 	@Test
 	void verlaengernErneuertSofort() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(600));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(600));
 		when(tokenClient.erneuern("rt")).thenReturn(
 				new KeycloakTokens("rt-neu", Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT)));
 
-		MvcResult ergebnis = mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).session(session))
+		MvcResult ergebnis = mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).with(sitzung))
 				.andExpect(status().isNoContent())
 				.andReturn();
 
@@ -153,7 +148,7 @@ class SitzungControllerTests {
 		assertThat(rest(ergebnis)).isCloseTo(SESSION_TIMEOUT, within(2L));
 		// Das feste Ende verschiebt sich nicht.
 		assertThat(maxRest(ergebnis)).isCloseTo(SITZUNG_MAX, within(2L));
-		assertThat(session.getAttribute(KeycloakSitzung.ATTRIBUT))
+		assertThat(sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT))
 				.isInstanceOfSatisfying(KeycloakSitzung.class, s -> assertThat(s.refreshToken()).isEqualTo("rt-neu"));
 	}
 
@@ -166,39 +161,39 @@ class SitzungControllerTests {
 
 	@Test
 	void verlaengernOhneCsrfTokenAbgelehnt() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 
-		mockMvc.perform(post("/api/sitzung/verlaengern").session(session))
+		mockMvc.perform(post("/api/sitzung/verlaengern").with(sitzung))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("CSRF_TOKEN_UNGUELTIG"));
 	}
 
 	@Test
 	void verlaengernBeendeterKeycloakSitzungMeldetAb() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 		when(tokenClient.erneuern("rt"))
 				.thenThrow(new AnmeldungFehlgeschlagenException(Grund.UNGUELTIG, "Session not active"));
 
-		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).session(session))
+		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).with(sitzung))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"))
 				.andExpect(header().doesNotExist(SitzungRestzeitFilter.REST));
 
-		assertThat(session.isInvalid()).isTrue();
+		assertThat(sitzung.beendet(sessions)).isTrue();
 	}
 
 	@Test
 	void verlaengernOhneKeycloakMeldetNichtAb() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 		when(tokenClient.erneuern("rt"))
 				.thenThrow(new KeycloakNichtErreichbarException(new ResourceAccessException("Read timed out")));
 
-		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).session(session))
+		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).with(sitzung))
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"))
 				.andExpect(header().exists(SitzungRestzeitFilter.REST));
 
-		assertThat(session.isInvalid()).isFalse();
+		assertThat(sitzung.beendet(sessions)).isFalse();
 	}
 
 	/** Ohne bekanntes Ende keine Anmeldung, und die Sitzung bei Keycloak bleibt nicht offen. */
@@ -220,57 +215,98 @@ class SitzungControllerTests {
 
 	/**
 	 * Die SPA fragt den Systemstatus alle 30 s ab und schickt das Session-Cookie mit. Weder die Security-Kette noch
-	 * Spring MVC dürfen die Session dabei holen, sonst verlängert Tomcat sie; erneuert wird auch nichts.
+	 * Spring MVC dürfen die Session dabei holen, sonst verlängert Spring Session sie (letzter Zugriff, Ablauf);
+	 * erneuert wird auch nichts.
 	 */
 	@Test
 	void systemstatusFasstSessionNichtAn() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().minusSeconds(1), Instant.now().plusSeconds(SESSION_TIMEOUT));
-		List<String> zugriffe = new ArrayList<>();
+		TestSitzung sitzung = anmelden(Instant.now().minusSeconds(1), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		long zugriff = zurueckdatieren(sitzung);
 
-		mockMvc.perform(get("/actuator/health/systemstatus").session(session).with(sessionZugriffe(zugriffe)))
+		mockMvc.perform(get("/actuator/health/systemstatus").with(sitzung))
 				.andExpect(status().isOk())
 				.andExpect(header().doesNotExist(SitzungRestzeitFilter.REST));
 
-		assertThat(zugriffe).isEmpty();
+		assertThat(letzterZugriff(sitzung)).isEqualTo(zugriff);
 		verify(tokenClient, never()).erneuern(anyString());
 	}
 
 	@Test
 	void infoFasstSessionNichtAn() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
-		List<String> zugriffe = new ArrayList<>();
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		long zugriff = zurueckdatieren(sitzung);
 
-		mockMvc.perform(get("/actuator/info").session(session).with(sessionZugriffe(zugriffe)))
+		mockMvc.perform(get("/actuator/info").with(sitzung))
 				.andExpect(status().isOk());
 
-		assertThat(zugriffe).isEmpty();
+		assertThat(letzterZugriff(sitzung)).isEqualTo(zugriff);
 	}
 
 	/** Gegenprobe: Unter /api holt die Anwendung die Session, sonst wäre die Prüfung oben wertlos. */
 	@Test
 	void apiFasstSessionAn() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
-		List<String> zugriffe = new ArrayList<>();
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		long zugriff = zurueckdatieren(sitzung);
 
-		mockMvc.perform(get("/api/haushalt").session(session).with(sessionZugriffe(zugriffe)))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isOk());
 
-		assertThat(zugriffe).isNotEmpty();
+		assertThat(letzterZugriff(sitzung)).isGreaterThan(zugriff);
+	}
+
+	/**
+	 * Die Session liegt in der Datenbank, nicht im Speicher des Backends: Ein neu gestartetes Backend findet sie über
+	 * das Cookie wieder (#5).
+	 */
+	@Test
+	void sessionUeberstehtNeustart() throws Exception {
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+
+		assertThat(jdbc.sql("""
+						SELECT a.attribute_name FROM spring_session_attributes a
+						JOIN spring_session s ON s.primary_id = a.session_primary_id
+						WHERE s.session_id = ?
+						""")
+				.param(sitzung.id())
+				.query(String.class)
+				.list())
+				.contains(KeycloakSitzung.ATTRIBUT, HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
+				.andExpect(status().isOk());
+	}
+
+	/**
+	 * Lässt sich ein Attribut nach einem Update nicht mehr lesen (z. B. andere {@code serialVersionUID} in Spring
+	 * Security), gilt die Session als abgemeldet statt jeden Request mit 500 abzubrechen.
+	 */
+	@Test
+	void unlesbareSessionGiltAlsAbgemeldet() throws Exception {
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		jdbc.sql("""
+						UPDATE spring_session_attributes SET attribute_bytes = '\\x00'
+						WHERE session_primary_id = (SELECT primary_id FROM spring_session WHERE session_id = ?)
+						""")
+				.param(sitzung.id())
+				.update();
+
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"))
+				.andExpect(header().doesNotExist(SitzungRestzeitFilter.REST));
 	}
 
 	/** Nur Health und Info sind freigegeben, auch für Angemeldete: Die Kette unter /actuator kennt keine Anmeldung. */
 	@Test
 	void andereActuatorEndpunkteGesperrt() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300), Instant.now().plusSeconds(SESSION_TIMEOUT));
 
-		mockMvc.perform(get("/actuator/env").session(session))
+		mockMvc.perform(get("/actuator/env").with(sitzung))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"));
 	}
 
-	private MockHttpSession anmelden(Instant accessTokenAblauf, Instant refreshTokenAblauf) throws Exception {
-		return (MockHttpSession) anmeldenMitErgebnis(accessTokenAblauf, refreshTokenAblauf).getRequest()
-				.getSession(false);
+	private TestSitzung anmelden(Instant accessTokenAblauf, Instant refreshTokenAblauf) throws Exception {
+		return TestSitzung.aus(anmeldenMitErgebnis(accessTokenAblauf, refreshTokenAblauf));
 	}
 
 	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/haushalt} 404. */
@@ -287,31 +323,27 @@ class SitzungControllerTests {
 	}
 
 	/**
-	 * Merkt sich, welche Klasse die Session des Requests holt; ausgenommen MockMvc selbst, das den Request nach dem
-	 * Test protokolliert ({@link PrintingResultHandler}). Für Tomcat zählt jedes {@code getSession}, auch mit
-	 * {@code false}, als Zugriff und verlängert die Session.
+	 * Setzt den letzten Zugriff der Session in der Datenbank eine Minute zurück, damit ein Zugriff im Test sicher eine
+	 * spätere Zeit schreibt.
+	 *
+	 * @return der zurückgesetzte letzte Zugriff (ms seit 1970)
 	 */
-	private static RequestPostProcessor sessionZugriffe(List<String> zugriffe) {
-		return request -> {
-			MockHttpServletRequest spion = spy(request);
-			Answer<Object> merken = aufruf -> {
-				String aufrufer = StackWalker.getInstance().walk(frames -> frames
-						.map(StackWalker.StackFrame::getClassName)
-						.filter(klasse -> !klasse.startsWith("org.mockito") && !klasse.startsWith("net.bytebuddy")
-								&& !klasse.equals(MockHttpServletRequest.class.getName())
-								&& !klasse.equals(HttpServletRequestWrapper.class.getName())
-								&& !klasse.startsWith(SitzungControllerTests.class.getName()))
-						.findFirst()
-						.orElse("?"));
-				if (!aufrufer.equals(PrintingResultHandler.class.getName())) {
-					zugriffe.add(aufrufer);
-				}
-				return aufruf.callRealMethod();
-			};
-			doAnswer(merken).when(spion).getSession(anyBoolean());
-			doAnswer(merken).when(spion).getSession();
-			return spion;
-		};
+	private long zurueckdatieren(TestSitzung sitzung) {
+		jdbc.sql("""
+						UPDATE spring_session
+						SET last_access_time = last_access_time - 60000, expiry_time = expiry_time - 60000
+						WHERE session_id = ?
+						""")
+				.param(sitzung.id())
+				.update();
+		return letzterZugriff(sitzung);
+	}
+
+	private long letzterZugriff(TestSitzung sitzung) {
+		return jdbc.sql("SELECT last_access_time FROM spring_session WHERE session_id = ?")
+				.param(sitzung.id())
+				.query(Long.class)
+				.single();
 	}
 
 	private static long rest(MvcResult ergebnis) {

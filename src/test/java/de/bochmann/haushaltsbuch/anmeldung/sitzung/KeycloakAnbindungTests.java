@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.anmeldung.sitzung;
 
 import de.bochmann.haushaltsbuch.KeycloakTest;
+import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException.Grund;
 import de.bochmann.haushaltsbuch.anmeldung.keycloak.KeycloakTokenClient;
@@ -8,7 +9,7 @@ import de.bochmann.haushaltsbuch.anmeldung.keycloak.KeycloakTokens;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -37,36 +38,39 @@ class KeycloakAnbindungTests {
 	private MockMvc mockMvc;
 
 	@Autowired
+	private SessionRepository<?> sessions;
+
+	@Autowired
 	private KeycloakTokenClient tokenClient;
 
 	@Test
 	void registrierenAnmeldenUndAbmelden() throws Exception {
 		String email = neueEmail();
-		MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/registrierung").with(csrf())
+		TestSitzung sitzung = TestSitzung.aus(mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(registrierung(email)))
 				.andExpect(status().isCreated())
-				.andReturn().getRequest().getSession(false);
+				.andReturn());
 
 		// Nach der Registrierung direkt angemeldet, Profil aus dem echten Token.
-		mockMvc.perform(get("/api/nutzer/ich").session(session))
+		mockMvc.perform(get("/api/nutzer/ich").with(sitzung))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.email").value(email))
 				.andExpect(jsonPath("$.vorname").value("Max"))
 				.andExpect(jsonPath("$.name").value("Muster"));
-		String refreshToken = ((KeycloakSitzung) session.getAttribute(KeycloakSitzung.ATTRIBUT)).refreshToken();
+		String refreshToken = sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT).refreshToken();
 
-		mockMvc.perform(post("/api/abmeldung").with(csrf()).session(session))
+		mockMvc.perform(post("/api/abmeldung").with(csrf()).with(sitzung))
 				.andExpect(status().isNoContent());
 		// Die Abmeldung beendet auch die Sitzung bei Keycloak.
 		assertThatThrownBy(() -> tokenClient.erneuern(refreshToken))
 				.isInstanceOf(AnmeldungFehlgeschlagenException.class);
 
-		MockHttpSession neueSession = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
+		TestSitzung neueSitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\": \"%s\", \"passwort\": \"%s\"}".formatted(email, PASSWORT)))
 				.andExpect(status().isNoContent())
-				.andReturn().getRequest().getSession(false);
-		mockMvc.perform(get("/api/nutzer/ich").session(neueSession))
+				.andReturn());
+		mockMvc.perform(get("/api/nutzer/ich").with(neueSitzung))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.email").value(email));
 	}
@@ -103,14 +107,14 @@ class KeycloakAnbindungTests {
 				.isBetween(1790L, 1800L);
 		assertThat(Long.parseLong(anmeldung.getResponse().getHeader(SitzungRestzeitFilter.MAX_REST)))
 				.isBetween(35990L, 36000L);
-		MockHttpSession session = (MockHttpSession) anmeldung.getRequest().getSession(false);
-		String refreshToken = ((KeycloakSitzung) session.getAttribute(KeycloakSitzung.ATTRIBUT)).refreshToken();
+		TestSitzung sitzung = TestSitzung.aus(anmeldung);
+		String refreshToken = sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT).refreshToken();
 
-		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).session(session))
+		mockMvc.perform(post("/api/sitzung/verlaengern").with(csrf()).with(sitzung))
 				.andExpect(status().isNoContent())
 				.andExpect(header().exists(SitzungRestzeitFilter.REST));
 
-		assertThat(((KeycloakSitzung) session.getAttribute(KeycloakSitzung.ATTRIBUT)).refreshToken())
+		assertThat(sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT).refreshToken())
 				.isNotEqualTo(refreshToken);
 	}
 

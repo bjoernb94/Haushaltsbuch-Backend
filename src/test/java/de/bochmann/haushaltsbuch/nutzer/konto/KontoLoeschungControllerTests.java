@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.nutzer.konto;
 
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException.Grund;
 import de.bochmann.haushaltsbuch.anmeldung.GemockteAnmeldung;
@@ -20,7 +21,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.client.ResourceAccessException;
@@ -73,7 +73,7 @@ class KontoLoeschungControllerTests {
 
 	private UUID haushaltId;
 
-	private MockHttpSession session;
+	private TestSitzung sitzung;
 
 	/** Registrierter Nutzer mit einem Vertrag, angemeldet. */
 	@BeforeEach
@@ -81,12 +81,12 @@ class KontoLoeschungControllerTests {
 		nutzerRepository.save(new Nutzer(nutzerId, Instant.now()));
 		haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT));
 		GemockteAnmeldung.nimmtAn(context, email, PASSWORT, nutzerId);
-		session = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
+		sitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\": \"%s\", \"passwort\": \"%s\"}".formatted(email, PASSWORT)))
 				.andExpect(status().isNoContent())
-				.andReturn().getRequest().getSession(false);
-		mockMvc.perform(post("/api/vertraege").with(csrf()).session(session)
+				.andReturn());
+		mockMvc.perform(post("/api/vertraege").with(csrf()).with(sitzung)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"anbieter": "Streamingdienst", "bezeichnung": null,
@@ -113,7 +113,7 @@ class KontoLoeschungControllerTests {
 		verify(identitaetsanbieter).benutzerLoeschen(nutzerId);
 		// Nur die Sitzung der Passwortprüfung; die aus der Anmeldung hat Keycloak mit dem Konto beendet.
 		GemockteAnmeldung.abgemeldet(context, 1);
-		mockMvc.perform(get("/api/haushalt").session(session)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/haushalt").with(sitzung)).andExpect(status().isUnauthorized());
 	}
 
 	/** Abbruch nach Schritt 1 der Registrierung: Auch ohne Haushalt lässt sich das Konto löschen. */
@@ -123,13 +123,13 @@ class KontoLoeschungControllerTests {
 		String andereEmail = "ohne-haushalt-" + ohneHaushalt + "@example.org";
 		nutzerRepository.save(new Nutzer(ohneHaushalt, Instant.now()));
 		GemockteAnmeldung.nimmtAn(context, andereEmail, PASSWORT, ohneHaushalt);
-		var andereSession = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
+		var andereSitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"email\": \"%s\", \"passwort\": \"%s\"}".formatted(andereEmail, PASSWORT)))
 				.andExpect(status().isNoContent())
-				.andReturn().getRequest().getSession(false);
+				.andReturn());
 
-		mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).session(andereSession)
+		mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).with(andereSitzung)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"passwort\": \"%s\"}".formatted(PASSWORT)))
 				.andExpect(status().isOk())
@@ -155,7 +155,7 @@ class KontoLoeschungControllerTests {
 		assertThat(datenGeloescht()).isTrue();
 		// Die Sitzung aus der Anmeldung besteht bei Keycloak noch und wird beendet.
 		GemockteAnmeldung.abgemeldet(context, 2);
-		mockMvc.perform(get("/api/haushalt").session(session)).andExpect(status().isUnauthorized());
+		mockMvc.perform(get("/api/haushalt").with(sitzung)).andExpect(status().isUnauthorized());
 		assertThat(ausgabe.getAll())
 				.contains("Konto " + nutzerId + " konnte nach dem Löschen der Daten nicht in Keycloak gelöscht werden")
 				.doesNotContain(email);
@@ -199,7 +199,7 @@ class KontoLoeschungControllerTests {
 
 	@Test
 	void ohnePasswortUngueltig() throws Exception {
-		mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).session(session)
+		mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).with(sitzung)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"passwort\": \"\"}"))
 				.andExpect(status().isBadRequest())
@@ -240,7 +240,7 @@ class KontoLoeschungControllerTests {
 	}
 
 	private ResultActions loeschen(String passwort) throws Exception {
-		return mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).session(session)
+		return mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).with(sitzung)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"passwort\": \"%s\"}".formatted(passwort)));
 	}
@@ -257,7 +257,7 @@ class KontoLoeschungControllerTests {
 		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).contains(haushaltId);
 		assertThat(vertraege()).isOne();
 		verify(identitaetsanbieter, never()).benutzerLoeschen(any());
-		mockMvc.perform(get("/api/haushalt").session(session)).andExpect(status().isOk());
+		mockMvc.perform(get("/api/haushalt").with(sitzung)).andExpect(status().isOk());
 	}
 
 	private int vertraege() {

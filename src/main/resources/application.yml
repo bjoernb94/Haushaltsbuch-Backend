@@ -14,7 +14,7 @@ spring:
         # (Notizen, Namen …), und die Meldung landet im Log (docs/entwicklung.md, Logs).
         logServerErrorDetail: false
   mvc:
-    # Das Ereignis nach jedem Request nennt die Session-ID und holt dafür die Session; Tomcat verlängert sie dann,
+    # Das Ereignis nach jedem Request nennt die Session-ID und holt dafür die Session; das verlängert sie,
     # auch bei /actuator/** (#217). Niemand hört darauf.
     publish-request-handled-events: false
   jpa:
@@ -33,6 +33,10 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  # Sessions in der Datenbank (#5, ADR 0002), Tabellen aus der Flyway-Migration.
+  session:
+    jdbc:
+      initialize-schema: never
   # Timeouts für alle ausgehenden HTTP-Aufrufe (Keycloak: Token-Endpunkt, Schlüssel des Realms, Admin API;
   # EZB: Wechselkurse). Antwortet Keycloak nicht rechtzeitig, gibt es 503 KEYCLOAK_NICHT_ERREICHBAR. Der Health-Check
   # hat eigene 2 s (KeycloakConfig).
@@ -63,6 +67,12 @@ spring:
             # Endpunkt explizit statt über issuer-uri, damit der Start nicht
             # von der Erreichbarkeit von Keycloak (OIDC-Discovery) abhängt.
             token-uri: ${haushaltsbuch.keycloak.issuer-uri}/protocol/openid-connect/token
+
+server:
+  servlet:
+    session:
+      # Ablauf ohne Request; gleich lang wie SSO Session Idle im Realm (docs/betrieb.md, Sitzungsdauer).
+      timeout: 30m
 
 management:
   endpoints:

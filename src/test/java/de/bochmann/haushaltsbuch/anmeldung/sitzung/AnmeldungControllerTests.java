@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.anmeldung.sitzung;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.TestNutzer;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException.Grund;
@@ -18,8 +19,8 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
+import org.springframework.session.SessionRepository;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -51,6 +52,9 @@ class AnmeldungControllerTests {
 	private MockMvc mockMvc;
 
 	@Autowired
+	private SessionRepository<?> sessions;
+
+	@Autowired
 	private KeycloakTokenClient tokenClient;
 
 	@Autowired
@@ -65,9 +69,9 @@ class AnmeldungControllerTests {
 
 	@Test
 	void anmeldungLegtSessionAn() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300));
 
-		mockMvc.perform(get("/api/haushalt").session(session))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isOk());
 	}
 
@@ -102,12 +106,12 @@ class AnmeldungControllerTests {
 		UUID nutzerId = TestNutzer.anlegen(jdbc);
 		when(tokenClient.anmelden("max@example.org", "Geheim123!")).thenReturn(anmeldedaten(nutzerId, "rt"));
 
-		var session = (MockHttpSession) mockMvc.perform(post("/api/anmeldung").with(csrf())
+		var sitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON).content(ANFRAGE))
 				.andExpect(status().isNoContent())
-				.andReturn().getRequest().getSession(false);
+				.andReturn());
 
-		mockMvc.perform(get("/api/haushalt").session(session))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 	}
@@ -130,10 +134,10 @@ class AnmeldungControllerTests {
 				.andReturn();
 
 		verify(tokenClient).abmelden("rt-ohne-nutzer");
-		MockHttpSession session = (MockHttpSession) ergebnis.getRequest().getSession(false);
-		if (session != null) {
-			assertThat(session.getAttribute(KeycloakSitzung.ATTRIBUT)).isNull();
-			mockMvc.perform(get("/api/haushalt").session(session))
+		var sitzung = TestSitzung.fallsVorhanden(ergebnis);
+		if (sitzung.isPresent()) {
+			assertThat(sitzung.get().<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT)).isNull();
+			mockMvc.perform(get("/api/haushalt").with(sitzung.get()))
 					.andExpect(status().isUnauthorized());
 		}
 		assertThat(ausgabe.getAll())
@@ -192,71 +196,71 @@ class AnmeldungControllerTests {
 
 	@Test
 	void abmeldungBeendetAuchKeycloakSitzung() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300));
 
-		mockMvc.perform(post("/api/abmeldung").with(csrf()).session(session))
+		mockMvc.perform(post("/api/abmeldung").with(csrf()).with(sitzung))
 				.andExpect(status().isNoContent());
 
 		verify(tokenClient).abmelden("rt");
-		assertThat(session.isInvalid()).isTrue();
+		assertThat(sitzung.beendet(sessions)).isTrue();
 	}
 
 	@Test
 	void abgelaufenesTokenWirdErneuert() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().minusSeconds(1));
+		TestSitzung sitzung = anmelden(Instant.now().minusSeconds(1));
 		when(tokenClient.erneuern("rt")).thenReturn(tokens("rt-neu", Instant.now().plusSeconds(300)));
 
-		mockMvc.perform(get("/api/haushalt").session(session))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isOk());
 
 		verify(tokenClient).erneuern("rt");
-		assertThat(session.getAttribute(KeycloakSitzung.ATTRIBUT))
+		assertThat(sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT))
 				.isInstanceOfSatisfying(KeycloakSitzung.class, s -> assertThat(s.refreshToken()).isEqualTo("rt-neu"));
 	}
 
 	/** Keycloak nicht erreichbar: nicht abmelden, beim nächsten Request erneut versuchen. */
 	@Test
 	void nichtErreichbaresKeycloakBeimErneuernMeldetNichtAb() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().minusSeconds(1));
+		TestSitzung sitzung = anmelden(Instant.now().minusSeconds(1));
 		when(tokenClient.erneuern("rt"))
 				.thenThrow(new KeycloakNichtErreichbarException(new ResourceAccessException("Read timed out")));
 
-		mockMvc.perform(get("/api/haushalt").session(session))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isOk());
 
-		assertThat(session.isInvalid()).isFalse();
-		assertThat(session.getAttribute(KeycloakSitzung.ATTRIBUT))
+		assertThat(sitzung.beendet(sessions)).isFalse();
+		assertThat(sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT))
 				.isInstanceOfSatisfying(KeycloakSitzung.class, s -> assertThat(s.refreshToken()).isEqualTo("rt"));
 	}
 
 	/** Die Session im Backend endet trotzdem; die bei Keycloak läuft von selbst ab. */
 	@Test
 	void abmeldungGelingtAuchOhneKeycloak() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().plusSeconds(300));
+		TestSitzung sitzung = anmelden(Instant.now().plusSeconds(300));
 		doThrow(new KeycloakNichtErreichbarException(new ResourceAccessException("Read timed out")))
 				.when(tokenClient).abmelden("rt");
 
-		mockMvc.perform(post("/api/abmeldung").with(csrf()).session(session))
+		mockMvc.perform(post("/api/abmeldung").with(csrf()).with(sitzung))
 				.andExpect(status().isNoContent());
 
-		assertThat(session.isInvalid()).isTrue();
+		assertThat(sitzung.beendet(sessions)).isTrue();
 	}
 
 	@Test
 	void beendeteKeycloakSitzungMeldetAb() throws Exception {
-		MockHttpSession session = anmelden(Instant.now().minusSeconds(1));
+		TestSitzung sitzung = anmelden(Instant.now().minusSeconds(1));
 		when(tokenClient.erneuern("rt"))
 				.thenThrow(new AnmeldungFehlgeschlagenException(Grund.UNGUELTIG, "Session not active"));
 
-		mockMvc.perform(get("/api/haushalt").session(session))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"));
 
-		assertThat(session.isInvalid()).isTrue();
+		assertThat(sitzung.beendet(sessions)).isTrue();
 	}
 
 	/** Meldet einen Nutzer mit Haushalt an, sonst gäbe {@code /api/haushalt} 404. */
-	private MockHttpSession anmelden(Instant accessTokenAblauf) throws Exception {
+	private TestSitzung anmelden(Instant accessTokenAblauf) throws Exception {
 		UUID nutzerId = TestNutzer.anlegen(jdbc);
 		haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 		when(tokenClient.anmelden("max@example.org", "Geheim123!"))
@@ -267,7 +271,7 @@ class AnmeldungControllerTests {
 						.contentType(MediaType.APPLICATION_JSON).content(ANFRAGE))
 				.andExpect(status().isNoContent())
 				.andReturn();
-		return (MockHttpSession) ergebnis.getRequest().getSession(false);
+		return TestSitzung.aus(ergebnis);
 	}
 
 	private static KeycloakTokenClient.Anmeldedaten anmeldedaten(UUID kontoId, String refreshToken) {

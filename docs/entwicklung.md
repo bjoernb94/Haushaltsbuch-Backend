@@ -508,6 +508,11 @@ Keycloak-Zugriffe:
 - Der Health-Indikator `keycloakHealthIndicator` ist ein Mock und meldet vor jedem Test `UP`.
 - MockMvc baut ein eigenes `DispatcherServlet`, das nicht alle `spring.mvc.*`-Einstellungen übernimmt;
   `MockMvcWieImBetrieb` gleicht an, worauf Tests sich verlassen (`publish-request-handled-events`).
+- Sessions liegen auch in Tests per Spring Session in der Datenbank und werden über das Cookie gefunden; eine
+  `MockHttpSession` (`.session(...)`) sieht die Anwendung nicht. Tests mit echter Anmeldung über
+  `POST /api/anmeldung` nehmen das Cookie mit `TestSitzung.aus(ergebnis)` und schicken es mit `.with(sitzung)`;
+  Inhalt und Bestand der Session prüfen sie über das `SessionRepository` (`sitzung.attribut(...)`,
+  `sitzung.beendet(...)`).
 
 Statt der EZB liefert `FesteKurse` die Wechselkurse, in `@IntegrationTest` wie in `@ModuleTest`: an jedem Werktag
 derselbe Kurs je Währung (`FesteKurse.jeEuro`), kein Test geht ins Internet. Feinheiten der Umrechnung (Kurs am

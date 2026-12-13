@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
 import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;
 import de.bochmann.haushaltsbuch.anmeldung.GemockteAnmeldung;
@@ -19,7 +20,6 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ApplicationContext;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
@@ -78,14 +78,13 @@ class RegistrierungControllerTests {
 				.thenReturn(id);
 		GemockteAnmeldung.nimmtAn(context, "max@example.org", "geheim123", id);
 
-		MockHttpSession session = (MockHttpSession) mockMvc.perform(post("/api/registrierung").with(csrf())
+		TestSitzung sitzung = TestSitzung.aus(mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(anfrage("max@example.org")))
 				.andExpect(status().isCreated())
-				.andReturn().getRequest().getSession(false);
+				.andReturn());
 
-		assertThat(session).isNotNull();
-		mockMvc.perform(get("/api/haushalt").session(session))
+		mockMvc.perform(get("/api/haushalt").with(sitzung))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 

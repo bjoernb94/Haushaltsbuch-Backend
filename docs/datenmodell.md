@@ -35,6 +35,20 @@ erDiagram
         uuid id PK
         timestamptz angelegt_am
     }
+    spring_session {
+        character(36) primary_id PK
+        character(36) session_id UK
+        bigint creation_time
+        bigint last_access_time
+        integer max_inactive_interval
+        bigint expiry_time
+        varchar(100) principal_name "NULL"
+    }
+    spring_session_attributes {
+        character(36) session_primary_id PK, FK
+        varchar(200) attribute_name PK
+        bytea attribute_bytes
+    }
     vertrag {
         uuid id PK
         uuid haushalt_id
@@ -98,6 +112,7 @@ erDiagram
     haushalt ||..o{ vertrag : "haushalt_id"
     haushalt |o..o{ vertrag_kategorie : "haushalt_id"
     nutzer ||..o| haushalt_mitglied : "nutzer_id"
+    spring_session ||--o{ spring_session_attributes : "session_primary_id"
     vertrag ||--o{ vertrag_einmalkosten : "vertrag_id"
     vertrag ||--o{ vertrag_preis : "vertrag_id"
     vertrag ||--o{ vertrag_unterbrechung : "vertrag_id"
@@ -108,6 +123,7 @@ erDiagram
 
 | Modul | Tabellen |
 |-------|----------|
+| `anmeldung` | `spring_session`, `spring_session_attributes` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `nutzer` | `nutzer` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |

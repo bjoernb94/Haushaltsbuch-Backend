@@ -107,7 +107,10 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   refuses. Every `/api/**` response with a session carries `Sitzung-Rest`/`Sitzung-Max-Rest` (seconds,
   `SitzungRestzeitFilter`); `POST /api/sitzung/verlaengern` renews at once; SSO Session Max comes from the realm via the
   Admin API (`KeycloakRealm`, client built by `anmeldung.keycloak.KeycloakAdminClient`, also for `KeycloakIdentitaetsanbieter`). No endpoint
-  may only read the session: any `getSession` extends it in Tomcat (ADR 0029). `/actuator/**` has its own stateless
+  may only read the session: any `getSession` extends it (ADR 0029). Sessions live in PostgreSQL via Spring Session JDBC
+  (tables `spring_session*` from Flyway, cookie `SESSION`, `anmeldung.sitzung.SitzungsspeicherConfig`, ADR 0002): own JDBC
+  transactions (JPA would recurse via `HaushaltTenantResolver`), unreadable attributes after an update count as logged out.
+  MockMvc tests pass the cookie with `TestSitzung` (`.with(sitzung)`), never `MockHttpSession`. `/actuator/**` has its own stateless
   chain, and flash maps and `ServletRequestHandledEvent` are off, so nothing there touches the session (test in
   `SitzungControllerTests`). `POST /api/abmeldung` returns 204 and also ends the Keycloak session. Registration logs the
   user in directly. Account deletion (`POST /api/nutzer/ich/loeschung`, `nutzer.konto.KontoLoeschungService`) checks the password via

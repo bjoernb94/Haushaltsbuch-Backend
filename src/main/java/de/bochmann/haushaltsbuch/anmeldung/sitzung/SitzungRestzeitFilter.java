@@ -20,7 +20,7 @@ import java.time.Instant;
  * <li>{@value #REST}: bis zum Ablauf wegen Inaktivität ({@link KeycloakSitzung#restBisInaktiv})</li>
  * <li>{@value #MAX_REST}: bis zum festen Ende (*SSO Session Max*), lässt sich nicht verlängern</li>
  * </ul>
- * Als Header statt über einen Endpunkt, weil jeder Request mit Session sie bei Tomcat verlängert: Eine Abfrage kurz vor
+ * Als Header statt über einen Endpunkt, weil jeder Request, der die Session holt, sie verlängert: Eine Abfrage kurz vor
  * der Warnung würde die Sitzung selbst verlängern. Geschrieben wird erst, wenn die Antwort festgeschrieben wird, damit
  * die Werte den Stand nach dem Request zeigen (angemeldet, verlängert, abgemeldet).
  */
