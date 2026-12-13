@@ -10,6 +10,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.junit.jupiter.api.Test;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.RecordComponent;
 import java.util.Arrays;
 import java.util.List;
@@ -18,7 +19,11 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Die Anfragen der Verträge (Anlegen, Ändern, Vorschau) haben dieselben Felder und Prüfungen. */
+/**
+ * Die Anfragen der Verträge (Anlegen, Ändern, Vorschau, Wiederaufnahme) haben dieselben Felder und Prüfungen. Die
+ * Grenzen stehen je einmal (zusammengesetzte Regeln wie {@code Anteil}, Konstanten in {@code Feldlaengen}); diese Tests
+ * schlagen fehl, wenn eine Anfrage trotzdem anders prüft, z.&nbsp;B. eine Regel neben der zusammengesetzten.
+ */
 class VertragAnfragenTests {
 
 	/**
@@ -58,6 +63,28 @@ class VertragAnfragenTests {
 		pruefeWieBeimAnlegen(VertragVorschauPreis.class, VertragPreisAnfrage.class);
 		pruefeWieBeimAnlegen(VertragVorschauEinmalkosten.class, VertragEinmalkostenAnfrage.class);
 		pruefeWieBeimAnlegen(VertragVorschauPreissteigerung.class, VertragPreissteigerungAnfrage.class);
+	}
+
+	/**
+	 * Die Felder der Wiederaufnahme, die es auch beim Anlegen gibt, prüft sie gleich, nur ohne Pflicht: {@code datum}
+	 * wie ein Preis ab, {@code betrag} wie der Betrag eines Preises.
+	 */
+	@Test
+	void wiederaufnahmePrueftWieBeimAnlegen() throws Exception {
+		for (var feld : List.of("laufzeitende", "verlaengerung", "kuendigungsfristMonate")) {
+			assertThat(ohnePflicht(VertragWiederaufnahme.class, feld)).as(feld)
+					.containsExactlyElementsOf(ohnePflicht(VertragAnfrage.class, feld));
+		}
+		assertThat(ohnePflicht(VertragWiederaufnahme.class, "datum"))
+				.containsExactlyElementsOf(ohnePflicht(VertragPreisAnfrage.class, "gueltigAb"));
+		assertThat(ohnePflicht(VertragWiederaufnahme.class, "betrag"))
+				.containsExactlyElementsOf(ohnePflicht(VertragPreisAnfrage.class, "betrag"));
+	}
+
+	private static List<Annotation> ohnePflicht(Class<? extends Record> anfrage, String feld) throws Exception {
+		return Arrays.stream(anfrage.getMethod(feld).getAnnotations())
+				.filter(a -> !PFLICHT.contains(a.annotationType()))
+				.toList();
 	}
 
 	/** Die Zeilentypen der Vorschau statt der des Anlegens, für den Vergleich der Feldtypen. */

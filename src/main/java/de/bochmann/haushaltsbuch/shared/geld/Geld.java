@@ -12,8 +12,9 @@ import java.math.RoundingMode;
  *   <li><b>Datenbank:</b> {@code NUMERIC(19, 2)} für alle Währungen; Werte haben immer zwei Nachkommastellen
  *   ({@link #normiert}), auch gerundete einer Währung ohne (ISK: {@code 12500.00}).</li>
  *   <li><b>Validierung:</b> Request-DTOs prüfen Wertfelder mit
- *   {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)}, bei Preisen u.&nbsp;ä. dazu
- *   {@code @Positive}; die Stellen der Währung prüft die Aggregatregel des Objekts ({@link Nachkommastellen}).</li>
+ *   {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)}, Preise u.&nbsp;ä. mit
+ *   {@link Preisbetrag} (dasselbe plus {@code @Positive}); die Stellen der Währung prüft die Aggregatregel des Objekts
+ *   ({@link Nachkommastellen}).</li>
  * </ul>
  */
 public final class Geld {

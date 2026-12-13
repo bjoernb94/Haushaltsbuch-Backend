@@ -377,12 +377,12 @@ class OpenApiExportTests {
 				String pfad = klasse.getSimpleName() + "." + eigenschaft.getPropertyName();
 				Map<String, Object> feld = felder.get(eigenschaft.getPropertyName());
 				assertThat(feld).as(pfad).isNotNull();
-				assertThat(regeln(feld)).as(pfad).containsExactlyInAnyOrderElementsOf(
-						regeln(eigenschaft.getConstraintDescriptors()));
-				eigenschaft.getConstraintDescriptors().forEach(constraint -> pruefeStandardangabe(feld, constraint, pfad));
+				var constraints = Regelparameter.einzelregeln(eigenschaft.getConstraintDescriptors());
+				assertThat(regeln(feld)).as(pfad).containsExactlyInAnyOrderElementsOf(regeln(constraints));
+				constraints.forEach(constraint -> pruefeStandardangabe(feld, constraint, pfad));
 				for (var eintrag : eigenschaft.getConstrainedContainerElementTypes()) {
 					assertThat(regeln((Map<String, Object>) feld.get("items"))).as(pfad + "[]")
-							.containsExactlyInAnyOrderElementsOf(regeln(eintrag.getConstraintDescriptors()));
+							.containsExactlyInAnyOrderElementsOf(regeln(Regelparameter.einzelregeln(eintrag.getConstraintDescriptors())));
 				}
 			}
 		}
@@ -504,7 +504,7 @@ class OpenApiExportTests {
 	}
 
 	/** Wie im Feldfehler; über JSON, damit Zahlen und Listen so verglichen werden, wie sie in der Datei stehen. */
-	private static List<Map<String, Object>> regeln(Set<ConstraintDescriptor<?>> constraints) {
+	private static List<Map<String, Object>> regeln(List<ConstraintDescriptor<?>> constraints) {
 		return constraints.stream()
 				.map(constraint -> Map.of("code", Regelparameter.code(constraint), "parameter",
 						JsonPath.<Map<String, Object>>read(JSON.writeValueAsString(Regelparameter.parameter(constraint)), "$")))

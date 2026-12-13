@@ -6,15 +6,13 @@ import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Anteil;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Berechnungsangaben;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Feldlaengen;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Kuendigungsfrist;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
@@ -45,8 +43,8 @@ public record VertragVorschauAnfrage(
 		@Size(max = Preisangabe.HOECHSTENS)
 		@Nullable List<@Valid VertragVorschauPreis> preise,
 		@Nullable Zahlweise zahlweise,
-		@DecimalMin("1") @DecimalMax("100") @Digits(integer = 3, fraction = 1) @Nullable BigDecimal anteilProzent,
-		@Size(max = 100) @Nullable List<@Valid VertragVorschauEinmalkosten> einmalkosten,
+		@Anteil @Nullable BigDecimal anteilProzent,
+		@Size(max = Feldlaengen.EINMALKOSTEN) @Nullable List<@Valid VertragVorschauEinmalkosten> einmalkosten,
 		@Valid @Nullable VertragVorschauPreissteigerung preissteigerung,
 		@PlausiblesDatum @Nullable LocalDate preisgarantieBis,
 		@PlausiblesDatum @Nullable LocalDate preissteigerungBetrachtetBis,
@@ -54,9 +52,9 @@ public record VertragVorschauAnfrage(
 		@PlausiblesDatum @Nullable LocalDate beginn,
 		@PlausiblesDatum @Nullable LocalDate laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
-		@Min(0) @Max(24) @Nullable Integer kuendigungsfristMonate,
+		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
 		@PlausiblesDatum @Nullable LocalDate gekuendigtZum,
-		@Size(max = 100) @Nullable List<@Valid VertragVorschauUnterbrechung> unterbrechungen)
+		@Size(max = Feldlaengen.UNTERBRECHUNGEN) @Nullable List<@Valid VertragVorschauUnterbrechung> unterbrechungen)
 		implements Berechnungsangaben {
 
 	/**

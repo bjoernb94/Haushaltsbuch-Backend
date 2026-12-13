@@ -4,13 +4,11 @@ import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Anteil;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Feldlaengen;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Kuendigungsfrist;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -34,17 +32,17 @@ import java.util.UUID;
  */
 record VertragAenderung(
 		@NotNull Long version,
-		@NotNull @Size(max = 200) String anbieter,
-		@Size(max = 200) @Nullable String bezeichnung,
+		@NotNull @Size(max = Feldlaengen.ANBIETER) String anbieter,
+		@Size(max = Feldlaengen.BEZEICHNUNG) @Nullable String bezeichnung,
 		@NotNull UUID kategorieId,
-		@Size(max = 100) @Nullable String vertragsnummer,
+		@Size(max = Feldlaengen.VERTRAGSNUMMER) @Nullable String vertragsnummer,
 		@NotNull @ErlaubteWaehrung String waehrung,
 		@NotEmpty @Size(max = Preisangabe.HOECHSTENS)
 		List<@NotNull @Valid VertragPreisAnfrage> preise,
 		@NotNull Zahlweise zahlweise,
 		@Nullable Zahlungsweg zahlungsweg,
-		@DecimalMin("1") @DecimalMax("100") @Digits(integer = 3, fraction = 1) @Nullable BigDecimal anteilProzent,
-		@NotNull @Size(max = 100) List<@NotNull @Valid VertragEinmalkostenAnfrage> einmalkosten,
+		@Anteil @Nullable BigDecimal anteilProzent,
+		@NotNull @Size(max = Feldlaengen.EINMALKOSTEN) List<@NotNull @Valid VertragEinmalkostenAnfrage> einmalkosten,
 		@Valid @Nullable VertragPreissteigerungAnfrage preissteigerung,
 		@PlausiblesDatum @Nullable LocalDate preisgarantieBis,
 		@NotNull Boolean erinnerungSonderkuendigung,
@@ -52,8 +50,8 @@ record VertragAenderung(
 		@NotNull @PlausiblesDatum LocalDate beginn,
 		@PlausiblesDatum @Nullable LocalDate laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
-		@Min(0) @Max(24) @Nullable Integer kuendigungsfristMonate,
+		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
 		@PlausiblesDatum @Nullable LocalDate gekuendigtZum,
-		@Size(max = 1000) @Nullable String notiz,
+		@Size(max = Feldlaengen.NOTIZ) @Nullable String notiz,
 		@NotNull List<@NotNull UUID> unterbrechungIds) implements Vertragsangaben {
 }

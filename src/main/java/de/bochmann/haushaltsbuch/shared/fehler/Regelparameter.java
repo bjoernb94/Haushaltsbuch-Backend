@@ -3,6 +3,8 @@ package de.bochmann.haushaltsbuch.shared.fehler;
 import jakarta.validation.metadata.ConstraintDescriptor;
 
 import java.lang.annotation.Annotation;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -17,6 +19,8 @@ import java.util.TreeMap;
  *   <li>Eigene Regeln: alle Attribute, denn ihre Standardwerte sind die Regel, z.&nbsp;B. {@code von} und {@code bis}
  *   bei {@code PlausiblesDatum}.</li>
  * </ul>
+ * Zusammengesetzte Regeln wie {@code Preisbetrag} erscheinen nie selbst, sondern als ihre Bestandteile
+ * ({@link #einzelregeln}), weil der Validator sie einzeln meldet.
  */
 public final class Regelparameter {
 
@@ -31,6 +35,27 @@ public final class Regelparameter {
 	/** Name der Regel, wie er als {@code code} im Feldfehler steht, z.&nbsp;B. {@code Size}. */
 	public static String code(ConstraintDescriptor<?> constraint) {
 		return constraint.getAnnotation().annotationType().getSimpleName();
+	}
+
+	/**
+	 * Die Regeln, wie sie als Feldfehler erscheinen: Eine zusammengesetzte Regel (Constraint-Annotation an der
+	 * Constraint-Annotation, z.&nbsp;B. {@code Preisbetrag}) meldet der Validator nicht selbst, sondern je Bestandteil,
+	 * daher stehen hier ihre Bestandteile (auch verschachtelt). Selbst erscheint sie nur mit eigener Prüfung oder mit
+	 * {@code @ReportAsSingleViolation}, dann ohne ihre Bestandteile.
+	 */
+	public static List<ConstraintDescriptor<?>> einzelregeln(Collection<? extends ConstraintDescriptor<?>> constraints) {
+		return constraints.stream()
+				.<ConstraintDescriptor<?>>mapMulti((constraint, regeln) -> {
+					if (constraint.getComposingConstraints().isEmpty() || constraint.isReportAsSingleViolation()) {
+						regeln.accept(constraint);
+						return;
+					}
+					if (!constraint.getConstraintValidatorClasses().isEmpty()) {
+						regeln.accept(constraint);
+					}
+					einzelregeln(constraint.getComposingConstraints()).forEach(regeln);
+				})
+				.toList();
 	}
 
 	public static Map<String, Object> parameter(ConstraintDescriptor<?> constraint) {
