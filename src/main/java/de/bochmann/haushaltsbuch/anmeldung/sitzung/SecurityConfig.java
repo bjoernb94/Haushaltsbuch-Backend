@@ -168,7 +168,7 @@ class SecurityConfig {
 
 	/**
 	 * Erlaubt den Zugriff nur, wenn der angemeldete Nutzer die Komponente gebucht hat. Die
-	 * Komponenten werden bei jeder Anfrage gelesen, damit Änderungen sofort greifen. Anonyme
+	 * Komponenten werden bei jeder Anfrage gelesen, damit Änderungen ab der nächsten greifen. Anonyme
 	 * Anfragen werden abgelehnt und erhalten über den Entry Point 401.
 	 */
 	private static AuthorizationManager<RequestAuthorizationContext> gebucht(Komponente komponente,

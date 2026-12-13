@@ -34,7 +34,7 @@ class HaushaltTests {
 	private HaushaltService haushaltService;
 
 	@Autowired
-	private HaushaltMitgliedAbfrage haushaltAbfrage;
+	private HaushaltStandAbfrage haushaltAbfrage;
 
 	@Autowired
 	private KomponentenAbfrage komponentenAbfrage;

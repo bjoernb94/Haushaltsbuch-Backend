@@ -9,8 +9,6 @@ import org.springframework.orm.jpa.EntityManagerHolder;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.web.context.request.RequestAttributes;
-import org.springframework.web.context.request.RequestContextHolder;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -21,7 +19,8 @@ import java.util.function.Supplier;
  * Der Haushalt, dessen Fachdaten gerade gelesen und geschrieben werden. Hibernate filtert alle
  * {@link FachEntity}s danach ({@code @TenantId}, siehe {@link HaushaltTenantResolver}).
  * <ul>
- *   <li><b>Im Request:</b> der Haushalt des angemeldeten Nutzers, einmal je Request ermittelt.</li>
+ *   <li><b>Im Request:</b> der Haushalt des angemeldeten Nutzers; {@link HaushaltAbfrage} liest ihn einmal je
+ *   Request.</li>
  *   <li><b>Ohne Request</b> (z.&nbsp;B. Jobs): ausdrücklich mit {@link #fuer(UUID, Supplier)};
  *   die Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Listener
  *   laufen synchron im Request (ADR 0028) und brauchen das nicht.</li>
@@ -41,8 +40,6 @@ public class HaushaltKontext {
 	public static final UUID KEIN_HAUSHALT = new UUID(0, 0);
 
 	private static final Logger log = LoggerFactory.getLogger(HaushaltKontext.class);
-
-	private static final String ATTRIBUT = HaushaltKontext.class.getName();
 
 	private static final ThreadLocal<UUID> AUSDRUECKLICH = new ThreadLocal<>();
 
@@ -100,20 +97,8 @@ public class HaushaltKontext {
 		if (nutzerId.isEmpty()) {
 			return Optional.empty();
 		}
-		RequestAttributes request = RequestContextHolder.getRequestAttributes();
-		if (request == null) {
-			return haushaltAbfrage.haushaltVon(nutzerId.get());
-		}
-		// Einmal je Request und Nutzer: Hibernate fragt bei jeder Session (je Transaktion) erneut.
-		// Je Nutzer, weil sich die Anmeldung im Request ändern kann (Registrierung, Anmeldung).
-		String attribut = ATTRIBUT + "." + nutzerId.get();
-		@SuppressWarnings("unchecked")
-		var gemerkt = (Optional<UUID>) request.getAttribute(attribut, RequestAttributes.SCOPE_REQUEST);
-		if (gemerkt == null) {
-			gemerkt = haushaltAbfrage.haushaltVon(nutzerId.get());
-			request.setAttribute(attribut, gemerkt, RequestAttributes.SCOPE_REQUEST);
-		}
-		return gemerkt;
+		// Hibernate fragt bei jeder Session (je Transaktion); HaushaltAbfrage merkt sich das Ergebnis je Anfrage.
+		return haushaltAbfrage.haushaltVon(nutzerId.get());
 	}
 
 	/**
