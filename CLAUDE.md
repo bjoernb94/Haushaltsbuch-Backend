@@ -219,8 +219,8 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   unknown IDs give 404) (stale version → `KonfliktException`, 409 `KONFLIKT`, ADR 0012; concurrent flushes are mapped to 409 too)
   and `flush()` before building the response, so it carries the new version. DTO names: `<Objekt>Anfrage` (create),
   `<Objekt>Aenderung` (update: same fields plus `@NotNull Long version`, shared interface, test keeps the field lists
-  equal), `<Objekt>Antwort`. Field meaning lives only in `docs/api/<modul>.md`; DTO Javadoc names the section there
-  and only says what matters for the code (`docs/entwicklung.md` "Fachendpunkte").
+  equal), `<Objekt>Antwort`. Field meaning lives only in `docs/api/<modul>.md` (`docs/api.md` for `haushalt`/`nutzer`);
+  DTO Javadoc names the section there and only says what matters for the code (`docs/entwicklung.md` "Fachendpunkte").
   Audit columns are stored but not exposed yet (#42). Paging only for potentially large lists (`Page` serialized
   `VIA_DTO`).
 - `/actuator/health/systemstatus` (public, components without details) feeds the SPA login page. The `keycloak`

@@ -7,10 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import java.util.Set;
 
 /**
- * Neue Auswahl der Einstellungsseite „Komponenten“ und die {@code version} aus {@link HaushaltAntwort}.
- *
- * @param komponenten die gebuchten Komponenten, mindestens eine wie beim Einrichten
- * @param version die zuletzt gelesene Version des Haushalts
+ * Neue Auswahl der Einstellungsseite „Komponenten“ und die {@code version} aus {@link HaushaltAntwort}; Felder siehe
+ * {@code docs/api.md}, Abschnitt „Haushalt“.
  */
 record HaushaltKomponentenAenderung(
 		@NotEmpty Set<Komponente> komponenten,
