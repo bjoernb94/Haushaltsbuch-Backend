@@ -99,7 +99,7 @@ von Hand geschrieben. `git` ist leer (`{}`), wenn das Backend ohne `.git` gebaut
 Angemeldet wird nur per Session: Die SPA hat ein eigenes Login-Formular und schickt E-Mail und
 Passwort an `POST /api/anmeldung`. Das Backend holt damit die Tokens direkt bei Keycloak (Password
 Grant, in Keycloak *Direct access grants*) und legt die Session an; die SPA erhält nur das
-Session-Cookie. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das Backend nicht an
+Session-Cookie `SESSION` (`HttpOnly`, `SameSite=Lax`). Die Session übersteht Neustarts und Updates des Backends. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das Backend nicht an
 ([Entscheidung 0009](entscheidungen/0009-nur-session-anmeldung.md)); eine Anfrage nur mit
 `Authorization: Bearer …` gilt als nicht angemeldet.
 

@@ -41,6 +41,7 @@ class DatenmodellExportTests {
 	private static final Map<String, String> MODUL_JE_PRAEFIX = Map.of(
 			"haushalt", "haushalt",
 			"nutzer", "nutzer",
+			"spring", "anmeldung",
 			"vertrag", "vertraege");
 
 	private static JdbcTemplate jdbc;

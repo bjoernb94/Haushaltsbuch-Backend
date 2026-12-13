@@ -52,10 +52,10 @@ class SecurityConfig {
 
 	/**
 	 * {@code /actuator/**} ohne Session: Die SPA fragt den Systemstatus alle 30 s ab und schickt dabei das
-	 * Session-Cookie mit. Läse die Kette die Session, würde Tomcat sie bei jeder Abfrage verlängern und ein offener
-	 * Tab hielte die Sitzung bis *SSO Session Max* am Leben (#217). Hier wird daher weder die Session gelesen noch
-	 * die Keycloak-Sitzung erneuert; öffentlich sind nur Health und Info. Ein Test prüft, dass niemand
-	 * {@code getSession} aufruft ({@code SitzungControllerTests}).
+	 * Session-Cookie mit. Läse die Kette die Session, würde Spring Session sie bei jeder Abfrage verlängern und ein
+	 * offener Tab hielte die Sitzung bis *SSO Session Max* am Leben (#217). Hier wird daher weder die Session gelesen
+	 * noch die Keycloak-Sitzung erneuert; öffentlich sind nur Health und Info. Ein Test prüft, dass der letzte Zugriff
+	 * der Session dabei gleich bleibt ({@code SitzungControllerTests}).
 	 */
 	@Bean
 	@Order(1)
@@ -91,7 +91,7 @@ class SecurityConfig {
 
 	/**
 	 * Spring MVC liest bei jedem Request die Flash-Attribute aus der Session ({@code SessionFlashMapManager}) und
-	 * verlängert sie damit bei Tomcat, auch unter {@code /actuator/**}. Die API leitet nie weiter, braucht also keine
+	 * verlängert sie damit, auch unter {@code /actuator/**}. Die API leitet nie weiter, braucht also keine
 	 * Flash-Attribute; dieser Ersatz fasst die Session nicht an.
 	 */
 	@Bean(DispatcherServlet.FLASH_MAP_MANAGER_BEAN_NAME)

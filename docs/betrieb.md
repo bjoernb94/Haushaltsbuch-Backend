@@ -189,9 +189,14 @@ Wie lange eine Anmeldung hält, legen der Realm und das Backend gemeinsam fest (
 | *Realm settings* → *Tokens* → *Access Token Lifespan* | 5 Minuten       | so oft prüft das Backend die Sitzung bei Keycloak  |
 | *Realm settings* → *Sessions* → *SSO Session Idle*    | 30 Minuten      | Ablauf ohne Aktivität                              |
 | *Realm settings* → *Sessions* → *SSO Session Max*     | 10 Stunden      | festes Ende, auch mit Aktivität                    |
-| `server.servlet.session.timeout` (Backend)          | 30 Minuten (Boot) | Ablauf der Session im Backend ohne Request       |
+| `server.servlet.session.timeout` (Backend)          | 30 Minuten        | Ablauf der Session im Backend ohne Request       |
 
-*SSO Session Idle* und der Session-Timeout sollten gleich lang sein; es gilt das Kürzere. *SSO Session Max* liest das
+*SSO Session Idle* und der Session-Timeout sollten gleich lang sein; es gilt das Kürzere. Die Sessions liegen in der
+Datenbank (Tabellen `spring_session*`, [ADR 0002](entscheidungen/0002-anmeldung-ueber-backend.md#ergänzung-sessions-in-der-datenbank)):
+Ein Neustart oder Update des Backends meldet niemanden ab, abgelaufene Sessions löscht das Backend selbst. Nur wenn
+ein Update die gespeicherten Sessions nicht mehr lesen kann, ist jeder einmal abgemeldet (Warnung
+*„Session-Attribut nicht lesbar“* im Log). *Revoke Refresh Token* im Realm muss aus bleiben (Standard), weil parallele
+Requests derselben Session das Token beide erneuern können. *SSO Session Max* liest das
 Backend bei der Anmeldung über die Admin API (Rolle `view-realm`, höchstens alle zehn Minuten neu) und rechnet damit
 den Header `Sitzung-Max-Rest`; eine Änderung gilt für neue Anmeldungen. Kann es den Wert nicht lesen, scheitert die
 Anmeldung (503 bei Timeout, sonst 500 mit *„Keycloak returned no ssoSessionMaxLifespan for the realm“* im Log).
