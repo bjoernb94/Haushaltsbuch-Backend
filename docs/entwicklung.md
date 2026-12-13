@@ -658,7 +658,10 @@ kommt per Pull Request nach `main`, sobald der Build grün ist.
   Konfiguration, Umbauten ohne neue Funktion). Gehört der Branch zu einem Issue, die Nummer
   voranstellen, z.&nbsp;B. `feature/14-haushalt`.
 - Im Pull Request das Issue mit `Closes #<nummer>` verknüpfen, damit es beim Merge geschlossen wird.
-- Die PR-Vorlage (`.github/pull_request_template.md`) erinnert an Tests, Doku und ADRs.
+- Issues entstehen über die Vorlagen in `.github/ISSUE_TEMPLATE/` (Aufgabe, Fehler), jedes mit „Fertig, wenn“;
+  auch ein per `gh issue create` angelegtes Issue folgt ihrer Gliederung. Die Aufgabe setzt kein Label, der Fehler `bug`.
+- Die PR-Vorlage (`.github/pull_request_template.md`) fragt nur, was die CI nicht prüft (ADR, Migrationen,
+  Testdaten, Frontend-PR, Doku).
 - Branches nach dem Merge löschen.
 
 ### Skripte für den Ablauf

@@ -186,7 +186,7 @@ Weitere Dateien:
   der Pull Requests
 - `.github/dependabot.yml`: Updates der Abhängigkeiten per Pull Request (Maven wöchentlich, GitHub Actions und
   Images monatlich)
-- `.github/pull_request_template.md`: Vorlage für Pull Requests, siehe
+- `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`: Vorlagen für Issues und Pull Requests, siehe
   [Arbeitsweise mit Git](docs/entwicklung.md#arbeitsweise-mit-git)
 
 ## Offene Aufgaben
