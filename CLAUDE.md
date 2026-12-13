@@ -18,7 +18,8 @@ linked section before working on a topic.
 - `docs/entwicklung.md`: code conventions (modules, household separation, entities, OpenAPI, errors, logs, money,
   DB, tests, Git, names, formatting).
 - `docs/glossar.md`: each domain term with its name in code, API and database.
-- `docs/betrieb.md`: Docker Compose, Keycloak setup, configuration, prod, system status.
+- `docs/betrieb.md`: Docker Compose, Keycloak setup, configuration, prod, system status, "Fehlerbilder" (look up
+  an error by its symptom or log message).
 - `docs/entscheidungen/`: ADRs (also the frontend's). Add a new ADR for an architecture decision instead of
   rewriting an old one.
 

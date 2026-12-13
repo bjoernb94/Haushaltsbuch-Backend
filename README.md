@@ -21,8 +21,8 @@ veröffentlichten Images startet.
 
 ### Hinweis für Podman
 
-Testcontainers und der Docker Compose Support erwarten eine Docker-kompatible API.
-Bei Podman den Socket aktivieren und `DOCKER_HOST` setzen:
+Testcontainers und der Docker Compose Support erwarten eine Docker-kompatible API; finden sie keine, scheitern die
+Tests mit „Could not find a valid Docker environment“. Bei Podman den Socket aktivieren und `DOCKER_HOST` setzen:
 
 ```bash
 systemctl --user enable --now podman.socket
@@ -117,7 +117,7 @@ ab 1.0 kommt `latest` dazu. Die Images sind öffentlich und nur für amd64.
 | [`docs/api/`](docs/api/vertraege.md)                   | API je Fachmodul, z.&nbsp;B. Verträge                                          |
 | [`docs/entwicklung.md`](docs/entwicklung.md)           | Konventionen: Module, Fachdaten, Trennung der Haushalte, Datenbank, Tests, Git |
 | [`docs/glossar.md`](docs/glossar.md)                   | Fachbegriffe mit ihren Namen in Code, API und Datenbank                        |
-| [`docs/betrieb.md`](docs/betrieb.md)                   | Docker Compose, Betrieb per Compose, Keycloak, Konfiguration, prod, Systemstatus |
+| [`docs/betrieb.md`](docs/betrieb.md)                   | Docker Compose, Betrieb per Compose, Keycloak, Konfiguration, prod, Systemstatus, Fehlerbilder |
 | [`docs/entscheidungen/`](docs/entscheidungen/README.md) | Architekturentscheidungen mit Begründung, auch die des Frontends               |
 | [`docs/openapi.json`](docs/openapi.json)               | von `OpenApiExportTests` erzeugte OpenAPI-Beschreibung der API                 |
 | [`docs/module/`](docs/module)                          | von `ModularityTests` erzeugte Modul-Dokumentation (PlantUML, AsciiDoc)        |

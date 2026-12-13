@@ -749,7 +749,9 @@ laufen unter Linux und macOS, also auch mit dessen Bash 3.2 und BSD-Werkzeugen: 
   und zeigt das Issue mit Kommentaren sowie den Stand aller darin genannten Issues und PRs, auch im
   Frontend. `--zeigen <issue>` zeigt nur, ohne Branch.
 - **`scripts/alles-pruefen.sh`:** `./mvnw verify` wie in der CI und danach, ob die erzeugte Doku
-  (`docs/module`, `docs/openapi.json`, `docs/datenmodell.md`) committet ist; am Ende eine Übersicht mit den
+  (`docs/module`, Moduldiagramm in `docs/architektur.md`, `docs/openapi.json`, `docs/datenmodell.md`) committet ist,
+  wie die CI („… ist nicht aktuell“); dann `ModularityTests`, `OpenApiExportTests` und `DatenmodellExportTests`
+  ausführen und die geänderten Dateien committen. Am Ende eine Übersicht mit den
   fehlgeschlagenen Tests, die Ausgabe liegt in `target/pruefen/`. Setzt `JAVA_HOME` (unter macOS über
   `/usr/libexec/java_home -v 25`) und unter Linux `DOCKER_HOST`, wenn sie fehlen. Maven-Argumente nach `--`, z.&nbsp;B. `-- -Dtest='Vertrag*'`.
 - **`scripts/pr-anlegen.sh [-x <stichwort>]… <datei>`:** pusht den Branch und legt den PR an: Label nach

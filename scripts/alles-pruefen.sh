@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Alle Prüfungen der CI lokal, vor dem Melden einer Änderung: ./mvnw verify und danach, ob die erzeugte
-# Doku (docs/module, docs/openapi.json, docs/datenmodell.md) committet ist. Zeigt am Ende eine Übersicht
+# Doku (docs/module, docs/architektur.md, docs/openapi.json, docs/datenmodell.md) committet ist. Zeigt am Ende eine Übersicht
 # mit den fehlgeschlagenen Tests; die vollständige Ausgabe liegt in target/pruefen/verify.log.
 #
 # Aufruf: scripts/alles-pruefen.sh [-- <maven-argumente>]

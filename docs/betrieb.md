@@ -1,7 +1,7 @@
 # Betrieb
 
 Lokale Umgebung mit Docker Compose, Betrieb per Compose aus den Images und Update, Einrichtung von Keycloak,
-Konfiguration, prod und Systemstatus.
+Konfiguration, prod und Systemstatus; am Ende [Fehlerbilder](#fehlerbilder) als Einstieg nach Symptom.
 Zum Starten des Backends siehe [README](../README.md#starten).
 
 ## Docker Compose
@@ -22,7 +22,15 @@ Der Keycloak-Container hängt vom PostgreSQL-Container aus `compose.yaml` ab. L�
 bereits eine andere PostgreSQL-Instanz, `POSTGRES_PORT` auf einen freien Port setzen
 (z.&nbsp;B. `POSTGRES_PORT=5433`). Das Init-Skript unter `docker/postgres/init/` legt die
 Keycloak-Datenbank nur beim allerersten Start des Volumes an; bei einem bestehenden Volume
-muss sie bereits existieren.
+muss sie bereits existieren. Fehlt sie, startet Keycloak nicht; dann Benutzer und Datenbank von Hand anlegen (Werte
+von `KEYCLOAK_DB_USER`, `KEYCLOAK_DB_PASSWORD` und `KEYCLOAK_DB`, hier die Defaults; gibt es den Benutzer schon,
+scheitert nur die erste Anweisung) und Keycloak neu starten:
+
+```bash
+podman compose exec postgres psql -U haushaltsbuch -d haushaltsbuch \
+  -c "CREATE USER keycloak WITH PASSWORD 'keycloak'" -c "CREATE DATABASE keycloak OWNER keycloak"
+podman compose restart keycloak
+```
 
 Variablen für `compose.yaml` (per Umgebung oder `.env`-Datei):
 
@@ -350,8 +358,61 @@ Umgebungsvariable z.&nbsp;B. `HAUSHALTSBUCH_WECHSELKURSE_URL`:
 Format für die SPA siehe [API](api.md#systemstatus).
 
 `keycloak` prüft das OIDC-Discovery-Dokument des Realms (Timeout 2&nbsp;s) und merkt sich das
-Ergebnis 10&nbsp;s, damit der öffentliche Endpunkt Keycloak nicht mit Anfragen belastet. Da `keycloak` auch in
+Ergebnis 10&nbsp;s, damit der öffentliche Endpunkt Keycloak nicht mit Anfragen belastet. Ist er `DOWN`, erreicht
+das Backend Keycloak nicht: Läuft der Container (`podman compose ps`, Grund in `podman compose logs keycloak`) und
+zeigt `KEYCLOAK_ISSUER_URI` auf den Realm ([Konfiguration](#konfiguration))? Da `keycloak` auch in
 `/actuator/health` eingeht, sollten Container-Healthchecks die Probes `liveness`/`readiness`
 verwenden, sonst wird das Backend bei einem Keycloak-Ausfall neu gestartet. Dasselbe gilt für den Indikator `ezb`
 (Stand der Wechselkurse, Gruppe `wechselkurse`, siehe [API](api.md#wechselkurse)): Er ist `DOWN`, wenn der letzte
 Abruf bei der EZB scheiterte, und damit auch `/actuator/health`, obwohl außer der Umrechnung alles funktioniert.
+
+## Fehlerbilder
+
+Einstieg nach Symptom, für Betrieb und Entwicklung: Die Tabelle nennt nur die Ursache, Lösung und Hintergrund stehen
+im verlinkten Abschnitt. Meldungen sind wörtlich zitiert („…“ steht für eingesetzte Werte), damit man nach ihnen
+suchen kann. Wer ein neues Fehlerbild dokumentiert, schreibt die Lösung in den passenden Abschnitt und ergänzt hier
+eine Zeile.
+
+**Tests und lokale Umgebung**
+
+| Symptom | Ursache | Abschnitt |
+|---------|---------|-----------|
+| Tests: „Could not find a valid Docker environment“ | Testcontainers findet den Podman-Socket nicht | [README, Hinweis für Podman](../README.md#hinweis-für-podman) |
+| Ryuk-Container von Testcontainers startet nicht | rootless Podman | [README, Hinweis für Podman](../README.md#hinweis-für-podman) |
+| `./mvnw spring-boot:build-image` scheitert | rootless Podman braucht `-Dimage.podman=true` | [README, Hinweis für Podman](../README.md#hinweis-für-podman) |
+| PostgreSQL aus `compose.yaml` startet nicht, Port 5432 belegt | andere PostgreSQL-Instanz auf dem Port | [Docker Compose](#docker-compose) (`POSTGRES_PORT`) |
+| Keycloak startet nicht, Datenbank `keycloak` fehlt | bestehendes Volume aus der Zeit vor dem Init-Skript | [Docker Compose](#docker-compose) |
+| `/actuator/info` ohne Version und Commit | Start aus IntelliJ ohne `generate-resources` | [entwicklung.md, IntelliJ Run Configurations](entwicklung.md#intellij-run-configurations) |
+| CI: „docs/module, docs/architektur.md (Moduldiagramm), docs/openapi.json oder docs/datenmodell.md ist nicht aktuell.“ | erzeugte Doku nicht neu erzeugt oder nicht committet | [entwicklung.md, Skripte für den Ablauf](entwicklung.md#skripte-für-den-ablauf) (`alles-pruefen.sh`) |
+| CI rot, Ursache unklar | | [entwicklung.md, Skripte für den Ablauf](entwicklung.md#skripte-für-den-ablauf) (`ci-fehler.sh`) |
+
+**Start und Update**
+
+| Symptom | Ursache | Abschnitt |
+|---------|---------|-----------|
+| Compose bricht ab: „… in .env setzen“ | Pflichtangabe fehlt in `.env` | [Betrieb per Compose](#betrieb-per-compose) (Schritt 1), [Update](#update) (Schritt 4) |
+| PostgreSQL wird nie `healthy`, „write to /proc/self/oom_score_adj: Permission denied“ | rootless Podman älter als 6.2.1 | [Betrieb per Compose](#betrieb-per-compose) (Schritt 3) |
+| Backend startet nach einem Update nicht | meist eine Migration, die bewusst abbricht | [Update](#update) (Schritt 7) |
+| Erste Anmeldungen und Registrierungen nach einem Update mit 500 | PostgreSQL neu gestartet, Keycloak hält tote Verbindungen | [Update](#update) (Schritt 6) |
+| Nach einem Update alle abgemeldet, „Session-Attribut nicht lesbar, Session gilt als abgemeldet: …“ | gespeicherte Sessions nicht mehr lesbar | [Sitzungsdauer](#sitzungsdauer) |
+
+**Anmeldung und Registrierung**
+
+| Symptom | Ursache | Abschnitt |
+|---------|---------|-----------|
+| Registrierung mit 500, `invalid_scope` im Log | Client-Scope `kc-admin-api` fehlt | [Scope `kc-admin-api` nachtragen](#scope-kc-admin-api-nachtragen) |
+| Passwortrichtlinie und Registrierung mit 500, „Keycloak returned no password policy with rules for the realm.“ | Rolle `view-realm` fehlt oder Realm ohne Passwortrichtlinie | [Rolle `view-realm` nachtragen](#rolle-view-realm-nachtragen) |
+| Anmeldung mit 500, „Keycloak returned no ssoSessionMaxLifespan for the realm.“ | Rolle `view-realm` fehlt | [Sitzungsdauer](#sitzungsdauer), [Rolle `view-realm` nachtragen](#rolle-view-realm-nachtragen) |
+| 503 `KEYCLOAK_NICHT_ERREICHBAR`, „Keycloak nicht erreichbar bei …“ | Keycloak antwortet nicht innerhalb der Timeouts | [Konfiguration](#konfiguration) |
+| Anmeldung mit 403 `KONTO_UNVOLLSTAENDIG`, „Konto … ist im Backend nicht registriert, Anmeldung abgewiesen.“ | Konto nur in Keycloak, ohne Nutzer im Backend | [Konten und Registrierung](#konten-und-registrierung) |
+| „Konto … konnte nicht gelöscht werden und muss manuell entfernt werden.“ | Registrierung gescheitert, Konto blieb in Keycloak | [Konten und Registrierung](#konten-und-registrierung) |
+| „Konto … konnte nach dem Löschen der Daten nicht in Keycloak gelöscht werden und muss manuell entfernt werden.“ | Konto gelöscht, Löschen in Keycloak gescheitert | [Konto löschen](#konto-löschen) |
+| Anmeldung mit 403 `ANMELDUNG_NICHT_EINGERICHTET` | offener Pflichtschritt in Keycloak | [Keycloak einrichten](#keycloak-einrichten) (Schritt 9) |
+
+**Laufzeit**
+
+| Symptom | Ursache | Abschnitt |
+|---------|---------|-----------|
+| Systemstatus `keycloak` ist `DOWN` | Backend erreicht Keycloak nicht | [Systemstatus](#systemstatus) |
+| Backend-Container wird bei Ausfall von Keycloak oder der EZB neu gestartet | Healthcheck auf `/actuator/health` statt auf die Probes | [Systemstatus](#systemstatus) |
+| Summen `unvollstaendig`, `ezb` ist `DOWN`, „Wechselkurse der EZB für … nicht abrufbar, …“ | kein Zugriff auf `data-api.ecb.europa.eu` | [Wechselkurse](#wechselkurse) |
