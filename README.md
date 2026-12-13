@@ -115,6 +115,7 @@ ab 1.0 kommt `latest` dazu. Die Images sind öffentlich und nur für amd64.
 | [`docs/api.md`](docs/api.md)                           | API für die SPA: Anmeldung, Endpunkte, Fehlercodes, Geldbeträge, Fachendpunkte |
 | [`docs/api/`](docs/api/vertraege.md)                   | API je Fachmodul, z.&nbsp;B. Verträge                                          |
 | [`docs/entwicklung.md`](docs/entwicklung.md)           | Konventionen: Module, Fachdaten, Trennung der Haushalte, Datenbank, Tests, Git |
+| [`docs/glossar.md`](docs/glossar.md)                   | Fachbegriffe mit ihren Namen in Code, API und Datenbank                        |
 | [`docs/betrieb.md`](docs/betrieb.md)                   | Docker Compose, Betrieb per Compose, Keycloak, Konfiguration, prod, Systemstatus |
 | [`docs/entscheidungen/`](docs/entscheidungen/README.md) | Architekturentscheidungen mit Begründung, auch die des Frontends               |
 | [`docs/openapi.json`](docs/openapi.json)               | von `OpenApiExportTests` erzeugte OpenAPI-Beschreibung der API                 |
@@ -135,7 +136,7 @@ von `de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul:
 
 ```
 de.bochmann.haushaltsbuch
-├── buchungen    Ein-/Ausgaben, Kategorien
+├── finanzen     Geldkonten, Buchungen, Kategorien
 ├── vertraege    Verträge, Laufzeiten, Kündigungsfristen
 ├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
 ├── portfolio    Depots, Positionen, Kurse
@@ -158,7 +159,7 @@ flowchart LR
     haushalt --> anmeldung
     haushalt --> shared
     anmeldung --> shared
-    buchungen[Buchungen] -.-> shared
+    finanzen[Finanzen] -.-> shared
     vertraege[Verträge] --> shared
     vertraege -. "hört auf HaushaltGeloescht" .-> haushalt
     versorgung[Versorgung] -.-> shared

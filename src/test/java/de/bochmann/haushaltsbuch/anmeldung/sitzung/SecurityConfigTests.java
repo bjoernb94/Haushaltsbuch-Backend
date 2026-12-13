@@ -47,12 +47,12 @@ class SecurityConfigTests {
 	private HealthIndicator keycloakHealthIndicator;
 
 	@Test
-	void healthIsPublic() throws Exception {
+	void healthIstOeffentlich() throws Exception {
 		mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
 	}
 
 	@Test
-	void systemstatusIsPublicWithoutDetails() throws Exception {
+	void systemstatusIstOeffentlichOhneDetails() throws Exception {
 		mockMvc.perform(get("/actuator/health/systemstatus"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.components.db.status").value("UP"))
@@ -67,7 +67,7 @@ class SecurityConfigTests {
 	 * ({@code UNKNOWN} oder {@code UP}). Die Zustände prüft {@code WechselkurseHealthIndicatorTests}.
 	 */
 	@Test
-	void wechselkurseArePublicWithOnlyTheirComponent() throws Exception {
+	void wechselkurseSindOeffentlichNurMitIhrerKomponente() throws Exception {
 		mockMvc.perform(get("/actuator/health/wechselkurse"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.components.length()").value(1))
@@ -75,7 +75,7 @@ class SecurityConfigTests {
 	}
 
 	@Test
-	void systemstatusIsDownWithoutKeycloak() throws Exception {
+	void systemstatusOhneKeycloakDown() throws Exception {
 		when(keycloakHealthIndicator.health(anyBoolean())).thenReturn(Health.down().build());
 
 		mockMvc.perform(get("/actuator/health/systemstatus"))
@@ -85,7 +85,7 @@ class SecurityConfigTests {
 	}
 
 	@Test
-	void infoIsPublicWithVersionBuildTimeAndStage() throws Exception {
+	void infoIstOeffentlichMitVersionBuildzeitUndStage() throws Exception {
 		mockMvc.perform(get("/actuator/info"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.build.version").isNotEmpty())
@@ -95,7 +95,7 @@ class SecurityConfigTests {
 	}
 
 	@Test
-	void infoNamesOnlyCommitBesideBuildAndStage() throws Exception {
+	void infoNenntNebenBuildUndStageNurDenCommit() throws Exception {
 		// Ohne .git (z. B. Quellarchiv) bleibt git.properties leer; in der CI ist der Commit immer da.
 		assumeFalse(PropertiesLoaderUtils.loadProperties(new ClassPathResource("git.properties")).isEmpty());
 
@@ -107,13 +107,13 @@ class SecurityConfigTests {
 	}
 
 	@Test
-	void openApiIsPublicInDev() throws Exception {
+	void openApiIstInDevOeffentlich() throws Exception {
 		mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
 	}
 
 	@Test
-	void apiRequiresAuthentication() throws Exception {
-		mockMvc.perform(get("/api/buchungen"))
+	void apiOhneAnmeldungNichtAngemeldet() throws Exception {
+		mockMvc.perform(get("/api/finanzen"))
 				.andExpect(status().isUnauthorized())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"));
@@ -135,7 +135,7 @@ class SecurityConfigTests {
 		UUID id = UUID.randomUUID();
 		haushaltService.anlegen(id, Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
 
-		mockMvc.perform(get("/api/buchungen/2026").with(anmeldung(id)))
+		mockMvc.perform(get("/api/finanzen/2026").with(anmeldung(id)))
 				.andExpect(status().isForbidden())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
 				.andExpect(jsonPath("$.code").value("KEIN_ZUGRIFF"));

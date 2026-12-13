@@ -1,9 +1,9 @@
 == HaushaltsbuchBackendApplication
 plantuml::components.puml[,,format=svg]
 
-== Buchungen
-plantuml::module-buchungen.puml[,,format=svg]
-include::module-buchungen.adoc[]
+== Finanzen
+plantuml::module-finanzen.puml[,,format=svg]
+include::module-finanzen.adoc[]
 
 == Portfolio
 plantuml::module-portfolio.puml[,,format=svg]

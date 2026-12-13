@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 class HaushaltsbuchBackendApplicationTests {
 
 	@Test
-	void contextLoads() {
+	void kontextStartet() {
 	}
 
 }

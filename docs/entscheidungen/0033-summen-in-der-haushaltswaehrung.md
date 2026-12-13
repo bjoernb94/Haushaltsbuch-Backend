@@ -50,4 +50,4 @@ CZK, HUF, RON, ISK, TRY) gibt es zwei neue Fragen:
 - Rechnet ein Modul mit Beträgen, braucht es die Stellen der Währung (Verträge: `Preisprognose.nachkommastellen`);
   `Geld` hat keine rundenden Methoden ohne sie mehr.
 - Die Regeln für einzelne Summen (welcher Tag, was zählt) stehen beim Endpunkt, für Verträge in
-  [`docs/api/vertraege.md`](../api/vertraege.md#vertragsübersicht).
+  [`docs/api/vertraege.md`](../api/vertraege.md#übersicht-der-verträge).

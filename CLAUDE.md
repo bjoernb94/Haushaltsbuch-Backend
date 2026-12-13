@@ -14,7 +14,8 @@ linked section before working on a topic.
 - `docs/api.md`: contract for the SPA (login, session, errors and codes, field rules, money/date format, household,
   account). Endpoints of each business module in `docs/api/<modul>.md`.
 - `docs/entwicklung.md`: code conventions (modules, household separation, entities, OpenAPI, errors, logs, money,
-  DB, tests, Git, formatting).
+  DB, tests, Git, names, formatting).
+- `docs/glossar.md`: each domain term with its name in code, API and database.
 - `docs/betrieb.md`: Docker Compose, Keycloak setup, configuration, prod, system status.
 - `docs/entscheidungen/`: ADRs (also the frontend's). Add a new ADR for an architecture decision instead of
   rewriting an old one.
@@ -25,11 +26,11 @@ Open follow-ups are GitHub issues, not notes in the docs.
 ## Commands
 
 ```bash
-./mvnw verify                                          # full build incl. tests
-./mvnw test -Dtest=ModularityTests                     # single test class (needs no containers)
-./mvnw test -Dtest=SecurityConfigTests#healthIsPublic  # single test method
-./mvnw spring-boot:run                                 # run locally (dev profile, Postgres/Keycloak from compose.yaml)
-python3 scripts/testdaten.py                           # local test accounts, see docs/entwicklung.md "Testkonten"
+./mvnw verify                                                # full build incl. tests
+./mvnw test -Dtest=ModularityTests                           # single test class (needs no containers)
+./mvnw test -Dtest=SecurityConfigTests#healthIstOeffentlich  # single test method
+./mvnw spring-boot:run                                       # run locally (dev profile, Postgres/Keycloak from compose.yaml)
+python3 scripts/testdaten.py                                 # local test accounts, see docs/entwicklung.md "Testkonten"
 ```
 
 Workflow scripts (`scripts/`, `--help` on each); use them instead of the individual steps:
@@ -76,6 +77,8 @@ another file is named.
 
 - **Modules** ("Module", "Aufbau eines Fachmoduls"): only a module's root package is public; `shared` subpackages
   only if `@NamedInterface`. Split business modules by topic, never by layer (`dto`, `validierung`).
+- **Names** ("Namen und Sprache"): domain terms in German as in `docs/glossar.md` (also test methods); English only
+  for technical suffixes. "Konto" is the user account.
 - **Events** ("Ereignisse zwischen Modulen"): synchronous `@EventListener` in the publisher's transaction; no
   `@TransactionalEventListener`, `@ApplicationModuleListener`, `@Async`. Events carry only IDs.
 - **Login and session** ("Anmeldung und Keycloak im Code", `docs/api.md` "Anmeldung und Zugriffsschutz"): session

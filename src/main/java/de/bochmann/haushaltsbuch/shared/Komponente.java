@@ -6,8 +6,8 @@ package de.bochmann.haushaltsbuch.shared;
  */
 public enum Komponente {
 
-	/** Modul {@code buchungen}. */
-	FINANZUEBERSICHT("/api/buchungen"),
+	/** Modul {@code finanzen}. */
+	FINANZUEBERSICHT("/api/finanzen"),
 
 	/** Modul {@code vertraege}. */
 	VERTRAGSUEBERSICHT("/api/vertraege"),
