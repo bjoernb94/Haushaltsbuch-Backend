@@ -1,7 +1,7 @@
 # Betrieb
 
 Lokale Umgebung mit Docker Compose, Betrieb per Compose aus den Images und Update, Einrichtung von Keycloak,
-Konfiguration, prod und Systemstatus; am Ende [Fehlerbilder](#fehlerbilder) als Einstieg nach Symptom.
+Konfiguration, prod, personenbezogene Daten und Secrets, Systemstatus; am Ende [Fehlerbilder](#fehlerbilder) als Einstieg nach Symptom.
 Zum Starten des Backends siehe [README](../README.md#starten).
 
 ## Docker Compose
@@ -352,6 +352,65 @@ Umgebungsvariable z.&nbsp;B. `HAUSHALTSBUCH_WECHSELKURSE_URL`:
 | `veroeffentlichung`  | `16:00`                                            | Ab dann (Werktage, Europe/Berlin) gibt es neue Kurse |
 | `erneut-versuchen`   | `30m`                                              | Abstand, solange der Kurs des Tages noch fehlt    |
 | `pause-nach-fehler`  | `5m`                                               | Nach einem Fehler so lange nur den Cache nutzen   |
+
+## Personenbezogene Daten
+
+Welche personenbezogenen Daten eine Instanz speichert, wann sie gelöscht werden und wo ihre Secrets stehen. Das ist
+die Grundlage für die Datenschutzerklärung in `instanz.json`; verantwortlich ist der Betreiber. Was der Code
+dafür einhält, steht unter [Logs](entwicklung.md#logs).
+
+| Ort | Daten | Gelöscht | Abschnitt |
+|-----|-------|----------|-----------|
+| Keycloak (Datenbank `keycloak`) | E-Mail, Vorname, Name, Passwort-Hash, Sitzungen. Anmelde- und Admin-Ereignisse nicht: Der Realm-Import schaltet sie nicht ein, Standard ist aus | mit dem Konto (Admin API), sonst nie | [Konto löschen](#konto-löschen) |
+| App-Datenbank `nutzer`, `nutzer_komponente` | nur Keycloak-ID, `angelegt_am` und die gewählten Komponenten | mit dem Konto | [Konto löschen](#konto-löschen) |
+| App-Datenbank `haushalt_mitglied` | Zuordnung Keycloak-ID ↔ Haushalt | mit dem Konto | [Konto löschen](#konto-löschen) |
+| App-Datenbank, Fachdaten (`haushalt`, `vertrag*`) | gehören dem Haushalt: Name des Haushalts, eigene Kategorien, Verträge mit Anbieter, Bezeichnung, Vertragsnummer, Notiz und Beträgen; Audit-Spalten `angelegt_von`, `geaendert_von` mit Keycloak-ID | mit dem Haushalt, wenn sein letztes Mitglied das Konto löscht | [Datenmodell](datenmodell.md), [API](api.md#konto-löschen) |
+| App-Datenbank `spring_session*` | Session: `principal_name` ist die Keycloak-ID; dazu die Anmeldung mit dem ID-Token (Name, E-Mail) und der Refresh Token von Keycloak | bei Abmeldung, bei Ablauf (das Backend löscht abgelaufene Sessions selbst), beim Konto löschen nur die Session, die löscht | [Sitzungsdauer](#sitzungsdauer) |
+| Logs des Backends | keine personenbezogenen Daten, Nutzer nur per Keycloak-ID | Sache des Betreibers (`podman compose logs`) | [Logs](entwicklung.md#logs) |
+| Logs von Frontend (nginx) und Keycloak | u.&nbsp;a. IP-Adressen | noch nicht festgelegt (#83) | – |
+| Sicherungen (`pg_dumpall`) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions | Sache des Betreibers | [Update](#update) |
+| Browser | Cookies `SESSION` und `XSRF-TOKEN` | bei Abmeldung bzw. Ablauf | [API](api.md#anmeldung-und-zugriffsschutz) |
+| `instanz.json` | Angaben des Betreibers für Impressum und Datenschutz | – | [Frontend](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers) |
+| EZB | keine: Die Abrufe der Wechselkurse enthalten keine Nutzerdaten, die EZB sieht nur den Server | – | [Wechselkurse](#wechselkurse) |
+
+### Was nicht aufgeräumt wird
+
+- Nutzer ohne Haushalt (Schritt 2 der Registrierung nie abgeschlossen) bleiben samt Konto in Keycloak, siehe
+  [Konten und Registrierung](#konten-und-registrierung).
+- Konten, die nach einem Fehler nur in Keycloak existieren, bleiben, bis der Support sie löscht, siehe
+  [Konten und Registrierung](#konten-und-registrierung) und [Konto löschen](#konto-löschen).
+- Andere Sessions eines gelöschten Kontos (z.&nbsp;B. auf einem zweiten Gerät) behalten ID-Token und Zugriff auf die
+  Fachdaten bis zur nächsten Erneuerung bei Keycloak, siehe [API](api.md#konto-löschen).
+- Die Keycloak-ID eines gelöschten Mitglieds bleibt in den Audit-Spalten, solange der Haushalt mit anderen Mitgliedern
+  besteht; nach dem Löschen in Keycloak lässt sie sich keiner Person mehr zuordnen
+  ([#277](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/277)).
+
+### Secrets
+
+Die Secrets einer Instanz stehen nur in der `.env` des Betriebspakets ([Betrieb per Compose](#betrieb-per-compose)):
+
+| Variable                  | Wofür                                                                      |
+|---------------------------|----------------------------------------------------------------------------|
+| `POSTGRES_PASSWORD`       | Benutzer `haushaltsbuch` der App-Datenbank, zugleich Superuser von PostgreSQL |
+| `KEYCLOAK_DB_PASSWORD`    | Benutzer `keycloak` der Datenbank `keycloak`                                |
+| `KEYCLOAK_ADMIN_PASSWORD` | Bootstrap-Admin `admin` von Keycloak                                         |
+| `KEYCLOAK_CLIENT_SECRET`  | Client `haushaltsbuch-backend`, mit dem das Backend Keycloak aufruft        |
+
+- `.env` nur für den Betreiber lesbar machen: `chmod 600 .env`.
+- `KEYCLOAK_CLIENT_SECRET` wirkt in Keycloak nur beim ersten Start (Realm-Import). Danach lässt es sich nur noch in
+  Keycloak ändern (Client `haushaltsbuch-backend` → *Credentials*), und dann muss `.env` denselben Wert bekommen.
+- Sicherungen enthalten Passwort-Hashes und alle Fachdaten; sie gehören genauso geschützt wie `.env`.
+- Defaults wie `dev-secret` oder `admin` gibt es nur in der lokalen `compose.yaml` ([Docker Compose](#docker-compose))
+  und im Profil `dev` ([Konfiguration](#konfiguration)); das Betriebspaket und das Profil `prod` haben keine.
+
+### Offene Punkte
+
+- [#52](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/52): E-Mail-Adresse bei der Registrierung bestätigen
+- [#82](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/82): Daten des Haushalts exportieren
+- [#83](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/83): Aufbewahrung der Server-Logs mit IP-Adressen
+- [#86](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/86): alle Daten eines Nutzers herunterladen
+- [#277](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/277): Keycloak-ID gelöschter Mitglieder aus den
+  Audit-Spalten entfernen
 
 ## Systemstatus
 
