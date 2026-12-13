@@ -9,6 +9,7 @@ Closes #
 <!-- Nur, was die CI nicht prüft. Build, Tests, erzeugte Doku und dokumentierte Fehlercodes prüft sie selbst. -->
 
 - [ ] Architekturentscheidung? Dann neuer Eintrag unter `docs/entscheidungen/`
+- [ ] Neues Fachmodul? Checkliste „Neues Fachmodul anlegen“ in `docs/entwicklung.md` abgearbeitet
 - [ ] Neuer Fachendpunkt? Er liegt unter dem Modulpfad, hat `@Fehlerantwort` für seine Codes, und es gibt den Test „fremder Haushalt → 404“
 - [ ] Neue Entity oder Spalte? Neue Migration, bestehende Migrationen unverändert
 - [ ] Vertragsfelder oder Fälle geändert? `scripts/testdaten.py` angepasst
