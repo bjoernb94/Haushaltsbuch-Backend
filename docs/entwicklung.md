@@ -642,6 +642,7 @@ Konten nicht.
 | `testkonto.alles@example.org` | alle vier | alle Fälle unten, mehr als fünf anstehende Fristen |
 | `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine |
 | `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist |
+| `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann |
 | `testkonto.ohne-vertragsbereich@example.org` | `PORTFOLIO` | keine |
 
 Passwort aller Konten: `Testkonto-1!`. Es gilt nur lokal und darf nirgends sonst verwendet werden. Das Skript
@@ -662,7 +663,8 @@ im dev-Profil). Ein zweites Konto zeigt auch, dass Verträge eines fremden Haush
 - **Felder:** alle Zahlweisen, Kategorien und Zahlungswege; Frist keine, 0, 1 und 3 Monate; mit und ohne
   Bezeichnung; Höchstlängen; optionale Felder alle gefüllt und alle leer.
 - **Beginn als Anker:** Beginn am 31. (Abbuchungen am 31. bzw. Monatsletzten; monatlich kündbar zum 30., im
-  Februar zum Monatsletzten), Beginn heute (Kosten im Jahr nur ab heute). Ohne eigenen Beginn liegt er ein Jahr
+  Februar zum Monatsletzten), Beginn heute (Kosten im Jahr nur ab heute), Erhöhung ab morgen mit monatlichen
+  Abbuchungen danach (`kostenImJahrMitPrognose`; vom 30.12. an liegt keine Abbuchung mehr im Jahr, dann `false`). Ohne eigenen Beginn liegt er ein Jahr
   zurück im Raster von heute + 9 Tagen.
 - **Anteil:** geteilte Verträge mit 50&nbsp;% und 33,3&nbsp;% sowie einer mit 100&nbsp;% (zählt wie ohne Anteil).
 - **Fremdwährungen:** je ein Vertrag in USD und in ISK (ohne Nachkommastellen); die Übersicht rechnet sie mit den
@@ -683,8 +685,11 @@ im dev-Profil). Ein zweites Konto zeigt auch, dass Verträge eines fremden Haush
 Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo
 angegeben `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`,
 `berechnet.einmalkosten`, die Prognosepreise (drei, am Vertragsende weniger) samt nächster Preisänderung (wo
-angegeben mit Terminen und Beträgen), ob es `eigenerAnteil` und `wiederaufnahme` gibt und wie viele Unterbrechungen, in der Übersicht `hatAnteile`,
-`hatNichtBegonnene`, `einmalkostenImJahr`, `umgerechnet`, `unvollstaendig` und `kursVom`, und bricht bei einer Abweichung ab, ebenso wenn eine Feldvariante
+angegeben mit Terminen und Beträgen, `kostenImJahrMitPrognose`), ob es `eigenerAnteil` und `wiederaufnahme` gibt und wie viele Unterbrechungen, in der Übersicht `hatAnteile`,
+`hatNichtBegonnene`, `einmalkostenImJahr`, `umgerechnet`, `unvollstaendig`, `kursVom`, `laufendeVertraege` und
+`kostenImJahrMitPrognose` (beide aus den Werten der Liste) und in Konten ohne Fremdwährung `kostenProMonat` und
+`kostenImJahr` (aus `betrag`, `berechnet.kostenImJahr` und `anteilProzent` der Liste, wie das Backend erst die Summe
+gerundet; umgerechnete Summen nicht, dafür bräuchte es die Kurse der EZB), und bricht bei einer Abweichung ab, ebenso wenn eine Feldvariante
 (auch ein Rhythmus der Preissteigerung) fehlt oder ein vorhandenes Konto andere Komponenten hat. Am Ende gibt es je Konto
 eine Tabelle aus. Es läuft nicht in der CI, weil es ein echtes Keycloak braucht.
 
