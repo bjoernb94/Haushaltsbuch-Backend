@@ -29,6 +29,13 @@ systemctl --user enable --now podman.socket
 export DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock
 ```
 
+IntelliJ erbt die Umgebung der Shell nicht. Damit Tests auch dort laufen, den Socket zusätzlich in
+`~/.testcontainers.properties` eintragen (die Run Configurations setzen `DOCKER_HOST` nicht):
+
+```properties
+docker.host=unix:///run/user/1000/podman/podman.sock
+```
+
 Unter macOS läuft Podman in einer VM (`podman machine`). Dort einmalig `sudo podman-mac-helper install`
 ausführen, dann zeigt `/var/run/docker.sock` auf die VM und Testcontainers findet sie von selbst;
 `DOCKER_HOST` dort nicht setzen.

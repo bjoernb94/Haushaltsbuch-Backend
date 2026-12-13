@@ -4,11 +4,6 @@
       <option name="myGeneralSettings" />
       <option name="myRunnerSettings">
         <MavenRunnerSettings>
-          <option name="environmentProperties">
-            <map>
-                <entry key="DOCKER_HOST" value="unix:///run/user/1000/podman/podman.sock" />
-            </map>
-          </option>
           <option name="jreName" value="#USE_PROJECT_JDK" />
           <option name="passParentEnv" value="true" />
           <option name="skipTests" value="false" />

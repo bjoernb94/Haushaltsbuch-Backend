@@ -6,6 +6,56 @@ Betrieb. Beliebig oft ausführbar: Vorhandene Konten bleiben, ihre Verträge wer
 hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung.
 
 Aufruf und Konten: docs/entwicklung.md, Abschnitt „Testkonten“.
+
+Fälle im Konto „alles“. Der Fall steht jeweils in `anbieter`, die einzelnen Verträge nur im Skript:
+
+- Kündigungsart: `KUENDIGEN_BIS` (dringend, nicht dringend; Laufzeitende am Monatsende, dann auch „kündigen bis“ am
+  Monatsende; ohne Laufzeitende vom Beginn aus gezählt; monatliche Verlängerung, solange das Laufzeitende noch
+  kommt), `MONATLICH_KUENDBAR`, `ENDET`, `KEINE_LAUFZEIT` (ohne Laufzeit, Laufzeitende ohne Verlängerung mit
+  abgelaufener Frist), `NICHT_KUENDBAR`, `GEKUENDIGT`, `BEENDET` (`gekuendigtZum` vorbei, Verlängerung `KEINE` mit
+  vergangenem Laufzeitende), `STORNIERT`.
+- Status: `NICHT_BEGONNEN` (kündbar, schon gekündigt, gekündigt genau zum Beginn), `STORNIERT` (vor dem Beginn
+  gekündigt, mit Einmalkosten), dazu `AKTIV`, `GEKUENDIGT` und `BEENDET`.
+- Preisliste: frühere, aktuelle und angekündigte Preise, eine Erhöhung am letzten Vertragstag und ein beendeter
+  Vertrag, dessen aktueller Preis der am letzten Tag ist.
+- Felder: alle Zahlweisen, Kategorien und Zahlungswege; Frist keine, 0, 1 und 3 Monate; mit und ohne Bezeichnung;
+  Höchstlängen; optionale Felder alle gefüllt und alle leer.
+- Beginn als Anker: Beginn am 31. (Abbuchungen am 31. bzw. Monatsletzten; monatlich kündbar zum 30., im Februar zum
+  Monatsletzten), Beginn heute (Kosten im Jahr nur ab heute), Erhöhung ab morgen mit monatlichen Abbuchungen danach
+  (`kostenImJahrMitPrognose`; vom 30.12. an liegt keine Abbuchung mehr im Jahr, dann `false`). Ohne eigenen Beginn
+  liegt er ein Jahr zurück im Raster von heute + 9 Tagen.
+- Anteil: geteilte Verträge mit 50 % und 33,3 % sowie einer mit 100 % (zählt wie ohne Anteil).
+- Fremdwährungen: je ein Vertrag in USD und in ISK (ohne Nachkommastellen); die Übersicht rechnet sie mit den Kursen
+  der EZB in EUR um, das Backend braucht dafür Internet.
+- Einmalkosten: im laufenden Jahr, im Vorjahr und im nächsten Jahr (zählen nicht zu `einmalkostenImJahr`), einmal
+  bei einem geteilten Vertrag.
+- Vergangene Erhöhungen: ein Vertrag seit fünf Jahren mit jährlich +2 %; das Speichern legt fünf automatische Preise
+  an (100 → 110,40 €), die Prognose rechnet darauf weiter (#159).
+- Preissteigerung: in Prozent und als Betrag, in allen Rhythmen, mit vergangener „nächster Erhöhung“, bei einem
+  geteilten Vertrag und zusammen mit einer angekündigten Erhöhung der Preisliste (`ANGEKUENDIGT` vor `PROGNOSE`, die
+  Prognose rechnet vom angekündigten Preis weiter); bei einem gekündigten Vertrag (Prognose nur bis zum Ende), einem
+  beendeten und einem stornierten (keine Prognose); einmal ohne Erinnerung ans Sonderkündigungsrecht.
+- Preisgarantie: laufend bei Steigerung als Betrag und in Prozent, abgelaufen (ändert nichts).
+- Wiederaufnahme (#166): über den Sommer gekündigt und wieder aufgenommen (eine Unterbrechung), nahtlos ohne
+  Unterbrechung, wieder ab in 30 Tagen mit neuem Betrag (`UNTERBROCHEN`, `WIEDER_AB`), ein nicht kündbarer nach
+  einer Trennung; dazu ein beendeter nicht kündbarer, der sich wieder aufnehmen lässt.
+
+Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo angegeben
+`kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`, `berechnet.einmalkosten`,
+die Prognosepreise (drei, am Vertragsende weniger) samt nächster Preisänderung (wo angegeben mit Terminen und
+Beträgen, `kostenImJahrMitPrognose`), ob es `eigenerAnteil` und `wiederaufnahme` gibt und wie viele Unterbrechungen,
+in der Übersicht `hatAnteile`, `hatNichtBegonnene`, `einmalkostenImJahr`, `umgerechnet`, `unvollstaendig`,
+`kursVom`, `laufendeVertraege` und `kostenImJahrMitPrognose` (beide aus den Werten der Liste) und in Konten ohne
+Fremdwährung `kostenProMonat` und `kostenImJahr` (aus `betrag`, `berechnet.kostenImJahr` und `anteilProzent` der
+Liste, wie das Backend erst die Summe gerundet; umgerechnete Summen nicht, dafür bräuchte es die Kurse der EZB), und
+bricht bei einer Abweichung ab, ebenso wenn eine Feldvariante (auch ein Rhythmus der Preissteigerung) fehlt oder ein
+vorhandenes Konto andere Komponenten hat. Am Ende gibt es je Konto eine Tabelle aus. Es läuft nicht in der CI, weil
+es ein echtes Keycloak braucht.
+
+Nicht abgedeckt, weil sich das nicht mit Testdaten herstellen lässt: Datenbank, Keycloak oder Backend nicht
+erreichbar; Komponente zur Laufzeit abbestellt (#3); falsches Passwort, Feldfehler, Konflikt 409; gesperrtes Konto
+und Keycloak-Pflichtschritte; EZB nicht erreichbar (`unvollstaendig`); ein Haushalt in einer anderen Währung als
+EUR.
 """
 
 # Typangaben wie „str | None“ erst ab Python 3.10; so läuft das Skript auch mit dem Python 3.9 von macOS.

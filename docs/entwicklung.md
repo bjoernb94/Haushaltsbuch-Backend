@@ -142,9 +142,9 @@ Dabei gilt:
 Fachdaten gehören einem **Haushalt** (Modul `haushalt`), nicht einem einzelnen Nutzer. Ein
 Haushaltsbuch kann so von mehreren Nutzern gemeinsam geführt werden.
 
-- Tabellen: `haushalt` (`id`, optionaler `name`, `angelegt_am`), `haushalt_mitglied`
-  (`haushalt_id`, `nutzer_id`) und `haushalt_komponente`. Vorerst gehört ein Nutzer zu genau
-  einem Haushalt (Unique auf `nutzer_id`); das Schema erlaubt mehrere Mitglieder je Haushalt.
+- Tabellen `haushalt`, `haushalt_mitglied` und `haushalt_komponente` ([Datenmodell](datenmodell.md)). Vorerst
+  gehört ein Nutzer zu genau einem Haushalt (Unique auf `nutzer_id`); das Schema erlaubt mehrere Mitglieder je
+  Haushalt.
 - Der Nutzer richtet seinen Haushalt nach der Registrierung selbst ein (`POST /api/haushalt`, ADR 0032): mit ihm als
   einzigem Mitglied, Währung und gewählten Komponenten. Bis dahin ist er angemeldet, aber ohne Haushalt. Gebuchte
   Komponenten gelten für den ganzen Haushalt.
@@ -165,8 +165,8 @@ schlicht „nicht gefunden“ (404).
   Komponenten des Haushalts nur einmal: `haushalt.HaushaltStandAbfrage` implementiert `HaushaltAbfrage` und
   `KomponentenAbfrage`, liest per JDBC (Hibernate fragt beim Öffnen jeder Session) und merkt sich das Ergebnis je
   Anfrage und Nutzer; ohne Request nicht. Ändert eine Anfrage den Haushalt, verwirft `HaushaltService` das Gemerkte.
-- **Ohne Request** (Jobs): `HaushaltKontext.fuer(haushaltId, () -> …)`; die
-  Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
+- Für künftige Jobs (bisher gibt es keine): **Ohne Request** gilt `HaushaltKontext.fuer(haushaltId, () -> …)`;
+  die Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
   Einstiegsmethode trägt deshalb kein `@Transactional` (auch kein `@ApplicationModuleListener`, das
   eines mitbringt); die Transaktion startet ein `TransactionTemplate` oder ein `@Transactional`-Service
   innerhalb von `fuer(...)`:
@@ -181,7 +181,7 @@ schlicht „nicht gefunden“ (404).
   Andersherum gilt still der Haushalt der schon offenen Session (ohne Request `KEIN_HAUSHALT`):
   Lesen liefert nichts, auch Massenlöschen trifft nichts. `fuer(...)` warnt dann im Log mit der
   Aufrufstelle. Beispiel und Falle in `HaushaltTrennungTests`.
-  `fuer(...)` dürfen nur Klassen mit `@WechseltHaushalt("Begründung")` aufrufen (z.&nbsp;B. der Job oder der
+  `fuer(...)` dürfen nur Klassen mit `@WechseltHaushalt("Begründung")` aufrufen (z.&nbsp;B. ein Job oder der
   Service, an den er delegiert), Tests frei. Listener brauchen es nicht: Sie laufen synchron im Request
   ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
 - **Ohne Haushalt**: Platzhalter `HaushaltKontext.KEIN_HAUSHALT`, weil Hibernate für jede Session
@@ -387,10 +387,10 @@ Beim Speichern ist zu beachten:
 - **Altdaten**, die eine neue Regel verletzen, lassen sich lesen. Beim nächsten Speichern fällt der Verstoß auf,
   auch wenn die Änderung ihn nicht verursacht hat; migriert wird nicht. Ändert ein Speichern nichts, schreibt
   Hibernate nicht und der Hook läuft nicht; der Vertrag prüft trotzdem, siehe vorige Zeile.
-- **Jobs ohne Nutzer** überspringen ein ungültiges Aggregat: je Aggregat eine eigene Transaktion (nach einer
-  Exception beim Flush ist die Hibernate-Session unbrauchbar), `UngueltigeEingabeException` fangen (beim Commit als
-  Ursache einer `TransactionSystemException`), die ID des Aggregats mit den Pfaden und Codes protokollieren (keine
-  Werte, siehe [Logs](#logs)) und nichts korrigieren.
+- Für künftige Jobs (bisher gibt es keine): **Jobs ohne Nutzer** überspringen ein ungültiges Aggregat: je Aggregat
+  eine eigene Transaktion (nach einer Exception beim Flush ist die Hibernate-Session unbrauchbar),
+  `UngueltigeEingabeException` fangen (beim Commit als Ursache einer `TransactionSystemException`), die ID des
+  Aggregats mit den Pfaden und Codes protokollieren (keine Werte, siehe [Logs](#logs)) und nichts korrigieren.
 - Beispiel und Tests: `AggregatregelnTests` mit dem Test-Aggregat `RegelTestdaten`; im Fachmodul `Vertragsregeln`
   (`VertragsregelnTests`), die Zuordnung der Pfade in `VertragRegelpfade` und je Weg, der speichert, ein Test in
   `VertragsregelnSpeichernTests`.
@@ -548,7 +548,7 @@ mit Spring Modulith und schreibt die [Modul-Dokumentation](#module).
 ### Aufbau der Tests
 
 Jede abweichende Konfiguration (eigene `@MockitoBean`s, Properties, Profile) erzeugt einen
-eigenen Spring-Kontext und verlangsamt den Build. Daher gibt es zwei Annotationen
+eigenen Spring-Kontext und verlangsamt den Build. Daher gibt es vier Annotationen
 (unter `src/test`, Paket `de.bochmann.haushaltsbuch`):
 
 | Annotation         | Wofür                                              | Kontext                         |
@@ -556,6 +556,7 @@ eigenen Spring-Kontext und verlangsamt den Build. Daher gibt es zwei Annotatione
 | `@IntegrationTest` | Web- und Security-Tests (MockMvc, Filterkette), modulübergreifende Abläufe | ganze Anwendung, ein gemeinsamer Kontext |
 | `@ModuleTest`      | Fachlogik eines Moduls (Services, Repositories)    | nur das Modul der Testklasse und `shared` (`@ApplicationModuleTest`), einer je Modul |
 | `@FachmodulTest`   | wie `@ModuleTest`, für Fachmodule mit Fach-Entities | wie `@ModuleTest`, `HaushaltAbfrage` als Mock |
+| `@KeycloakTest`    | Anbindung an Keycloak ohne Mocks                   | ganze Anwendung plus Keycloak-Testcontainer, ein eigener Kontext |
 
 `@IntegrationTest` setzt Profil `dev`, Testcontainers und MockMvc und ersetzt alle
 Keycloak-Zugriffe:
@@ -670,7 +671,7 @@ Konten nicht.
 
 | Konto | Komponenten | Verträge |
 |---|---|---|
-| `testkonto.alles@example.org` | alle vier | alle Fälle unten, mehr als fünf anstehende Fristen |
+| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr als fünf anstehende Fristen |
 | `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine |
 | `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist |
 | `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann |
@@ -680,54 +681,8 @@ Passwort aller Konten: `Testkonto-1!`. Es gilt nur lokal und darf nirgends sonst
 bricht ab, wenn der Host nicht `localhost`, `127.0.0.1` oder `::1` ist oder `/v3/api-docs` nicht antwortet (nur
 im dev-Profil). Ein zweites Konto zeigt auch, dass Verträge eines fremden Haushalts mit 404 antworten.
 
-**Fälle im Konto `alles`.** Der Fall steht jeweils in `anbieter`, die einzelnen Verträge nur im Skript:
-
-- **Kündigungsart:** `KUENDIGEN_BIS` (dringend, nicht dringend; Laufzeitende am Monatsende, dann auch „kündigen
-  bis“ am Monatsende; ohne Laufzeitende vom Beginn aus gezählt; monatliche Verlängerung, solange das Laufzeitende
-  noch kommt), `MONATLICH_KUENDBAR`, `ENDET`,
-  `KEINE_LAUFZEIT` (ohne Laufzeit, Laufzeitende ohne Verlängerung mit abgelaufener Frist), `NICHT_KUENDBAR`,
-  `GEKUENDIGT`, `BEENDET` (`gekuendigtZum` vorbei, Verlängerung `KEINE` mit vergangenem Laufzeitende), `STORNIERT`.
-- **Status:** `NICHT_BEGONNEN` (kündbar, schon gekündigt, gekündigt genau zum Beginn), `STORNIERT` (vor dem Beginn
-  gekündigt, mit Einmalkosten), dazu `AKTIV`, `GEKUENDIGT` und `BEENDET`.
-- **Preisliste:** frühere, aktuelle und angekündigte Preise, eine Erhöhung am letzten Vertragstag und ein beendeter
-  Vertrag, dessen aktueller Preis der am letzten Tag ist.
-- **Felder:** alle Zahlweisen, Kategorien und Zahlungswege; Frist keine, 0, 1 und 3 Monate; mit und ohne
-  Bezeichnung; Höchstlängen; optionale Felder alle gefüllt und alle leer.
-- **Beginn als Anker:** Beginn am 31. (Abbuchungen am 31. bzw. Monatsletzten; monatlich kündbar zum 30., im
-  Februar zum Monatsletzten), Beginn heute (Kosten im Jahr nur ab heute), Erhöhung ab morgen mit monatlichen
-  Abbuchungen danach (`kostenImJahrMitPrognose`; vom 30.12. an liegt keine Abbuchung mehr im Jahr, dann `false`). Ohne eigenen Beginn liegt er ein Jahr
-  zurück im Raster von heute + 9 Tagen.
-- **Anteil:** geteilte Verträge mit 50&nbsp;% und 33,3&nbsp;% sowie einer mit 100&nbsp;% (zählt wie ohne Anteil).
-- **Fremdwährungen:** je ein Vertrag in USD und in ISK (ohne Nachkommastellen); die Übersicht rechnet sie mit den
-  Kursen der EZB in EUR um, das Backend braucht dafür Internet.
-- **Einmalkosten:** im laufenden Jahr, im Vorjahr und im nächsten Jahr (zählen nicht zu `einmalkostenImJahr`),
-  einmal bei einem geteilten Vertrag.
-- **Vergangene Erhöhungen:** ein Vertrag seit fünf Jahren mit jährlich +2&nbsp;%; das Speichern legt fünf
-  automatische Preise an (100 → 110,40&nbsp;€), die Prognose rechnet darauf weiter (#159).
-- **Preissteigerung:** in Prozent und als Betrag, in allen Rhythmen, mit vergangener „nächster Erhöhung“, bei einem
-  geteilten Vertrag und zusammen mit einer angekündigten Erhöhung der Preisliste (`ANGEKUENDIGT` vor `PROGNOSE`, die
-  Prognose rechnet vom angekündigten Preis weiter); bei einem gekündigten Vertrag (Prognose nur bis zum Ende), einem
-  beendeten und einem stornierten (keine Prognose); einmal ohne Erinnerung ans Sonderkündigungsrecht.
-- **Preisgarantie:** laufend bei Steigerung als Betrag und in Prozent, abgelaufen (ändert nichts).
-- **Wiederaufnahme** (#166): über den Sommer gekündigt und wieder aufgenommen (eine Unterbrechung), nahtlos ohne
-  Unterbrechung, wieder ab in 30 Tagen mit neuem Betrag (`UNTERBROCHEN`, `WIEDER_AB`), ein nicht kündbarer nach einer
-  Trennung; dazu ein beendeter nicht kündbarer, der sich wieder aufnehmen lässt.
-
-Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo
-angegeben `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`,
-`berechnet.einmalkosten`, die Prognosepreise (drei, am Vertragsende weniger) samt nächster Preisänderung (wo
-angegeben mit Terminen und Beträgen, `kostenImJahrMitPrognose`), ob es `eigenerAnteil` und `wiederaufnahme` gibt und wie viele Unterbrechungen, in der Übersicht `hatAnteile`,
-`hatNichtBegonnene`, `einmalkostenImJahr`, `umgerechnet`, `unvollstaendig`, `kursVom`, `laufendeVertraege` und
-`kostenImJahrMitPrognose` (beide aus den Werten der Liste) und in Konten ohne Fremdwährung `kostenProMonat` und
-`kostenImJahr` (aus `betrag`, `berechnet.kostenImJahr` und `anteilProzent` der Liste, wie das Backend erst die Summe
-gerundet; umgerechnete Summen nicht, dafür bräuchte es die Kurse der EZB), und bricht bei einer Abweichung ab, ebenso wenn eine Feldvariante
-(auch ein Rhythmus der Preissteigerung) fehlt oder ein vorhandenes Konto andere Komponenten hat. Am Ende gibt es je Konto
-eine Tabelle aus. Es läuft nicht in der CI, weil es ein echtes Keycloak braucht.
-
-**Nicht abgedeckt**, weil sich das nicht mit Testdaten herstellen lässt: Datenbank, Keycloak oder Backend nicht
-erreichbar; Komponente zur Laufzeit abbestellt ([#3](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/3));
-falsches Passwort, Feldfehler, Konflikt 409; gesperrtes Konto und Keycloak-Pflichtschritte; EZB nicht erreichbar
-(`unvollstaendig`); ein Haushalt in einer anderen Währung als EUR.
+Welche Fälle das Konto `alles` abdeckt und was das Skript je Fall prüft, steht im Kopf von
+`scripts/testdaten.py`.
 
 ## Arbeitsweise mit Git
 
@@ -761,9 +716,8 @@ laufen unter Linux und macOS, also auch mit dessen Bash 3.2 und BSD-Werkzeugen: 
   fehlgeschlagenen Tests, die Ausgabe liegt in `target/pruefen/`. Setzt `JAVA_HOME` (unter macOS über
   `/usr/libexec/java_home -v 25`) und unter Linux `DOCKER_HOST`, wenn sie fehlen. Maven-Argumente nach `--`, z.&nbsp;B. `-- -Dtest='Vertrag*'`.
 - **`scripts/pr-anlegen.sh [-x <stichwort>]… <datei>`:** pusht den Branch und legt den PR an: Label nach
-  Präfix, Milestone aus dem Issue (sonst `-m`), `Closes #<n>`, die Checkliste der Vorlage mit den per `-x`
-  abgehakten Punkten. Die Datei enthält den Text für „Worum geht es?“; `--trocken` zeigt nur, was
-  entstünde.
+  Präfix, Milestone aus dem Issue, `Closes #<n>`, die Checkliste der Vorlage mit den per `-x` abgehakten Punkten.
+  Die Datei enthält den Text für „Worum geht es?“; weitere Optionen mit `--help`.
 - **`scripts/ci-fehler.sh [<pr>|<branch>]`:** woran die CI gescheitert ist, z.&nbsp;B. bei einem
   Dependabot-PR: je fehlgeschlagenem Job der Schritt und nur die aussagekräftigen Zeilen (fehlgeschlagene
   Tests mit Meldung, Compiler- und GitHub-Fehler), ohne die Stacktraces, die Tests absichtlich ins Log
@@ -788,9 +742,8 @@ Unter `.run/` liegen gemeinsame Run Configurations (Spring-Boot-Start, „Umgebu
 „Umgebung stoppen“ für PostgreSQL und Keycloak aus `compose.yaml` sowie Maven-Aufrufe für Build, Tests,
 Dependency-Checks, Image-Build und Flyway). „Run Backend“ startet die Umgebung nicht mit, damit sich das
 Backend neu starten lässt, ohne dass die Datenbank neu startet. Die Konfigurationen enthalten die lokalen
-Dev-Werte (DB `haushaltsbuch` auf `localhost:5432`, Podman-Socket unter `/run/user/1000`) und müssen auf
-anderen Rechnern ggf. angepasst werden; unter macOS den Eintrag `DOCKER_HOST` aus „verify“ und „build-image“
-entfernen (siehe [README](../README.md), Hinweis für Podman). `flyway:info` / `flyway:validate` arbeiten direkt gegen die
+Dev-Werte (DB `haushaltsbuch` auf `localhost:5432`). Wie Testcontainers und der Image-Build den Podman-Socket finden,
+steht im [README](../README.md), Hinweis für Podman. `flyway:info` / `flyway:validate` arbeiten direkt gegen die
 lokale Datenbank; die Migration selbst führt Spring Boot beim Start aus.
 
 „Run Backend“ führt vor dem Start `generate-resources` mit Maven aus. IntelliJs eigener Build

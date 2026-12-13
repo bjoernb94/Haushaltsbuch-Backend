@@ -38,7 +38,8 @@ Workflow scripts (`scripts/`, `--help` on each); use them instead of the individ
 scripts/ticket-starten.sh <typ> [<issue>] <kurzname>  # branch from fresh main (no upstream), show issue and references
 scripts/ticket-starten.sh --zeigen <issue>            # only show the issue with comments and referenced issues/PRs
 scripts/alles-pruefen.sh [-- <maven-args>]            # verify as in CI + generated docs committed, log in target/pruefen
-scripts/pr-anlegen.sh [-x <stichwort>]… [-n <text>] <datei>  # push, PR with label, milestone, Closes #n, checklist
+scripts/pr-anlegen.sh [-x <stichwort>]… <datei>       # push, PR with label, milestone, Closes #n, checklist
+                                                      # (`--help`: `-t`, `-m`, `-n`, `--trocken`, `--claude`)
 scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed steps and relevant log lines per job
 ```
 
@@ -51,7 +52,8 @@ Mermaid diagram in sync), `docs/openapi.json` (`OpenApiExportTests`), `docs/date
 - JDK version from `java.version` in `pom.xml`. No `java` on PATH, set `JAVA_HOME`: Linux
   `~/.jdks/graalvm-jdk-<version>`, macOS `$(/usr/libexec/java_home -v <version>)`.
 - Podman, not Docker. Linux: rootless Podman, Testcontainers needs
-  `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock`. macOS: `podman machine` with `podman-mac-helper`
+  `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock` (IntelliJ: `docker.host` in `~/.testcontainers.properties`).
+  macOS: `podman machine` with `podman-mac-helper`
   (provides `/var/run/docker.sock`); don't set `DOCKER_HOST` there. Without it Spring-context tests fail with
   "Could not find a valid Docker environment".
 - Dev DB and Keycloak run from `compose.yaml`, started separately (run configs "Umgebung starten"/"Umgebung stoppen"
@@ -103,8 +105,9 @@ another file is named.
 - **Logs** ("Logs"): no personal data, also not in exception messages; name users by Keycloak ID.
 - **Database** ("Datenbank", "Regeln in der Datenbank"): schema only via Flyway (`ddl-auto: validate`), every entity
   needs a migration, shipped migrations are never changed. Commit `docs/datenmodell.md` with every migration.
-- **Tests** ("Build und Tests", "Aufbau der Tests"): `@IntegrationTest`, `@ModuleTest` or `@FachmodulTest`; no extra
-  `@MockitoBean`s, properties or profiles (each is a new context). Tests log in with `oidcLogin()`, not `jwt()`, and
-  pass the session cookie with `TestSitzung`, never `MockHttpSession`. `@FachmodulTest`s are not `@Transactional`.
+- **Tests** ("Build und Tests", "Aufbau der Tests"): `@IntegrationTest`, `@ModuleTest` or `@FachmodulTest`
+  (`@KeycloakTest` only for the Keycloak connection, in its two classes); no extra `@MockitoBean`s, properties or
+  profiles (each is a new context). Tests log in with `oidcLogin()`, not `jwt()`, and pass the session cookie
+  with `TestSitzung`, never `MockHttpSession`. `@FachmodulTest`s are not `@Transactional`.
 - **Configuration** (`docs/betrieb.md` "Konfiguration"): YAML only, profiles `dev` (default) and `prod`; `prod` has
   no defaults.
