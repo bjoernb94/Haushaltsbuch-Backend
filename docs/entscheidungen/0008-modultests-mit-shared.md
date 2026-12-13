@@ -1,6 +1,6 @@
 # 0008 Modultests binden `shared` ein
 
-**Status:** angenommen, 2026-10-31 ([#44](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/44), PR [#48](https://github.com/bjoernb94/Haushaltsbuch-Backend/pull/48))
+**Status:** angenommen, 2026-10-31 ([#44](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/44), PR [#48](https://github.com/bjoernb94/Haushaltsbuch-Backend/pull/48)); Mock für `KomponentenAbfrage` entfällt mit [0035](0035-modul-anmeldung.md)
 
 ## Kontext
 

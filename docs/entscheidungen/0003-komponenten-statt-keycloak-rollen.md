@@ -1,6 +1,6 @@
-# 0003 Gebuchte Komponenten in der eigenen Datenbank
+# 0003 Gebuchte Komponenten in unserer Datenbank statt als Keycloak-Rollen
 
-**Status:** angenommen, 2026-10-30; seit [#14](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/14) beim Haushalt statt beim Nutzer
+**Status:** angenommen, 2026-10-30; seit [#14](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/14) beim Haushalt statt beim Nutzer. „Eigene Datenbank“ (früherer Titel) heißt: in der Datenbank der Anwendung statt als Rollen in Keycloak.
 
 ## Kontext
 

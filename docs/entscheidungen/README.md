@@ -6,9 +6,9 @@ bekommt den Status *ersetzt durch …*.
 
 | Nr.                                                  | Entscheidung                                            | Status     |
 |------------------------------------------------------|---------------------------------------------------------|------------|
-| [0001](0001-modularer-monolith.md)                   | Modularer Monolith mit Spring Modulith                  | angenommen, offenes `shared` ersetzt durch [0035](0035-modul-anmeldung.md) |
+| [0001](0001-modularer-monolith.md)                   | Modularer Monolith mit Spring Modulith                  | angenommen, offenes `shared` ersetzt durch [0035](0035-modul-anmeldung.md); „eine Datenbank“ meint die der Anwendung |
 | [0002](0002-anmeldung-ueber-backend.md)              | Anmeldung über das Backend mit Password Grant           | angenommen |
-| [0003](0003-komponenten-in-eigener-datenbank.md)     | Gebuchte Komponenten in der eigenen Datenbank           | angenommen |
+| [0003](0003-komponenten-statt-keycloak-rollen.md)    | Gebuchte Komponenten in unserer Datenbank statt als Keycloak-Rollen | angenommen |
 | [0004](0004-fachdaten-gehoeren-dem-haushalt.md)      | Fachdaten gehören dem Haushalt                          | angenommen, Anlegen des Haushalts ersetzt durch [0032](0032-registrierung-in-zwei-schritten.md) |
 | [0005](0005-keine-fremdschluessel-ueber-module.md)   | Keine Fremdschlüssel über Modulgrenzen                  | angenommen |
 | [0006](0006-haushaltstrennung-per-tenantid.md)       | Trennung der Haushalte per Hibernate-`@TenantId`        | angenommen |
