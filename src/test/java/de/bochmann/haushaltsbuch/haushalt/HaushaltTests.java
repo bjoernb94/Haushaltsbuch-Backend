@@ -89,7 +89,7 @@ class HaushaltTests {
 
 		// Als UNIQUE erkannt (FehlerBehandlung antwortet 409), ohne die Werte der Zeile, die ins Log gingen.
 		assertThatThrownBy(() -> haushaltRepository.saveAndFlush(
-						new Haushalt(nutzerId, Waehrung.EUR, Set.of(Komponente.FINANZUEBERSICHT), Instant.now())))
+				new Haushalt(nutzerId, Waehrung.EUR, Set.of(Komponente.FINANZUEBERSICHT), Instant.now())))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.satisfies(e -> assertThat(stackTrace(e)).doesNotContain(nutzerId.toString()))
 				.cause().isInstanceOfSatisfying(ConstraintViolationException.class, regel -> {

@@ -266,13 +266,13 @@ class VertragWiederaufnahmeTests {
 					assertThat(e.getVerstoesse().getFirst().parameter()).containsEntry("vertragsende", ende);
 				});
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-				vertrag.version(), wieder, wieder.minusDays(1), Verlaengerung.MONATLICH, 1, null))),
+						vertrag.version(), wieder, wieder.minusDays(1), Verlaengerung.MONATLICH, 1, null))),
 				"laufzeitende", "LaufzeitendeNachBeginn");
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-				vertrag.version(), wieder, null, Verlaengerung.KEINE, 1, null))),
+						vertrag.version(), wieder, null, Verlaengerung.KEINE, 1, null))),
 				"verlaengerung", "LaufzeitendeBeiEnde");
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-				vertrag.version(), wieder, null, null, 1, null))),
+						vertrag.version(), wieder, null, null, 1, null))),
 				"verlaengerung", "NotNull");
 		assertThat(imHaushalt(() -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
@@ -395,8 +395,8 @@ class VertragWiederaufnahmeTests {
 		var andere = wiederaufnehmen(anlegen(beendet()), wieder, null).unterbrechungen().getFirst().id();
 
 		feldfehler(() -> imHaushalt(() -> service.aendern(wiederaufgenommen.id(), aenderung(wiederaufgenommen.version(),
-				abo(true, null, VertragServiceTests.preis(beginn, "10.00"), null),
-				List.of(wiederaufgenommen.unterbrechungen().getFirst().id(), andere)))), "unterbrechungIds[1]",
+						abo(true, null, VertragServiceTests.preis(beginn, "10.00"), null),
+						List.of(wiederaufgenommen.unterbrechungen().getFirst().id(), andere)))), "unterbrechungIds[1]",
 				"Unbekannt");
 		assertThat(imHaushalt(() -> service.abrufen(wiederaufgenommen.id()))).isEqualTo(wiederaufgenommen);
 	}
@@ -423,7 +423,7 @@ class VertragWiederaufnahmeTests {
 		feldfehler(() -> imHaushalt(() -> service.aendern(wiederaufgenommen.id(), aenderung(wiederaufgenommen.version(),
 				mit(laufend, beginn, null, wieder.minusDays(1)), ids))), "gekuendigtZum", "KuendigungNachUnterbrechung");
 		feldfehler(() -> imHaushalt(() -> service.aendern(wiederaufgenommen.id(), aenderung(wiederaufgenommen.version(),
-				mit(laufend, beginn, wieder.minusDays(1), null), ids))), "laufzeitende",
+						mit(laufend, beginn, wieder.minusDays(1), null), ids))), "laufzeitende",
 				"LaufzeitendeNachAktuellemBeginn");
 		// Am Tag der Wiederaufnahme ist beides erlaubt.
 		var gekuendigt = imHaushalt(() -> service.aendern(wiederaufgenommen.id(), aenderung(wiederaufgenommen.version(),

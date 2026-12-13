@@ -150,11 +150,11 @@ class DatenmodellExportTests {
 	private static boolean eindeutig(String tabelle, List<String> spalten) {
 		Set<String> gesucht = Set.copyOf(spalten);
 		return jdbc.query("""
-				SELECT array_to_string(ARRAY(SELECT a.attname FROM unnest(i.indkey) AS s(nr)
-				        JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = s.nr), ',') AS spalten
-				FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
-				WHERE c.relname = ? AND i.indisunique
-				""", (zeile, nr) -> Set.of(zeile.getString("spalten").split(",")), tabelle)
+						SELECT array_to_string(ARRAY(SELECT a.attname FROM unnest(i.indkey) AS s(nr)
+						        JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = s.nr), ',') AS spalten
+						FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid
+						WHERE c.relname = ? AND i.indisunique
+						""", (zeile, nr) -> Set.of(zeile.getString("spalten").split(",")), tabelle)
 				.contains(gesucht);
 	}
 

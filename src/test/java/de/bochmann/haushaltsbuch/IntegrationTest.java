@@ -42,7 +42,7 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Import({ TestcontainersConfiguration.class, MockMvcWieImBetrieb.class, FesteKurse.class })
+@Import({TestcontainersConfiguration.class, MockMvcWieImBetrieb.class, FesteKurse.class})
 @IdentitaetsanbieterMock
 @KeycloakTokenClientMock
 @KeycloakRealmMock

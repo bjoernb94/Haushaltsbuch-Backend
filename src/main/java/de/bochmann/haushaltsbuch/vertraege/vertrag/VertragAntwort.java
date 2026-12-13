@@ -124,7 +124,7 @@ record VertragAntwort(
 				jahr,
 				werte.eigenerAnteilBetrag() != null
 						? new VertragEigenerAnteil(werte.eigenerAnteilBetrag(), werte.eigenerAnteilProMonat(),
-								werte.eigenerAnteilImJahr())
+						werte.eigenerAnteilImJahr())
 						: null,
 				werte.einmalkosten(),
 				werte.vertragsende(),

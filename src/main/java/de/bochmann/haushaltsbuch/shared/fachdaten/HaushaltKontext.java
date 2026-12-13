@@ -81,8 +81,8 @@ public class HaushaltKontext {
 				.filter(session -> !Objects.equals(session.getTenantIdentifierValue(), haushaltId))
 				.findAny()
 				.ifPresent(session -> log.warn("HaushaltKontext.fuer({}) in einer schon laufenden Session für "
-						+ "Haushalt {}: Es gilt weiter der Haushalt der Session. Transaktion erst innerhalb von "
-						+ "fuer(...) beginnen (docs/entwicklung.md \"Trennung der Haushalte\").", haushaltId,
+								+ "Haushalt {}: Es gilt weiter der Haushalt der Session. Transaktion erst innerhalb von "
+								+ "fuer(...) beginnen (docs/entwicklung.md \"Trennung der Haushalte\").", haushaltId,
 						session.getTenantIdentifierValue(), new IllegalStateException("Aufrufstelle")));
 	}
 

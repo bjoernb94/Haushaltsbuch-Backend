@@ -25,7 +25,7 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@Import({ TestcontainersConfiguration.class, KeycloakTestcontainer.class })
+@Import({TestcontainersConfiguration.class, KeycloakTestcontainer.class})
 public @interface KeycloakTest {
 
 }

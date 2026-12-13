@@ -97,9 +97,9 @@ class VertragsregelnSpeichernTests {
 
 		assertThat(verstoesse(() -> imHaushalt(() -> service.anlegen(abo(preise, List.of(), null,
 				beginn.minusDays(1), null))))).containsExactly(
-						new Verstoss("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", beginn)),
-						new Verstoss("preise[1].gueltigAb", "PreisNichtVorBeginn", Map.of("beginn", beginn)),
-						new Verstoss("preise[2].gueltigAb", "GueltigAbEindeutig"));
+				new Verstoss("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", beginn)),
+				new Verstoss("preise[1].gueltigAb", "PreisNichtVorBeginn", Map.of("beginn", beginn)),
+				new Verstoss("preise[2].gueltigAb", "GueltigAbEindeutig"));
 		assertThat(imHaushalt(service::auflisten)).isEmpty();
 	}
 
@@ -131,8 +131,8 @@ class VertragsregelnSpeichernTests {
 		assertThat(verstoesse(() -> imHaushalt(() -> service.aendern(wiederaufgenommen.id(),
 				aenderung(wiederaufgenommen.version(), abo(VertragServiceTests.preis(beginn, "10.00"), List.of(), null,
 						wieder.minusDays(1), wieder.minusDays(1)), ids))))).containsExactly(
-								new Verstoss("gekuendigtZum", "KuendigungNachUnterbrechung", Map.of("wiederAb", wieder)),
-								new Verstoss("laufzeitende", "LaufzeitendeNachAktuellemBeginn", Map.of("wiederAb", wieder)));
+				new Verstoss("gekuendigtZum", "KuendigungNachUnterbrechung", Map.of("wiederAb", wieder)),
+				new Verstoss("laufzeitende", "LaufzeitendeNachAktuellemBeginn", Map.of("wiederAb", wieder)));
 	}
 
 	/**
@@ -180,7 +180,7 @@ class VertragsregelnSpeichernTests {
 		assertThat(verstoesse(() -> imHaushalt(() -> service.aendern(vertrag.id(), aenderung(vertrag.version(),
 				abo(VertragServiceTests.preis(spaeter, "10.00"), List.of(), faellig, null, null),
 				List.of()))))).containsExactly(
-						new Verstoss("preise[0].gueltigAb", "ErsterPreisAbBeginn", Map.of("beginn", beginn)));
+				new Verstoss("preise[0].gueltigAb", "ErsterPreisAbBeginn", Map.of("beginn", beginn)));
 		var unveraendert = imHaushalt(() -> service.abrufen(vertrag.id()));
 		assertThat(unveraendert.version()).isEqualTo(vertrag.version());
 		assertThat(unveraendert.preise()).hasSize(1);

@@ -609,8 +609,8 @@ class VertragServiceTests {
 	void uebersichtEinmalkostenAuchVonBeendeten() {
 		LocalDate januar = LocalDate.of(LocalDate.now(clock).getYear(), 1, 1);
 		HaushaltKontext.fuer(haushalt, () -> service.anlegen(mitEinmalkosten(mitAnteil(mit(anfrage(VERSICHERUNG),
-				preis(januar.minusMonths(1), "10.00"), Zahlweise.MONATLICH, januar.minusMonths(1), januar.minusDays(1)),
-				"33.3"),
+								preis(januar.minusMonths(1), "10.00"), Zahlweise.MONATLICH, januar.minusMonths(1), januar.minusDays(1)),
+						"33.3"),
 				einmal("Rücksendung Router", "30.00", januar.plusDays(10)))));
 
 		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
@@ -961,7 +961,7 @@ class VertragServiceTests {
 
 		var gleich = HaushaltKontext.fuer(haushalt, () -> service.aendern(angelegt.id(), aenderung(0,
 				mitSteigerung(anfrage(VERSICHERUNG), new VertragPreissteigerungAnfrage(Steigerungsart.PROZENT,
-						new BigDecimal("2.50"), null, Erhoehungsrhythmus.JAEHRLICH, heute.plusMonths(2)),
+								new BigDecimal("2.50"), null, Erhoehungsrhythmus.JAEHRLICH, heute.plusMonths(2)),
 						heute.plusMonths(1), false))));
 		var ohne = HaushaltKontext.fuer(haushalt, () -> service.aendern(angelegt.id(), aenderung(0,
 				anfrage(VERSICHERUNG))));
@@ -1039,7 +1039,7 @@ class VertragServiceTests {
 				.toList(), berechnet.kostenProMonat(),
 				berechnet.eigenerAnteil() == null ? null
 						: new VertragVorschauAntwort.VertragVorschauEigenerAnteil(berechnet.eigenerAnteil().betrag(),
-								berechnet.eigenerAnteil().kostenProMonat()),
+						berechnet.eigenerAnteil().kostenProMonat()),
 				berechnet.naechstePreisaenderung(), berechnet.prognose(),
 				v.einmalkosten().isEmpty() ? null : berechnet.einmalkosten(), berechnet.kuendigung(),
 				steigerung == null ? null : steigerung.rhythmus().nach(v.beginn()));

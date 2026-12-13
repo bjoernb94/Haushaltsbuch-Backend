@@ -141,8 +141,10 @@ public class Preisberechnung {
 		List<Preispunkt> punkte = new ArrayList<>();
 		for (Preiszeile zeile : preiszeilen(vertrag, preise)) {
 			switch (zeile.art()) {
-				case FRUEHER, AKTUELL -> punkte.add(new Preispunkt(zeile.gueltigAb(), zeile.betrag(), Preispunktart.GEZAHLT));
-				case ANGEKUENDIGT -> punkte.add(new Preispunkt(zeile.gueltigAb(), zeile.betrag(), Preispunktart.ANGEKUENDIGT));
+				case FRUEHER, AKTUELL ->
+						punkte.add(new Preispunkt(zeile.gueltigAb(), zeile.betrag(), Preispunktart.GEZAHLT));
+				case ANGEKUENDIGT ->
+						punkte.add(new Preispunkt(zeile.gueltigAb(), zeile.betrag(), Preispunktart.ANGEKUENDIGT));
 			}
 		}
 		prognose.faellige(preise, preisstichtag(vertrag), Preisherkunft.ERRECHNET)

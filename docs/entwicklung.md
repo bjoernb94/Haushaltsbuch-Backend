@@ -676,6 +676,19 @@ laufen unter Linux und macOS, also auch mit dessen Bash 3.2 und BSD-Werkzeugen: 
   Tests mit Meldung, Compiler- und GitHub-Fehler), ohne die Stacktraces, die Tests absichtlich ins Log
   schreiben. `-l <lauf-id>` wertet einen bestimmten Lauf aus; das ganze Log liegt in `target/ci-fehler/`.
 
+## Formatierung
+
+Die Regeln stehen in der `.editorconfig`, nicht in den IDE-Einstellungen: für alle Editoren Zeichensatz, LF,
+Einrückung (Tabs in Java und `pom.xml`, sonst Spaces) und `max_line_length = 120` als Hinweis, für IntelliJ
+zusätzlich die `ij_*`-Einträge, wo der Code vom IntelliJ-Standard abweicht (keine Stern-Importe, Fortsetzungszeilen
+nicht an Klammern ausgerichtet, `else`/`catch`/`finally` in eigener Zeile, Javadoc unformatiert). „Reformat Code“
+auf das ganze Projekt ändert damit nichts; ändert es doch etwas, ist der Code oder die `.editorconfig` anzupassen.
+Nicht formatiert werden Migrationen (Flyway prüft ihre Prüfsumme), Markdown (von Hand umbrochen), der Realm-Export,
+die Run Configurations und die erzeugten Dateien.
+
+Eine Prüfung im Build gibt es bewusst nicht (#244). IntelliJs Kommandozeilen-Formatter (`idea format`) liest die
+`.editorconfig` nicht; zum Prüfen ohne IDE bräuchte er die Regeln als Code-Style-XML (`-s`).
+
 ## IntelliJ Run Configurations
 
 Unter `.run/` liegen gemeinsame Run Configurations (Spring-Boot-Start, „Umgebung starten“ und

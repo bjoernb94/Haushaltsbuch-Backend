@@ -35,7 +35,8 @@ public interface Steigerungsangabe {
 		return switch (art()) {
 			case PROZENT -> prozent() == null ? null
 					: new Preissteigerung(art(), prozent(), null, rhythmus(), naechsteAm());
-			case BETRAG -> betrag() == null ? null : new Preissteigerung(art(), null, betrag(), rhythmus(), naechsteAm());
+			case BETRAG ->
+					betrag() == null ? null : new Preissteigerung(art(), null, betrag(), rhythmus(), naechsteAm());
 		};
 	}
 
