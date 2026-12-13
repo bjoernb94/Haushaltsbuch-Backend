@@ -170,6 +170,14 @@ class HaushaltControllerTests {
 		mockMvc.perform(get("/api/haushalt")).andExpect(status().isUnauthorized());
 	}
 
+	/** Ein Token ohne gültiges {@code sub} (hier keine UUID) gilt als nicht angemeldet ({@code @NutzerId}). */
+	@Test
+	void tokenOhneGueltigeNutzerIdNichtAngemeldet() throws Exception {
+		mockMvc.perform(get("/api/haushalt").with(oidcLogin().idToken(token -> token.subject("keine-uuid"))))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"));
+	}
+
 	/**
 	 * Ein echter Wechsel ergibt eine neue Version; dass bestehende Verträge ihre Währung behalten und die Übersicht
 	 * umrechnet, prüft {@code VertragControllerTests#haushaltswaehrungAendernRechnetDieUebersichtUm}.

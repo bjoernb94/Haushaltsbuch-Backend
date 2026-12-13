@@ -50,4 +50,16 @@ class ProfilControllerTests {
 		mockMvc.perform(get("/api/nutzer/ich")).andExpect(status().isUnauthorized());
 	}
 
+	/** Ein Token ohne gültiges {@code sub} (hier keine UUID) gilt als nicht angemeldet ({@code @NutzerId}). */
+	@Test
+	void tokenOhneGueltigeNutzerIdNichtAngemeldet() throws Exception {
+		mockMvc.perform(get("/api/nutzer/ich").with(oidcLogin().idToken(token -> token
+						.subject("keine-uuid")
+						.claim("given_name", "Max")
+						.claim("family_name", "Muster")
+						.claim("email", "max@example.org"))))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.code").value("NICHT_ANGEMELDET"));
+	}
+
 }
