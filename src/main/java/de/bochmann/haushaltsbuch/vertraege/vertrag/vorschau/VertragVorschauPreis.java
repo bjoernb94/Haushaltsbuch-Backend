@@ -9,10 +9,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Eine Preiszeile der Vorschau: geprüft wie {@code VertragPreisAnfrage}, aber ohne Pflicht. Ohne Datum oder Betrag
- * ignoriert die Vorschau die Zeile.
- *
- * @param automatisch wie in {@code VertragPreisAnfrage}; die Vorschau übernimmt es ungeprüft
+ * Eine Preiszeile der Vorschau: geprüft wie {@code VertragPreisAnfrage}, aber ohne Pflicht. Unvollständige Zeilen
+ * ignoriert die Vorschau ({@code docs/api/vertraege.md}, Abschnitt „Vorschau“).
  */
 public record VertragVorschauPreis(
 		@PlausiblesDatum @Nullable LocalDate gueltigAb,

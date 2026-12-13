@@ -224,7 +224,8 @@ Kategorien) statt `kategorieId`, dazu `id` und `version` sowie `betrag`, den akt
 [Fällige Stufen](#faellige-stufen); die SPA zeigt dann „errechnet“). Beide sind berechnet und werden beim Ändern
 ignoriert, ebenso `preissteigerungBetrachtetBis` (Datum oder `null`, siehe
 [Gelöschte Stufen bleiben gelöscht](#betrachtet-bis)); den schickt die SPA nur an die [Vorschau](#vorschau).
-`unterbrechungen` (`[{ id, von, bis, art }]`, sortiert nach `von`, siehe [Wieder aufnehmen](#wieder-aufnehmen)) ist
+`unterbrechungen` (`[{ id, von, bis, art }]`, von `von` bis einschließlich `bis` wurde nichts abgebucht, sortiert nach
+`von`, siehe [Wieder aufnehmen](#wieder-aufnehmen)) ist
 gespeichert, wird beim Ändern aber nicht als Liste zurückgeschickt, sondern über `unterbrechungIds`.
 Was das Backend sonst berechnet, steht in `berechnet`; das hängt vom heutigen Tag ab und wird beim Ändern
 nicht zurückgeschickt. Alle Beträge, auch die berechneten, sind reine Zahlen in `waehrung`:

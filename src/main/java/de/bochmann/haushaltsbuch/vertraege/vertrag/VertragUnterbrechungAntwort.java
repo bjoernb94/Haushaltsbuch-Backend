@@ -6,8 +6,8 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /**
- * Eine Unterbrechung in der Antwort: von {@code von} bis einschließlich {@code bis} wurde nichts abgebucht. Beim
- * Ändern schickt die SPA die {@code id}s der verbleibenden als {@code unterbrechungIds} zurück.
+ * Eine Unterbrechung in der Antwort; Bedeutung siehe {@code docs/api/vertraege.md}, Abschnitte „Wieder aufnehmen“ und
+ * „Vertrag ändern“.
  */
 record VertragUnterbrechungAntwort(UUID id, LocalDate von, LocalDate bis, Unterbrechungsart art) {
 

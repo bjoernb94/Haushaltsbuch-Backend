@@ -20,15 +20,14 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Angaben des Formulars „Vertrag bearbeiten“: alle Felder wie in {@link VertragAnfrage} (dort ihre
- * Bedeutung) plus die {@code version} aus der Antwort, gegen die der Service prüft, ob inzwischen
- * jemand anderes geändert hat. Ein eigenes Schema, damit {@code version} in der OpenAPI Pflicht ist
- * und beim Anlegen nicht auftaucht; die Feldliste muss mit {@link VertragAnfrage} übereinstimmen. Dazu kommen
- * am Ende {@code unterbrechungIds}.
+ * Angaben des Formulars „Vertrag bearbeiten“: alle Felder wie in {@link VertragAnfrage} plus die {@code version} aus
+ * der Antwort, gegen die der Service prüft, ob inzwischen jemand anderes geändert hat. Ein eigenes Schema, damit
+ * {@code version} in der OpenAPI Pflicht ist und beim Anlegen nicht auftaucht; die Feldliste muss mit
+ * {@link VertragAnfrage} übereinstimmen. Dazu kommen am Ende {@code unterbrechungIds}. Bedeutung der Felder:
+ * {@code docs/api/vertraege.md}, Abschnitt „Vertrag ändern“.
  *
- * @param unterbrechungIds die IDs der Unterbrechungen, die bleiben sollen (auch leer); fehlende werden gelöscht.
- *        Pflicht, damit ein {@code PUT} ohne das Feld sie nicht still löscht. Neue entstehen nur über die
- *        Wiederaufnahme
+ * @param unterbrechungIds Pflicht, auch leer, damit ein {@code PUT} ohne das Feld die Unterbrechungen nicht still
+ *        löscht
  */
 record VertragAenderung(
 		@NotNull Long version,

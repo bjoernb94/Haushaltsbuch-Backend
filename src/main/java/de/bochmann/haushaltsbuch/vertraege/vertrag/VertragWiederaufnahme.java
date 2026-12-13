@@ -14,17 +14,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Angaben des Dialogs „Wieder aufnehmen“ für einen gekündigten oder beendeten Vertrag. Die Vorbedingungen (nach dem
- * Vertragsende, Laufzeit bei kündbaren) prüft {@link Wiederaufnahmeregeln}, danach der Vertrag seine
- * {@link Vertragsregeln} (kein zweiter eingetragener Preis am Tag); siehe {@code docs/api/vertraege.md}.
- *
- * @param version wie beim Ändern
- * @param datum erster Tag nach der Unterbrechung; liegt er direkt nach dem Vertragsende, geht es ohne Unterbrechung
- *        weiter
- * @param laufzeitende neue Mindestlaufzeit; bei nicht kündbaren Verträgen ignoriert
- * @param verlaengerung Pflicht bei kündbaren Verträgen, bei nicht kündbaren ignoriert
- * @param kuendigungsfristMonate bei nicht kündbaren Verträgen ignoriert
- * @param betrag neuer Preis ab {@code datum} in der Währung des Vertrags; leer, wenn er sich nicht ändert
+ * Angaben des Dialogs „Wieder aufnehmen“ für einen gekündigten oder beendeten Vertrag; Bedeutung der Felder und Wirkung
+ * siehe {@code docs/api/vertraege.md}, Abschnitt „Wieder aufnehmen“. Die Vorbedingungen prüft
+ * {@link Wiederaufnahmeregeln}, danach der Vertrag seine {@link Vertragsregeln}.
  */
 record VertragWiederaufnahme(
 		@NotNull Long version,

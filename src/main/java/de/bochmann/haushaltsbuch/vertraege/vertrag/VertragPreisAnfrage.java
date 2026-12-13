@@ -11,11 +11,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Ein Eintrag der Preisliste beim Anlegen und Ändern. Die Regeln über die ganze Liste prüfen die Constraints an
- * {@link VertragAnfrage#preise()}.
- *
- * @param gueltigAb ab diesem Tag gilt der Preis; beim frühesten Eintrag der Vertragsbeginn
- * @param automatisch {@code automatisch} aus der Antwort, unverändert zurückgeschickt; leer = {@code false}
+ * Ein Eintrag der Preisliste beim Anlegen und Ändern; Felder siehe {@code docs/api/vertraege.md}, Abschnitt „Preise“.
+ * Die Regeln über die ganze Liste prüfen die Constraints an {@link VertragAnfrage#preise()} und die
+ * {@code Vertragsregeln}.
  */
 record VertragPreisAnfrage(
 		@NotNull @PlausiblesDatum LocalDate gueltigAb,
