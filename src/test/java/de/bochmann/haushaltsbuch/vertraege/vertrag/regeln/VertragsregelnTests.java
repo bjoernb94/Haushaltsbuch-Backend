@@ -139,8 +139,8 @@ class VertragsregelnTests {
 				.containsExactly(new Verstoss("beginn", "BeginnVorUnterbrechung", Map.of("von", MAERZ.von())));
 		assertThat(Vertragsregeln.pruefe(mitUnterbrechungen(BEGINN, LocalDate.of(2025, 3, 31), LocalDate.of(2025, 3, 31),
 				MAERZ))).containsExactly(
-						new Verstoss("gekuendigtZum", "KuendigungNachUnterbrechung", wiederAb),
-						new Verstoss("laufzeitende", "LaufzeitendeNachAktuellemBeginn", wiederAb));
+				new Verstoss("gekuendigtZum", "KuendigungNachUnterbrechung", wiederAb),
+				new Verstoss("laufzeitende", "LaufzeitendeNachAktuellemBeginn", wiederAb));
 	}
 
 	/**
@@ -182,9 +182,9 @@ class VertragsregelnTests {
 		var stellen = Map.<String, Object>of("stellen", 0);
 		assertThat(Vertragsregeln.pruefe(new Regeldaten(BEGINN, null, null, null, preise, steigerung, List.of(),
 				einmalkosten, Waehrung.ISK, false))).containsExactly(
-						new Verstoss("preise[2].betrag", "Nachkommastellen", stellen),
-						new Verstoss("einmalkosten[0].betrag", "Nachkommastellen", stellen),
-						new Verstoss("preissteigerung.betrag", "Nachkommastellen", stellen));
+				new Verstoss("preise[2].betrag", "Nachkommastellen", stellen),
+				new Verstoss("einmalkosten[0].betrag", "Nachkommastellen", stellen),
+				new Verstoss("preissteigerung.betrag", "Nachkommastellen", stellen));
 		assertThat(Vertragsregeln.pruefe(new Regeldaten(BEGINN, null, null, null, preise, steigerung, List.of(),
 				einmalkosten, Waehrung.EUR, false))).isEmpty();
 		assertThat(Vertragsregeln.pruefe(new Regeldaten(BEGINN, null, null, null, preise, steigerung, List.of(),

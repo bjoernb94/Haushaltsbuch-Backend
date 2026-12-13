@@ -38,7 +38,7 @@ import java.lang.annotation.Target;
 @ApplicationModuleTest(extraIncludes = "shared")
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 @ActiveProfiles("dev")
-@Import({ TestcontainersConfiguration.class, FesteKurse.class })
+@Import({TestcontainersConfiguration.class, FesteKurse.class})
 @MockitoBean(types = NutzerAbfrage.class)
 public @interface ModuleTest {
 

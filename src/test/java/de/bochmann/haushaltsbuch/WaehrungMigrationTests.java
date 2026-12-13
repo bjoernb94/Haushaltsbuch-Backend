@@ -97,9 +97,9 @@ class WaehrungMigrationTests {
 	/** Gültig, kündbar, mit einem Preis ab Beginn; im Schema von V17. */
 	private static void vertrag(JdbcTemplate jdbc, UUID id, String waehrung) {
 		jdbc.update("""
-				INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
-				    zahlweise, kuendbar, beginn, erinnerung_sonderkuendigung)
-				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'MONATLICH', true, '2025-01-01', true)""",
+						INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
+						    zahlweise, kuendbar, beginn, erinnerung_sonderkuendigung)
+						VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'MONATLICH', true, '2025-01-01', true)""",
 				id, SONSTIGES);
 		jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag_wert, betrag_waehrung)"
 				+ " VALUES (?, '2025-01-01', 9.99, ?)", id, waehrung);

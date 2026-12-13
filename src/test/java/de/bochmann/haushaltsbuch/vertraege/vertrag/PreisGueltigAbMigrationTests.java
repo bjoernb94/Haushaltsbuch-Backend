@@ -146,13 +146,13 @@ class PreisGueltigAbMigrationTests {
 
 	private static void vertrag(JdbcTemplate jdbc, UUID id, String beginn, String zahlweise, String gekuendigtZum, Preis... preise) {
 		jdbc.update("""
-				INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
-				    zahlweise, kuendbar, beginn, gekuendigt_zum, erinnerung_sonderkuendigung)
-				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, ?, true, ?, ?, true)""",
+						INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
+						    zahlweise, kuendbar, beginn, gekuendigt_zum, erinnerung_sonderkuendigung)
+						VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, ?, true, ?, ?, true)""",
 				id, SONSTIGES, zahlweise, Date.valueOf(beginn), gekuendigtZum == null ? null : Date.valueOf(gekuendigtZum));
 		for (Preis preis : preise) {
 			jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag_wert, betrag_waehrung)"
-					+ " VALUES (?, ?, ?, 'EUR')", id, preis.gueltigAb() == null ? null : Date.valueOf(preis.gueltigAb()),
+							+ " VALUES (?, ?, ?, 'EUR')", id, preis.gueltigAb() == null ? null : Date.valueOf(preis.gueltigAb()),
 					preis.betrag());
 		}
 	}
@@ -192,9 +192,9 @@ class PreisGueltigAbMigrationTests {
 					zeile.getObject("gekuendigt_zum", LocalDate.class));
 			var steigerung = zeile.getString("preissteigerung_art") == null ? null
 					: new Preissteigerung(Steigerungsart.valueOf(zeile.getString("preissteigerung_art")),
-							zeile.getBigDecimal("preissteigerung_prozent"), null,
-							Erhoehungsrhythmus.valueOf(zeile.getString("preissteigerung_rhythmus")),
-							zeile.getObject("preissteigerung_naechste_am", LocalDate.class));
+					zeile.getBigDecimal("preissteigerung_prozent"), null,
+					Erhoehungsrhythmus.valueOf(zeile.getString("preissteigerung_rhythmus")),
+					zeile.getObject("preissteigerung_naechste_am", LocalDate.class));
 			return BERECHNUNG.werte(new Berechnungsgrundlage(daten, new Preisliste(preise),
 					new Preisprognose(steigerung, null), Anteil.aus((BigDecimal) null), List.of()));
 		}, id);

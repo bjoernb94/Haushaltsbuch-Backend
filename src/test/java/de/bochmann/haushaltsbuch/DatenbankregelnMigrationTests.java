@@ -133,9 +133,9 @@ class DatenbankregelnMigrationTests {
 	/** Wie {@link #vertrag}, im Schema von V14 (Altdaten vor den Prüfungen). */
 	private static void vertragV14(UUID id) {
 		jdbc.update("""
-				INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
-				    zahlweise, kuendbar, beginn, erinnerung_sonderkuendigung)
-				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'MONATLICH', true, '2025-01-01', true)""",
+						INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
+						    zahlweise, kuendbar, beginn, erinnerung_sonderkuendigung)
+						VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'MONATLICH', true, '2025-01-01', true)""",
 				id, SONSTIGES);
 		jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag_wert, betrag_waehrung)"
 				+ " VALUES (?, '2025-01-01', 9.99, 'EUR')", id);

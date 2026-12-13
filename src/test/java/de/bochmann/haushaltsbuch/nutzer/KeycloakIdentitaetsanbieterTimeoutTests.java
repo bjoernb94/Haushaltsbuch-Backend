@@ -52,8 +52,8 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 	@Test
 	void anlegenBrichtAb() {
 		keycloak.antwortet(TOKEN, """
-				{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
-				""")
+						{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
+						""")
 				.haengt(ADMIN + "/users");
 
 		brichtAb(() -> identitaetsanbieter().benutzerAnlegen("max@example.org", "Geheim123!", "Max", "Muster"));
@@ -62,8 +62,8 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 	@Test
 	void loeschenBrichtAb() {
 		keycloak.antwortet(TOKEN, """
-				{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
-				""")
+						{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
+						""")
 				.haengt(ADMIN + "/users");
 
 		brichtAb(() -> identitaetsanbieter().benutzerLoeschen(UUID.randomUUID()));
@@ -72,8 +72,8 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 	@Test
 	void passwortrichtlinieBrichtAb() {
 		keycloak.antwortet(TOKEN, """
-				{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
-				""")
+						{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
+						""")
 				.haengt(ADMIN);
 
 		brichtAb(() -> identitaetsanbieter().passwortregeln());

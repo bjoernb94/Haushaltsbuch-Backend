@@ -112,7 +112,7 @@ class VertragVorschauServiceTests {
 		LocalDate beginn = LocalDate.now(clock).minusYears(2).withDayOfMonth(1);
 		var anfrage = new VertragVorschauAnfrage("ISK", List.of(new VertragVorschauPreis(beginn, geld("1000"), null)),
 				Zahlweise.JAEHRLICH, new BigDecimal("33.3"), null, new VertragVorschauPreissteigerung(Steigerungsart.PROZENT,
-						new BigDecimal("2.5"), null, Erhoehungsrhythmus.JAEHRLICH, beginn.plusYears(1)),
+				new BigDecimal("2.5"), null, Erhoehungsrhythmus.JAEHRLICH, beginn.plusYears(1)),
 				null, null, true, beginn, null, null, null, null, null);
 
 		var vorschau = service.vorschau(anfrage);

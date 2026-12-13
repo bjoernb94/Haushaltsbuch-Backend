@@ -49,8 +49,8 @@ class KeycloakTokenClientTimeoutTests {
 	@Test
 	void anmeldungBrichtBeimLadenDerSchluesselAb() {
 		keycloak.antwortet(OIDC + "/token", """
-				{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "id_token": "%s"}
-				""".formatted(idToken()))
+						{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "id_token": "%s"}
+						""".formatted(idToken()))
 				.haengt(OIDC + "/certs");
 
 		brichtAb(() -> tokenClient().anmelden("max@example.org", "Geheim123!"));
@@ -60,8 +60,8 @@ class KeycloakTokenClientTimeoutTests {
 	@Test
 	void zweiteAnmeldungNachTimeoutBeimLadenDerSchluesselBrichtEbensoAb() {
 		keycloak.antwortet(OIDC + "/token", """
-				{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "id_token": "%s"}
-				""".formatted(idToken()))
+						{"access_token": "at", "expires_in": 300, "refresh_token": "rt", "id_token": "%s"}
+						""".formatted(idToken()))
 				.haengt(OIDC + "/certs");
 		KeycloakTokenClient tokenClient = tokenClient();
 

@@ -50,7 +50,8 @@ class VertragController {
 	}
 
 	@PostMapping
-	@ResponseStatus(HttpStatus.CREATED) // für die OpenAPI-Beschreibung; den Status setzt ResponseEntity
+	// für die OpenAPI-Beschreibung; den Status setzt ResponseEntity
+	@ResponseStatus(HttpStatus.CREATED)
 	ResponseEntity<VertragAntwort> vertragAnlegen(@Valid @RequestBody VertragAnfrage anfrage) {
 		VertragAntwort vertrag = service.anlegen(anfrage);
 		var location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(vertrag.id()).toUri();

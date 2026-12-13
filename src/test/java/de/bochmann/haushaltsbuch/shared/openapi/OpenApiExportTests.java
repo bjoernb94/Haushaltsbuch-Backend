@@ -574,7 +574,7 @@ class OpenApiExportTests {
 	private static boolean nullable(Map<String, Object> schema) {
 		return schema.get("type") instanceof List<?> typen && typen.contains("null")
 				|| schema.get("oneOf") instanceof List<?> varianten
-						&& varianten.stream().anyMatch(variante -> "null".equals(((Map<?, ?>) variante).get("type")));
+				&& varianten.stream().anyMatch(variante -> "null".equals(((Map<?, ?>) variante).get("type")));
 	}
 
 	/** Geht die Antwort und ihr Schema gemeinsam durch: Jedes Feld ist beschrieben, jedes {@code null} nullable. */

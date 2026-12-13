@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ComposeImagesTests {
 
 	@ParameterizedTest
-	@ValueSource(strings = { "postgres", "keycloak" })
+	@ValueSource(strings = {"postgres", "keycloak"})
 	void betriebNutztDieImagesDerEntwicklung(String dienst) {
 		assertThat(ComposeImages.image(ComposeImages.BETRIEB, dienst)).as(dienst)
 				.isEqualTo(ComposeImages.image(ComposeImages.ENTWICKLUNG, dienst));
