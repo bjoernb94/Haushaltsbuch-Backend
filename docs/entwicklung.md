@@ -443,7 +443,8 @@ Beim Speichern ist zu beachten:
 - Fehlermeldungen von PostgreSQL kommen ohne „Detail“ (`logServerErrorDetail: false` in `application.yml`): Dort
   stünden bei einem verletzten Constraint die Werte der Zeile.
 - Was Keycloak, Reverse Proxy und nginx loggen und wie lange das aufbewahrt wird, ist Sache des
-  Betriebs (#83).
+  Betriebs (#83). Welche personenbezogenen Daten wo liegen und wann sie gelöscht werden:
+  [Personenbezogene Daten](betrieb.md#personenbezogene-daten).
 
 ## Geldbeträge und Datum im Code
 
