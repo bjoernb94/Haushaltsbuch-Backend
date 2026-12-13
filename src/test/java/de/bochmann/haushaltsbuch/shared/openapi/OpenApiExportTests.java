@@ -33,11 +33,16 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -57,6 +62,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OpenApiExportTests {
 
 	private static final Path DATEI = Path.of("docs/openapi.json");
+
+	private static final Path API_DOKU = Path.of("docs/api.md");
+
+	private static final Set<String> HTTP_METHODEN = Set.of("get", "put", "post", "delete", "patch", "head", "options");
+
+	private static final Pattern ERSTE_SPALTE_IN_BACKTICKS = Pattern.compile("\\|\\s*`([^`]+)`");
 
 	/** Standardkategorie {@code VERSICHERUNG} aus der Migration. */
 	private static final String KATEGORIE = "7cb7a2b8-38a6-432d-8546-03b3d74f76ec";
@@ -177,6 +188,51 @@ class OpenApiExportTests {
 		assertThat(codes).contains("VALIDIERUNG", "INTERNER_FEHLER", "EMAIL_BEREITS_VERGEBEN", "WIEDERAUFNAHME_NICHT_MOEGLICH");
 		assertThat(codes).allSatisfy(code -> assertThat(doku).as("`%s` in docs/api.md oder docs/api/*.md", code)
 				.contains("`" + code + "`"));
+	}
+
+	/**
+	 * Die Tabelle „Endpunkte“ in {@code docs/api.md} nennt genau die Endpunkte der Beschreibung; {@code /actuator}
+	 * steht nicht in der Beschreibung und ist ausgenommen.
+	 */
+	@Test
+	void jederEndpunktStehtInDerApiDoku() throws Exception {
+		Map<String, Map<String, Object>> pfade = (Map<String, Map<String, Object>>) beschreibung().get("paths");
+		List<String> beschrieben = new ArrayList<>();
+		pfade.forEach((pfad, operationen) -> operationen.keySet().stream()
+				.filter(HTTP_METHODEN::contains)
+				.forEach(methode -> beschrieben.add(methode.toUpperCase(Locale.ROOT) + " " + pfad)));
+		List<String> dokumentiert = abschnitt("## Endpunkte").stream()
+				.map(zeile -> ERSTE_SPALTE_IN_BACKTICKS.matcher(zeile))
+				.filter(Matcher::lookingAt)
+				.map(treffer -> treffer.group(1))
+				.filter(endpunkt -> !endpunkt.contains("/actuator"))
+				.toList();
+
+		assertThat(beschrieben).contains("POST /api/anmeldung", "GET /api/vertraege/{id}");
+		assertThat(dokumentiert).as("Tabelle „Endpunkte“ in docs/api.md").containsExactlyInAnyOrderElementsOf(beschrieben);
+	}
+
+	/**
+	 * Jede Komponente mit Endpunkten hat {@code docs/api/<modul>.md} und eine Zeile in der Tabelle der Fachmodule am
+	 * Anfang von {@code docs/api.md}.
+	 */
+	@Test
+	void jedesFachmodulHatEinApiDokument() throws Exception {
+		Set<String> pfade = ((Map<String, Object>) beschreibung().get("paths")).keySet();
+		List<String> fachmodule = abschnitt("# API für die SPA");
+		List<Komponente> mitEndpunkten = Arrays.stream(Komponente.values())
+				.filter(komponente -> pfade.stream().anyMatch(pfad -> pfad.equals(komponente.apiPfad())
+						|| pfad.startsWith(komponente.apiPfad() + "/")))
+				.toList();
+
+		assertThat(mitEndpunkten).contains(Komponente.VERTRAGSUEBERSICHT);
+		assertThat(mitEndpunkten).allSatisfy(komponente -> {
+			String dokument = "api/" + komponente.apiPfad().substring(komponente.apiPfad().lastIndexOf('/') + 1) + ".md";
+			assertThat(Path.of("docs", dokument)).as("Dokument zu %s", komponente).isRegularFile();
+			assertThat(fachmodule).as("Zeile zu %s mit Link auf %s in der Tabelle der Fachmodule in docs/api.md",
+							komponente, dokument)
+					.anyMatch(zeile -> zeile.contains("`" + komponente.name() + "`") && zeile.contains("](" + dokument + ")"));
+		});
 	}
 
 	@Test
@@ -537,6 +593,21 @@ class OpenApiExportTests {
 					.filter(ContainerElementTypeDescriptor::isCascaded)
 					.forEach(eintrag -> sammleKlassen(eintrag.getElementClass(), klassen));
 		}
+	}
+
+	/** Zeilen von {@code docs/api.md} unter der Überschrift bis zur nächsten. */
+	private static List<String> abschnitt(String ueberschrift) throws Exception {
+		List<String> zeilen = Files.readAllLines(API_DOKU);
+		int anfang = zeilen.indexOf(ueberschrift);
+		assertThat(anfang).as("Überschrift „%s“ in docs/api.md", ueberschrift).isNotNegative();
+		List<String> abschnitt = new ArrayList<>();
+		for (String zeile : zeilen.subList(anfang + 1, zeilen.size())) {
+			if (zeile.startsWith("#")) {
+				break;
+			}
+			abschnitt.add(zeile);
+		}
+		return abschnitt;
 	}
 
 	private Map<String, Object> beschreibung() throws Exception {

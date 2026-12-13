@@ -6,7 +6,7 @@ Closes #
 
 ## Checkliste
 
-<!-- Nur, was die CI nicht prüft. Build, Tests, erzeugte Doku und dokumentierte Fehlercodes prüft sie selbst. -->
+<!-- Nur, was die CI nicht prüft. Build, Tests, erzeugte Doku, dokumentierte Fehlercodes und Endpunkte sowie Links und Namen in der Doku prüft sie selbst. -->
 
 - [ ] Architekturentscheidung? Dann neuer Eintrag unter `docs/entscheidungen/`
 - [ ] Neues Fachmodul? Checkliste „Neues Fachmodul anlegen“ in `docs/entwicklung.md` abgearbeitet
