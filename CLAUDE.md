@@ -44,6 +44,9 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
 - Scripts must run on macOS too: Bash 3.2 (no `declare -A`, empty arrays under `set -u` only as
   `${a[@]+"${a[@]}"}`), BSD sed/grep, Python 3.9 (`from __future__ import annotations` for `X | None`).
 
+- Formatting rules live in `.editorconfig` (incl. IntelliJ `ij_*` entries), see `docs/entwicklung.md` "Formatierung":
+  tabs in Java, no wildcard imports, continuation lines indented by two tabs (not aligned to brackets),
+  `else`/`catch`/`finally` on their own line, `new String[] {…}`, annotation arrays `{"a", "b"}`. No build check.
 - Shared IntelliJ run configs live in `.run/` (not `.idea/`, which is gitignored). The local dev DB is
   `jdbc:postgresql://localhost:5432/haushaltsbuch` as user `haushaltsbuch` (see `.run/Run Backend.run.xml`), from
   `compose.yaml`, started separately via the run configs "Umgebung starten"/"Umgebung stoppen".

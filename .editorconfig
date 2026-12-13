@@ -1,0 +1,72 @@
+# Formatierungsregeln für alle Editoren und Claude; IntelliJ liest auch die ij_*-Einträge (docs/entwicklung.md
+# „Formatierung“). Nicht genannte IntelliJ-Einstellungen bleiben beim IntelliJ-Standard. „Reformat Code“ auf das
+# ganze Projekt ändert mit diesen Regeln nichts.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+# Java und pom.xml mit Tabs (Breite 4).
+[{*.java,pom.xml}]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+[*.java]
+# Fortsetzungszeilen zwei Tabs, auch bei umbrochenen Parametern, Record-Komponenten und for-Köpfen (nicht an der
+# Klammer ausgerichtet).
+ij_continuation_indent_size = 8
+ij_java_align_multiline_parameters = false
+ij_java_align_multiline_records = false
+ij_java_align_multiline_for = false
+ij_java_record_components_wrap = off
+# Keine Stern-Importe; Reihenfolge: alle anderen, java/javax, statische (IntelliJ-Standard).
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+ij_java_imports_layout = *, |, javax.**, java.**, |, $*
+# else, catch und finally in einer eigenen Zeile nach der schließenden Klammer.
+ij_java_else_on_new_line = true
+ij_java_catch_on_new_line = true
+ij_java_finally_on_new_line = true
+# new String[] {"a"}
+ij_java_space_before_array_initializer_left_brace = true
+# Javadoc ist von Hand umbrochen und bleibt, wie es ist (auch einzeilig, ohne ausgerichtete @param).
+ij_java_doc_enable_formatting = false
+
+[pom.xml]
+ij_xml_align_attributes = false
+ij_xml_text_wrap = off
+
+[{*.yml,*.yaml}]
+ij_yaml_spaces_within_brackets = false
+
+[{*.sql,*.py}]
+indent_size = 4
+
+# Heredoc mit <<- braucht Tabs.
+[docker/postgres/init/*.sh]
+indent_style = tab
+indent_size = 4
+
+# Maven Wrapper: Zeilenenden wie geliefert (.gitattributes).
+[*.cmd]
+end_of_line = crlf
+trim_trailing_whitespace = false
+
+# Nicht von IntelliJ formatieren: Migrationen (Flyway prüft die Prüfsumme, der SQL-Formatter zerstört sie), von Hand
+# umbrochenes Markdown, der Realm-Export, die Run-Konfigurationen (schreibt IntelliJ selbst) und erzeugte Dateien
+# (ModularityTests, OpenApiExportTests, DatenmodellExportTests).
+[{*.sql,*.md,docker/keycloak/import/*.json,.run/*.xml,docs/module/**,docs/openapi.json}]
+ij_formatter_enabled = false
+
+[.run/*.xml]
+insert_final_newline = unset
+
+[docs/module/**]
+trim_trailing_whitespace = false
