@@ -13,4 +13,4 @@ Closes #
 - [ ] Neue Entity oder Spalte? Neue Migration, bestehende Migrationen unverändert
 - [ ] Vertragsfelder oder Fälle geändert? `scripts/testdaten.py` angepasst
 - [ ] API inkompatibel für die SPA? Frontend-PR verlinkt
-- [ ] Doku angepasst, wo nötig: `docs/api/`, `docs/entwicklung.md`, `docs/betrieb.md`, `CLAUDE.md`, Mermaid-Diagramm im README
+- [ ] Doku angepasst, wo nötig: `docs/api/`, `docs/entwicklung.md`, `docs/betrieb.md`, `docs/architektur.md`, `CLAUDE.md`

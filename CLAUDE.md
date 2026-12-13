@@ -10,7 +10,9 @@ Keycloak. Docs, comments and the README are in German; keep it that way.
 This file only lists commands, environment traps and the one pitfall per topic; the rules live in the docs. Read the
 linked section before working on a topic.
 
-- `README.md`: setup, start, release, module overview with the Mermaid diagram.
+- `README.md`: setup, start, release, map of the repo.
+- `docs/architektur.md`: overview on one page (containers, modules with the generated diagram, data storage,
+  login in short), links to the details.
 - `docs/api.md`: contract for the SPA (login, session, errors and codes, field rules, money/date format, household,
   account). Endpoints of each business module in `docs/api/<modul>.md`.
 - `docs/entwicklung.md`: code conventions (modules, household separation, entities, OpenAPI, errors, logs, money,
@@ -44,8 +46,9 @@ scripts/pr-anlegen.sh [-x <stichwort>]… <datei>       # push, PR with label, m
 scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed steps and relevant log lines per job
 ```
 
-Generated files are checked in and CI fails if they are stale: `docs/module` (`ModularityTests`; keep the README
-Mermaid diagram in sync), `docs/openapi.json` (`OpenApiExportTests`), `docs/datenmodell.md`
+Generated files are checked in and CI fails if they are stale: `docs/module` and the module diagram in
+`docs/architektur.md` (`ModularityTests`; only between the `module:anfang`/`module:ende` markers, the rest of the
+file is written by hand), `docs/openapi.json` (`OpenApiExportTests`), `docs/datenmodell.md`
 (`DatenmodellExportTests`). Run the tests and commit the result; `alles-pruefen.sh` checks it.
 
 ## Environment

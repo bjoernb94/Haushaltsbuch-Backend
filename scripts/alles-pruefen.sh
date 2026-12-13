@@ -12,7 +12,7 @@ set -uo pipefail
 
 ORDNER=$(cd "$(dirname "$0")/.." && pwd)
 LOGS="$ORDNER/target/pruefen"
-ERZEUGT=(docs/module docs/openapi.json docs/datenmodell.md)
+ERZEUGT=(docs/module docs/architektur.md docs/openapi.json docs/datenmodell.md)
 MAVEN=()
 
 while [ $# -gt 0 ]; do
@@ -97,7 +97,7 @@ fi
 printf '▶ %-8s %s\n' doku "erzeugte Doku committet"
 nachher=$(git status --porcelain -- "${ERZEUGT[@]}")
 if [ -z "$nachher" ]; then
-  ergebnis doku ok 'docs/module, openapi.json, datenmodell.md aktuell'
+  ergebnis doku ok 'docs/module, architektur.md, openapi.json, datenmodell.md aktuell'
 elif [ -n "$vorher" ]; then
   ergebnis doku FEHLER "schon vorher geändert, nicht committet: $(echo "$nachher" | awk '{print $2}' | paste -sd ' ' -)"
 else

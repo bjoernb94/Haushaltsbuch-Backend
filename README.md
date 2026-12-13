@@ -112,6 +112,7 @@ ab 1.0 kommt `latest` dazu. Die Images sind öffentlich und nur für amd64.
 
 | Datei                                                  | Inhalt                                                                         |
 |--------------------------------------------------------|--------------------------------------------------------------------------------|
+| [`docs/architektur.md`](docs/architektur.md)           | Überblick: Dienste, Module mit erzeugtem Diagramm, Datenhaltung, Anmeldung     |
 | [`docs/api.md`](docs/api.md)                           | API für die SPA: Anmeldung, Endpunkte, Fehlercodes, Geldbeträge, Fachendpunkte |
 | [`docs/api/`](docs/api/vertraege.md)                   | API je Fachmodul, z.&nbsp;B. Verträge                                          |
 | [`docs/entwicklung.md`](docs/entwicklung.md)           | Konventionen: Module, Fachdaten, Trennung der Haushalte, Datenbank, Tests, Git |
@@ -119,7 +120,7 @@ ab 1.0 kommt `latest` dazu. Die Images sind öffentlich und nur für amd64.
 | [`docs/betrieb.md`](docs/betrieb.md)                   | Docker Compose, Betrieb per Compose, Keycloak, Konfiguration, prod, Systemstatus |
 | [`docs/entscheidungen/`](docs/entscheidungen/README.md) | Architekturentscheidungen mit Begründung, auch die des Frontends               |
 | [`docs/openapi.json`](docs/openapi.json)               | von `OpenApiExportTests` erzeugte OpenAPI-Beschreibung der API                 |
-| [`docs/module/`](docs/module)                          | von `ModularityTests` erzeugte Modul-Dokumentation                             |
+| [`docs/module/`](docs/module)                          | von `ModularityTests` erzeugte Modul-Dokumentation (PlantUML, AsciiDoc)        |
 | [`docs/datenmodell.md`](docs/datenmodell.md)           | von `DatenmodellExportTests` aus dem Schema erzeugtes Datenmodell (ER-Diagramm) |
 
 Die Dokumentation liegt nur in den Repos, ein Wiki gibt es nicht: So wird sie im selben Pull Request wie der
@@ -131,52 +132,8 @@ Image und `instanz.json` in
 
 ## Projektstruktur
 
-Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Unterpaket
-von `de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul:
-
-```
-de.bochmann.haushaltsbuch
-├── finanzen     Geldkonten, Buchungen, Kategorien
-├── vertraege    Verträge, Laufzeiten, Kündigungsfristen
-├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
-├── portfolio    Depots, Positionen, Kurse
-├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
-├── nutzer       Registrierung, Profil, Konto löschen
-├── anmeldung    Anmeldung, Sitzung, Security-Konfiguration, alle Zugriffe auf Keycloak
-└── shared       Angemeldeter Nutzer (security), Fehlerbehandlung, Fach-Entities und Trennung der Haushalte
-                 (fachdaten), Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit),
-                 Bereinigung von Texten (eingabe), Stage (systemstatus), OpenAPI-Beschreibung (openapi),
-                 gemeinsame Typen (z. B. Komponente)
-```
-
-### Module und Abhängigkeiten
-
-```mermaid
-flowchart LR
-    nutzer[Nutzer] --> haushalt[Haushalt]
-    nutzer --> anmeldung[Anmeldung]
-    nutzer --> shared[Shared]
-    haushalt --> anmeldung
-    haushalt --> shared
-    anmeldung --> shared
-    finanzen[Finanzen] -.-> shared
-    vertraege[Verträge] --> shared
-    vertraege -. "hört auf HaushaltGeloescht" .-> haushalt
-    versorgung[Versorgung] -.-> shared
-    portfolio[Portfolio] -.-> shared
-```
-
-Gestrichelt: Module ohne Code bisher, die `shared` nutzen dürfen, und Abhängigkeiten nur über Ereignisse
-([Ereignisse zwischen Modulen](docs/entwicklung.md#ereignisse-zwischen-modulen)). Das Diagramm ist von Hand
-gepflegt; maßgeblich sind die Diagramme, die `ModularityTests` bei jedem Testlauf mit dem
-Documenter von Spring Modulith nach [`docs/module`](docs/module) schreibt (PlantUML, z.&nbsp;B.
-`components.puml` für den Überblick und `module-<name>.puml` je Modul, dazu AsciiDoc mit den
-Komponenten je Modul). Die Dateien sind eingecheckt: Ändern sich Module oder Abhängigkeiten,
-erscheint das im Diff und gehört mit in den Commit; dann auch das Diagramm oben anpassen. Die
-GitHub Action prüft nach dem Build, ob `docs/module` dem eingecheckten Stand entspricht, und
-schlägt sonst fehl.
-
-Die Regeln für Module und ihren Aufbau stehen unter [Entwicklung](docs/entwicklung.md#module).
+Paketiert nach Fachbereichen; jedes direkte Unterpaket von `de.bochmann.haushaltsbuch` ist ein
+Spring-Modulith-Modul. Überblick mit Diagrammen: [Architektur](docs/architektur.md).
 
 Weitere Dateien:
 

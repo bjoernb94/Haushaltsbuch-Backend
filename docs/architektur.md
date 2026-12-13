@@ -1,0 +1,125 @@
+# Architektur
+
+Das Gesamtbild auf einer Seite: welche Dienste miteinander sprechen, welche Module es gibt und wo die Daten
+liegen. Die Details stehen in den verlinkten Abschnitten und [Entscheidungen](entscheidungen/README.md).
+
+## Kontext und Verteilung
+
+Betrieb per Compose (`betrieb/compose.yaml`):
+
+```mermaid
+flowchart LR
+    browser([Browser])
+    ezb[EZB Data API]
+    subgraph compose[Compose-Netz]
+        frontend["frontend<br>nginx mit der SPA"]
+        backend["backend<br>Profil prod"]
+        keycloak[keycloak]
+        postgres[("postgres<br>Datenbanken haushaltsbuch und keycloak")]
+    end
+    browser -- "HTTP, einziger veröffentlichter Port" --> frontend
+    frontend -- "/api, /actuator/…" --> backend
+    backend -- "Datenbank haushaltsbuch" --> postgres
+    backend -- "Token-Endpunkt (Password Grant), Admin API, Health über Discovery" --> keycloak
+    keycloak -- "Datenbank keycloak" --> postgres
+    backend -. "HTTPS, nur bei Bedarf" .-> ezb
+```
+
+Erreichbar ist nur `frontend`: nginx liefert die SPA aus und leitet `/api` und die öffentlichen
+Actuator-Endpunkte an das Backend weiter, sodass SPA und API auf demselben Origin liegen
+([ADR 0019](entscheidungen/0019-auslieferung-ueber-nginx.md)). Backend, Keycloak und PostgreSQL bleiben im
+internen Netz; die Wechselkurse holt das Backend selbst bei der EZB.
+
+Lokal startet `compose.yaml` nur PostgreSQL und Keycloak. Das Backend läuft direkt auf dem Rechner
+(`./mvnw spring-boot:run`, Profil `dev`), die SPA über den Dev-Server von Angular, dessen Proxy dieselben Pfade an das
+Backend weiterleitet wie nginx. Details: [Betrieb per Compose](betrieb.md#betrieb-per-compose) und
+[Docker Compose](betrieb.md#docker-compose).
+
+## Module
+
+Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
+`de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul:
+
+```
+de.bochmann.haushaltsbuch
+├── finanzen     Geldkonten, Buchungen, Kategorien
+├── vertraege    Verträge, Laufzeiten, Kündigungsfristen
+├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
+├── portfolio    Depots, Positionen, Kurse
+├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
+├── nutzer       Registrierung, Profil, Konto löschen
+├── anmeldung    Anmeldung, Sitzung, Security-Konfiguration, alle Zugriffe auf Keycloak
+└── shared       Angemeldeter Nutzer (security), Fehlerbehandlung, Fach-Entities und Trennung der Haushalte
+                 (fachdaten), Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit),
+                 Bereinigung von Texten (eingabe), Stage (systemstatus), OpenAPI-Beschreibung (openapi),
+                 gemeinsame Typen (z. B. Komponente)
+```
+
+Abhängigkeiten zwischen den Modulen, erzeugt von `ModularityTests` (nur zwischen den Markern, nicht von Hand
+ändern):
+
+<!-- module:anfang -->
+```mermaid
+flowchart LR
+    anmeldung["Anmeldung"]
+    haushalt["Haushalt"]
+    nutzer["Nutzer"]
+    shared["Shared"]
+    vertraege["Verträge"]
+    subgraph ohneCode["Ohne Code"]
+        finanzen["Finanzen"]:::leer
+        portfolio["Portfolio"]:::leer
+        versorgung["Versorgung"]:::leer
+    end
+    anmeldung --> shared
+    haushalt --> anmeldung
+    haushalt --> shared
+    nutzer --> anmeldung
+    nutzer --> haushalt
+    nutzer --> shared
+    vertraege -. "hört auf HaushaltGeloescht" .-> haushalt
+    vertraege --> shared
+    classDef leer stroke-dasharray: 5 5
+```
+<!-- module:ende -->
+
+Durchgezogen: Aufruf oder Typ des anderen Moduls; gestrichelt: nur über Ereignisse
+([Ereignisse zwischen Modulen](entwicklung.md#ereignisse-zwischen-modulen)); gestrichelter Rahmen: Modul ohne
+Code. Regeln für Module und ihren Aufbau: [Module](entwicklung.md#module).
+
+## Datenhaltung
+
+- Eine PostgreSQL-Instanz mit zwei Datenbanken: `haushaltsbuch` für die Anwendung und `keycloak` für Keycloak.
+- Alle Module teilen sich in `haushaltsbuch` ein Schema; jede Tabelle beginnt mit dem Präfix ihres Moduls
+  ([Datenbank](entwicklung.md#datenbank)). Fremdschlüssel gibt es nur innerhalb eines Moduls
+  ([ADR 0005](entscheidungen/0005-keine-fremdschluessel-ueber-module.md)).
+- Fachdaten gehören dem Haushalt und werden per Hibernate-`@TenantId` getrennt
+  ([ADR 0006](entscheidungen/0006-haushaltstrennung-per-tenantid.md)).
+- Die Sessions liegen in der Datenbank (Spring Session, Tabellen `spring_session…`, angelegt vom Modul
+  `anmeldung`; [ADR 0002](entscheidungen/0002-anmeldung-ueber-backend.md)).
+- Wechselkurse werden nicht gespeichert, sie liegen nur im Speicher
+  ([ADR 0031](entscheidungen/0031-wechselkurse-nur-im-cache.md)).
+
+Tabellen und Spalten: [Datenmodell](datenmodell.md).
+
+## Anmeldung in Kürze
+
+1. Die SPA zeigt ein eigenes Formular und schickt E-Mail und Passwort an `POST /api/anmeldung`.
+2. Das Backend prüft sie bei Keycloak per Password Grant; die SPA sieht nie ein Token.
+3. Bei Erfolg legt das Backend eine Session an, die SPA hält nur das Session-Cookie.
+4. Welche Fachbereiche erlaubt sind, ergibt sich aus den gebuchten Komponenten des Haushalts in unserer
+   Datenbank, nicht aus Keycloak-Rollen.
+5. Registrierung und Konto löschen gehen ebenfalls über das Backend (Admin API von Keycloak).
+
+Details: [Anmeldung und Zugriffsschutz](api.md#anmeldung-und-zugriffsschutz),
+ADR [0002](entscheidungen/0002-anmeldung-ueber-backend.md), [0003](entscheidungen/0003-komponenten-statt-keycloak-rollen.md)
+und [0009](entscheidungen/0009-nur-session-anmeldung.md).
+
+## Querschnitt
+
+- [Trennung der Haushalte](entwicklung.md#trennung-der-haushalte)
+- [Ereignisse zwischen Modulen](entwicklung.md#ereignisse-zwischen-modulen)
+- [Fehler im Code](entwicklung.md#fehler-im-code) und [Fehlerantworten](api.md#fehlerantworten)
+- [Geldbeträge und Datum im Code](entwicklung.md#geldbeträge-und-datum-im-code)
+- [OpenAPI-Beschreibung](entwicklung.md#openapi-beschreibung)
+- [Logs](entwicklung.md#logs)

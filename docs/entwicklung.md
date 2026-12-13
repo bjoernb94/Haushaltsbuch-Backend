@@ -7,7 +7,7 @@ Gründe für die wichtigsten Entscheidungen stehen unter [Entscheidungen](entsch
 
 Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
 `de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul, deklariert in seiner `package-info.java`
-(Übersicht und Diagramm: [README](../README.md#projektstruktur)). Regeln, die `ModularityTests` prüft:
+(Übersicht und Diagramm: [Architektur](architektur.md#module)). Regeln, die `ModularityTests` prüft:
 
 - Nur das Wurzelpaket eines Moduls ist seine öffentliche API; Unterpakete sind intern.
 - Keine zyklischen Abhängigkeiten zwischen Modulen.
@@ -21,10 +21,12 @@ Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Un
 - Anmeldung, Sitzung, Security-Konfiguration und alle Zugriffe auf Keycloak liegen im Modul `anmeldung`; andere
   Module nutzen nur dessen Wurzelpaket (`Anmeldung`, `Identitaetsanbieter`, `KeycloakNichtErreichbarException`).
 
-`ModularityTests` schreibt außerdem die Modul-Dokumentation nach [`docs/module`](module). Ändern
-sich Module oder Abhängigkeiten, gehören die neu erzeugten Dateien mit in den Commit, und das
-Mermaid-Diagramm im README wird angepasst. Die GitHub Action schlägt fehl, wenn `docs/module` nicht
-dem eingecheckten Stand entspricht.
+`ModularityTests` schreibt außerdem die Modul-Dokumentation: mit dem Documenter von Spring Modulith nach
+[`docs/module`](module) (PlantUML, z.&nbsp;B. `components.puml` für den Überblick und `module-<name>.puml` je
+Modul, dazu AsciiDoc mit den Komponenten je Modul) und das Moduldiagramm (Mermaid) in
+[Architektur](architektur.md#module), dort nur zwischen den Markern `<!-- module:anfang -->` und
+`<!-- module:ende -->`. Ändern sich Module oder Abhängigkeiten, gehören die neu erzeugten Dateien mit in den
+Commit. Die GitHub Action schlägt fehl, wenn sie nicht dem eingecheckten Stand entsprechen.
 
 ### Aufbau eines Fachmoduls
 

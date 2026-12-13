@@ -1,6 +1,6 @@
 # 0001 Modularer Monolith mit Spring Modulith
 
-**Status:** angenommen, 2026-10-29 (Grundgerüst)
+**Status:** angenommen, 2026-10-29 (Grundgerüst); offenes `shared` ersetzt durch [0035](0035-modul-anmeldung.md). „Eine Datenbank“ meint die der Anwendung; Keycloak hat eine eigene in derselben PostgreSQL-Instanz ([Architektur](../architektur.md#datenhaltung)).
 
 ## Kontext
 
