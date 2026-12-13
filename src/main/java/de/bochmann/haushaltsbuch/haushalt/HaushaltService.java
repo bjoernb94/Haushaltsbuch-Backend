@@ -78,7 +78,7 @@ public class HaushaltService {
 	@Transactional
 	HaushaltAntwort waehrungAendern(UUID nutzerId, Waehrung waehrung, long version) {
 		var haushalt = haushaltVon(nutzerId);
-		haushalt.pruefeVersion(version);
+		haushalt.versionPruefen(version);
 		haushalt.waehrungSetzen(waehrung);
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		haushaltRepository.flush();
@@ -99,7 +99,7 @@ public class HaushaltService {
 	@Transactional
 	HaushaltAntwort komponentenAendern(UUID nutzerId, Set<Komponente> komponenten, long version) {
 		var haushalt = haushaltVon(nutzerId);
-		haushalt.pruefeVersion(version);
+		haushalt.versionPruefen(version);
 		haushalt.komponentenSetzen(komponenten);
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		haushaltRepository.flush();

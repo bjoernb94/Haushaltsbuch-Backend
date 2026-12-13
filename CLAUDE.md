@@ -204,9 +204,12 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   `PUT` (whole object, no `PATCH`) → 200 + body, `DELETE` → 204; calculations without saving (`POST .../vorschau`) → 200. Business calculations live only in the backend, the SPA only formats (ADR 0010); derived values are computed on read, never stored (ADR 0014; exception: due steps of a price increase are
   stored as `automatisch` prices on save, ADR 0022). Business entities extend `shared.fachdaten.FachEntity`
   (UUID id, `@Version`, audit columns `angelegt_am/_von`, `geaendert_am/_von` filled by Spring Data auditing via
-  `FachdatenConfig`; see `docs/entwicklung.md` for the SQL columns). Id, version, audit columns and `pruefeVersion` come
+  `FachdatenConfig`; see `docs/entwicklung.md` for the SQL columns). Id, version, audit columns and `versionPruefen` come
   from `shared.fachdaten.VersionierteEntity`, which other changeable entities outside business data extend too
-  (`Haushalt`); audit columns carry no business meaning (no "founder" in `angelegt_von`). DTOs expose `version`; on `PUT` call `entity.pruefeVersion(dto.version())`
+  (`Haushalt`); audit columns carry no business meaning (no "founder" in `angelegt_von`). Entity method names
+  (`docs/entwicklung.md` "Methodennamen der Entities"): `get…`/`is…` only for stored values, unprefixed nouns build
+  derived objects (`daten()`), changes as object + infinitive (`waehrungSetzen`, `versionPruefen`), no setters; many
+  parameters → small domain record in the entity's package (`Wiederaufnahme`), not the DTO. DTOs expose `version`; on `PUT` call `entity.versionPruefen(dto.version())`
   before changing fields, on `DELETE` with a required `@RequestParam long version` before deleting (load first so
   unknown IDs give 404) (stale version → `KonfliktException`, 409 `KONFLIKT`, ADR 0012; concurrent flushes are mapped to 409 too)
   and `flush()` before building the response, so it carries the new version. DTO names: `<Objekt>Anfrage` (create),

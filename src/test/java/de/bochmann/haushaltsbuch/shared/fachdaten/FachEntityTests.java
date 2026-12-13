@@ -80,8 +80,8 @@ class FachEntityTests {
 	void veralteteVersionVomClientIstKonflikt() {
 		var gespeichert = imHaushalt(() -> repository.saveAndFlush(new FachEntityTestdaten("x")));
 
-		gespeichert.pruefeVersion(0);
-		assertThatThrownBy(() -> gespeichert.pruefeVersion(3)).isInstanceOf(KonfliktException.class);
+		gespeichert.versionPruefen(0);
+		assertThatThrownBy(() -> gespeichert.versionPruefen(3)).isInstanceOf(KonfliktException.class);
 	}
 
 	@Test

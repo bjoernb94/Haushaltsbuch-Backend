@@ -60,7 +60,7 @@ public class Nutzer implements Persistable<UUID> {
 
 	@PostLoad
 	@PostPersist
-	void markiereGespeichert() {
+	void alsGespeichertMarkieren() {
 		neu = false;
 	}
 

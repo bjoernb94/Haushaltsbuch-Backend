@@ -42,7 +42,7 @@ public abstract class FachEntity extends VersionierteEntity {
 
 	/** Ohne Haushalt (z.&nbsp;B. Job ohne {@link HaushaltKontext#fuer}) darf nichts gespeichert werden. */
 	@PostPersist
-	void pruefeHaushalt() {
+	void haushaltPruefen() {
 		if (haushaltId == null || HaushaltKontext.KEIN_HAUSHALT.equals(haushaltId)) {
 			throw new IllegalStateException("%s cannot be saved without a household (HaushaltKontext)."
 					.formatted(getClass().getSimpleName()));

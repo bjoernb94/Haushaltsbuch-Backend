@@ -103,7 +103,7 @@ class VertragService {
 	@Transactional
 	VertragAntwort aendern(UUID id, VertragAenderung aenderung) {
 		var vertrag = vertrag(id);
-		vertrag.pruefeVersion(aenderung.version());
+		vertrag.versionPruefen(aenderung.version());
 		var unbekannt = vertrag.unterbrechungenBehalten(aenderung.unterbrechungIds());
 		if (!unbekannt.isEmpty()) {
 			throw new UngueltigeEingabeException("unterbrechungIds[%d]".formatted(
@@ -135,7 +135,7 @@ class VertragService {
 	@Transactional
 	VertragAntwort wiederaufnehmen(UUID id, VertragWiederaufnahme wiederaufnahme) {
 		var vertrag = vertrag(id);
-		vertrag.pruefeVersion(wiederaufnahme.version());
+		vertrag.versionPruefen(wiederaufnahme.version());
 		var berechnung = berechnung();
 		var daten = vertrag.daten();
 		if (berechnung.laufzeit().wiederaufnahme(daten).isEmpty()) {
@@ -145,9 +145,7 @@ class VertragService {
 		LocalDate vertragsende = berechnung.laufzeit().vertragsende(daten).orElseThrow();
 		Wiederaufnahmeregeln.pruefe(wiederaufnahme, vertrag.isKuendbar(), vertragsende);
 		try {
-			vertrag.wiederaufnehmen(wiederaufnahme.datum(), vertragsende, wiederaufnahme.laufzeitende(),
-					wiederaufnahme.verlaengerung(), wiederaufnahme.kuendigungsfristMonate(), wiederaufnahme.betrag(),
-					berechnung);
+			vertrag.wiederaufnehmen(wiederaufnahme.wiederaufnahme(), vertragsende, berechnung);
 			repository.flush();
 		}
 		catch (UngueltigeEingabeException e) {
@@ -204,7 +202,7 @@ class VertragService {
 	@Transactional
 	void loeschen(UUID id, long version) {
 		var vertrag = vertrag(id);
-		vertrag.pruefeVersion(version);
+		vertrag.versionPruefen(version);
 		repository.delete(vertrag);
 	}
 

@@ -243,20 +243,16 @@ class Vertrag extends FachEntity {
 	}
 
 	/**
-	 * Nimmt den gekündigten oder beendeten Vertrag am {@code datum} wieder auf (ADR 0023): Die Zeit nach dem
-	 * {@code vertragsende} bis davor wird eine Unterbrechung (ohne Lücke keine), die Kündigung fällt weg, Laufzeit und
-	 * Verlängerung gelten ab dann neu, ein neuer Betrag wird ein eingetragener Preis ab {@code datum} und ersetzt eine
+	 * Nimmt den gekündigten oder beendeten Vertrag am {@link Wiederaufnahme#datum} wieder auf (ADR 0023): Die Zeit nach
+	 * dem {@code vertragsende} bis davor wird eine Unterbrechung (ohne Lücke keine), die Kündigung fällt weg, Laufzeit
+	 * und Verlängerung gelten ab dann neu, ein neuer Betrag wird ein eingetragener Preis ab dem Datum und ersetzt eine
 	 * automatische Stufe an diesem Tag. Fällige Stufen legt es an wie {@link #setzen}. Die Vorbedingungen hat der Service
 	 * geprüft ({@link Wiederaufnahmeregeln}), die {@link Vertragsregeln} prüft es wie {@link #setzen}.
 	 *
 	 * @param vertragsende der letzte Tag vor der Wiederaufnahme, siehe {@link Vertragsberechnung#vertragsende}
-	 * @param laufzeitende wie beim Ändern auch bei nicht kündbaren Verträgen gespeichert
-	 * @param verlaengerung bei nicht kündbaren Verträgen ignoriert
-	 * @param kuendigungsfristMonate bei nicht kündbaren Verträgen ignoriert
-	 * @param betrag leer, wenn sich der Preis nicht ändert
 	 */
-	void wiederaufnehmen(LocalDate datum, LocalDate vertragsende, LocalDate laufzeitende, Verlaengerung verlaengerung,
-			Integer kuendigungsfristMonate, BigDecimal betrag, Vertragsberechnung berechnung) {
+	void wiederaufnehmen(Wiederaufnahme wiederaufnahme, LocalDate vertragsende, Vertragsberechnung berechnung) {
+		var datum = wiederaufnahme.datum();
 		// Die bis zum Vertragsende fälligen Stufen zuerst, damit der neue Betrag sie nicht überdeckt.
 		var preise = new ArrayList<>(mitFaelligenStufen(getPreise(), berechnung));
 		if (vertragsende.plusDays(1).isBefore(datum)) {
@@ -264,12 +260,12 @@ class Vertrag extends FachEntity {
 					Unterbrechungsart.KUENDIGUNG));
 		}
 		this.gekuendigtZum = null;
-		this.laufzeitende = laufzeitende;
-		this.verlaengerung = kuendbar ? verlaengerung : null;
-		this.kuendigungsfristMonate = kuendbar ? kuendigungsfristMonate : null;
-		if (betrag != null) {
+		this.laufzeitende = wiederaufnahme.laufzeitende();
+		this.verlaengerung = kuendbar ? wiederaufnahme.verlaengerung() : null;
+		this.kuendigungsfristMonate = kuendbar ? wiederaufnahme.kuendigungsfristMonate() : null;
+		if (wiederaufnahme.betrag() != null) {
 			preise.removeIf(preis -> preis.automatisch() && preis.gueltigAb().equals(datum));
-			preise.add(new VertragPreis(datum, betrag, false));
+			preise.add(new VertragPreis(datum, wiederaufnahme.betrag(), false));
 		}
 		preiseSpeichern(preise, berechnung);
 	}

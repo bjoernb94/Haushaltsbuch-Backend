@@ -38,7 +38,7 @@ import java.util.UUID;
  * <p>
  * {@link #version} schützt vor dem stillen Überschreiben gleichzeitiger Änderungen (optimistic
  * locking): Das DTO liefert die Version aus, {@code PUT} schickt sie zurück, und der Service prüft
- * sie mit {@link #pruefeVersion(long)}, bevor er Felder ändert. Hibernate erhöht sie auch, wenn sich
+ * sie mit {@link #versionPruefen(long)}, bevor er Felder ändert. Hibernate erhöht sie auch, wenn sich
  * nur eine {@code @ElementCollection} ändert.
  */
 @MappedSuperclass
@@ -99,7 +99,7 @@ public abstract class VersionierteEntity {
 	 *
 	 * @throws KonfliktException wenn ein anderer den Datensatz inzwischen geändert hat (409)
 	 */
-	public void pruefeVersion(long erwartet) {
+	public void versionPruefen(long erwartet) {
 		if (version != erwartet) {
 			throw new KonfliktException("%s %s was modified in the meantime (version %d, expected %d)."
 					.formatted(getClass().getSimpleName(), id, version, erwartet));
