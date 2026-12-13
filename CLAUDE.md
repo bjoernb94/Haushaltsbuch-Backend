@@ -79,7 +79,8 @@ Each line is the trap that is easy to miss; the rules are in the linked section 
 another file is named.
 
 - **Modules** ("Module", "Aufbau eines Fachmoduls"): only a module's root package is public; `shared` subpackages
-  only if `@NamedInterface`. Split business modules by topic, never by layer (`dto`, `validierung`).
+  only if `@NamedInterface`. Split business modules by topic, never by layer (`dto`, `validierung`). New business
+  module: follow the checklist "Neues Fachmodul anlegen".
 - **Names** ("Namen und Sprache"): domain terms in German as in `docs/glossar.md` (also test methods); English only
   for technical suffixes. "Konto" is the user account.
 - **Events** ("Ereignisse zwischen Modulen"): synchronous `@EventListener` in the publisher's transaction; no

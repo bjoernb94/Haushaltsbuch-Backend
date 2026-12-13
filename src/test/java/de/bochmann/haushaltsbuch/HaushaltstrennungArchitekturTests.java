@@ -4,12 +4,14 @@ import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaField;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fachdaten.OhneHaushaltstrennung;
@@ -20,13 +22,17 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import org.flywaydb.core.Flyway;
 import org.hibernate.annotations.TenantId;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.BiFunction;
@@ -53,8 +59,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *   {@link WechseltHaushalt} aufgerufen (auch in deren Lambdas und inneren Klassen).</li>
  *   <li>Jede Tabelle mit Spalte {@code haushalt_id} gehört zu einer Entity nach Regel 1, außer den Tabellen in
  *   {@link #BESITZER_TABELLEN}. So fällt auch eine Tabelle ohne Entity auf, etwa nur per nativem SQL genutzt.</li>
+ *   <li>Jedes Modul außer {@code haushalt}, das Haushaltsdaten hat (Entity nach Regel 1), löscht sie mit dem
+ *   Haushalt: Es hat eine Methode mit {@code @EventListener} für {@link HaushaltGeloescht}
+ *   ({@code docs/entwicklung.md} „Ereignisse zwischen Modulen“). Ob sie alles löscht, prüft der Modultest des
+ *   Moduls.</li>
  * </ol>
- * Regeln 1–3 lesen nur die Klassen aus {@code src/main} (ArchUnit, ohne Spring-Kontext); Tests rufen
+ * Regeln 1–3 und 5 lesen nur die Klassen aus {@code src/main} (ArchUnit, ohne Spring-Kontext); Tests rufen
  * {@code fuer} frei auf. Regel 4 migriert wie {@link DatenmodellExportTests} eine eigene Datenbank mit den
  * Migrationen aus {@code src/main}. Die Beispielklassen unten prüfen, dass die Regeln Verstöße auch finden; sie
  * tragen kein {@code @Entity}, sonst würde Hibernate sie in den Spring-Tests mit einlesen.
@@ -167,6 +177,11 @@ class HaushaltstrennungArchitekturTests {
 	}
 
 	@Test
+	void jedesModulMitHaushaltsdatenLoeschtSieMitDemHaushalt() {
+		pruefeLoeschungMitHaushalt(KLASSEN, HaushaltstrennungArchitekturTests::fachmodul);
+	}
+
+	@Test
 	void jedeTabelleMitHaushaltIdGehoertZuEinerGetrenntenEntity() {
 		DataSource datenbank = TestcontainersConfiguration.neueDatenbank("haushaltstrennung");
 		Flyway.configure()
@@ -219,6 +234,93 @@ class HaushaltstrennungArchitekturTests {
 		assertThatCode(() -> pruefe(KEINE_EIGENE_HAUSHALT_ID, Getrennt.class)).doesNotThrowAnyException();
 		assertThatCode(() -> pruefe(WECHSELT_HAUSHALT_NUR_MIT_ANNOTATION, WechseltMitAnnotation.class,
 				WechseltMitAnnotation.Innen.class)).doesNotThrowAnyException();
+	}
+
+	@Test
+	void loeschregelFindetModuleOhneListener() {
+		assertThatThrownBy(() -> pruefeLoeschungMitHaushalt(
+				new ClassFileImporter().importClasses(ModulOhneListener.Buchung.class,
+						ModulOhneListener.Konto.class, ModulMitGemischterTabelle.Kategorie.class,
+						ModulMitFalschemListener.Buchung.class, ModulMitFalschemListener.Loeschung.class),
+				HaushaltstrennungArchitekturTests::beispielmodul))
+				.hasMessageContaining("Modul ModulOhneListener hat Haushaltsdaten (Buchung, Konto), aber keinen "
+						+ "@EventListener für HaushaltGeloescht")
+				.hasMessageContaining("Modul ModulMitGemischterTabelle hat Haushaltsdaten (Kategorie)")
+				.hasMessageContaining("Modul ModulMitFalschemListener hat Haushaltsdaten (Buchung)");
+	}
+
+	@Test
+	void loeschregelLaesstModuleMitListenerDurch() {
+		assertThatCode(() -> pruefeLoeschungMitHaushalt(
+				new ClassFileImporter().importClasses(ModulMitListener.Buchung.class,
+						ModulMitListener.Loeschung.class, ModulOhneHaushaltsdaten.Profil.class),
+				HaushaltstrennungArchitekturTests::beispielmodul))
+				.doesNotThrowAnyException();
+	}
+
+	/**
+	 * Regel 5: Jedes Modul mit Haushaltsdaten hat einen {@code @EventListener} für {@link HaushaltGeloescht}.
+	 * Klassen, für die {@code modul} {@code null} liefert, gehören zu keinem geprüften Modul.
+	 */
+	static void pruefeLoeschungMitHaushalt(JavaClasses klassen, Function<JavaClass, @Nullable String> modul) {
+		Map<String, Set<String>> datenJeModul = new TreeMap<>();
+		Set<String> moduleMitListener = new TreeSet<>();
+		for (JavaClass klasse : klassen) {
+			String name = modul.apply(klasse);
+			if (name == null) {
+				continue;
+			}
+			if (hatHaushaltsdaten(klasse)) {
+				datenJeModul.computeIfAbsent(name, n -> new TreeSet<>()).add(klasse.getSimpleName());
+			}
+			if (klasse.getMethods().stream().anyMatch(HaushaltstrennungArchitekturTests::loeschtMitHaushalt)) {
+				moduleMitListener.add(name);
+			}
+		}
+		List<String> verstoesse = datenJeModul.entrySet().stream()
+				.filter(eintrag -> !moduleMitListener.contains(eintrag.getKey()))
+				.map(eintrag -> "Modul %s hat Haushaltsdaten (%s), aber keinen @EventListener für %s; siehe "
+						.formatted(eintrag.getKey(), String.join(", ", eintrag.getValue()),
+								HaushaltGeloescht.class.getSimpleName())
+						+ "docs/entwicklung.md, Ereignisse zwischen Modulen")
+				.toList();
+		if (!verstoesse.isEmpty()) {
+			throw new AssertionError(String.join("\n", verstoesse));
+		}
+	}
+
+	/** Eine Entity nach Regel 1; {@code @Entity} wird nicht verlangt, damit die Beispielklassen ohne auskommen. */
+	private static boolean hatHaushaltsdaten(JavaClass klasse) {
+		return !klasse.isEquivalentTo(FachEntity.class) && klasse.isAssignableTo(FachEntity.class)
+				|| klasse.isAnnotatedWith(OhneHaushaltstrennung.class) && hatEigeneHaushaltId(klasse);
+	}
+
+	private static boolean loeschtMitHaushalt(JavaMethod methode) {
+		return methode.isAnnotatedWith(EventListener.class)
+				&& methode.getRawParameterTypes().size() == 1
+				&& methode.getRawParameterTypes().get(0).isEquivalentTo(HaushaltGeloescht.class);
+	}
+
+	/**
+	 * Das Modul, also das erste Paket unter dem Wurzelpaket; {@code null} für Klassen im Wurzelpaket und für
+	 * {@code haushalt}, das {@link HaushaltGeloescht} veröffentlicht und den Haushalt selbst löscht.
+	 */
+	private static @Nullable String fachmodul(JavaClass klasse) {
+		String wurzel = HaushaltsbuchBackendApplication.class.getPackageName() + ".";
+		if (!klasse.getPackageName().startsWith(wurzel)) {
+			return null;
+		}
+		String modul = klasse.getPackageName().substring(wurzel.length()).split("\\.")[0];
+		return modul.equals(fachmodul(HaushaltGeloescht.class.getPackageName())) ? null : modul;
+	}
+
+	private static String fachmodul(String paket) {
+		return paket.substring(paket.lastIndexOf('.') + 1);
+	}
+
+	/** In den Beispielen ist das Modul die umschließende Klasse. */
+	private static @Nullable String beispielmodul(JavaClass klasse) {
+		return klasse.getEnclosingClass().map(JavaClass::getSimpleName).orElse(null);
 	}
 
 	private static void pruefe(ArchCondition<JavaClass> bedingung, Class<?>... klassen) {
@@ -320,6 +422,71 @@ class HaushaltstrennungArchitekturTests {
 		void arbeit() {
 			BiFunction<UUID, Supplier<Object>, Object> wechsel = HaushaltKontext::fuer;
 			wechsel.apply(UUID.randomUUID(), () -> null);
+		}
+
+	}
+
+	static class ModulOhneListener {
+
+		static class Buchung extends FachEntity {
+
+		}
+
+		static class Konto extends FachEntity {
+
+		}
+
+	}
+
+	static class ModulMitGemischterTabelle {
+
+		@OhneHaushaltstrennung("Beispiel")
+		static class Kategorie {
+
+			UUID haushaltId;
+
+		}
+
+	}
+
+	static class ModulMitFalschemListener {
+
+		static class Buchung extends FachEntity {
+
+		}
+
+		static class Loeschung {
+
+			@EventListener
+			void haushaltGeloescht(Object ereignis) {
+			}
+
+		}
+
+	}
+
+	static class ModulMitListener {
+
+		static class Buchung extends FachEntity {
+
+		}
+
+		static class Loeschung {
+
+			@EventListener
+			void haushaltGeloescht(HaushaltGeloescht ereignis) {
+			}
+
+		}
+
+	}
+
+	static class ModulOhneHaushaltsdaten {
+
+		static class Profil {
+
+			UUID nutzerId;
+
 		}
 
 	}

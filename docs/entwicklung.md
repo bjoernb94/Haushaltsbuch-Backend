@@ -72,12 +72,45 @@ vertraege
   nicht sinnvoll, ein Unterpaket mit `@NamedInterface` freigeben.
 - Kleine Module ohne Themen (wie `haushalt`) liegen flach im Wurzelpaket.
 
+### Neues Fachmodul anlegen
+
+Schritte für ein neues Fachmodul (als Nächstes `finanzen`, `versorgung`, `portfolio`); die Regeln stehen jeweils im
+verlinkten Abschnitt.
+
+1. Die Begriffe des Moduls ins [Glossar](glossar.md) eintragen und Klassen, Endpunkte und Tabellen danach benennen
+   ([Namen und Sprache](#namen-und-sprache)).
+2. Das Modul als Paket mit `package-info.java` anlegen (`@ApplicationModule`, Javadoc mit der öffentlichen API) und
+   seine Komponente mit API-Pfad in `shared.Komponente` eintragen; beides gibt es für die geplanten Module schon
+   ([Module](#module)). Controller liegen nur unter dem API-Pfad ([Zugriffsschutz in Modulen](#zugriffsschutz-in-modulen))
+   und tragen `@Tag` ([OpenAPI-Beschreibung](#openapi-beschreibung)).
+3. Innen nach Themen in Unterpakete teilen, die öffentliche API liegt im Wurzelpaket
+   ([Aufbau eines Fachmoduls](#aufbau-eines-fachmoduls)).
+4. Entities erben von `FachEntity` ([Fachendpunkte und Fach-Entities](#fachendpunkte-und-fach-entities),
+   [Trennung der Haushalte](#trennung-der-haushalte)), dazu eine Migration
+   `V<n>__<modul>_<beschreibung>.sql` mit dem Tabellenpräfix des Moduls, das Präfix in `MODUL_JE_PRAEFIX` von
+   `DatenmodellExportTests` ([Datenbank](#datenbank)) und die [Regeln in der Datenbank](#regeln-in-der-datenbank).
+5. Ein Listener auf `HaushaltGeloescht` löscht die Daten des Moduls mit dem Haushalt, mit Modultest nach dem Muster
+   `HaushaltLoeschungTests`; fehlt er, scheitert `HaushaltstrennungArchitekturTests`
+   ([Ereignisse zwischen Modulen](#ereignisse-zwischen-modulen)).
+6. Den Pflicht-Test „fremder Haushalt → 404“ schreiben ([Trennung der Haushalte](#trennung-der-haushalte)).
+7. Vorhandene Fehlercodes wiederverwenden, eigene mit `@Fehlerantwort` am Endpunkt ([Fehler im Code](#fehler-im-code)).
+8. Die Endpunkte in `docs/api/<modul>.md` mit einer Tabelle „Fehlercodes“ beschreiben, das Dokument in die Tabelle
+   der Fachmodule am Anfang von [`api.md`](api.md) und die Endpunkte in die Tabelle [Endpunkte](api.md#endpunkte)
+   eintragen ([Fachendpunkte](api.md#fachendpunkte)).
+9. Die erzeugte Doku (Moduldiagramm, `docs/module`, `docs/openapi.json`, `docs/datenmodell.md`) neu erzeugen und
+   committen; `scripts/alles-pruefen.sh` prüft das ([Skripte für den Ablauf](#skripte-für-den-ablauf)).
+10. Die Konten in `scripts/testdaten.py` um Daten des Moduls ergänzen, wenn es Fälle gibt, die man von Hand prüfen
+    will ([Testkonten](#testkonten)).
+11. Für jede Architekturentscheidung einen neuen Eintrag unter [`docs/entscheidungen/`](entscheidungen/README.md)
+    anlegen.
+
 ### Ereignisse zwischen Modulen
 
 Muss ein Modul andere über etwas informieren, ohne von ihnen abzuhängen, veröffentlicht es ein Application Event
 (`ApplicationEventPublisher`); die anderen hören darauf ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
 Beispiel: `haushalt` veröffentlicht `HaushaltGeloescht`, wenn das letzte Mitglied sein Konto löscht, und jedes
-Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.HaushaltLoeschung`).
+Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.HaushaltLoeschung`); dass jedes Modul mit
+Haushaltsdaten einen solchen Listener hat, prüft `HaushaltstrennungArchitekturTests`.
 
 - **Synchron in der Transaktion des Auslösers:** Listener mit `@EventListener`, ohne eigene Transaktion, ohne
   `@Async`, ohne `@TransactionalEventListener` oder `@ApplicationModuleListener`. Scheitert ein Listener, wird alles
@@ -202,7 +235,9 @@ schlicht „nicht gefunden“ (404).
   `haushalt_id` weder von `FachEntity` erbt noch `@OhneHaushaltstrennung` trägt, eine `FachEntity` selbst
   `haushalt_id` oder `@TenantId` deklariert, eine Klasse ohne `@WechseltHaushalt` `HaushaltKontext.fuer` aufruft
   oder eine Tabelle mit `haushalt_id` im Flyway-Schema zu keiner solchen Entity gehört. Ausgenommen sind nur die
-  Tabellen, in denen `haushalt_id` den Besitzer meint (`haushalt_mitglied`, `haushalt_komponente`).
+  Tabellen, in denen `haushalt_id` den Besitzer meint (`haushalt_mitglied`, `haushalt_komponente`). Außerdem
+  scheitert er, wenn ein Modul mit solchen Entities keinen `@EventListener` für `HaushaltGeloescht` hat
+  ([Ereignisse zwischen Modulen](#ereignisse-zwischen-modulen)).
 - **Pflicht-Test je Fachmodul:** Daten als Haushalt A anlegen, als Haushalt B abrufen, ändern und
   löschen → 404. Testbaustein: `TestHaushalt.anlegen(haushaltService, …)` mit `anmeldung()`.
 
@@ -698,8 +733,8 @@ kommt per Pull Request nach `main`, sobald der Build grün ist.
 - Im Pull Request das Issue mit `Closes #<nummer>` verknüpfen, damit es beim Merge geschlossen wird.
 - Issues entstehen über die Vorlagen in `.github/ISSUE_TEMPLATE/` (Aufgabe, Fehler), jedes mit „Fertig, wenn“;
   auch ein per `gh issue create` angelegtes Issue folgt ihrer Gliederung. Die Aufgabe setzt kein Label, der Fehler `bug`.
-- Die PR-Vorlage (`.github/pull_request_template.md`) fragt nur, was die CI nicht prüft (ADR, Migrationen,
-  Testdaten, Frontend-PR, Doku).
+- Die PR-Vorlage (`.github/pull_request_template.md`) fragt nur, was die CI nicht prüft (ADR, neues Fachmodul,
+  Migrationen, Testdaten, Frontend-PR, Doku).
 - Branches nach dem Merge löschen.
 
 ### Skripte für den Ablauf
