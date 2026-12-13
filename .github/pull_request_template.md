@@ -6,13 +6,11 @@ Closes #
 
 ## Checkliste
 
-- [ ] Tests ergänzt bzw. angepasst, `./mvnw verify` grün (prüft die CI, auch ob `docs/openapi.json` und `docs/module` aktuell sind)
-- [ ] Doku angepasst, wo nötig: API für die SPA (`docs/api.md`, `docs/api/<modul>.md`), Konventionen (`docs/entwicklung.md`), Betrieb (`docs/betrieb.md`), `CLAUDE.md`
-- [ ] Neue Fehlercodes in der Tabelle in `docs/api.md` bzw. `docs/api/<modul>.md` und als `@Fehlerantwort` am Endpunkt
+<!-- Nur, was die CI nicht prüft. Build, Tests, erzeugte Doku und dokumentierte Fehlercodes prüft sie selbst. -->
+
 - [ ] Architekturentscheidung? Dann neuer Eintrag unter `docs/entscheidungen/`
+- [ ] Neuer Fachendpunkt? Er liegt unter dem Modulpfad, hat `@Fehlerantwort` für seine Codes, und es gibt den Test „fremder Haushalt → 404“
 - [ ] Neue Entity oder Spalte? Neue Migration, bestehende Migrationen unverändert
-- [ ] Neuer Fachendpunkt? Er liegt unter dem Modulpfad, und es gibt den Test „fremder Haushalt → 404“
 - [ ] Vertragsfelder oder Fälle geändert? `scripts/testdaten.py` angepasst
 - [ ] API inkompatibel für die SPA? Frontend-PR verlinkt
-- [ ] Module oder Abhängigkeiten geändert? Mermaid-Diagramm im README angepasst
-- [ ] Label und Milestone gesetzt
+- [ ] Doku angepasst, wo nötig: `docs/api/`, `docs/entwicklung.md`, `docs/betrieb.md`, `CLAUDE.md`, Mermaid-Diagramm im README
