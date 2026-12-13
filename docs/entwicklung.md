@@ -107,6 +107,36 @@ Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.Haushalt
 - Keycloak-Rollen werden derzeit nicht ausgewertet. Werden sie später gebraucht (z.&nbsp;B. für einen
   Admin-Bereich), steht in `SecurityConfig`, wie sie übernommen werden.
 
+## Anmeldung und Keycloak im Code
+
+Den Ablauf für die SPA beschreibt die [API](api.md#anmeldung-und-zugriffsschutz), die Gründe stehen in
+[ADR 0002](entscheidungen/0002-anmeldung-ueber-backend.md), [0009](entscheidungen/0009-nur-session-anmeldung.md) und
+[0029](entscheidungen/0029-restzeit-der-sitzung-als-header.md). Im Modul `anmeldung` liegen:
+
+- **`sitzung`:** `SecurityConfig` (eine Filterkette für die Anwendung, eine zustandslose für `/actuator/**`),
+  `Sitzungsanmeldung` (implementiert `Anmeldung`), `KeycloakSitzung` (Refresh Token in der HTTP-Session),
+  `SitzungErneuernFilter` (erneuert die Tokens, wenn das Access Token abläuft, und beendet die Session, wenn Keycloak
+  ablehnt), `SitzungRestzeitFilter` (Header `Sitzung-Rest`/`Sitzung-Max-Rest`) und `SitzungsspeicherConfig`
+  (Spring Session JDBC).
+- **`keycloak`:** `KeycloakTokenClient` (Token-Endpunkt, Password Grant), `KeycloakAdminClient` (baut den Client der
+  Admin API), `KeycloakIdentitaetsanbieter` (Konten), `KeycloakRealm` (*SSO Session Max* aus dem Realm),
+  `KeycloakFehlerBehandlung` und `KeycloakConfig` (u.&nbsp;a. der Health-Indikator `keycloak`).
+
+Dabei gilt:
+
+- **Die Session lesen heißt sie verlängern:** Jedes `getSession` verlängert die Session, auch mit `false`. Kein
+  Endpunkt darf die Session also nur lesen. `/actuator/**` fasst sie nicht an (eigene Kette, Flash-Attribute und
+  `ServletRequestHandledEvent` sind aus); das prüft `SitzungControllerTests`.
+- **Aufrufe an Keycloak** laufen über das `ClientHttpRequestFactory`-Bean von Boot (Timeouts
+  `spring.http.clients.*`, siehe [Betrieb](betrieb.md#konfiguration)), auch die Clients, die Spring Security selbst
+  baut (Schlüssel des Realms, Token des Service Accounts). Jeder Aufruf steht in
+  `KeycloakNichtErreichbarException.beiAufruf(...)`; `KeycloakFehlerBehandlung` beantwortet die Exception vor
+  `FehlerBehandlung` mit 503 `KEYCLOAK_NICHT_ERREICHBAR` (Konstante `KeycloakNichtErreichbarException.CODE`), statt
+  dass die Anfrage hängt oder mit 500 endet. Endpunkte, die das liefern können, tragen dafür `@Fehlerantwort`
+  ([OpenAPI-Beschreibung](#openapi-beschreibung)).
+- **Konto löschen** (`nutzer.konto.KontoLoeschungService`, Reihenfolge siehe [Betrieb](betrieb.md#konto-löschen)):
+  das Passwort prüft `Anmeldung.passwortPruefen`, die Session beendet `Anmeldung.beenden`.
+
 ## Haushalte
 
 Fachdaten gehören einem **Haushalt** (Modul `haushalt`), nicht einem einzelnen Nutzer. Ein
@@ -534,7 +564,7 @@ Keycloak-Zugriffe:
   und `KeycloakTokenClient` (Token-Endpunkt) sind Mocks,
   `Anmeldung` ist ein Spy (arbeitet echt gegen den gemockten Token-Endpunkt, lässt sich aber
   mit `verify`/`doThrow` steuern).
-- Der Health-Indikator `keycloakHealthIndicator` ist ein Mock und meldet vor jedem Test `UP`.
+- Der Health-Indikator `keycloakHealthIndicator` ist ein Mock und meldet vor jedem Test `UP` (`KeycloakErreichbar`).
 - MockMvc baut ein eigenes `DispatcherServlet`, das nicht alle `spring.mvc.*`-Einstellungen übernimmt;
   `MockMvcWieImBetrieb` gleicht an, worauf Tests sich verlassen (`publish-request-handled-events`).
 - Sessions liegen auch in Tests per Spring Session in der Datenbank und werden über das Cookie gefunden; eine
@@ -543,14 +573,15 @@ Keycloak-Zugriffe:
   Inhalt und Bestand der Session prüfen sie über das `SessionRepository` (`sitzung.attribut(...)`,
   `sitzung.beendet(...)`).
 
-Statt der EZB liefert `FesteKurse` die Wechselkurse, in `@IntegrationTest` wie in `@ModuleTest`: an jedem Werktag
+Statt der EZB liefert `FesteKurse` (`@Primary`-`Kursquelle`) die Wechselkurse, in `@IntegrationTest` wie in `@ModuleTest`: an jedem Werktag
 derselbe Kurs je Währung (`FesteKurse.jeEuro`), kein Test geht ins Internet. Feinheiten der Umrechnung (Kurs am
 Abbuchungstag, fehlender Kurs) prüfen Tests ohne Spring mit eigenen Kursen.
 
 Tests holen sich die Mocks per `@Autowired` und legen ihr Verhalten mit `when(...)` fest; Spring
 setzt sie nach jedem Test zurück. `KeycloakTokenClient` gehört zu den Interna von `anmeldung`; Tests anderer Module
 lassen eine Anmeldung mit `GemockteAnmeldung.nimmtAn(...)` gelingen (z.&nbsp;B. die Registrierung, die danach anmeldet). Eigene `@MockitoBean`s nur in begründeten Ausnahmen, ebenso
-`@DirtiesContext` (Beispiel: `CsrfCookieTests`, das einen frischen Kontext braucht).
+`@DirtiesContext` (Beispiel: `CsrfCookieTests`: `csrf()` aus spring-security-test ersetzt das CSRF-Repository im
+geteilten Kontext dauerhaft, ein Test, der das echte Cookie `XSRF-TOKEN` prüft, braucht deshalb einen frischen Kontext).
 
 `@KeycloakTest` prüft die Anbindung an Keycloak ohne Mocks: ganze Anwendung wie `@IntegrationTest`,
 dazu ein Keycloak-Testcontainer (`KeycloakTestcontainer`) mit dem Realm-Import aus
