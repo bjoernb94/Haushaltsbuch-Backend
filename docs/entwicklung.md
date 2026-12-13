@@ -233,16 +233,16 @@ springdoc erzeugt die Beschreibung aus den Controllern; `OpenApiExportTests` sch
 gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nicht dem Build entspricht
 ([ADR 0013](entscheidungen/0013-openapi-als-vertrag-mit-der-spa.md)).
 
-- **Automatisch** (`shared.openapi.OpenApiConfig`): Anmeldung (Session-Cookie, bei schreibenden
-  Anfragen zusätzlich der CSRF-Header) und die Fehlerantworten: je Status alle möglichen Codes in der Beschreibung und
-  als `enum` von `code` (Schema `allOf` aus `Problem` und dem `enum`). Die allgemeinen Codes leitet `OpenApiConfig`
+- **Automatisch** (`shared.openapi`, registriert von `OpenApiConfig`): Anmeldung (`Anmeldebeschreibung`: Session-Cookie,
+  bei schreibenden Anfragen zusätzlich der CSRF-Header) und die Fehlerantworten (`Fehlerantworten`): je Status alle möglichen Codes in der Beschreibung und
+  als `enum` von `code` (Schema `allOf` aus `Problem` und dem `enum`). Die allgemeinen Codes leitet `Fehlerantworten`
   ab: 400 `VALIDIERUNG` bei Request-Body, `ANFRAGE_UNGUELTIG` bei Body oder Parametern, 401 bei geschützten
   Endpunkten, 403 `KEIN_ZUGRIFF` unter den Pfaden der Komponenten (`Komponente.apiPfad()`), `CSRF_TOKEN_UNGUELTIG` bei
   schreibenden, 404 bei Pfaden mit ID, 409 `KONFLIKT` bei `version` im Body oder als Parameter, 500 überall. Dafür
   keine Annotationen, auch kein `@ApiResponse`.
 - **`null`:** Jedes Feld eines DTOs, das `null` sein kann, bekommt JSpecify-`@Nullable` (direkt vor dem
   Typ, in Anfragen und Antworten). Fehlt es, ist das Feld nie `null`; springdoc beschreibt die Felder
-  entsprechend. In Erfolgsantworten ist zusätzlich jedes Feld Pflicht (`OpenApiConfig`), weil das Backend
+  entsprechend. In Erfolgsantworten ist zusätzlich jedes Feld Pflicht (`Schemaregeln`), weil das Backend
   auch `null`-Felder ausliefert. `OpenApiExportTests` prüft das und schlägt bei einem vergessenen
   `@Nullable` fehl, soweit ein Testfall das Feld als `null` liefert.
 - **Feldregeln** beschreibt `shared.openapi.Regelbeschreibung` automatisch: jede Bean-Validation-Regel eines Felds als

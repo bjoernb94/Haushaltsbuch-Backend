@@ -49,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * OpenAPI-Beschreibung der API ({@link OpenApiConfig}). Wie die Modul-Doku eingecheckt; die GitHub
+ * OpenAPI-Beschreibung der API ({@link OpenApiConfig} und die Klassen, die sie registriert). Wie die Modul-Doku eingecheckt; die GitHub
  * Action schlägt fehl, wenn {@code docs/openapi.json} nicht dem Build entspricht.
  */
 @IntegrationTest

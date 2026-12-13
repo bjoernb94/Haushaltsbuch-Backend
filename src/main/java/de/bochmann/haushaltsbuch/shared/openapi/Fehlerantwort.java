@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 
 /**
  * Fehler, den ein Endpunkt außer den allgemeinen liefern kann, für die OpenAPI-Beschreibung. Die allgemeinen
- * Fehler (Validierung, Anmeldung, CSRF, ID, Version, interner Fehler) ergänzt {@link OpenApiConfig} selbst; mit
+ * Fehler (Validierung, Anmeldung, CSRF, ID, Version, interner Fehler) ergänzt {@link Fehlerantworten} selbst; mit
  * dieser Annotation kommen die dazu, die erst ein {@code @ExceptionHandler} oder ein Service zur Laufzeit
  * erzeugt, z.&nbsp;B. {@code 409 EMAIL_BEREITS_VERGEBEN} bei der Registrierung.
  * <p>

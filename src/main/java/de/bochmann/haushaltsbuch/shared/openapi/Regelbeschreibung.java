@@ -36,7 +36,7 @@ import java.util.Map;
  *   <li>{@value #BEREINIGT}: Texte, die das Backend vor der Prüfung bereinigt ({@code Textbereinigung}), also jedes
  *   {@code String}-Feld ohne {@link Unbereinigt}, bei Listen von Texten an {@code items}, auch
  *   {@code waehrung} (in der OpenAPI das Schema {@code Waehrung}, in Java ein {@code String}). Nur in Anfragen
- *   sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@code OpenApiConfig}.</li>
+ *   sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@link Schemaregeln}.</li>
  *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}, die das Backend so prüft, wie sie ankommen.</li>
  * </ul>
  * Außerdem ergänzt und korrigiert sie Standardangaben, die springdoc falsch oder gar nicht setzt:

@@ -4981,7 +4981,7 @@
       "session" : {
         "description" : "Session-Cookie, gesetzt von POST /api/anmeldung bzw. POST /api/registrierung.",
         "in" : "cookie",
-        "name" : "JSESSIONID",
+        "name" : "SESSION",
         "type" : "apiKey"
       }
     }

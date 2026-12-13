@@ -256,10 +256,11 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   2xx responses are `required` (nulls are always serialized).
   Field rules are described automatically (`shared.openapi.Regelbeschreibung`): every constraint as `x-regeln`
   (code + parameter, same as in `felder` via `shared.fehler.Regelparameter`), `@Unbereinigt` as `x-unbereinigt`,
-  every other `String` as `x-bereinigt` (only in request schemas, `OpenApiConfig` strips it elsewhere); own
+  every other `String` as `x-bereinigt` (only in request schemas, `Schemaregeln` strips it elsewhere); own
   constraints expose fixed values as attributes with defaults (`PlausiblesDatum` `von`/`bis`), since all their
   attributes become parameters. `OpenApiExportTests` checks every constraint of every request is described.
-  `shared.openapi.OpenApiConfig` adds session/CSRF security and the error responses centrally, so
+  `shared.openapi.OpenApiConfig` registers `Anmeldebeschreibung` (session/CSRF security), `Schemaregeln` (required
+  response fields, `x-bereinigt`) and `Fehlerantworten`, which adds the error responses centrally, so
   no `@ApiResponse` annotations: per status all possible codes (description and `enum` of `code`), the general ones
   derived (400 body/params, 401 protected, 403 `KEIN_ZUGRIFF` under `Komponente.apiPfad()`/CSRF on writes, 404 path ID,
   409 `version` in body or param, 500 always), endpoint-specific ones (handler codes, `KEYCLOAK_NICHT_ERREICHBAR`) from
