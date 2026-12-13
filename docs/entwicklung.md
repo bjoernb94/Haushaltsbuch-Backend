@@ -11,9 +11,15 @@ Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Un
 
 - Nur das Wurzelpaket eines Moduls ist seine öffentliche API; Unterpakete sind intern.
 - Keine zyklischen Abhängigkeiten zwischen Modulen.
-- `shared` ist offen (`Type.OPEN`) und darf von allen Modulen genutzt werden, selbst aber
-  von keinem Fachmodul abhängen. Braucht `shared` Daten aus einem Modul, definiert es eine
-  Schnittstelle, die das Modul implementiert (Beispiel: `KomponentenAbfrage`).
+- `shared` hängt von keinem anderen Modul ab. Andere Module dürfen sein Wurzelpaket und die Unterpakete mit
+  `@NamedInterface` in ihrer `package-info.java` nutzen (`fachdaten`, `fehler`, `geld` …); der Rest ist intern
+  ([ADR 0035](entscheidungen/0035-modul-anmeldung.md)). Ein neues Unterpaket ist erst nutzbar, wenn es so
+  freigegeben ist; nur Querschnittstypen, die mehrere Module brauchen, gehören nach `shared`.
+- Braucht ein Modul Daten aus einem Modul, das von ihm abhängt, definiert es eine Schnittstelle, die das andere
+  Modul implementiert (Beispiele: `shared.fachdaten.HaushaltAbfrage`, `anmeldung.KomponentenAbfrage`, beide
+  implementiert in `haushalt`).
+- Anmeldung, Sitzung, Security-Konfiguration und alle Zugriffe auf Keycloak liegen im Modul `anmeldung`; andere
+  Module nutzen nur dessen Wurzelpaket (`Anmeldung`, `Identitaetsanbieter`, `KeycloakNichtErreichbarException`).
 
 `ModularityTests` schreibt außerdem die Modul-Dokumentation nach [`docs/module`](module). Ändern
 sich Module oder Abhängigkeiten, gehören die neu erzeugten Dateien mit in den Commit, und das
@@ -89,7 +95,7 @@ Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.Haushalt
 
 ## Zugriffsschutz in Modulen
 
-- `SecurityConfig` ordnet die API-Pfade der Fachmodule ihren Komponenten zu (Tabelle in der
+- `SecurityConfig` (Modul `anmeldung`) ordnet die API-Pfade der Fachmodule ihren Komponenten zu (Tabelle in der
   [API](api.md#komponenten)) und prüft sie bei jeder Anfrage über `KomponentenAbfrage`
   (implementiert im Modul `haushalt`). **Neue Endpunkte eines Fachmoduls müssen unter dessen
   API-Pfad liegen**; ein Endpunkt außerhalb ist für jeden angemeldeten Nutzer erreichbar.
@@ -490,7 +496,7 @@ eigenen Spring-Kontext und verlangsamt den Build. Daher gibt es zwei Annotatione
 |--------------------|----------------------------------------------------|---------------------------------|
 | `@IntegrationTest` | Web- und Security-Tests (MockMvc, Filterkette), modulübergreifende Abläufe | ganze Anwendung, ein gemeinsamer Kontext |
 | `@ModuleTest`      | Fachlogik eines Moduls (Services, Repositories)    | nur das Modul der Testklasse und `shared` (`@ApplicationModuleTest`), einer je Modul |
-| `@FachmodulTest`   | wie `@ModuleTest`, für Fachmodule mit Fach-Entities | wie `@ModuleTest`, Haushalt-Schnittstellen als Mocks |
+| `@FachmodulTest`   | wie `@ModuleTest`, für Fachmodule mit Fach-Entities | wie `@ModuleTest`, `HaushaltAbfrage` als Mock |
 
 `@IntegrationTest` setzt Profil `dev`, Testcontainers und MockMvc und ersetzt alle
 Keycloak-Zugriffe:
@@ -508,8 +514,8 @@ derselbe Kurs je Währung (`FesteKurse.jeEuro`), kein Test geht ins Internet. Fe
 Abbuchungstag, fehlender Kurs) prüfen Tests ohne Spring mit eigenen Kursen.
 
 Tests holen sich die Mocks per `@Autowired` und legen ihr Verhalten mit `when(...)` fest; Spring
-setzt sie nach jedem Test zurück. `KeycloakTokenClient` ist package-private; Tests anderer Pakete lassen eine
-Anmeldung mit `GemockteAnmeldung.nimmtAn(...)` gelingen (z.&nbsp;B. die Registrierung, die danach anmeldet). Eigene `@MockitoBean`s nur in begründeten Ausnahmen, ebenso
+setzt sie nach jedem Test zurück. `KeycloakTokenClient` gehört zu den Interna von `anmeldung`; Tests anderer Module
+lassen eine Anmeldung mit `GemockteAnmeldung.nimmtAn(...)` gelingen (z.&nbsp;B. die Registrierung, die danach anmeldet). Eigene `@MockitoBean`s nur in begründeten Ausnahmen, ebenso
 `@DirtiesContext` (Beispiel: `CsrfCookieTests`, das einen frischen Kontext braucht).
 
 `@KeycloakTest` prüft die Anbindung an Keycloak ohne Mocks: ganze Anwendung wie `@IntegrationTest`,
@@ -527,13 +533,13 @@ Erneuern über `SitzungErneuernFilter` nach Ablauf des Access Tokens; die bleibe
 eingebunden (`extraIncludes`), weil Spring Modulith sonst alle Beans außerhalb des Moduls entfernt,
 auch `FachdatenConfig` (Auditing, Trennung der Haushalte) und das `Clock`-Bean. Greift das Modul auf
 Beans anderer Module zu, schlägt der Start fehl; diese dann in der Testklasse mit `@MockitoBean`
-ersetzen. Spring Modulith legt sonst eine Testinstanz für alle Tests einer Klasse an
+ersetzen. Security-Konfiguration und Keycloak (Modul `anmeldung`) fehlen; deshalb prüft Boot dort nicht, ob es den
+Health-Indikator `keycloak` der Gruppe `systemstatus` gibt. Spring Modulith legt sonst eine Testinstanz für alle Tests einer Klasse an
 (`@TestInstance(PER_CLASS)`); `@ModuleTest` stellt wieder eine je Testmethode ein, Felder wie
 `private final UUID haushalt = UUID.randomUUID()` sind also in jedem Test neu.
 
 Fachmodule testen ihre Services und Repositories mit `@FachmodulTest`. `shared` braucht
-`HaushaltAbfrage` und `KomponentenAbfrage`, die das Modul `haushalt` implementiert; dort sind beide
-Mocks. Braucht der Test die Währung des Haushalts (Summen), stubbt er
+`HaushaltAbfrage`, die das Modul `haushalt` implementiert; dort ist sie ein Mock. Braucht der Test die Währung des Haushalts (Summen), stubbt er
 `when(haushaltAbfrage.waehrungVon(haushalt)).thenReturn(Optional.of(Waehrung.EUR))`. Den Haushalt setzt der Test
 selbst, und die Transaktion beginnt darin, daher Testklasse und -methode nicht `@Transactional`:
 

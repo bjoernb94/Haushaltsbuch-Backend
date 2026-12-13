@@ -3,6 +3,7 @@
 |Base package
 |`de.bochmann.haushaltsbuch.nutzer`
 |Bean references
-|* `d.b.h.s.security.Anmeldung` (in Shared)
+|* `d.b.h.a.Anmeldung` (in Anmeldung)
+* `d.b.h.a.Identitaetsanbieter` (in Anmeldung)
 * `d.b.h.h.HaushaltService` (in Haushalt)
 |===

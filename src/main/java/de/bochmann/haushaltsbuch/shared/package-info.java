@@ -1,12 +1,14 @@
 /**
- * Gemeinsames Modul: Security-Konfiguration, Systemstatus (Health), Fehlerbehandlung, Basis der
- * Fach-Entities mit Trennung der Haushalte ({@code fachdaten}), Geldbeträge ({@code geld}), Wechselkurse der EZB
- * ({@code wechselkurse}), Zeit ({@code zeit}) und gemeinsame Typen.
+ * Gemeinsames Modul mit den Querschnittstypen aller Module: Basis der Fach-Entities mit Trennung der Haushalte
+ * ({@code fachdaten}), Fehlerbehandlung ({@code fehler}), Geldbeträge ({@code geld}), Wechselkurse der EZB
+ * ({@code wechselkurse}), Zeit ({@code zeit}), Bereinigung der Eingaben ({@code eingabe}), API-Beschreibung
+ * ({@code openapi}), der angemeldete Nutzer ({@code security}) und {@link de.bochmann.haushaltsbuch.shared.Komponente}.
  * <p>
- * Als {@code OPEN} deklariert, damit alle Fachmodule die hier liegenden Typen
- * (inkl. Unterpakete) verwenden dürfen.
+ * Andere Module dürfen das Wurzelpaket und die Unterpakete mit {@code @NamedInterface} nutzen; alles andere
+ * (z.&nbsp;B. {@code systemstatus}) ist intern. Neue Unterpakete sind damit intern, bis sie ausdrücklich zur API
+ * gehören. Anmeldung, Sitzung und Keycloak liegen im Modul {@code anmeldung}.
  */
-@ApplicationModule(displayName = "Shared", type = ApplicationModule.Type.OPEN)
+@ApplicationModule(displayName = "Shared")
 package de.bochmann.haushaltsbuch.shared;
 
 import org.springframework.modulith.ApplicationModule;

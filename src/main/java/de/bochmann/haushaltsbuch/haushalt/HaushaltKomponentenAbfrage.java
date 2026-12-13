@@ -1,7 +1,7 @@
 package de.bochmann.haushaltsbuch.haushalt;
 
+import de.bochmann.haushaltsbuch.anmeldung.KomponentenAbfrage;
 import de.bochmann.haushaltsbuch.shared.Komponente;
-import de.bochmann.haushaltsbuch.shared.security.KomponentenAbfrage;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -35,7 +35,7 @@ spring:
     locations: classpath:db/migration
   # Timeouts für alle ausgehenden HTTP-Aufrufe (Keycloak: Token-Endpunkt, Schlüssel des Realms, Admin API;
   # EZB: Wechselkurse). Antwortet Keycloak nicht rechtzeitig, gibt es 503 KEYCLOAK_NICHT_ERREICHBAR. Der Health-Check
-  # hat eigene 2 s (SystemstatusConfig).
+  # hat eigene 2 s (KeycloakConfig).
   http:
     clients:
       connect-timeout: 2s

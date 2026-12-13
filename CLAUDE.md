@@ -67,9 +67,15 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
 ## Architecture
 
 - Spring Boot 4.1, Spring Modulith modular monolith. Each direct subpackage of
-  `de.bochmann.haushaltsbuch` (`buchungen`, `vertraege`, `versorgung`, `portfolio`, `haushalt`, `nutzer`, `shared`)
-  is a module, declared in its `package-info.java`. Only the module's root package is its public API;
-  subpackages are internal. `shared` is `Type.OPEN`, so all modules may use its types.
+  `de.bochmann.haushaltsbuch` (`buchungen`, `vertraege`, `versorgung`, `portfolio`, `haushalt`, `nutzer`, `anmeldung`,
+  `shared`) is a module, declared in its `package-info.java`. Only the module's root package is its public API;
+  subpackages are internal. `shared` is not open (ADR 0035): others may use its root package and the subpackages
+  marked `@NamedInterface` in their `package-info.java` (`eingabe`, `fachdaten`, `fehler`, `geld`, `openapi`,
+  `security`, `wechselkurse`, `zeit`); `systemstatus` and new subpackages are internal until marked. Only
+  cross-cutting types used by several modules belong in `shared`. Login, session, security config and all Keycloak
+  code live in `anmeldung` (`anmeldung.sitzung`, `anmeldung.keycloak`; API in the root: `Anmeldung` interface,
+  `Identitaetsanbieter`, their exceptions, `KeycloakNichtErreichbarException`, `NutzerAbfrage`, `KomponentenAbfrage`),
+  which depends only on `shared`; `nutzer` and `haushalt` depend on it.
   `ModularityTests` (`ApplicationModules.verify()`) fails on cyclic or internal cross-module access.
 - Package by business domain, not by technical layer. Business modules split into topic subpackages (e.g.
   `vertraege.vertrag`, `vertraege.kategorie`, `vertraege.berechnung` for Spring-free calculations), each with its
@@ -92,15 +98,15 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   The realm is versioned in `docker/keycloak/import/haushaltsbuch-realm.json` (imported via `--import-realm`, only
   if the realm doesn't exist yet; client secret from `KEYCLOAK_CLIENT_SECRET`, dev default `dev-secret` on both
   sides). Changes to realm settings belong in that file (and the reference steps in `docs/betrieb.md`).
-- Security (`shared/security/SecurityConfig`): one filter chain (plus a stateless one for `/actuator/**`), session login only (no JWT resource server,
+- Security (`anmeldung/sitzung/SecurityConfig`): one filter chain (plus a stateless one for `/actuator/**`), session login only (no JWT resource server,
   bearer tokens are not accepted, ADR 0009; tests log in with `oidcLogin()`, not `jwt()`). There is no redirect
   to Keycloak (no `oauth2Login`): the SPA posts
-  email/password to `POST /api/anmeldung`, `Anmeldung`/`KeycloakTokenClient` use Keycloak's password grant
+  email/password to `POST /api/anmeldung`, `Anmeldung` (impl. `Sitzungsanmeldung`)/`KeycloakTokenClient` use Keycloak's password grant
   ("Direct access grants") and store the refresh token in the HTTP session (`KeycloakSitzung`);
   `SitzungErneuernFilter` refreshes it when the access token expires and ends the session if Keycloak
   refuses. Every `/api/**` response with a session carries `Sitzung-Rest`/`Sitzung-Max-Rest` (seconds,
   `SitzungRestzeitFilter`); `POST /api/sitzung/verlaengern` renews at once; SSO Session Max comes from the realm via the
-  Admin API (`KeycloakRealm`, client built by `shared.security.KeycloakAdminClient`, also used by `nutzer`). No endpoint
+  Admin API (`KeycloakRealm`, client built by `anmeldung.keycloak.KeycloakAdminClient`, also for `KeycloakIdentitaetsanbieter`). No endpoint
   may only read the session: any `getSession` extends it in Tomcat (ADR 0029). `/actuator/**` has its own stateless
   chain, and flash maps and `ServletRequestHandledEvent` are off, so nothing there touches the session (test in
   `SitzungControllerTests`). `POST /api/abmeldung` returns 204 and also ends the Keycloak session. Registration logs the
@@ -112,12 +118,13 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   Keycloak roles are deliberately not mapped to authorities (no roles needed yet; see comment there).
   Every HTTP call to Keycloak uses Boot's `ClientHttpRequestFactory` bean (timeouts `spring.http.clients.*`),
   also the clients Spring Security builds itself (JWK set, client-credentials token), and runs inside
-  `shared.fehler.KeycloakNichtErreichbarException.beiAufruf(...)`, so an outage becomes 503
-  `KEYCLOAK_NICHT_ERREICHBAR` instead of a hanging request or a 500.
+  `anmeldung.KeycloakNichtErreichbarException.beiAufruf(...)`, so an outage becomes 503
+  `KEYCLOAK_NICHT_ERREICHBAR` (`KeycloakNichtErreichbarException.CODE`, handled by `anmeldung.keycloak.KeycloakFehlerBehandlung`
+  ahead of `FehlerBehandlung`) instead of a hanging request or a 500.
   Open follow-ups are tracked as GitHub issues (with milestones), not in the docs.
 - Access to business areas depends on the user's booked `Komponente` (stored in our DB, not as Keycloak
   roles): `SecurityConfig` maps `/api/buchungen|vertraege|versorgung|portfolio/**` to a component and
-  checks it per request via `KomponentenAbfrage` (implemented in `haushalt`). New module endpoints must live
+  checks it per request via `anmeldung.KomponentenAbfrage` (implemented in `haushalt`). New module endpoints must live
   under their module's path. Controllers get the user ID (`sub`) as parameter `@NutzerId UUID nutzerId` (401
   `NICHT_ANGEMELDET` without a valid `sub`, hidden in OpenAPI), other code uses `AngemeldeterNutzer.id(...)`; use
   `AngemeldeterNutzer.claims(...)` for name/email: `GET /api/nutzer/ich` reads them from the login token,
@@ -126,7 +133,7 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   Haushaltsbuch; booked components belong to the household (`haushalt_komponente`). Registration has two steps (ADR 0032):
   `POST /api/registrierung` (`nutzer`) creates only the account and user and logs in; `POST /api/haushalt` (`haushalt`)
   then creates the household with currency and components (409 if one exists). A user without household is valid:
-  login checks the user exists (`shared.security.NutzerAbfrage`, else `KONTO_UNVOLLSTAENDIG`), not the household;
+  login checks the user exists (`anmeldung.NutzerAbfrage`, implemented in `nutzer`, else `KONTO_UNVOLLSTAENDIG`), not the household;
   `GET /api/haushalt` (and its `PUT`s) give 404 `KEIN_HAUSHALT` (`haushalt.KeinHaushaltException`) so the SPA shows
   step 2. The household is one resource (ADR 0034): `GET /api/haushalt` returns currency, components and one `version`;
   each part changes via `PUT /api/haushalt/<teil>`, which returns the whole `HaushaltAntwort`. Business tables store `haushalt_id`
@@ -205,15 +212,16 @@ scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # why CI failed: failed st
   Audit columns are stored but not exposed yet (#42). Paging only for potentially large lists (`Page` serialized
   `VIA_DTO`).
 - `/actuator/health/systemstatus` (public, components without details) feeds the SPA login page. The `keycloak`
-  health indicator (`shared/systemstatus/SystemstatusConfig`) caches its result for 10 s.
+  health indicator (`anmeldung/keycloak/KeycloakConfig`) caches its result for 10 s.
   `/actuator/info` (public) gives version, build time, commit and stage (`HAUSHALTSBUCH_STAGE`, enum `Stage`, read at
   startup so a missing or wrong value stops the app); see `docs/api.md`.
 - Tests: Spring tests use `@IntegrationTest` (whole app, MockMvc, shared context) for web/security and cross-module
   flows, or `@ModuleTest` (`@ApplicationModuleTest` with `extraIncludes = "shared"`: Modulith otherwise drops all
   beans outside the module, incl. `FachdatenConfig` and `Clock`; it also resets Modulith's `PER_CLASS` test instance
   lifecycle to `PER_METHOD`, #59) for a module's services/repositories. Business
-  modules use `@FachmodulTest` (`@ModuleTest` + mocks for `HaushaltAbfrage`/`KomponentenAbfrage`, which `haushalt`
-  implements); tests set the household with `HaushaltKontext.fuer(...)` and must not be `@Transactional`. Pure
+  modules use `@FachmodulTest` (`@ModuleTest` + a mock for `HaushaltAbfrage`, which `haushalt`
+  implements; module tests load no security config or `keycloak` health indicator, so `@ModuleTest` turns off
+  `validate-group-membership`); tests set the household with `HaushaltKontext.fuer(...)` and must not be `@Transactional`. Pure
   calculations get plain unit tests. All annotations live in `src/test` root package. `@IntegrationTest` mocks all Keycloak access (`Identitaetsanbieter`,
   `KeycloakRealm` (10 h), `KeycloakTokenClient`, bean `keycloakHealthIndicator`, which `KeycloakErreichbar` stubs `UP` before each test) and
   spies on `Anmeldung`; tests `@Autowired` these and stub with `when(...)`. Don't add per-class `@MockitoBean`s,

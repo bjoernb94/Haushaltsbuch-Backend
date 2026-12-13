@@ -1,10 +1,10 @@
 package de.bochmann.haushaltsbuch.haushalt;
 
 import de.bochmann.haushaltsbuch.ModuleTest;
+import de.bochmann.haushaltsbuch.anmeldung.KomponentenAbfrage;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
-import de.bochmann.haushaltsbuch.shared.security.KomponentenAbfrage;
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.AfterEach;

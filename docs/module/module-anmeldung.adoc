@@ -1,0 +1,8 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.bochmann.haushaltsbuch.anmeldung`
+|Spring components
+|* `d.b.h.a.Anmeldung`
+* `d.b.h.a.Identitaetsanbieter`
+|===

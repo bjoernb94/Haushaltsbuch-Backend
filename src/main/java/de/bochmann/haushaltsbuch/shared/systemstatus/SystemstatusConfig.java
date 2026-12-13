@@ -2,36 +2,17 @@ package de.bochmann.haushaltsbuch.shared.systemstatus;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.actuate.info.InfoContributor;
-import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.web.client.RestClient;
 
-import java.time.Clock;
-import java.time.Duration;
 import java.util.Map;
 
 /**
- * Health-Indikator {@code keycloak} für die Health-Gruppe {@code systemstatus} (siehe
- * {@code application.yml}) und die Stage in {@code /actuator/info}.
+ * Die Stage in {@code /actuator/info}. Den Health-Indikator {@code keycloak} der Gruppe {@code systemstatus} stellt
+ * das Modul {@code anmeldung} bereit.
  */
 @Configuration(proxyBeanMethods = false)
 class SystemstatusConfig {
-
-	private static final Duration TIMEOUT = Duration.ofSeconds(2);
-
-	@Bean
-	HealthIndicator keycloakHealthIndicator(@Value("${haushaltsbuch.keycloak.issuer-uri}") String issuerUri, Clock clock) {
-		var requestFactory = new SimpleClientHttpRequestFactory();
-		requestFactory.setConnectTimeout(TIMEOUT);
-		requestFactory.setReadTimeout(TIMEOUT);
-		RestClient restClient = RestClient.builder()
-				.baseUrl(issuerUri)
-				.requestFactory(requestFactory)
-				.build();
-		return new KeycloakHealthIndicator(restClient, clock);
-	}
 
 	/**
 	 * Als Bean statt über {@code info.*}, weil der Wert so schon beim Start gelesen wird: Ohne gültige

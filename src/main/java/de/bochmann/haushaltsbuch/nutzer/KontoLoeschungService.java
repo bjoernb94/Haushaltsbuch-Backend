@@ -1,9 +1,10 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
+import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
+import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException;
+import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
-import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
-import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -57,7 +58,7 @@ class KontoLoeschungService {
 	 * @return ob auch das Konto in Keycloak gelöscht ist; die Daten sind in beiden Fällen gelöscht
 	 * @throws UngueltigeEingabeException wenn das Passwort falsch ist ({@value #PASSWORT_FALSCH} an {@code passwort})
 	 * @throws AnmeldungFehlgeschlagenException wenn Keycloak das Konto gesperrt hat
-	 * @throws de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException wenn Keycloak bei der
+	 * @throws de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException wenn Keycloak bei der
 	 *         Passwortprüfung nicht rechtzeitig antwortet
 	 */
 	boolean loeschen(UUID nutzerId, String email, String passwort) {
