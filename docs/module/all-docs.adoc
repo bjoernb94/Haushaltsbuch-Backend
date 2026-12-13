@@ -17,6 +17,10 @@ include::module-shared.adoc[]
 plantuml::module-versorgung.puml[,,format=svg]
 include::module-versorgung.adoc[]
 
+== Anmeldung
+plantuml::module-anmeldung.puml[,,format=svg]
+include::module-anmeldung.adoc[]
+
 == Haushalt
 plantuml::module-haushalt.puml[,,format=svg]
 include::module-haushalt.adoc[]

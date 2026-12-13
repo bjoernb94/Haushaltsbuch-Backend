@@ -6,14 +6,14 @@ bekommt den Status *ersetzt durch …*.
 
 | Nr.                                                  | Entscheidung                                            | Status     |
 |------------------------------------------------------|---------------------------------------------------------|------------|
-| [0001](0001-modularer-monolith.md)                   | Modularer Monolith mit Spring Modulith                  | angenommen |
+| [0001](0001-modularer-monolith.md)                   | Modularer Monolith mit Spring Modulith                  | angenommen, offenes `shared` ersetzt durch [0035](0035-modul-anmeldung.md) |
 | [0002](0002-anmeldung-ueber-backend.md)              | Anmeldung über das Backend mit Password Grant           | angenommen |
 | [0003](0003-komponenten-in-eigener-datenbank.md)     | Gebuchte Komponenten in der eigenen Datenbank           | angenommen |
 | [0004](0004-fachdaten-gehoeren-dem-haushalt.md)      | Fachdaten gehören dem Haushalt                          | angenommen, Anlegen des Haushalts ersetzt durch [0032](0032-registrierung-in-zwei-schritten.md) |
 | [0005](0005-keine-fremdschluessel-ueber-module.md)   | Keine Fremdschlüssel über Modulgrenzen                  | angenommen |
 | [0006](0006-haushaltstrennung-per-tenantid.md)       | Trennung der Haushalte per Hibernate-`@TenantId`        | angenommen |
 | [0007](0007-fehler-als-problemdetail-mit-code.md)    | Fehler als `ProblemDetail` mit stabilem Code            | angenommen |
-| [0008](0008-modultests-mit-shared.md)                | Modultests binden `shared` ein                          | angenommen |
+| [0008](0008-modultests-mit-shared.md)                | Modultests binden `shared` ein                          | angenommen, Mock für `KomponentenAbfrage` entfällt mit [0035](0035-modul-anmeldung.md) |
 | [0009](0009-nur-session-anmeldung.md)                | Nur Session-Anmeldung, keine Bearer-Tokens              | angenommen |
 | [0010](0010-berechnungen-nur-im-backend.md)          | Fachliche Berechnungen nur im Backend                   | angenommen |
 | [0011](0011-rundung-von-geldbetraegen.md)            | Ungerundet rechnen, erst bei der Ausgabe runden         | angenommen |
@@ -40,6 +40,7 @@ bekommt den Status *ersetzt durch …*.
 | [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt | angenommen, Erkennen von Schritt 2 ersetzt durch [0034](0034-haushalt-als-eine-ressource.md) |
 | [0033](0033-summen-in-der-haushaltswaehrung.md)      | Summen in der Haushaltswährung, Anpassung beim Währungswechsel | angenommen |
 | [0034](0034-haushalt-als-eine-ressource.md)         | Haushalt als eine Ressource mit einer Version         | angenommen |
+| [0035](0035-modul-anmeldung.md)                      | Modul `anmeldung`, `shared` mit benannten Schnittstellen | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

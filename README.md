@@ -133,9 +133,11 @@ de.bochmann.haushaltsbuch
 ├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
 ├── portfolio    Depots, Positionen, Kurse
 ├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
-├── nutzer       Registrierung, Profil, Konto löschen, Konto in Keycloak
-└── shared       Security, Fehlerbehandlung, Fach-Entities und Trennung der Haushalte (fachdaten),
-                 Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit), Bereinigung von Texten (eingabe), Systemstatus, OpenAPI-Beschreibung (openapi),
+├── nutzer       Registrierung, Profil, Konto löschen
+├── anmeldung    Anmeldung, Sitzung, Security-Konfiguration, alle Zugriffe auf Keycloak
+└── shared       Angemeldeter Nutzer (security), Fehlerbehandlung, Fach-Entities und Trennung der Haushalte
+                 (fachdaten), Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit),
+                 Bereinigung von Texten (eingabe), Stage (systemstatus), OpenAPI-Beschreibung (openapi),
                  gemeinsame Typen (z. B. Komponente)
 ```
 
@@ -144,8 +146,11 @@ de.bochmann.haushaltsbuch
 ```mermaid
 flowchart LR
     nutzer[Nutzer] --> haushalt[Haushalt]
+    nutzer --> anmeldung[Anmeldung]
     nutzer --> shared[Shared]
+    haushalt --> anmeldung
     haushalt --> shared
+    anmeldung --> shared
     buchungen[Buchungen] -.-> shared
     vertraege[Verträge] --> shared
     vertraege -. "hört auf HaushaltGeloescht" .-> haushalt

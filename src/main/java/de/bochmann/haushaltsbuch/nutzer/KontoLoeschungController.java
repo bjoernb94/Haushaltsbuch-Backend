@@ -1,10 +1,11 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
+import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
+import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException;
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
-import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
-import de.bochmann.haushaltsbuch.shared.security.AnmeldungFehlgeschlagenException;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -46,7 +47,7 @@ class KontoLoeschungController {
 	 */
 	@PostMapping
 	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = Anmeldung.ANMELDUNG_GESPERRT)
-	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = Probleme.KEYCLOAK_NICHT_ERREICHBAR)
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = KeycloakNichtErreichbarException.CODE)
 	KontoLoeschungAntwort kontoLoeschen(@NutzerId UUID nutzerId, Authentication authentication,
 			@Valid @RequestBody KontoLoeschungAnfrage anfrage, HttpServletRequest request,
 			HttpServletResponse response) {

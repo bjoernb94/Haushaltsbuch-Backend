@@ -1,10 +1,15 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
+import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;
+import de.bochmann.haushaltsbuch.anmeldung.GemockteAnmeldung;
+import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
+import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
+import de.bochmann.haushaltsbuch.anmeldung.Passwortregel;
+import de.bochmann.haushaltsbuch.anmeldung.RegistrierungAbgelehntException;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
-import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
-import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
-import de.bochmann.haushaltsbuch.shared.security.GemockteAnmeldung;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;

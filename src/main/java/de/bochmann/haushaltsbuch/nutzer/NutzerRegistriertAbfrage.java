@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
-import de.bochmann.haushaltsbuch.shared.security.NutzerAbfrage;
+import de.bochmann.haushaltsbuch.anmeldung.NutzerAbfrage;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 

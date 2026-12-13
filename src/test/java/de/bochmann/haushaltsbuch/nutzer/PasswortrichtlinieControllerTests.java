@@ -1,7 +1,9 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
-import de.bochmann.haushaltsbuch.shared.fehler.KeycloakNichtErreichbarException;
+import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
+import de.bochmann.haushaltsbuch.anmeldung.Passwortregel;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;

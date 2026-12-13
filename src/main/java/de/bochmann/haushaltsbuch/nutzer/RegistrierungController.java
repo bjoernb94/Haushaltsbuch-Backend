@@ -1,10 +1,13 @@
 package de.bochmann.haushaltsbuch.nutzer;
 
-import io.swagger.v3.oas.annotations.security.SecurityRequirements;
-import io.swagger.v3.oas.annotations.tags.Tag;
+import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
+import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
+import de.bochmann.haushaltsbuch.anmeldung.RegistrierungAbgelehntException;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
-import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -50,7 +53,7 @@ class RegistrierungController {
 	@ResponseStatus(HttpStatus.CREATED)
 	@Fehlerantwort(status = HttpStatus.BAD_REQUEST, code = REGISTRIERUNG_ABGELEHNT)
 	@Fehlerantwort(status = HttpStatus.CONFLICT, code = EMAIL_BEREITS_VERGEBEN)
-	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = Probleme.KEYCLOAK_NICHT_ERREICHBAR)
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = KeycloakNichtErreichbarException.CODE)
 	void registrieren(@Valid @RequestBody RegistrierungAnfrage anfrage, HttpServletRequest request,
 			HttpServletResponse response) {
 		UUID id = registrierungService.registrieren(anfrage);

@@ -1,14 +1,14 @@
 package de.bochmann.haushaltsbuch;
 
-import de.bochmann.haushaltsbuch.nutzer.IdentitaetsanbieterMock;
-import de.bochmann.haushaltsbuch.shared.security.Anmeldung;
-import de.bochmann.haushaltsbuch.shared.security.KeycloakRealmMock;
-import de.bochmann.haushaltsbuch.shared.security.KeycloakTokenClientMock;
+import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
+import de.bochmann.haushaltsbuch.anmeldung.IdentitaetsanbieterMock;
+import de.bochmann.haushaltsbuch.anmeldung.keycloak.KeycloakRealmMock;
+import de.bochmann.haushaltsbuch.anmeldung.keycloak.KeycloakTokenClientMock;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.FesteKurse;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import de.bochmann.haushaltsbuch.shared.wechselkurse.FesteKurse;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
