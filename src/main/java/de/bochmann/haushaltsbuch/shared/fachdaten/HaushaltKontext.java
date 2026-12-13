@@ -22,8 +22,9 @@ import java.util.function.Supplier;
  * {@link FachEntity}s danach ({@code @TenantId}, siehe {@link HaushaltTenantResolver}).
  * <ul>
  *   <li><b>Im Request:</b> der Haushalt des angemeldeten Nutzers, einmal je Request ermittelt.</li>
- *   <li><b>Ohne Request</b> (z.&nbsp;B. Listener, Jobs): ausdrücklich mit {@link #fuer(UUID, Supplier)};
- *   die Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest.</li>
+ *   <li><b>Ohne Request</b> (z.&nbsp;B. Jobs): ausdrücklich mit {@link #fuer(UUID, Supplier)};
+ *   die Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Listener
+ *   laufen synchron im Request (ADR 0028) und brauchen das nicht.</li>
  * </ul>
  * Ohne Haushalt gilt {@link #KEIN_HAUSHALT}: Abfragen auf Fachdaten liefern dann nichts, Speichern
  * schlägt fehl. Das betrifft anonyme Requests (auch die Registrierung, die den Haushalt erst anlegt),
@@ -56,6 +57,9 @@ public class HaushaltKontext {
 	 * müssen innerhalb von {@code arbeit} beginnen; die Einstiegsmethode trägt also kein
 	 * {@code @Transactional}. Läuft schon eine Session für einen anderen Haushalt, wird gewarnt:
 	 * Sie gilt weiter, {@code arbeit} sieht dann nicht die Daten von {@code haushaltId}.
+	 * <p>
+	 * Nur aus Klassen mit {@link WechseltHaushalt} (und aus Tests), geprüft von
+	 * {@code HaushaltstrennungArchitekturTests}.
 	 */
 	public static <T> T fuer(UUID haushaltId, Supplier<T> arbeit) {
 		warnenWennSessionSchonLaeuft(haushaltId);

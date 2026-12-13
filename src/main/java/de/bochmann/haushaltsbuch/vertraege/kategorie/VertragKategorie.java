@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.kategorie;
 
+import de.bochmann.haushaltsbuch.shared.fachdaten.OhneHaushaltstrennung;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -17,6 +18,8 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "vertrag_kategorie")
+@OhneHaushaltstrennung("Standardkategorien (haushalt_id leer) gelten für alle Haushalte; VertragKategorieRepository "
+		+ "filtert selbst auf Standardkategorien und die des Haushalts.")
 public class VertragKategorie {
 
 	@Id

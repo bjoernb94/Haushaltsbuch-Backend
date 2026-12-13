@@ -125,7 +125,7 @@ schlicht „nicht gefunden“ (404).
 - **Aktueller Haushalt** (`HaushaltKontext`): im Request der Haushalt des angemeldeten Nutzers,
   einmal je Request ermittelt (`HaushaltAbfrage`, implementiert im Modul `haushalt` per JDBC). Seine Währung, die
   Zielwährung von Summen, liefert `HaushaltKontext.waehrung()`.
-- **Ohne Request** (Jobs, asynchrone Listener): `HaushaltKontext.fuer(haushaltId, () -> …)`; die
+- **Ohne Request** (Jobs): `HaushaltKontext.fuer(haushaltId, () -> …)`; die
   Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
   Einstiegsmethode trägt deshalb kein `@Transactional` (auch kein `@ApplicationModuleListener`, das
   eines mitbringt); die Transaktion startet ein `TransactionTemplate` oder ein `@Transactional`-Service
@@ -141,6 +141,9 @@ schlicht „nicht gefunden“ (404).
   Andersherum gilt still der Haushalt der schon offenen Session (ohne Request `KEIN_HAUSHALT`):
   Lesen liefert nichts, auch Massenlöschen trifft nichts. `fuer(...)` warnt dann im Log mit der
   Aufrufstelle. Beispiel und Falle in `HaushaltTrennungTests`.
+  `fuer(...)` dürfen nur Klassen mit `@WechseltHaushalt("Begründung")` aufrufen (z.&nbsp;B. der Job oder der
+  Service, an den er delegiert), Tests frei. Listener brauchen es nicht: Sie laufen synchron im Request
+  ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
 - **Ohne Haushalt**: Platzhalter `HaushaltKontext.KEIN_HAUSHALT`, weil Hibernate für jede Session
   einen Wert verlangt. Abfragen auf Fachdaten liefern dann nichts; Speichern schlägt fehl. Das
   betrifft anonyme Requests, angemeldete Nutzer, die ihren Haushalt noch nicht eingerichtet haben, und Code ohne
@@ -151,7 +154,13 @@ schlicht „nicht gefunden“ (404).
   [Regeln in der Datenbank](#regeln-in-der-datenbank)).
 - **Nicht gefiltert:** native SQL-Abfragen und Tabellen ohne `FachEntity`. Tabellen mit gemischten
   Zeilen (z.&nbsp;B. Standardkategorien mit `haushalt_id IS NULL` und eigene eines Haushalts) nutzen
-  kein `@TenantId` und filtern selbst mit `HaushaltKontext.id()`.
+  kein `@TenantId` und filtern selbst mit `HaushaltKontext.id()`; ihre Entity trägt
+  `@OhneHaushaltstrennung("Begründung")` (heute `VertragKategorie`).
+- **Architekturtest:** `HaushaltstrennungArchitekturTests` lässt den Build scheitern, wenn eine Entity mit eigener
+  `haushalt_id` weder von `FachEntity` erbt noch `@OhneHaushaltstrennung` trägt, eine `FachEntity` selbst
+  `haushalt_id` oder `@TenantId` deklariert, eine Klasse ohne `@WechseltHaushalt` `HaushaltKontext.fuer` aufruft
+  oder eine Tabelle mit `haushalt_id` im Flyway-Schema zu keiner solchen Entity gehört. Ausgenommen sind nur die
+  Tabellen, in denen `haushalt_id` den Besitzer meint (`haushalt_mitglied`, `haushalt_komponente`).
 - **Pflicht-Test je Fachmodul:** Daten als Haushalt A anlegen, als Haushalt B abrufen, ändern und
   löschen → 404. Testbaustein: `TestHaushalt.anlegen(haushaltService, …)` mit `anmeldung()`.
 
