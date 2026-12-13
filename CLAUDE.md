@@ -51,6 +51,8 @@ Generated files are checked in and CI fails if they are stale: `docs/module` and
 `docs/architektur.md` (`ModularityTests`; only between the `module:anfang`/`module:ende` markers, the rest of the
 file is written by hand), `docs/openapi.json` (`OpenApiExportTests`), `docs/datenmodell.md`
 (`DatenmodellExportTests`). Run the tests and commit the result; `alles-pruefen.sh` checks it.
+`DokuTests` checks links, anchors, referenced classes/tests/paths and ADR status; `OpenApiExportTests` checks the
+endpoint table and per-module API docs. Write qualified names from the module on (`vertraege.vertrag.regeln`).
 
 ## Environment
 

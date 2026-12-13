@@ -34,7 +34,7 @@ Innerhalb eines Fachmoduls wird nach Themen in Unterpakete geteilt, jedes Thema 
 dazugehört (Entity, Repository, Service, Controller, DTOs). Ein Thema bekommt ein eigenes Paket,
 sobald es eine eigene Entity oder einen eigenen Endpunkt hat oder eine in sich geschlossene fachliche
 Aufgabe ist: reine Berechnungen ohne Spring (`berechnung`, bei mehreren Themen wieder mit
-Unterpaketen) oder Regeln über mehrere Felder (`vertrag.regeln`). Nach technischer Schicht wird nie
+Unterpaketen) oder Regeln über mehrere Felder (`vertraege.vertrag.regeln`). Nach technischer Schicht wird nie
 aufgeteilt, also keine Sammelpakete wie `dto` oder `validierung`. Beispiel `vertraege`:
 
 ```
@@ -109,7 +109,7 @@ verlinkten Abschnitt.
 Muss ein Modul andere über etwas informieren, ohne von ihnen abzuhängen, veröffentlicht es ein Application Event
 (`ApplicationEventPublisher`); die anderen hören darauf ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
 Beispiel: `haushalt` veröffentlicht `HaushaltGeloescht`, wenn das letzte Mitglied sein Konto löscht, und jedes
-Fachmodul löscht darauf die Daten des Haushalts (`vertraege`: `vertrag.HaushaltLoeschung`); dass jedes Modul mit
+Fachmodul löscht darauf die Daten des Haushalts (`vertraege.vertrag.HaushaltLoeschung`); dass jedes Modul mit
 Haushaltsdaten einen solchen Listener hat, prüft `HaushaltstrennungArchitekturTests`.
 
 - **Synchron in der Transaktion des Auslösers:** Listener mit `@EventListener`, ohne eigene Transaktion, ohne
@@ -582,6 +582,22 @@ Keycloak nicht: Sie simulieren die Session-Anmeldung mit `oidcLogin()` (Fachmodu
 Backend keine Bearer-Tokens annimmt. Nur die Tests mit `@KeycloakTest` laufen gegen einen echten
 Keycloak (siehe unten). `ModularityTests` prüft die Modulstruktur
 mit Spring Modulith und schreibt die [Modul-Dokumentation](#module).
+
+Prüfungen der Doku (alle Markdown-Dateien in `README.md`, `CLAUDE.md`, `docs/` und `.github/`; Meldungen mit Datei und
+Zeile):
+
+- `DokuTests` (ohne Container): relative Links zeigen auf vorhandene Dateien, Anker gibt es im Ziel (Überschriften
+  nach GitHub-Art, `<a id="…">`); jede ADR steht genau einmal im Index, und jeder Link auf eine andere ADR in der
+  Statusspalte steht auch in der Statuszeile der ADR. Codeblöcke zählen nicht.
+- `DokuTests` prüft auch Namen in Backticks: Testklassen (`…Tests`, auch `#methode`), Pfade ab `src/`, `scripts/`,
+  `docs/`, `.github/`, `docker/`, `betrieb/` oder `.run/` (ohne Platzhalter wie `<modul>`) und qualifizierte Namen,
+  die mit einem Modul oder einer Tabelle beginnen. Ein qualifizierter Name ist ein Paket, eine Klasse (dahinter
+  Member, die in der Datei vorkommen) oder `tabelle.spalte` aus dem [Datenmodell](datenmodell.md). Daher immer ab dem
+  Modul schreiben (`vertraege.vertrag.regeln`; ab dem Unterpaket geschrieben, wäre der Name mit der Tabelle `vertrag`
+  verwechselbar). Unqualifizierte Klassennamen prüft niemand.
+- `OpenApiExportTests`: die Tabelle „Endpunkte“ in [API](api.md#endpunkte) nennt genau die Endpunkte der
+  OpenAPI-Beschreibung (ohne `/actuator`), und jede Komponente mit Endpunkten hat `docs/api/<modul>.md` und eine Zeile
+  in der Tabelle der Fachmodule; jeder Fehlercode steht in der Doku.
 
 ### Aufbau der Tests
 

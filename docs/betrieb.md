@@ -443,6 +443,8 @@ eine Zeile.
 | Keycloak startet nicht, Datenbank `keycloak` fehlt | bestehendes Volume aus der Zeit vor dem Init-Skript | [Docker Compose](#docker-compose) |
 | `/actuator/info` ohne Version und Commit | Start aus IntelliJ ohne `generate-resources` | [entwicklung.md, IntelliJ Run Configurations](entwicklung.md#intellij-run-configurations) |
 | CI: „docs/module, docs/architektur.md (Moduldiagramm), docs/openapi.json oder docs/datenmodell.md ist nicht aktuell.“ | erzeugte Doku nicht neu erzeugt oder nicht committet | [entwicklung.md, Skripte für den Ablauf](entwicklung.md#skripte-für-den-ablauf) (`alles-pruefen.sh`) |
+| `DokuTests` rot: „…: Link `…` zeigt auf keine Datei“, „Anker `#…` fehlt in …“, „`…` ist weder Paket noch Klasse noch Spalte“ | Doku passt nicht mehr zum Code (umbenannt, verschoben, Überschrift geändert) | [entwicklung.md, Build und Tests](entwicklung.md#build-und-tests) |
+| `OpenApiExportTests` rot: Tabelle „Endpunkte“ oder Tabelle der Fachmodule in docs/api.md | Endpunkt oder Fachmodul nicht in [api.md](api.md) eingetragen | [entwicklung.md, Build und Tests](entwicklung.md#build-und-tests) |
 | CI rot, Ursache unklar | | [entwicklung.md, Skripte für den Ablauf](entwicklung.md#skripte-für-den-ablauf) (`ci-fehler.sh`) |
 
 **Start und Update**

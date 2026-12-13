@@ -20,7 +20,7 @@ vorkam.
   `POST /api/haushalt` (Modul `haushalt`) legt danach den Haushalt des angemeldeten Nutzers mit Währung und
   Komponenten an; hat er schon einen, 409 `KONFLIKT`.
 - Ein Nutzer ohne Haushalt ist ein gültiger Zwischenzustand. Die Anmeldung prüft deshalb, ob es den Nutzer im Backend
-  gibt (`shared.security.NutzerAbfrage`, implementiert in `nutzer`), nicht mehr, ob er einen Haushalt hat.
+  gibt (`anmeldung.NutzerAbfrage`, implementiert in `nutzer`), nicht mehr, ob er einen Haushalt hat.
   `KONTO_UNVOLLSTAENDIG` bleibt für Konten, die nur in Keycloak existieren.
 - Ohne Haushalt liefern `GET`/`PUT /api/nutzer/ich/komponenten` 404 mit eigenem Code `KEIN_HAUSHALT`; daran erkennt
   die SPA, dass sie Schritt 2 zeigt. Fachbereiche bleiben 403 `KEIN_ZUGRIFF` (keine Komponenten), Fachdaten sind über
