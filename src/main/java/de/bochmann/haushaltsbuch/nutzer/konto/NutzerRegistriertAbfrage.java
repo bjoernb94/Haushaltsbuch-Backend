@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.konto;
 
 import de.bochmann.haushaltsbuch.anmeldung.NutzerAbfrage;
 import org.springframework.stereotype.Component;

@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.konto;
 
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;

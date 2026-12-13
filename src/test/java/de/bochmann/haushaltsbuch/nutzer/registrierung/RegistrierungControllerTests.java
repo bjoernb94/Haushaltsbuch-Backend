@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.anmeldung.Anmeldung;
@@ -9,6 +9,7 @@ import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
 import de.bochmann.haushaltsbuch.anmeldung.Passwortregel;
 import de.bochmann.haushaltsbuch.anmeldung.RegistrierungAbgelehntException;
+import de.bochmann.haushaltsbuch.nutzer.konto.NutzerRepository;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

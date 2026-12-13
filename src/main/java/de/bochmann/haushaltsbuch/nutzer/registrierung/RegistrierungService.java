@@ -1,7 +1,9 @@
-package de.bochmann.haushaltsbuch.nutzer;
+package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
+import de.bochmann.haushaltsbuch.nutzer.konto.Nutzer;
+import de.bochmann.haushaltsbuch.nutzer.konto.NutzerRepository;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -68,7 +68,7 @@ vertraege
   sie nur über sie geladen und geändert werden; eigene Pakete hießen, ihre Felder `public` zu machen.
 - Braucht ein anderes Modul etwas, liegt es im Wurzelpaket (Service-Fassade, Ereignisse). Ist das
   nicht sinnvoll, ein Unterpaket mit `@NamedInterface` freigeben.
-- Kleine Module ohne Themen (wie `nutzer`) liegen flach im Wurzelpaket.
+- Kleine Module ohne Themen (wie `haushalt`) liegen flach im Wurzelpaket.
 
 ### Ereignisse zwischen Modulen
 
