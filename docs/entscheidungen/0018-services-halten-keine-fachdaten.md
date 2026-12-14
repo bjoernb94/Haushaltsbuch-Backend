@@ -14,8 +14,8 @@ des Haushalts etwas ändert.
 Services in `features/` laden und schreiben nur, sie halten keine Fachdaten. Die Daten liegen in der Seite:
 Sie lädt beim Öffnen und nach einer Änderung neu.
 
-Ausgenommen sind die Sitzungsdaten im `AuthService` (angemeldeter Nutzer, gebuchte Komponenten) und der
-Systemstatus. Sie werden beim Abmelden zurückgesetzt bzw. betreffen keinen Nutzer.
+Ausgenommen sind die Sitzungsdaten im `AuthService` (angemeldeter Nutzer) und im `HaushaltZustand` (gebuchte
+Komponenten) sowie der Systemstatus. Sie werden beim Abmelden zurückgesetzt bzw. betreffen keinen Nutzer.
 
 ## Folgen
 
