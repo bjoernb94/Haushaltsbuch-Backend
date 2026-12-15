@@ -149,8 +149,9 @@ Backends (Standard 30 Minuten) und *SSO Session Idle* im Realm (Standard 30 Minu
 mit Session-Cookie zählt als Aktivität: Der Session-Timeout beginnt neu, *SSO Session Idle* mit der nächsten
 Erneuerung, also spätestens nach Ablauf des Access Tokens. Die SPA darf deshalb keine `/api/**`-Abfragen ohne Zutun des
 Nutzers machen (z.&nbsp;B. regelmäßiges Nachladen), sie hielten die Sitzung offen. `/actuator/**` liest die Session nicht
-und verlängert nichts, auch wenn der Browser das Cookie mitschickt (Systemstatus alle 30 s). Unabhängig von Aktivität
-endet jede Sitzung nach *SSO Session Max* (Standard 10 Stunden); danach meldet man sich neu an.
+und verlängert nichts, auch wenn der Browser das Cookie mitschickt (z.&nbsp;B. beim Systemstatus, den die SPA
+regelmäßig abfragt). Unabhängig von Aktivität endet jede Sitzung nach *SSO Session Max* (Standard 10 Stunden);
+danach meldet man sich neu an.
 
 **Restzeit:** Jede Antwort unter `/api/**` trägt bei bestehender Session zwei Header, in ganzen Sekunden ab der
 Antwort (keine Zeitpunkte, die Uhr des Browsers kann falsch gehen):
@@ -185,7 +186,7 @@ Berechtigung (`KEIN_ZUGRIFF`) oder fehlendem CSRF-Token (`CSRF_TOKEN_UNGUELTIG`)
 
 ## Komponenten
 
-Beim [Einrichten des Haushalts](#haushalt-einrichten) wählt der Nutzer Komponenten; sie entscheiden, welche Fachbereiche er
+Beim [Einrichten des Haushalts](#haushalt-einrichten) wählt der Nutzer Komponenten; sie entscheiden, welche Fachmodule er
 nutzen darf. Die Komponenten gehören seinem Haushalt und liegen in unserer Datenbank
 (`haushalt_komponente`), nicht als Rollen in Keycloak. Änderungen greifen so sofort und nicht erst nach einem neuen Login.
 
@@ -497,7 +498,7 @@ angemeldeten Nutzers an, mit ihm als einzigem Mitglied.
 ([Geldbeträge](#geldbeträge-und-datum)). `komponenten` sind die gebuchten
 [Komponenten](#komponenten). Antworten:
 
-- **201** mit `Location: /api/haushalt` und dem [Haushalt](#haushalt) (Schema `HaushaltAntwort`), die Fachbereiche
+- **201** mit `Location: /api/haushalt` und dem [Haushalt](#haushalt) (Schema `HaushaltAntwort`), die Fachmodule
   der gewählten Komponenten sind sofort freigeschaltet.
 - **400** `VALIDIERUNG`: `waehrung` fehlt (`NotNull`) oder ist nicht erlaubt (`ErlaubteWaehrung`), keine Komponente
   (`komponenten`, `NotEmpty`)

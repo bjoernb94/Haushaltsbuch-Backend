@@ -66,9 +66,9 @@ class HaushaltControllerTests {
 		mockMvc.perform(get("/api/vertraege").with(nutzer)).andExpect(status().isOk());
 	}
 
-	/** Ohne Haushalt keine Komponenten: Fachbereiche bleiben gesperrt. */
+	/** Ohne Haushalt keine Komponenten: Fachmodule bleiben gesperrt. */
 	@Test
-	void ohneHaushaltKeinZugriffAufFachbereiche() throws Exception {
+	void ohneHaushaltKeinZugriffAufFachmodule() throws Exception {
 		mockMvc.perform(get("/api/vertraege").with(anmeldung(UUID.randomUUID())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("KEIN_ZUGRIFF"));

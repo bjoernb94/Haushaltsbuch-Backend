@@ -23,7 +23,7 @@ import java.util.UUID;
  * Der Haushalt des angemeldeten Nutzers. Nach der Registrierung (Schritt 1, nur das Konto) richtet der Nutzer hier
  * seinen Haushalt ein (Schritt 2); bis dahin liefert {@code GET /api/haushalt} 404 {@value Probleme#KEIN_HAUSHALT}.
  * Danach liest er ihn hier ganz und ändert ihn in Teilen (Einstellungen), jede Änderung liefert wieder den ganzen
- * Haushalt mit der neuen Version (ADR 0034). Den Zugriff auf die Fachbereiche sichert die Security-Konfiguration ab; sie
+ * Haushalt mit der neuen Version (ADR 0034). Den Zugriff auf die Fachmodule sichert die Security-Konfiguration ab; sie
  * liest die Komponenten bei jeder Anfrage, Änderungen greifen also sofort.
  */
 @RestController

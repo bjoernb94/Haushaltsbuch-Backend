@@ -126,7 +126,7 @@ class SecurityConfig {
 			auth.requestMatchers(HttpMethod.POST, "/api/registrierung", "/api/anmeldung").permitAll();
 			// Passwortrichtlinie für das Registrierungsformular (ADR 0026).
 			auth.requestMatchers(HttpMethod.GET, "/api/nutzer/passwortrichtlinie").permitAll();
-			// Fachbereiche nur mit gebuchter Komponente, sonst 403.
+			// Fachmodule nur mit gebuchter Komponente, sonst 403.
 			for (Komponente komponente : Komponente.values()) {
 				auth.requestMatchers(komponente.apiPfad() + "/**").access(gebucht(komponente, komponentenAbfrage));
 			}
@@ -146,7 +146,7 @@ class SecurityConfig {
 				.addLogoutHandler(new KeycloakLogoutHandler(tokenClient))
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)));
 
-		// Keycloak-Rollen werden bewusst nicht ausgewertet; der Zugriff auf Fachbereiche hängt an den
+		// Keycloak-Rollen werden bewusst nicht ausgewertet; der Zugriff auf Fachmodule hängt an den
 		// gebuchten Komponenten. Werden später Rollen gebraucht (z. B. Admin-Bereich): Keycloak liefert
 		// sie im Access Token unter "realm_access.roles" bzw. "resource_access.<client-id>.roles".
 		// Dann in Anmeldung die Authorities des DefaultOidcUser daraus befüllen (und bei der
