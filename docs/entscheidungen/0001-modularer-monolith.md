@@ -10,7 +10,7 @@ wären für diesen Umfang zu viel Aufwand, ein unstrukturierter Monolith wüchse
 
 ## Entscheidung
 
-Ein Spring-Boot-Backend mit einer Datenbank, aufgeteilt in Module nach Fachbereichen
+Ein Spring-Boot-Backend mit einer Datenbank, aufgeteilt in Module nach Themen
 (Spring Modulith). Jedes direkte Unterpaket von `de.bochmann.haushaltsbuch` ist ein Modul; nur sein
 Wurzelpaket ist öffentliche API. `shared` ist ein offenes Modul für gemeinsame Infrastruktur.
 `ModularityTests` prüft die Grenzen bei jedem Build.

@@ -2,7 +2,8 @@
 
 Architekturentscheidungen (ADRs) mit Kontext, Entscheidung und Folgen. Eine Entscheidung wird
 nicht nachträglich umgeschrieben: Ändert sie sich, kommt ein neuer Eintrag dazu, und der alte
-bekommt den Status *ersetzt durch …*.
+bekommt den Status *ersetzt durch …*. Begriffe werden an das [Glossar](../glossar.md) angeglichen, solange die
+Entscheidung dieselbe bleibt.
 
 „(Frontend)“ kennzeichnet eine Entscheidung nur für die SPA, „(Backend und Frontend)“ eine des Backends, die der SPA
 Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.

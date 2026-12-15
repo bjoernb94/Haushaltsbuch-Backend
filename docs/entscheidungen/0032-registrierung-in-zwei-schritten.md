@@ -23,7 +23,7 @@ vorkam.
   gibt (`anmeldung.NutzerAbfrage`, implementiert in `nutzer`), nicht mehr, ob er einen Haushalt hat.
   `KONTO_UNVOLLSTAENDIG` bleibt für Konten, die nur in Keycloak existieren.
 - Ohne Haushalt liefern `GET`/`PUT /api/nutzer/ich/komponenten` 404 mit eigenem Code `KEIN_HAUSHALT`; daran erkennt
-  die SPA, dass sie Schritt 2 zeigt. Fachbereiche bleiben 403 `KEIN_ZUGRIFF` (keine Komponenten), Fachdaten sind über
+  die SPA, dass sie Schritt 2 zeigt. Fachpfade bleiben 403 `KEIN_ZUGRIFF` (keine Komponenten), Fachdaten sind über
   `HaushaltKontext.KEIN_HAUSHALT` ohnehin leer.
 
 ## Folgen
