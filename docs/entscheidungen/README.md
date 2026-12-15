@@ -26,7 +26,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0015](0015-release-prozess.md)                      | Release nur per Tag mit passendem Milestone             | angenommen |
 | [0016](0016-oberflaeche-ohne-ui-bibliothek.md)       | Eigene Oberfläche ohne UI-Bibliothek (Frontend)         | angenommen |
 | [0017](0017-standalone-signals-onpush-zoneless.md)   | Standalone, Signals, `OnPush` und zoneless (Frontend)   | angenommen |
-| [0018](0018-services-halten-keine-fachdaten.md)      | Services halten keine Fachdaten (Frontend)              | angenommen |
+| [0018](0018-services-halten-keine-fachdaten.md)      | Services halten keine Fachdaten (Frontend)              | angenommen, ergänzt um das Laden mit `rxResource` und den Zustand in Services |
 | [0019](0019-auslieferung-ueber-nginx.md)             | Auslieferung über nginx auf demselben Origin (Frontend) | angenommen |
 | [0020](0020-design-zuerst.md)                        | Design zuerst: Der Canvas ist maßgeblich (Frontend)     | angenommen |
 | [0021](0021-doku-im-repo.md)                         | Dokumentation im Repo, kein Wiki                        | angenommen |
