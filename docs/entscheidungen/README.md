@@ -4,6 +4,9 @@ Architekturentscheidungen (ADRs) mit Kontext, Entscheidung und Folgen. Eine Ents
 nicht nachträglich umgeschrieben: Ändert sie sich, kommt ein neuer Eintrag dazu, und der alte
 bekommt den Status *ersetzt durch …*.
 
+„(Frontend)“ kennzeichnet eine Entscheidung nur für die SPA, „(Backend und Frontend)“ eine des Backends, die der SPA
+Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
+
 | Nr.                                                  | Entscheidung                                            | Status     |
 |------------------------------------------------------|---------------------------------------------------------|------------|
 | [0001](0001-modularer-monolith.md)                   | Modularer Monolith mit Spring Modulith                  | angenommen, offenes `shared` ersetzt durch [0035](0035-modul-anmeldung.md); „eine Datenbank“ meint die der Anwendung |
@@ -31,15 +34,15 @@ bekommt den Status *ersetzt durch …*.
 | [0023](0023-unterbrechungen-statt-pausen-status.md)  | Unterbrechungen statt Pausen-Status                   | angenommen |
 | [0024](0024-validierung.md)                          | Validierung: Nur gültige Daten in der Datenbank       | angenommen |
 | [0025](0025-validierung-in-der-spa.md)               | Validierung in der SPA aus der OpenAPI (Frontend)     | angenommen |
-| [0026](0026-passwortrichtlinie-aus-keycloak.md)      | Passwortrichtlinie aus Keycloak                       | angenommen |
+| [0026](0026-passwortrichtlinie-aus-keycloak.md)      | Passwortrichtlinie aus Keycloak (Backend und Frontend) | angenommen |
 | [0027](0027-fehlercodes-in-der-openapi.md)           | Fehlercodes je Endpunkt in der OpenAPI                | angenommen |
 | [0028](0028-ereignisse-synchron.md)                  | Ereignisse zwischen Modulen synchron in der Transaktion | angenommen |
-| [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session | angenommen |
-| [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt          | angenommen |
+| [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session (Backend und Frontend) | angenommen |
+| [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt (Backend und Frontend) | angenommen |
 | [0031](0031-wechselkurse-nur-im-cache.md)            | Wechselkurse der EZB nur im Cache                     | angenommen |
-| [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt | angenommen, Erkennen von Schritt 2 ersetzt durch [0034](0034-haushalt-als-eine-ressource.md) |
+| [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt (Backend und Frontend) | angenommen, Erkennen von Schritt 2 ersetzt durch [0034](0034-haushalt-als-eine-ressource.md) |
 | [0033](0033-summen-in-der-haushaltswaehrung.md)      | Summen in der Haushaltswährung, Anpassung beim Währungswechsel | angenommen |
-| [0034](0034-haushalt-als-eine-ressource.md)         | Haushalt als eine Ressource mit einer Version         | angenommen |
+| [0034](0034-haushalt-als-eine-ressource.md)         | Haushalt als eine Ressource mit einer Version (Backend und Frontend) | angenommen |
 | [0035](0035-modul-anmeldung.md)                      | Modul `anmeldung`, `shared` mit benannten Schnittstellen | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,

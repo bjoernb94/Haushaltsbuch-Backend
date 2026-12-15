@@ -37,7 +37,7 @@ Backend weiterleitet wie nginx. Details: [Betrieb per Compose](betrieb.md#betrie
 
 ## Module
 
-Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
+Paketiert nach fachlichen Themen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
 `de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul:
 
 ```
@@ -107,7 +107,7 @@ Tabellen und Spalten: [Datenmodell](datenmodell.md).
 1. Die SPA zeigt ein eigenes Formular und schickt E-Mail und Passwort an `POST /api/anmeldung`.
 2. Das Backend prüft sie bei Keycloak per Password Grant; die SPA sieht nie ein Token.
 3. Bei Erfolg legt das Backend eine Session an, die SPA hält nur das Session-Cookie.
-4. Welche Fachbereiche erlaubt sind, ergibt sich aus den gebuchten Komponenten des Haushalts in unserer
+4. Welche Fachmodule erlaubt sind, ergibt sich aus den gebuchten Komponenten des Haushalts in unserer
    Datenbank, nicht aus Keycloak-Rollen.
 5. Registrierung und Konto löschen gehen ebenfalls über das Backend (Admin API von Keycloak).
 

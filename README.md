@@ -127,14 +127,12 @@ ab 1.0 kommt `latest` dazu. Die Images sind öffentlich und nur für amd64.
 
 Die Dokumentation liegt nur in den Repos, ein Wiki gibt es nicht: So wird sie im selben Pull Request wie der
 Code geändert und geprüft und passt zu jedem Release-Tag ([ADR 0021](docs/entscheidungen/0021-doku-im-repo.md)).
-Die Oberfläche beschreibt das Frontend in
-[`docs/entwicklung.md`](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/entwicklung.md),
-Image und `instanz.json` in
-[`docs/betrieb.md`](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md).
+Oberfläche, Image und `instanz.json` beschreibt das Frontend; welche Datei was enthält, steht in seiner
+[README unter „Dokumentation“](https://github.com/bjoernb94/Haushaltsbuch-Frontend#dokumentation).
 
 ## Projektstruktur
 
-Paketiert nach Fachbereichen; jedes direkte Unterpaket von `de.bochmann.haushaltsbuch` ist ein
+Paketiert nach fachlichen Themen; jedes direkte Unterpaket von `de.bochmann.haushaltsbuch` ist ein
 Spring-Modulith-Modul. Überblick mit Diagrammen: [Architektur](docs/architektur.md).
 
 Weitere Dateien:

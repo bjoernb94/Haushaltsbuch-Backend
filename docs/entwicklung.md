@@ -5,7 +5,7 @@ Gründe für die wichtigsten Entscheidungen stehen unter [Entscheidungen](entsch
 
 ## Module
 
-Paketiert nach Fachbereichen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
+Paketiert nach fachlichen Themen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
 `de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul, deklariert in seiner `package-info.java`
 (Übersicht und Diagramm: [Architektur](architektur.md#module)). Regeln, die `ModularityTests` prüft:
 
@@ -321,7 +321,7 @@ gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nic
   `OpenApiExportTests` prüft für alle Anfragen der Controller, dass jede Regel beschrieben ist.
 - **Enums** werden automatisch eigene Schemas, ohne Annotationen; der Enum-Name wird wie ein DTO-Name zum
   Schemanamen.
-- **Je Controller:** `@Tag(name = "…")` mit dem Fachbereich (z.&nbsp;B. `Verträge`), damit erzeugte
+- **Je Controller:** `@Tag(name = "…")` mit dem Namen des Fachmoduls (z.&nbsp;B. `Verträge`), damit erzeugte
   Clients sinnvoll gruppiert sind. Öffentliche Endpunkte zusätzlich `@SecurityRequirements` ohne
   Inhalt.
 - **`POST` mit `ResponseEntity.created(...)`:** zusätzlich `@ResponseStatus(HttpStatus.CREATED)` an die
