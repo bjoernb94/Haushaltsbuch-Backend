@@ -4,7 +4,7 @@
 
 ## Kontext
 
-Welche Fachbereiche jemand nutzen darf, hängt an den gebuchten Komponenten. Als Keycloak-Rollen
+Welche Fachmodule jemand nutzen darf, hängt an den gebuchten Komponenten. Als Keycloak-Rollen
 stünden sie im Access Token und würden erst nach einer neuen Anmeldung wirksam.
 
 ## Entscheidung
@@ -18,5 +18,5 @@ jedem Fachmodul einen API-Pfad zu und prüft die Komponente bei jeder Anfrage ü
 - Änderungen an den Komponenten greifen sofort.
 - Eine Datenbankabfrage je Anfrage auf einen Fachpfad.
 - Endpunkte eines Fachmoduls müssen unter dessen Pfad liegen, sonst sind sie ungeschützt.
-- Konten, die direkt in Keycloak angelegt werden, haben keine Komponenten und kommen in keinen
-  Fachbereich.
+- Konten, die direkt in Keycloak angelegt werden, haben keine Komponenten und kommen in kein
+  Fachmodul.
