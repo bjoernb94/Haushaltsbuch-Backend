@@ -121,3 +121,6 @@ another file is named.
   with `TestSitzung`, never `MockHttpSession`. `@FachmodulTest`s are not `@Transactional`.
 - **Configuration** (`docs/betrieb.md` "Konfiguration"): YAML only, profiles `dev` (default) and `prod`; `prod` has
   no defaults.
+- **CI and image scan** ("Build und Tests", "Schwachstellen im Image"): every action is pinned by commit SHA with a
+  version comment (`@<sha> # v1.2.3`, checked by `ActionsTests`), never by tag. A Trivy finding is fixed (new build or
+  update), not ignored; a `.trivyignore` entry needs reason, issue, date and `exp:`.

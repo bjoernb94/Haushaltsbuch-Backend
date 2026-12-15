@@ -92,7 +92,9 @@ Der Workflow `.github/workflows/release.yml`
 prüft, dass der Tag zur Version in der `pom.xml` passt und `betrieb/compose.yaml` Backend und Frontend in
 dieser Version startet. Außerdem verlangt er einen offenen Milestone mit genau dem Namen des Tags ohne offene
 Issues (auch für Bugfix-Releases wie `v0.1.1`); sonst bricht er ab und nennt die offenen Issues. Dann baut und
-testet er wie die CI (`build.yml`), veröffentlicht das Image als `ghcr.io/bjoernb94/haushaltsbuch-backend`,
+testet er wie die CI (`build.yml`), baut das Image, scannt es auf bekannte Schwachstellen (bricht bei `HIGH` oder
+`CRITICAL` mit Fix ab, siehe [Schwachstellen im Image](docs/entwicklung.md#schwachstellen-im-image)), veröffentlicht
+es als `ghcr.io/bjoernb94/haushaltsbuch-backend`,
 legt das GitHub Release mit generierten Notes an (gruppiert nach den Labels der Pull Requests, siehe
 `.github/release.yml`) und schließt den Milestone. Am Release hängen `docs/openapi.json` und das Paket für den
 Betrieb per Compose ([Betrieb per Compose](docs/betrieb.md#betrieb-per-compose)).
@@ -152,10 +154,12 @@ Weitere Dateien:
   [IntelliJ Run Configurations](docs/entwicklung.md#intellij-run-configurations)
 - `.github/workflows/build.yml`: Build und Tests in GitHub Actions
 - `.github/workflows/release.yml`: der Release-Workflow, siehe [Veröffentlichen](#veröffentlichen)
+- `.github/workflows/schwachstellen.yml`, `.github/actions/image-scannen/`, `.trivyignore`: Scan der Images mit
+  Trivy, siehe [Schwachstellen im Image](docs/entwicklung.md#schwachstellen-im-image)
 - `.github/release.yml`: kein Workflow, sondern die Gruppen der generierten Release Notes nach den Labels
   der Pull Requests
-- `.github/dependabot.yml`: Updates der Abhängigkeiten per Pull Request (Maven wöchentlich, GitHub Actions und
-  Images monatlich)
+- `.github/dependabot.yml`: Updates der Abhängigkeiten per Pull Request (Maven und Images wöchentlich, GitHub
+  Actions monatlich)
 - `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`: Vorlagen für Issues und Pull Requests, siehe
   [Arbeitsweise mit Git](docs/entwicklung.md#arbeitsweise-mit-git)
 

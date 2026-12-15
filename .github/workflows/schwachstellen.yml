@@ -1,0 +1,72 @@
+# Sucht jede Woche bekannte Schwachstellen (Trivy, HIGH und CRITICAL mit Fix) im Backend-Image, so wie es das
+# nächste Release bauen würde, und in den übrigen Images aus betrieb/compose.yaml (PostgreSQL, Keycloak).
+# Ersetzt den Scan in PRs, den das Frontend hat: build.yml baut kein Image, die Buildpacks kosten einige Minuten.
+# Ein Fund im Backend-Image lässt den Lauf scheitern (Mail an den Besitzer), blockiert aber nichts; im Release
+# verhindert er dann die Veröffentlichung. Fremde Images melden nur, behoben wird über ihre Updates (Dependabot).
+name: Schwachstellen
+
+on:
+  schedule:
+    # Montags 05:00 UTC, vor den Dependabot-PRs um 06:00 Berliner Zeit.
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend-Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - id: image
+        name: Image bauen
+        run: |
+          ./mvnw -B -DskipTests spring-boot:build-image
+          version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          echo "name=ghcr.io/bjoernb94/haushaltsbuch-backend:$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/image-scannen
+        with:
+          image: ${{ steps.image.outputs.name }}
+
+  images:
+    name: Images aus betrieb/compose.yaml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      liste: ${{ steps.lesen.outputs.liste }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Alle Images außer Backend und Frontend; deren Versionen setzt das Release, gescannt werden sie dort.
+      - id: lesen
+        run: |
+          liste=$(sed -nE "s/^[[:space:]]*image:[[:space:]]*['\"]?([^'\"[:space:]]+).*/\1/p" betrieb/compose.yaml \
+            | grep -v '/haushaltsbuch-' | jq -Rnc '[inputs]')
+          if [ "$liste" = '[]' ]; then
+            echo '::error::In betrieb/compose.yaml kein Image gefunden.'
+            exit 1
+          fi
+          echo "liste=$liste" >> "$GITHUB_OUTPUT"
+
+  fremde:
+    name: Fremdes Image
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(needs.images.outputs.liste) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/image-scannen
+        with:
+          image: ${{ matrix.image }}
+          scheitern: 'false'

@@ -29,9 +29,12 @@ updates:
           - minor
           - patch
 
-  # GitHub Actions in .github/workflows (checkout, setup-java, upload-artifact)
+  # GitHub Actions in .github/workflows und .github/actions (checkout, setup-java, upload-artifact, Trivy …).
+  # Sie sind per Commit-SHA eingebunden (ActionsTests); Dependabot hebt SHA und Versionskommentar an.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: monthly
     commit-message:
@@ -44,13 +47,17 @@ updates:
   # Container-Images in compose.yaml (dev, auch Quelle der Versionen für die Tests) und
   # betrieb/compose.yaml (Betriebspaket). Ein Update eines Images ändert beide Dateien im selben PR;
   # ComposeImagesTests prüft, dass sie gleich bleiben. Keycloak-Updates prüft der Build mit
-  # @KeycloakTest; die Migration einer bestehenden Instanz vor dem Merge von Hand testen.
+  # @KeycloakTest; die Migration einer bestehenden Instanz vor dem Merge von Hand testen. Wöchentlich wie Maven,
+  # damit Fixes für Schwachstellen bald übernommen sind (.github/workflows/schwachstellen.yml meldet sie).
   - package-ecosystem: docker-compose
     directories:
       - /
       - /betrieb
     schedule:
-      interval: monthly
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
     commit-message:
       prefix: "deps"
     groups:

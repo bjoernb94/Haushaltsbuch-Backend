@@ -1,0 +1,54 @@
+name: Image scannen
+description: >-
+  Scannt ein Image mit Trivy auf bekannte Schwachstellen in Betriebssystem und Bibliotheken (JARs). Gemeldet werden
+  HIGH und CRITICAL, wenn es einen Fix gibt; das Ergebnis steht als Tabelle im Job-Summary. Mit scheitern: 'true'
+  scheitert der Schritt bei einem Fund. Ausnahmen mit Begründung in .trivyignore (siehe docs/entwicklung.md,
+  „Schwachstellen im Image“).
+
+inputs:
+  image:
+    description: >-
+      Das Image, z. B. ghcr.io/bjoernb94/haushaltsbuch-backend:0.3.0. Liegt es im lokalen Docker, nimmt Trivy
+      dieses, sonst lädt es das Image aus der Registry.
+    required: true
+  scheitern:
+    description: "'true': ein Fund lässt den Schritt scheitern. 'false': nur im Job-Summary melden."
+    required: false
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Schwachstellen suchen
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        image-ref: ${{ inputs.image }}
+        severity: HIGH,CRITICAL
+        ignore-unfixed: true
+        exit-code: ${{ inputs.scheitern == 'true' && '1' || '0' }}
+        format: table
+        output: ${{ runner.temp }}/trivy.txt
+        trivyignores: .trivyignore
+    - name: Ergebnis ins Job-Summary
+      if: ${{ !cancelled() }}
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        SCHEITERN: ${{ inputs.scheitern }}
+      run: |
+        {
+          echo "### Schwachstellen in \`$IMAGE\` (Trivy, HIGH und CRITICAL mit Fix)"
+          echo
+          if [ "$SCHEITERN" != true ]; then
+            echo 'Nur gemeldet: Ein Fund hier lässt den Lauf nicht scheitern.'
+            echo
+          fi
+          if [ -s "$RUNNER_TEMP/trivy.txt" ]; then
+            echo '```'
+            cat "$RUNNER_TEMP/trivy.txt"
+            echo '```'
+          else
+            echo 'Kein Ergebnis, der Scan ist nicht gelaufen.'
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+        rm -f "$RUNNER_TEMP/trivy.txt"
