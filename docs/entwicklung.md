@@ -704,7 +704,7 @@ Die Versionen von PostgreSQL und Keycloak stehen nur in den beiden Compose-Datei
 ihr Image aus `compose.yaml` (`ComposeImages`), es gibt also für dev und Tests eine Version.
 `betrieb/compose.yaml` muss dieselben Images haben; Dependabot ändert beide Dateien im selben PR,
 und `ComposeImagesTests` schlägt fehl, wenn sie abweichen. Die Images von Backend und Frontend im
-Betriebspaket setzt das Release, nicht Dependabot ([README](../README.md), Veröffentlichen).
+Betriebspaket setzt das Release, nicht Dependabot ([Veröffentlichen](../README.md#veröffentlichen)).
 
 Alle Actions in `.github/workflows` und `.github/actions` sind per Commit-SHA eingebunden, mit der Version als
 Kommentar (`uses: actions/checkout@<sha> # v7.0.1`); einen Tag kann der Betreiber der Action auf anderen Code
@@ -773,6 +773,9 @@ Welche Fälle das Konto `alles` abdeckt und was das Skript je Fall prüft, steht
 
 ## Arbeitsweise mit Git
 
+Dieser Abschnitt gilt für Backend und Frontend; `docs/entwicklung.md` im Frontend nennt nur, was dort anders ist.
+Wie ein Release beider Repos entsteht, steht im [README](../README.md#veröffentlichen).
+
 Auf `main` wird nicht direkt committet. Jede Änderung entsteht auf einem eigenen Branch und
 kommt per Pull Request nach `main`, sobald der Build grün ist.
 
@@ -780,11 +783,14 @@ kommt per Pull Request nach `main`, sobald der Build grün ist.
   `docs/<kurzname>` für reine Doku-Änderungen, `chore/<kurzname>` für Wartung (Abhängigkeiten,
   Konfiguration, Umbauten ohne neue Funktion). Gehört der Branch zu einem Issue, die Nummer
   voranstellen, z.&nbsp;B. `feature/14-haushalt`.
+- Das Label des Pull Requests richtet sich nach dem Präfix des Branches: `feature/` → `enhancement`, `fix/` → `bug`,
+  `docs/` → `documentation`, `chore/` → `technisch`. Danach gruppiert das Release seine Notes
+  (`.github/release.yml`); ein PR ohne Label landet unter „Sonstiges“.
 - Im Pull Request das Issue mit `Closes #<nummer>` verknüpfen, damit es beim Merge geschlossen wird.
 - Issues entstehen über die Vorlagen in `.github/ISSUE_TEMPLATE/` (Aufgabe, Fehler), jedes mit „Fertig, wenn“;
   auch ein per `gh issue create` angelegtes Issue folgt ihrer Gliederung. Die Aufgabe setzt kein Label, der Fehler `bug`.
-- Die PR-Vorlage (`.github/pull_request_template.md`) fragt nur, was die CI nicht prüft (ADR, neues Fachmodul,
-  Migrationen, Testdaten, Frontend-PR, Doku).
+- Die PR-Vorlage (`.github/pull_request_template.md`) fragt nur, was die CI nicht prüft (im Backend: ADR, neues
+  Fachmodul, Migrationen, Testdaten, Frontend-PR, Doku).
 - Branches nach dem Merge löschen.
 
 ### Skripte für den Ablauf

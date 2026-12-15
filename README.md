@@ -87,28 +87,41 @@ unter [Build und Tests](docs/entwicklung.md#build-und-tests).
 
 ## Veröffentlichen
 
-Ein Release entsteht aus einem Tag auf `main`, nicht von Hand ([ADR 0015](docs/entscheidungen/0015-release-prozess.md)).
-Der Workflow `.github/workflows/release.yml`
-prüft, dass der Tag zur Version in der `pom.xml` passt und `betrieb/compose.yaml` Backend und Frontend in
-dieser Version startet. Außerdem verlangt er einen offenen Milestone mit genau dem Namen des Tags ohne offene
-Issues (auch für Bugfix-Releases wie `v0.1.1`); sonst bricht er ab und nennt die offenen Issues. Dann baut und
-testet er wie die CI (`build.yml`), baut das Image, scannt es auf bekannte Schwachstellen (bricht bei `HIGH` oder
-`CRITICAL` mit Fix ab, siehe [Schwachstellen im Image](docs/entwicklung.md#schwachstellen-im-image)), veröffentlicht
-es als `ghcr.io/bjoernb94/haushaltsbuch-backend`,
-legt das GitHub Release mit generierten Notes an (gruppiert nach den Labels der Pull Requests, siehe
-`.github/release.yml`) und schließt den Milestone. Am Release hängen `docs/openapi.json` und das Paket für den
-Betrieb per Compose ([Betrieb per Compose](docs/betrieb.md#betrieb-per-compose)).
+Dieser Abschnitt gilt für Backend und Frontend; die README des Frontends nennt nur, was dort anders ist.
+Ein Release entsteht aus einem Tag `v<version>` auf `main`, nicht von Hand
+([ADR 0015](docs/entscheidungen/0015-release-prozess.md)). Der Workflow `.github/workflows/release.yml` des
+jeweiligen Repos
 
-1. Version per Pull Request anheben: `<version>` in der `pom.xml` und die beiden Image-Versionen in
-   `betrieb/compose.yaml`.
-2. Nach dem Merge auf `main` taggen: `git tag v0.2.0 && git push origin v0.2.0`.
-3. Braucht eine bestehende Instanz beim Update einen Schritt von Hand (z.&nbsp;B. in Keycloak), ihn danach in die
-   Release Notes eintragen (`gh release edit v0.2.0 --notes-file …`); die allgemeinen Schritte stehen unter
-   [Update](docs/betrieb.md#update).
+- prüft, dass der Tag zur Version im Repo passt (Backend `pom.xml`, Frontend `package.json`),
+- verlangt einen offenen Milestone mit genau dem Namen des Tags ohne offene Issues, auch für Bugfix-Releases wie
+  `v0.1.1`; sonst bricht er ab und nennt die offenen Issues,
+- baut und testet wie die CI (`build.yml`), baut das Image und scannt es auf bekannte Schwachstellen (bricht bei
+  `HIGH` oder `CRITICAL` mit Fix ab, siehe [Schwachstellen im Image](docs/entwicklung.md#schwachstellen-im-image)),
+- veröffentlicht es als `ghcr.io/bjoernb94/haushaltsbuch-backend` bzw. `…/haushaltsbuch-frontend`,
+- legt das GitHub Release mit generierten Notes an (gruppiert nach den Labels der Pull Requests, siehe
+  `.github/release.yml` und [Arbeitsweise mit Git](docs/entwicklung.md#arbeitsweise-mit-git)) und schließt den
+  Milestone.
 
-Backend und Frontend zählen gleich hoch; das Backend wird zuerst veröffentlicht. Solange die Hauptversion 0
-ist, ist jedes Release eine Vorabversion (Pre-release) und das Image bekommt nur die Tags `0.2.0` und `0.2`;
-ab 1.0 kommt `latest` dazu. Die Images sind öffentlich und nur für amd64.
+Backend und Frontend zählen gleich hoch und erscheinen zusammen in einer Version. Solange die Hauptversion 0 ist,
+ist jedes Release eine Vorabversion (Pre-release) und das Image bekommt nur die Tags `0.2.0` und `0.2`; ab 1.0 kommt
+`latest` dazu. Die Images sind öffentlich und nur für amd64.
+
+1. Milestone `v0.2.0` in beiden Repos; alle Issues darin sind geschlossen oder verschoben.
+2. Version in beiden Repos per Pull Request anheben: im Backend `<version>` in der `pom.xml` und die beiden
+   Image-Versionen in `betrieb/compose.yaml`, im Frontend wie in dessen README beschrieben.
+3. Backend zuerst: nach dem Merge auf `main` taggen, `git tag v0.2.0 && git push origin v0.2.0`, und warten, bis
+   das Release grün ist.
+4. Danach das Frontend genauso taggen. Erst dann gibt es das Frontend-Image, das `betrieb/compose.yaml` am
+   Backend-Release startet; bis dahin ist das Betriebspaket dieser Version nicht lauffähig.
+5. Braucht eine bestehende Instanz beim Update einen Schritt von Hand (z.&nbsp;B. in Keycloak), ihn in die
+   Release Notes des Backends eintragen (`gh release edit v0.2.0 --notes-file …`); die allgemeinen Schritte stehen
+   unter [Update](docs/betrieb.md#update).
+
+### Besonderheiten des Backends
+
+Der Release-Workflow prüft zusätzlich, dass `betrieb/compose.yaml` Backend und Frontend in der Version des Tags
+startet. Am Release hängen `docs/openapi.json` und das Paket für den Betrieb per Compose
+([Betrieb per Compose](docs/betrieb.md#betrieb-per-compose)).
 
 ## Dokumentation
 
