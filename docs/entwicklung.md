@@ -694,8 +694,8 @@ JaCoCo in `verify`, ohne Mindestwert; der Bericht liegt lokal unter `target/site
 und in der CI als Artefakt `abdeckung`. Bei Fehlern lädt die Action zusätzlich die Testberichte
 (`surefire-reports`) hoch.
 
-Dependabot (`.github/dependabot.yml`) öffnet Pull Requests für neue Versionen: Maven wöchentlich,
-GitHub Actions und die Images aus `compose.yaml` und `betrieb/compose.yaml` monatlich. Major-Updates
+Dependabot (`.github/dependabot.yml`) öffnet Pull Requests für neue Versionen: Maven und die Images aus
+`compose.yaml` und `betrieb/compose.yaml` wöchentlich (montags), GitHub Actions monatlich. Major-Updates
 von PostgreSQL sind ausgenommen, weil sie eine Datenmigration brauchen. Keycloak-Updates vor dem
 Merge zusätzlich zu `@KeycloakTest` von Hand testen: die Migration einer bestehenden Instanz
 (dev-Volume) mit Registrierung und Anmeldung.
@@ -705,6 +705,39 @@ ihr Image aus `compose.yaml` (`ComposeImages`), es gibt also für dev und Tests 
 `betrieb/compose.yaml` muss dieselben Images haben; Dependabot ändert beide Dateien im selben PR,
 und `ComposeImagesTests` schlägt fehl, wenn sie abweichen. Die Images von Backend und Frontend im
 Betriebspaket setzt das Release, nicht Dependabot ([README](../README.md), Veröffentlichen).
+
+Alle Actions in `.github/workflows` und `.github/actions` sind per Commit-SHA eingebunden, mit der Version als
+Kommentar (`uses: actions/checkout@<sha> # v7.0.1`); einen Tag kann der Betreiber der Action auf anderen Code
+umbiegen, einen SHA nicht. `ActionsTests` (ohne Container) scheitert an jedem `uses:` ohne SHA oder ohne
+Versionskommentar, erlaubt sind nur Pfade aus diesem Repo (`./…`). Dependabot hebt SHA und Kommentar zusammen an.
+Den SHA zu einem Tag liefert `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
+
+### Schwachstellen im Image
+
+Bekannte Schwachstellen in Betriebssystem und Bibliotheken (JARs) findet Trivy (`.github/actions/image-scannen`).
+Gemeldet wird `HIGH` und `CRITICAL`, aber nur, wenn es einen Fix gibt (`--ignore-unfixed`); ein Fund ohne Ausweg
+blockierte sonst jedes Release. Das Ergebnis steht als Tabelle im Job-Summary. Gescannt wird:
+
+- im Release (`.github/workflows/release.yml`) das gebaute Image vor dem Push; ein Fund verhindert die
+  Veröffentlichung. Schon veröffentlichte Tags scannt niemand nachträglich.
+- jeden Montag (`.github/workflows/schwachstellen.yml`, auch von Hand startbar) das Image, wie es das nächste
+  Release bauen würde; ein Fund lässt den Lauf scheitern (Mail), blockiert aber nichts. Im selben Lauf werden die
+  übrigen Images aus `betrieb/compose.yaml` (PostgreSQL, Keycloak) gescannt; sie melden nur und scheitern nie.
+
+Anders als im Frontend scannen Pull Requests nicht: `build.yml` baut kein Image, die Buildpacks kosten einige
+Minuten, und Funde kommen fast nie aus dem eigenen Code. Ein Fund wird behoben, nicht weggeklickt: Bei einem
+Betriebssystem-Paket reicht meist ein neuer Build (`spring-boot:build-image` holt Builder und Run-Image jedes Mal
+frisch), bei einer JAR das Update aus dem nächsten Dependabot-PR oder eine höhere Version in der `pom.xml`.
+PostgreSQL und Keycloak beheben wir nur über ihre Updates. Betrifft ein Fund das Image nachweislich nicht, kommt
+seine CVE-ID in `.trivyignore`, darüber ein Kommentar mit Begründung, Issue und Datum und dahinter ein Ablaufdatum
+(`exp:JJJJ-MM-TT`), damit er wieder auffällt. Lokal läuft der Scan nicht in `alles-pruefen.sh`; bei Bedarf nach
+`./mvnw spring-boot:build-image -DskipTests`:
+
+```bash
+podman save --output /tmp/image.tar ghcr.io/bjoernb94/haushaltsbuch-backend:<version>
+podman run --rm -v /tmp/image.tar:/image.tar:ro -v ./.trivyignore:/.trivyignore:ro docker.io/aquasec/trivy \
+  image --input /image.tar --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore
+```
 
 ## Testkonten
 
