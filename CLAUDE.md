@@ -74,7 +74,8 @@ endpoint table and per-module API docs. Write qualified names from the module on
 
 Never commit to `main`; branch `feature|fix|docs|chore/<issue>-<kurzname>` via `ticket-starten.sh`, PR via
 `pr-anlegen.sh` with `Closes #<n>` (label follows the prefix, release notes group by it), merge only with green
-build. Releases: README "Veröffentlichen". Details: `docs/entwicklung.md` "Arbeitsweise mit Git".
+build. Release and Git workflow of both repos (backend first): README "Veröffentlichen", `docs/entwicklung.md`
+"Arbeitsweise mit Git".
 
 ## Pitfalls by topic
 
