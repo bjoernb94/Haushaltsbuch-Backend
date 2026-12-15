@@ -109,9 +109,10 @@ Session-Cookie `SESSION` (`HttpOnly`, `SameSite=Lax`). Die Session übersteht Ne
   schreibende Anfrage, auch Anmeldung und Registrierung, schickt den Wert im Header
   `X-XSRF-TOKEN` zurück. Nach der Anmeldung wird das Token erneuert; Angular liest es dafür
   ohnehin vor jeder Anfrage neu aus dem Cookie.
-- **Beim Start** (und nach Anmeldung oder Registrierung): `GET /api/haushalt`. **401** →
-  Login-Seite zeigen, **404** `KEIN_HAUSHALT` → angemeldet, aber noch ohne Haushalt: Schritt 2 der Registrierung
-  zeigen ([Haushalt einrichten](#haushalt-einrichten)), **200** → angemeldet, Bereiche nach `komponenten` einblenden.
+- **Beim Start** (und nach Anmeldung oder Registrierung): `GET /api/nutzer/ich`. **401** → Login-Seite zeigen,
+  **200** → angemeldet, danach `GET /api/haushalt`: **404** `KEIN_HAUSHALT` → noch ohne Haushalt, Schritt 2 der
+  Registrierung zeigen ([Haushalt einrichten](#haushalt-einrichten)), **200** → Bereiche nach `komponenten`
+  einblenden.
 - **Anmeldung:** `POST /api/anmeldung` mit `{"email": "...", "passwort": "..."}`.
   - **204**: angemeldet, Session-Cookie gesetzt
   - **401**, `code` `ANMELDUNG_UNGUELTIG`: E-Mail-Adresse oder Passwort falsch
