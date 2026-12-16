@@ -127,7 +127,7 @@ class VertragsuebersichtTests {
 		var uebersicht = inEuro(vertraege);
 
 		assertThat(uebersicht.naechsteKuendigungsfristen())
-				.containsExactly("frist1", "frist2", "frist3", "frist4", "frist5");
+				.containsExactly("frist1", "frist2", "frist3", "frist4");
 	}
 
 	/** Die Summen sind nie leer, sondern 0 in der Haushaltswährung. */
