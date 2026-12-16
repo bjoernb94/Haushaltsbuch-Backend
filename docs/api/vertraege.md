@@ -554,7 +554,7 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
 - **`unvollstaendig`:** `true`, wenn für einen Vertrag kein Kurs da war (EZB nicht erreichbar und nichts im Cache).
   Er fehlt dann ganz in der betroffenen Summe, die übrigen zählen; die SPA zeigt „Nicht alle Werte konnten aufgrund
   technischer Probleme berücksichtigt werden.“ Beide Kennzeichen gelten für alle drei Summen zusammen.
-- **`naechsteKuendigungsfristen`:** die fünf ersten Verträge mit `art` `KUENDIGEN_BIS` (auch noch nicht begonnene) in der
+- **`naechsteKuendigungsfristen`:** die vier ersten Verträge mit `art` `KUENDIGEN_BIS` (auch noch nicht begonnene) in der
   Reihenfolge der [Liste](#verträge-auflisten), nur mit den Angaben für die Kachel (`betrag` = aktueller
   Preis mit der Währung des Vertrags, auch bei geteilten Verträgen voll); `kuendigenBis`,
   `zum` und `dringend` wie in `berechnet.kuendigung`. Endende und monatlich kündbare Verträge stehen

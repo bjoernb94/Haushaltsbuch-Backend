@@ -61,7 +61,7 @@ public record Vertragsuebersicht<T>(
 		boolean hatNichtBegonnene,
 		List<T> naechsteKuendigungsfristen) {
 
-	public static final int FRISTEN = 5;
+	public static final int FRISTEN = 4;
 
 	/**
 	 * Ein gespeicherter Vertrag mit seiner Grundlage und den daraus berechneten Werten; gespeichert ist alles

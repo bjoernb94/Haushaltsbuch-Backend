@@ -997,7 +997,7 @@ class VertragServiceTests {
 		assertThat(uebersicht.laufendeVertraege()).isEqualTo(9);
 		assertThat(uebersicht.naechsteKuendigungsfristen())
 				.extracting(VertragsuebersichtAntwort.AnstehendeKuendigung::anbieter)
-				.containsExactly("Anbieter 1", "Anbieter 2", "Anbieter 3", "Anbieter 4", "Anbieter 5");
+				.containsExactly("Anbieter 1", "Anbieter 2", "Anbieter 3", "Anbieter 4");
 		var erster = liste.stream().filter(v -> v.anbieter().equals("Anbieter 1")).findFirst().orElseThrow();
 		assertThat(uebersicht.naechsteKuendigungsfristen().getFirst()).isEqualTo(
 				new VertragsuebersichtAntwort.AnstehendeKuendigung(erster.id(), "Anbieter 1", null, euro("10.00"),
