@@ -64,7 +64,7 @@ Bedeutung und Regeln: [`api/vertraege.md`](api/vertraege.md).
 | Vertragsende | Letzter Vertragstag aus Kündigung oder Laufzeitende ohne Verlängerung | `Laufzeitberechnung.vertragsende` | `berechnet.vertragsende` | – (berechnet) | – |
 | Unterbrechung | Zeit zwischen Vertragsende und Wiederaufnahme, in der nichts abgebucht wird ([Wieder aufnehmen](api/vertraege.md#wieder-aufnehmen)) | `VertragUnterbrechung`, `berechnung.laufzeit.Unterbrechung` | `unterbrechungen`, `unterbrechungIds`, `UNTERBROCHEN` | `vertrag_unterbrechung` | „Unterbrechungen“, `vertraege/details/vertrag-unterbrechungen` |
 | Wiederaufnahme | Einen gekündigten oder beendeten Vertrag fortsetzen, statt einen neuen anzulegen ([Wieder aufnehmen](api/vertraege.md#wieder-aufnehmen)) | `Vertrag.wiederaufnehmen`, `Wiederaufnahme`, `VertragWiederaufnahme` | `POST /api/vertraege/{id}/wiederaufnahme`, `berechnet.wiederaufnahme` | – | `/vertraege/:id/wiederaufnehmen`, „Wieder aufnehmen“ |
-| Vertragsübersicht | Die **Komponente** für Verträge, d.&nbsp;h. der Bereich „Verträge“ | `Komponente.VERTRAGSUEBERSICHT` | `VERTRAGSUEBERSICHT` | `haushalt_komponente.komponente` | `/vertraege`, `features/vertraege`; „Verträge“ im Hauptmenü, „Vertragsübersicht“ in den Einstellungen |
+| Vertragsübersicht | Die **Komponente** für Verträge, d.&nbsp;h. der Bereich „Verträge“ | `Komponente.VERTRAGSUEBERSICHT` | `VERTRAGSUEBERSICHT` | `haushalt_komponente.komponente` | `/vertraege`, `features/vertraege`; „Verträge“ überall in der Oberfläche (Hauptmenü, Haushalt einrichten, Startseite, Einstellungen) |
 | Übersicht der Verträge | **Kennzahlen** über alle Verträge für Startseite und Seite „Verträge“ ([Übersicht der Verträge](api/vertraege.md#übersicht-der-verträge)) | `berechnung.uebersicht.Vertragsuebersicht`, `VertragsuebersichtAntwort` | `GET /api/vertraege/uebersicht` | – (berechnet) | Kachel in `vertraege/kachel` auf der Startseite, Kopf der Seite „Verträge“ |
 
 Die beiden letzten heißen im Code ähnlich, sind aber verschieden: Mit „Vertragsübersicht“ ist in der Doku immer die
@@ -77,14 +77,14 @@ bis dahin gibt es nur Modul, Komponente, API-Pfad und Route der SPA.
 
 | Begriff | Bedeutung | Code | API | Tabelle | SPA |
 |---|---|---|---|---|---|
-| Finanzübersicht | Komponente für ein oder mehrere Geldkonten des Haushalts mit ihren Buchungen | `Komponente.FINANZUEBERSICHT`, Modul `finanzen` | `FINANZUEBERSICHT`, `/api/finanzen/**` | – | `/finanzen`, `features/finanzen` (geplant); „Finanzübersicht“ (kurz „Finanzen“) im Hauptmenü, „Finanzübersicht“ in den Einstellungen |
+| Finanzübersicht | Komponente für ein oder mehrere Geldkonten des Haushalts mit ihren Buchungen | `Komponente.FINANZUEBERSICHT`, Modul `finanzen` | `FINANZUEBERSICHT`, `/api/finanzen/**` | – | `/finanzen`, `features/finanzen` (geplant); „Finanzübersicht“ überall in der Oberfläche, kurz „Finanzen“ in der Tab-Leiste |
 | Geldkonto (Arbeitstitel) | Konto, auf dem Geld liegt, auch Bargeld; nicht das Nutzerkonto | – | – | – | – |
 | Buchung | Ein- oder Ausgabe auf einem Geldkonto | – | – | – | – |
-| Versorgung | Komponente für Strom-, Gas- und Wasserverträge | `Komponente.VERSORGUNGSVERTRAEGE`, Modul `versorgung` | `VERSORGUNGSVERTRAEGE`, `/api/versorgung/**` | – | `/versorgung`, `features/versorgung` (geplant); „Versorgungsverträge“ (kurz „Versorgung“) im Hauptmenü, „Übersicht über Versorgungsverträge“ in den Einstellungen |
+| Versorgung | Komponente für Strom-, Gas- und Wasserverträge | `Komponente.VERSORGUNGSVERTRAEGE`, Modul `versorgung` | `VERSORGUNGSVERTRAEGE`, `/api/versorgung/**` | – | `/versorgung`, `features/versorgung` (geplant); „Versorgungsverträge“ überall in der Oberfläche, kurz „Versorgung“ in der Tab-Leiste |
 | Versorgungsvertrag | Vertrag über Strom, Gas oder Wasser mit Abschlägen und Zählerständen; eigenständig, erscheint nicht unter den Verträgen | – | – | – | – |
 | Abschlag | Regelmäßige Vorauszahlung auf einen Versorgungsvertrag | – | – | – | – |
 | Zählerstand | Abgelesener Stand eines Zählers an einem Tag | – | – | – | – |
-| Portfolio | Komponente für Depots mit ihren Positionen | `Komponente.PORTFOLIO`, Modul `portfolio` | `PORTFOLIO`, `/api/portfolio/**` | – | `/portfolio`, `features/portfolio` (geplant); „Portfolio“ im Hauptmenü und in den Einstellungen |
+| Portfolio | Komponente für Depots mit ihren Positionen | `Komponente.PORTFOLIO`, Modul `portfolio` | `PORTFOLIO`, `/api/portfolio/**` | – | `/portfolio`, `features/portfolio` (geplant); „Portfolio“ überall in der Oberfläche |
 | Depot | Sammlung von Wertpapieren bei einer Bank | – | – | – | – |
 | Position | Bestand eines Wertpapiers in einem Depot | – | – | – | – |
 | Kurs | Preis eines Wertpapiers an einem Tag; nicht der Wechselkurs | – | – | – | – |
