@@ -4,3 +4,13 @@
 #
 # # libfoo: nur die CLI betroffen, das Backend nutzt sie nicht (#123, 2026-12-15)
 # CVE-2026-12345 exp:2027-03-31
+
+# Go-Hilfsprogramme der Paketo-Buildpacks (bellsoft-liberica 12.2.0, ca-certificates 3.14.8) mit Go 1.27.4 und
+# golang.org/x/net 0.63.0; noch kein Buildpack mit Go 1.27.5. Sie laufen nur beim Start des Containers mit lokaler
+# Konfiguration und erreichen net/http, idna und mime nicht (#298, 2026-12-17)
+CVE-2026-97044 exp:2027-01-31
+CVE-2026-97047 exp:2027-01-31
+CVE-2026-97048 exp:2027-01-31
+CVE-2026-97049 exp:2027-01-31
+CVE-2026-97050 exp:2027-01-31
+CVE-2026-97053 exp:2027-01-31
