@@ -204,6 +204,29 @@ class StrengesLesenTests {
 		feldfehler(mit("\"beginn\": \"\""), "Datum");
 	}
 
+	/** Ein Dezimalwert ist kein Text: nicht bereinigt, Leerraum ist ein Verstoß. */
+	@Test
+	void dezimalwertMitLeerraum() throws Exception {
+		mit("\"anteilProzent\": \" 50\"").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("anteilProzent"))
+				.andExpect(jsonPath("$.felder[0].code").value("Dezimalzahl"))
+				.andExpect(jsonPath("$.felder", hasSize(1)));
+	}
+
+	/** Anders als ein Text nicht {@code null}. */
+	@Test
+	void leererStringFuerDezimalwert() throws Exception {
+		mit("\"anteilProzent\": \"\"").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("anteilProzent"))
+				.andExpect(jsonPath("$.felder[0].code").value("Dezimalzahl"))
+				.andExpect(jsonPath("$.felder", hasSize(1)));
+	}
+
+	@Test
+	void dezimalwertAlsZahl() throws Exception {
+		unlesbar(mit("\"anteilProzent\": 50"));
+	}
+
 	/** Das Muster steht als Parameter wie in der OpenAPI; die Grenzen prüft erst ein gültiges Datum. */
 	@Test
 	void datumMitMusterUndNurEinemFehler() throws Exception {

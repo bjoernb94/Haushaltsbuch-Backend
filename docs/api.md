@@ -349,7 +349,8 @@ Welche Felder bereinigte Texte sind, steht in der OpenAPI als `x-bereinigt` an j
 (auch an E-Mail-Adressen mit `format: email`). Die SPA prüft diese Felder ebenso bereinigt: `required` bzw. `NotNull`
 heißt dort „nicht leer und nicht nur Leerzeichen“, auch wenn die OpenAPI dafür kein `minLength` angibt, und
 `maxLength` gilt für den getrimmten Text. Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind. Andere
-`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. Enums, Datum und IDs; aus dem
+`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. Enums, Datum, Dezimalwerte
+und IDs; aus dem
 Fehlen eines `format` lässt sich das nicht ablesen. Die Währung in Anfragen (`waehrung`) ist bereinigt, obwohl sie auf
 das Schema `Waehrung` verweist (siehe [Geldbeträge](#geldbeträge-und-datum)), ebenso `sprache` und `format` (Schemas
 `Sprache` und `Format`, siehe [Profil](#profil)). In Antworten steht `x-bereinigt` nicht.
@@ -366,8 +367,9 @@ JSON-Zahlen.
 - **In Anfragen** darf ein Dezimalwert weniger Nachkommastellen haben als erlaubt (`"12.5"` für 12,50&nbsp;EUR).
   Ein String in anderer Form ist der Feldfehler `Dezimalzahl` (Parameter `muster`), allein, ohne die übrigen Regeln
   des Felds. Eine JSON-Zahl ist **400** `ANFRAGE_UNGUELTIG`, ebenso eine Zahl oder ein Wahrheitswert in jedem
-  anderen Textfeld. Leerraum am Anfang und Ende entfernt das Backend wie bei allen Texten (`x-bereinigt`), ein leerer
-  String ist `null`.
+  anderen Textfeld. Ein Dezimalwert ist kein Text und wird nicht bereinigt
+  ([ADR 0038](entscheidungen/0038-datum-als-string-und-strenges-lesen.md)): Leerraum und `""` sind der Feldfehler
+  `Dezimalzahl`; fehlt der Wert, ist er `null`.
 - **In Antworten** haben Beträge genau die Nachkommastellen ihrer Währung (`"12.50"` in EUR, `"12500"` in `ISK`),
   Prozente und Anteile ihre festen Stellen (`"50.0"`, `"2.50"`).
 

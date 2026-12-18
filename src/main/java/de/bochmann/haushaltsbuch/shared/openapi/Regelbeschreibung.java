@@ -41,9 +41,9 @@ import java.util.Map;
  *   {@code ErlaubteWaehrung}, {@code Digits} …). Regeln an Listeneinträgen stehen an {@code items}.</li>
  *   <li>{@value #BEREINIGT}: Texte, die das Backend vor der Prüfung bereinigt ({@code Textbereinigung}), also jedes
  *   {@code String}-Feld ohne {@link Unbereinigt}, bei Listen von Texten an {@code items}, auch
- *   {@code waehrung} (in der OpenAPI das Schema {@code Waehrung}, in Java ein {@code String}), nicht Datumswerte
- *   ({@link Datum}), die kein Text sind. Nur in Anfragen
- *   sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@link Schemaregeln}.</li>
+ *   {@code waehrung} (in der OpenAPI das Schema {@code Waehrung}, in Java ein {@code String}), nicht Strings mit
+ *   einer Feldregel, die {@link Unbereinigt} trägt ({@link Datum}, {@link Dezimalzahl}): Sie sind kein Text. Nur in
+ *   Anfragen sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@link Schemaregeln}.</li>
  *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}, die das Backend so prüft, wie sie ankommen.</li>
  * </ul>
  * Außerdem ergänzt und korrigiert sie Standardangaben, die springdoc falsch oder gar nicht setzt:
@@ -124,7 +124,7 @@ class Regelbeschreibung implements ModelConverter {
 				schema.addExtension(UNBEREINIGT, true);
 			}
 			else if (feld.getType() == String.class
-					&& !MergedAnnotations.from(feld).isPresent(Datum.class)) {
+					&& !MergedAnnotations.from(feld).isPresent(Unbereinigt.class)) {
 				schema.addExtension(BEREINIGT, true);
 				if (feld.isAnnotationPresent(ErlaubteWaehrung.class)) {
 					alsWaehrung(schema, context);

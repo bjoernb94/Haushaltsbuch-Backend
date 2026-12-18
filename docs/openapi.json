@@ -3870,7 +3870,6 @@
           "anteilProzent" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "DecimalMax",
               "parameter" : {
@@ -4165,7 +4164,6 @@
           "anteilProzent" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "DecimalMax",
               "parameter" : {
@@ -4631,7 +4629,6 @@
           "betrag" : {
             "type" : "string",
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {
@@ -4738,7 +4735,6 @@
           "betrag" : {
             "type" : "string",
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {
@@ -4814,7 +4810,6 @@
           "betrag" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {
@@ -4854,7 +4849,6 @@
           "prozent" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "DecimalMax",
               "parameter" : {
@@ -4940,7 +4934,6 @@
           "anteilProzent" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "DecimalMax",
               "parameter" : {
@@ -5221,7 +5214,6 @@
           "betrag" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {
@@ -5277,7 +5269,6 @@
           "betrag" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {
@@ -5349,7 +5340,6 @@
           "betrag" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {
@@ -5386,7 +5376,6 @@
           "prozent" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "DecimalMax",
               "parameter" : {
@@ -5472,7 +5461,6 @@
           "betrag" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
-            "x-bereinigt" : true,
             "x-regeln" : [ {
               "code" : "Dezimalzahl",
               "parameter" : {

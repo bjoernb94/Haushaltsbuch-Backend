@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.dezimal;
 
+import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -17,10 +18,14 @@ import java.lang.annotation.Target;
  * {@code shared.geld.Preisbetrag}, die übrigen Regeln ({@code Digits}, {@code Positive} …) prüfen einen ungültigen String nicht
  * ({@link Dezimalzahlen}), damit er nur diesen Feldfehler bekommt.
  * <p>
+ * Ein Dezimalwert ist kein Text (ADR 0038): {@link Unbereinigt}, Leerraum und ein leerer String sind ein Verstoß,
+ * nicht {@code null}.
+ * <p>
  * In Fehlerantworten erscheint der Name als {@code code} in {@code felder}, das Muster als {@code parameter}
  * {@code muster}; dasselbe steht in der OpenAPI ({@code x-regeln} und {@code pattern}). Deshalb ist es ein Attribut;
  * es muss mit {@link Dezimalzahlen#MUSTER} übereinstimmen (Test).
  */
+@Unbereinigt
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER, ElementType.TYPE_USE,
 		ElementType.ANNOTATION_TYPE})
 @Retention(RetentionPolicy.RUNTIME)

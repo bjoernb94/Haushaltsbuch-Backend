@@ -29,7 +29,8 @@ Abgewogen fürs Datum:
   `VALIDIERUNG` mit dem Feldfehler `Datum` (Parameter `muster`), wie `Dezimalzahl`. In der OpenAPI bleibt das Feld
   `format: date` und bekommt das Muster als `pattern`.
 - **Ein Datum ist kein Text:** nicht bereinigt (`Datum` trägt `@Unbereinigt`), Leerraum und `""` sind der Feldfehler
-  `Datum`, nicht `null`.
+  `Datum`, nicht `null`. Ebenso Dezimalwerte (`Dezimalzahl` trägt `@Unbereinigt`): Bisher entfernte das Backend
+  Leerraum und machte `""` zu `null` wie bei Texten; jetzt ist beides der Feldfehler `Dezimalzahl`.
 - **Antworten** behalten `LocalDate` (ISO-8601).
 - **Jackson liest streng** (`shared.eingabe.StrengesLesen`): Jeder Wert muss den JSON-Typ seines Felds haben, sonst
   **400** `ANFRAGE_UNGUELTIG`. Abgelehnt werden unbekannte Felder, Strings für Zahlen und Wahrheitswerte, Zahlen für

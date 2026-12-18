@@ -268,7 +268,7 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   ([API](api.md#texte)); Pflichttexte brauchen `@NotNull`, kein `@NotBlank`, und der Code trimmt nicht selbst.
   Muss ein Text unverändert bleiben (Passwort), bekommt er `@Unbereinigt` und als Pflichtfeld `@NotEmpty`, weil
   leer dort nicht zu `null` wird. Eine Feldregel für Strings, die keine Texte sind, trägt `@Unbereinigt` selbst
-  (`shared.zeit.Datum`).
+  (`shared.zeit.Datum`, `shared.dezimal.Dezimalzahl`).
 - **Request-Bodys** liest Jackson streng (`shared.eingabe.StrengesLesen`,
   [Was die API annimmt](api.md#was-die-api-annimmt)): Falscher JSON-Typ und unbekannte Felder sind
   `ANFRAGE_UNGUELTIG`. Ein Request-DTO hat deshalb nur Felder, die die SPA schickt; Werte, die als falscher Typ ein
