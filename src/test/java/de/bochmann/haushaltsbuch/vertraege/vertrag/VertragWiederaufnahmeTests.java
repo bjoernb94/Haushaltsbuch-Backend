@@ -33,6 +33,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
+import static de.bochmann.haushaltsbuch.vertraege.vertrag.VertragServiceTests.iso;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -90,8 +91,8 @@ class VertragWiederaufnahmeTests {
 	private VertragAnfrage abo(boolean kuendbar, LocalDate gekuendigtZum, List<VertragPreisAnfrage> preise,
 			VertragPreissteigerungAnfrage steigerung) {
 		return new VertragAnfrage("Streamingdienst", null, VertragServiceTests.VERSICHERUNG, null, "EUR", preise,
-				Zahlweise.MONATLICH, null, null, List.of(), steigerung, null, true, kuendbar, beginn, null,
-				Verlaengerung.ZAHLUNGSINTERVALL, 0, gekuendigtZum, null);
+				Zahlweise.MONATLICH, null, null, List.of(), steigerung, null, true, kuendbar, iso(beginn), null,
+				Verlaengerung.ZAHLUNGSINTERVALL, 0, iso(gekuendigtZum), null);
 	}
 
 	private VertragAnfrage beendet() {
@@ -104,7 +105,7 @@ class VertragWiederaufnahmeTests {
 
 	private VertragAntwort wiederaufnehmen(VertragAntwort vertrag, LocalDate datum, BigDecimal betrag) {
 		return imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(vertrag.version(),
-				datum, null, Verlaengerung.ZAHLUNGSINTERVALL, 0, betrag == null ? null : betrag.toPlainString())));
+				iso(datum), null, Verlaengerung.ZAHLUNGSINTERVALL, 0, betrag == null ? null : betrag.toPlainString())));
 	}
 
 	/** Die Angaben von {@code anfrage} als Änderung, die nur die Unterbrechungen mit diesen IDs behält. */
@@ -121,7 +122,7 @@ class VertragWiederaufnahmeTests {
 		return new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				VertragServiceTests.preis(beginn, "10.00"), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(),
 				a.einmalkosten(), a.preissteigerung(), a.preisgarantieBis(), a.erinnerungSonderkuendigung(), a.kuendbar(),
-				beginn, laufzeitende, a.verlaengerung(), a.kuendigungsfristMonate(), gekuendigtZum, a.notiz());
+				iso(beginn), iso(laufzeitende), a.verlaengerung(), a.kuendigungsfristMonate(), iso(gekuendigtZum), a.notiz());
 	}
 
 	private static void feldfehler(Runnable aufruf, String feld, String code) {
@@ -193,7 +194,7 @@ class VertragWiederaufnahmeTests {
 		LocalDate laufzeitende = wieder.plusYears(1).minusDays(1);
 
 		var wiederaufgenommen = imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-				vertrag.version(), wieder, laufzeitende, Verlaengerung.MONATLICH, 1, null)));
+				vertrag.version(), iso(wieder), iso(laufzeitende), Verlaengerung.MONATLICH, 1, null)));
 
 		assertThat(wiederaufgenommen.laufzeitende()).isEqualTo(laufzeitende);
 		assertThat(wiederaufgenommen.verlaengerung()).isEqualTo(Verlaengerung.MONATLICH);
@@ -207,7 +208,7 @@ class VertragWiederaufnahmeTests {
 		var vertrag = anlegen(abo(false, ende, VertragServiceTests.preis(beginn, "18.36"), null));
 
 		var wiederaufgenommen = imHaushalt(() -> service.wiederaufnehmen(vertrag.id(),
-				new VertragWiederaufnahme(vertrag.version(), wieder, null, null, 3, null)));
+				new VertragWiederaufnahme(vertrag.version(), iso(wieder), null, null, 3, null)));
 
 		assertThat(wiederaufgenommen.berechnet().status()).isEqualTo(Vertragsstatus.AKTIV);
 		assertThat(wiederaufgenommen.verlaengerung()).isNull();
@@ -266,13 +267,13 @@ class VertragWiederaufnahmeTests {
 					assertThat(e.getVerstoesse().getFirst().parameter()).containsEntry("vertragsende", ende);
 				});
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-						vertrag.version(), wieder, wieder.minusDays(1), Verlaengerung.MONATLICH, 1, null))),
+						vertrag.version(), iso(wieder), iso(wieder.minusDays(1)), Verlaengerung.MONATLICH, 1, null))),
 				"laufzeitende", "LaufzeitendeNachBeginn");
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-						vertrag.version(), wieder, null, Verlaengerung.KEINE, 1, null))),
+						vertrag.version(), iso(wieder), null, Verlaengerung.KEINE, 1, null))),
 				"verlaengerung", "LaufzeitendeBeiEnde");
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
-						vertrag.version(), wieder, null, null, 1, null))),
+						vertrag.version(), iso(wieder), null, null, 1, null))),
 				"verlaengerung", "NotNull");
 		assertThat(imHaushalt(() -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
@@ -286,8 +287,8 @@ class VertragWiederaufnahmeTests {
 	/** Ein eingetragener Preis nach dem Vertragsende ist ungültig, am Tag der Wiederaufnahme also nur in Altdaten. */
 	@Test
 	void eingetragenerPreisAmDatumBleibtEindeutig() {
-		var preise = List.of(new VertragPreisAnfrage(beginn, "10.00", null),
-				new VertragPreisAnfrage(wieder, "11.00", null));
+		var preise = List.of(new VertragPreisAnfrage(iso(beginn), "10.00", null),
+				new VertragPreisAnfrage(iso(wieder), "11.00", null));
 		var vertrag = anlegen(abo(true, null, preise, null));
 		gekuendigtInAltdaten(vertrag.id(), ende);
 
@@ -312,7 +313,7 @@ class VertragWiederaufnahmeTests {
 	/** Jährlich +1 € ab dem Monat nach dem Ende: Der Termin fällt in die Unterbrechung oder auf die Wiederaufnahme. */
 	private VertragPreissteigerungAnfrage steigerungAb(LocalDate naechsteAm) {
 		return new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, "1.00",
-				Erhoehungsrhythmus.JAEHRLICH, naechsteAm);
+				Erhoehungsrhythmus.JAEHRLICH, iso(naechsteAm));
 	}
 
 	@Test
@@ -349,11 +350,11 @@ class VertragWiederaufnahmeTests {
 		var laufend = anlegen(anfrage);
 		assertThat(laufend.preise()).extracting(VertragPreisAntwort::automatisch).containsExactly(false, true);
 		var preise = laufend.preise().stream()
-				.map(preis -> new VertragPreisAnfrage(preis.gueltigAb(), preis.betrag().toPlainString(), preis.automatisch()))
+				.map(preis -> new VertragPreisAnfrage(iso(preis.gueltigAb()), preis.betrag().toPlainString(), preis.automatisch()))
 				.toList();
 		var gekuendigt = new VertragAnfrage(anfrage.anbieter(), null, anfrage.kategorieId(), null, "EUR", preise,
-				anfrage.zahlweise(), null, null, List.of(), anfrage.preissteigerung(), null, true, true, beginn, null,
-				Verlaengerung.ZAHLUNGSINTERVALL, 0, ende, null);
+				anfrage.zahlweise(), null, null, List.of(), anfrage.preissteigerung(), null, true, true, iso(beginn), null,
+				Verlaengerung.ZAHLUNGSINTERVALL, 0, iso(ende), null);
 		// Die Stufe läge nach dem Vertragsende: Kündigen geht erst, wenn der Nutzer sie entfernt.
 		feldfehler(() -> imHaushalt(() -> service.aendern(laufend.id(), aenderung(laufend.version(), gekuendigt,
 				List.of()))), "preise[1].gueltigAb", "PreisNichtNachVertragsende");
@@ -433,13 +434,13 @@ class VertragWiederaufnahmeTests {
 
 	@Test
 	void vorschauRechnetMitDenUnterbrechungen() {
-		var unterbrechung = new VertragVorschauUnterbrechung(ende.plusDays(1), heute.plusMonths(1).minusDays(1),
+		var unterbrechung = new VertragVorschauUnterbrechung(iso(ende.plusDays(1)), iso(heute.plusMonths(1).minusDays(1)),
 				Unterbrechungsart.KUENDIGUNG);
-		var ohne = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(beginn, "10.00", null)),
-				Zahlweise.MONATLICH, null, null, null, null, null, true, beginn, null, Verlaengerung.ZWOELF_MONATE, 0,
+		var ohne = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(iso(beginn), "10.00", null)),
+				Zahlweise.MONATLICH, null, null, null, null, null, true, iso(beginn), null, Verlaengerung.ZWOELF_MONATE, 0,
 				null, null);
 		var mitUnterbrechung = new VertragVorschauAnfrage(null, ohne.preise(), ohne.zahlweise(), null, null, null, null, null,
-				true, beginn, null, Verlaengerung.ZWOELF_MONATE, 0, null, List.of(unterbrechung));
+				true, iso(beginn), null, Verlaengerung.ZWOELF_MONATE, 0, null, List.of(unterbrechung));
 
 		assertThat(imHaushalt(() -> vorschauService.vorschau(ohne)).kuendigung().art())
 				.isEqualTo(Kuendigungsart.KUENDIGEN_BIS);

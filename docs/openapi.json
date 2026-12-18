@@ -3897,7 +3897,13 @@
           "beginn" : {
             "type" : "string",
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
@@ -3949,7 +3955,13 @@
           "gekuendigtZum" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -3992,7 +4004,13 @@
           "laufzeitende" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4035,7 +4053,13 @@
           "preisgarantieBis" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4168,7 +4192,13 @@
           "beginn" : {
             "type" : "string",
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
@@ -4220,7 +4250,13 @@
           "gekuendigtZum" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4263,7 +4299,13 @@
           "laufzeitende" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4306,7 +4348,13 @@
           "preisgarantieBis" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4620,7 +4668,13 @@
           "faelligAm" : {
             "type" : "string",
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
@@ -4707,7 +4761,13 @@
           "gueltigAb" : {
             "type" : "string",
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
@@ -4774,7 +4834,13 @@
           "naechsteAm" : {
             "type" : "string",
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
@@ -4901,7 +4967,13 @@
           "beginn" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4925,7 +4997,13 @@
           "gekuendigtZum" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4960,7 +5038,13 @@
           "laufzeitende" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -4984,7 +5068,13 @@
           "preisgarantieBis" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5002,7 +5092,13 @@
           "preissteigerungBetrachtetBis" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5156,7 +5252,13 @@
           "faelligAm" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5195,7 +5297,13 @@
           "gueltigAb" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5261,7 +5369,13 @@
           "naechsteAm" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5319,7 +5433,13 @@
           "bis" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5330,7 +5450,13 @@
           "von" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",
@@ -5366,7 +5492,13 @@
           "datum" : {
             "type" : "string",
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "NotNull",
               "parameter" : { }
             }, {
@@ -5397,7 +5529,13 @@
           "laufzeitende" : {
             "type" : [ "string", "null" ],
             "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
             "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
               "code" : "PlausiblesDatum",
               "parameter" : {
                 "bis" : "2199-12-31",

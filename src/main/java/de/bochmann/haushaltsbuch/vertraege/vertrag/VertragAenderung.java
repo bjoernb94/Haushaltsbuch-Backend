@@ -42,14 +42,14 @@ record VertragAenderung(
 		@Anteil @Nullable String anteilProzent,
 		@NotNull @Size(max = Feldlaengen.EINMALKOSTEN) List<@NotNull @Valid VertragEinmalkostenAnfrage> einmalkosten,
 		@Valid @Nullable VertragPreissteigerungAnfrage preissteigerung,
-		@PlausiblesDatum @Nullable LocalDate preisgarantieBis,
+		@PlausiblesDatum @Nullable String preisgarantieBis,
 		@NotNull Boolean erinnerungSonderkuendigung,
 		@NotNull Boolean kuendbar,
-		@NotNull @PlausiblesDatum LocalDate beginn,
-		@PlausiblesDatum @Nullable LocalDate laufzeitende,
+		@NotNull @PlausiblesDatum String beginn,
+		@PlausiblesDatum @Nullable String laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
 		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
-		@PlausiblesDatum @Nullable LocalDate gekuendigtZum,
+		@PlausiblesDatum @Nullable String gekuendigtZum,
 		@Size(max = Feldlaengen.NOTIZ) @Nullable String notiz,
 		@NotNull List<@NotNull UUID> unterbrechungIds) implements Vertragsangaben {
 }

@@ -24,22 +24,23 @@ public interface Steigerungsangabe {
 
 	Erhoehungsrhythmus rhythmus();
 
-	LocalDate naechsteAm();
+	/** In der Anfrage ein Datum als String ({@code PlausiblesDatum}), hier sein Wert. */
+	LocalDate naechsteAmAlsDatum();
 
 	/**
 	 * Die Regel für die Berechnung; leer, wenn sie unvollständig ist (Art, Rhythmus, nächste Erhöhung oder der Wert zur
 	 * Art fehlt). Der Wert der anderen Art zählt nicht.
 	 */
 	default @Nullable Preissteigerung regel() {
-		if (art() == null || rhythmus() == null || naechsteAm() == null) {
+		if (art() == null || rhythmus() == null || naechsteAmAlsDatum() == null) {
 			return null;
 		}
 		return switch (art()) {
 			case PROZENT -> prozentAlsZahl() == null ? null
-					: new Preissteigerung(art(), prozentAlsZahl(), null, rhythmus(), naechsteAm());
+					: new Preissteigerung(art(), prozentAlsZahl(), null, rhythmus(), naechsteAmAlsDatum());
 			case BETRAG ->
 					betragAlsZahl() == null ? null
-							: new Preissteigerung(art(), null, betragAlsZahl(), rhythmus(), naechsteAm());
+							: new Preissteigerung(art(), null, betragAlsZahl(), rhythmus(), naechsteAmAlsDatum());
 		};
 	}
 

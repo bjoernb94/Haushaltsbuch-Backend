@@ -31,7 +31,7 @@ final class VertragRegelpfade {
 	static UngueltigeEingabeException inAnfrage(UngueltigeEingabeException fehler, Vertrag vertrag,
 			Vertragsangaben anfrage) {
 		var preise = vertrag.getPreise().stream().map(VertragPreis::gueltigAb).toList();
-		var angefragtePreise = anfrage.preise().stream().map(VertragPreisAnfrage::gueltigAb).toList();
+		var angefragtePreise = anfrage.preise().stream().map(VertragPreisAnfrage::gueltigAbAlsDatum).toList();
 		var einmalkosten = vertrag.getEinmalkosten();
 		var angefragteEinmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
 				.toList();
@@ -77,7 +77,7 @@ final class VertragRegelpfade {
 				case "preise" -> {
 					var preis = preise.get(Integer.parseInt(listenfeld.group(2)));
 					boolean neu = wiederaufnahme.betrag() != null && !preis.automatisch()
-							&& preis.gueltigAb().equals(wiederaufnahme.datum());
+							&& preis.gueltigAb().equals(wiederaufnahme.datumAlsDatum());
 					yield neu ? "betrag" : null;
 				}
 				case "unterbrechungen" -> "datum";

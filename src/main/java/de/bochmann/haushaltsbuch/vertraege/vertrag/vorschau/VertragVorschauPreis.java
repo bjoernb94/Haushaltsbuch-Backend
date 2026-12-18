@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * ignoriert die Vorschau ({@code docs/api/vertraege.md}, Abschnitt „Vorschau“).
  */
 public record VertragVorschauPreis(
-		@PlausiblesDatum @Nullable LocalDate gueltigAb,
+		@PlausiblesDatum @Nullable String gueltigAb,
 		@Preisbetrag @Nullable String betrag,
 		@Nullable Boolean automatisch) implements Preisangabe {
 }

@@ -29,7 +29,7 @@ class VertragsregelnTests {
 			Unterbrechungsart.KUENDIGUNG);
 
 	private record Steigerung(Steigerungsart art, BigDecimal prozentAlsZahl, BigDecimal betragAlsZahl,
-			Erhoehungsrhythmus rhythmus, LocalDate naechsteAm) implements Steigerungsangabe {
+			Erhoehungsrhythmus rhythmus, LocalDate naechsteAmAlsDatum) implements Steigerungsangabe {
 	}
 
 	private static Preis preis(String gueltigAb) {

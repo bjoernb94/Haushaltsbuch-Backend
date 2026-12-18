@@ -20,15 +20,15 @@ import java.time.LocalDate;
  */
 record VertragWiederaufnahme(
 		@NotNull Long version,
-		@NotNull @PlausiblesDatum LocalDate datum,
-		@PlausiblesDatum @Nullable LocalDate laufzeitende,
+		@NotNull @PlausiblesDatum String datum,
+		@PlausiblesDatum @Nullable String laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
 		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
 		@Preisbetrag @Nullable String betrag) implements Wiederaufnahmeangabe {
 
 	/** Die Angaben für {@link Vertrag#wiederaufnehmen}, ohne {@code version}. */
 	Wiederaufnahme wiederaufnahme() {
-		return new Wiederaufnahme(datum, laufzeitende, verlaengerung, kuendigungsfristMonate,
+		return new Wiederaufnahme(datumAlsDatum(), laufzeitendeAlsDatum(), verlaengerung, kuendigungsfristMonate,
 				Dezimalzahlen.wert(betrag));
 	}
 

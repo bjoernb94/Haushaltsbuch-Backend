@@ -16,5 +16,5 @@ import java.time.LocalDate;
 public record VertragVorschauEinmalkosten(
 		@Size(max = Feldlaengen.BEZEICHNUNG) @Nullable String bezeichnung,
 		@Preisbetrag @Nullable String betrag,
-		@PlausiblesDatum @Nullable LocalDate faelligAm) implements Einmalkostenangabe {
+		@PlausiblesDatum @Nullable String faelligAm) implements Einmalkostenangabe {
 }

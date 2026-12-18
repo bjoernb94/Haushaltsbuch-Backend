@@ -1,5 +1,5 @@
 /**
- * Fachliche Daten ({@code @PlausiblesDatum}) und die Uhr der Anwendung.
+ * Fachliche Daten in Anfragen ({@code @Datum}, {@code @PlausiblesDatum}, ADR 0038) und die Uhr der Anwendung.
  */
 @NamedInterface("zeit")
 package de.bochmann.haushaltsbuch.shared.zeit;

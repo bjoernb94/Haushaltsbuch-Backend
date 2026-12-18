@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.zeit.Datumswerte;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 
@@ -21,7 +22,12 @@ public interface Einmalkostenangabe {
 		return Dezimalzahlen.wert(betrag());
 	}
 
-	LocalDate faelligAm();
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String faelligAm();
+
+	default LocalDate faelligAmAlsDatum() {
+		return Datumswerte.wert(faelligAm());
+	}
 
 	/** Ohne Bezeichnung, Betrag oder Fälligkeit unvollständig: Die Vorschau ignoriert die Zeile. */
 	default boolean vollstaendig() {
@@ -29,7 +35,7 @@ public interface Einmalkostenangabe {
 	}
 
 	default Einmalkosten einmalkostenFuerBerechnung() {
-		return new Einmalkosten(faelligAm(), betragAlsZahl());
+		return new Einmalkosten(faelligAmAlsDatum(), betragAlsZahl());
 	}
 
 }

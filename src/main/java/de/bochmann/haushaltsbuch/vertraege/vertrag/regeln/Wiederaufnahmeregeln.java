@@ -27,7 +27,8 @@ public final class Wiederaufnahmeregeln {
 	 * @throws UngueltigeEingabeException beim ersten Verstoß
 	 */
 	public static void pruefe(Wiederaufnahmeangabe wiederaufnahme, boolean kuendbar, LocalDate vertragsende) {
-		LocalDate datum = wiederaufnahme.datum();
+		LocalDate datum = wiederaufnahme.datumAlsDatum();
+		LocalDate laufzeitende = wiederaufnahme.laufzeitendeAlsDatum();
 		if (!datum.isAfter(vertragsende)) {
 			throw new UngueltigeEingabeException("datum", "NachVertragsende", Map.of("vertragsende", vertragsende),
 					"Resumption %s must be after the end of the contract (%s).".formatted(datum, vertragsende));
@@ -42,10 +43,10 @@ public final class Wiederaufnahmeregeln {
 						"Without renewal the contract needs an end of term.");
 			}
 		}
-		if (wiederaufnahme.laufzeitende() != null && wiederaufnahme.laufzeitende().isBefore(datum)) {
+		if (laufzeitende != null && laufzeitende.isBefore(datum)) {
 			// Derselbe Code wie am Vertrag (Vertragsregeln), mit demselben Parameter: Beginn ist hier die Wiederaufnahme.
 			throw new UngueltigeEingabeException("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", datum),
-					"End of term %s is before the resumption %s.".formatted(wiederaufnahme.laufzeitende(), datum));
+					"End of term %s is before the resumption %s.".formatted(laufzeitende, datum));
 		}
 	}
 
