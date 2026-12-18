@@ -283,7 +283,16 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.waehrung.$ref")
 						.value("#/components/schemas/Waehrung"))
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.waehrung.$ref")
-						.value("#/components/schemas/Waehrung"));
+						.value("#/components/schemas/Waehrung"))
+				// Sprache und Format: Tags statt Namen der Konstanten, in Anfragen wie bei der Währung.
+				.andExpect(jsonPath("$.components.schemas.Sprache.enum").value(contains("de", "en")))
+				.andExpect(jsonPath("$.components.schemas.Format.enum").value(contains("de-DE", "en-GB", "en-US")))
+				.andExpect(jsonPath("$.components.schemas.ProfilAntwort.properties.sprache.$ref")
+						.value("#/components/schemas/Sprache"))
+				.andExpect(jsonPath("$.components.schemas.NutzerSpracheAenderung.properties.sprache.$ref")
+						.value("#/components/schemas/Sprache"))
+				.andExpect(jsonPath("$.components.schemas.RegistrierungAnfrage.properties.format.$ref")
+						.value("#/components/schemas/Format"));
 	}
 
 	@Test

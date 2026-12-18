@@ -2,8 +2,10 @@ package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
+import de.bochmann.haushaltsbuch.nutzer.konto.Format;
 import de.bochmann.haushaltsbuch.nutzer.konto.Nutzer;
 import de.bochmann.haushaltsbuch.nutzer.konto.NutzerRepository;
+import de.bochmann.haushaltsbuch.nutzer.konto.Sprache;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,7 +56,8 @@ class RegistrierungService {
 			throw new UngueltigeEingabeException("passwort", e.regel().code(), e.regel().parameter(), e.getMessage());
 		}
 		try {
-			nutzerRepository.saveAndFlush(new Nutzer(id, clock.instant()));
+			nutzerRepository.saveAndFlush(new Nutzer(id, clock.instant(), Sprache.aus(anfrage.sprache()),
+					Format.aus(anfrage.format())));
 		}
 		catch (RuntimeException e) {
 			log.warn("Nutzer {} konnte nicht gespeichert werden, Konto wird wieder gelöscht.", id, e);

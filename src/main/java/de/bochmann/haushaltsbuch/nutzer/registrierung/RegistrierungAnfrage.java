@@ -1,6 +1,11 @@
 package de.bochmann.haushaltsbuch.nutzer.registrierung;
 
+import de.bochmann.haushaltsbuch.nutzer.konto.ErlaubteSprache;
+import de.bochmann.haushaltsbuch.nutzer.konto.ErlaubtesFormat;
+import de.bochmann.haushaltsbuch.nutzer.konto.Format;
+import de.bochmann.haushaltsbuch.nutzer.konto.Sprache;
 import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -8,7 +13,8 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Daten des Registrierungsformulars (Schritt 1, nur das Konto). Währung und Komponenten wählt der Nutzer danach beim
- * Einrichten des Haushalts ({@code POST /api/haushalt}).
+ * Einrichten des Haushalts ({@code POST /api/haushalt}). Sprache und Format schlägt die SPA aus dem Browser vor
+ * (ADR 0036).
  * <p>
  * Höchstlängen wie in Keycloak (Spalten mit 255 Zeichen), damit zu lange Werte als
  * {@code VALIDIERUNG} abgelehnt werden statt erst von Keycloak. Die Regeln für das Passwort prüft nur Keycloak
@@ -18,7 +24,9 @@ record RegistrierungAnfrage(
 		@NotNull @Email(regexp = RegistrierungAnfrage.EMAIL_MUSTER) @Size(max = 255) String email,
 		@NotEmpty @Unbereinigt @Size(max = 255) String passwort,
 		@NotNull @Size(max = 255) String vorname,
-		@NotNull @Size(max = 255) String name) {
+		@NotNull @Size(max = 255) String name,
+		@NotNull @ErlaubteSprache @Schema(implementation = Sprache.class) String sprache,
+		@NotNull @ErlaubtesFormat @Schema(implementation = Format.class) String format) {
 
 	/**
 	 * Muster für die E-Mail-Adresse, das die SPA aus der OpenAPI übernimmt ({@code pattern} und {@code regexp} in
@@ -38,7 +46,8 @@ record RegistrierungAnfrage(
 	@Override
 	public String toString() {
 		// Passwort nicht versehentlich loggen.
-		return "RegistrierungAnfrage[email=%s, vorname=%s, name=%s]".formatted(email, vorname, name);
+		return "RegistrierungAnfrage[email=%s, vorname=%s, name=%s, sprache=%s, format=%s]"
+				.formatted(email, vorname, name, sprache, format);
 	}
 
 }
