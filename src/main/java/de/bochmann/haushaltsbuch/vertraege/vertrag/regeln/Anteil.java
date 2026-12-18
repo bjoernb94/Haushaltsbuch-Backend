@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
-import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahl;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 import jakarta.validation.constraints.DecimalMax;

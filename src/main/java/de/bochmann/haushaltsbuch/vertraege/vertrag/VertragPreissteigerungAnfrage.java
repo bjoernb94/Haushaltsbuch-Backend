@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
-import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahlen;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;

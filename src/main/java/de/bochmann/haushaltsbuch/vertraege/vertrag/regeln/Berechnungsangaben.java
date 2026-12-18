@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
-import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahlen;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;

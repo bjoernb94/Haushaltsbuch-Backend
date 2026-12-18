@@ -11,11 +11,12 @@ import java.math.RoundingMode;
  * <ul>
  *   <li><b>Datenbank:</b> {@code NUMERIC(19, 2)} für alle Währungen; Werte haben immer zwei Nachkommastellen
  *   ({@link #normiert}), auch gerundete einer Währung ohne (ISK: {@code 12500.00}).</li>
- *   <li><b>Anfrage:</b> Wertfelder sind Dezimal-Strings ({@link Dezimalzahl}, ADR 0037), Preise u.&nbsp;ä. mit
- *   {@link Preisbetrag} (dazu {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)} und
- *   {@code @Positive}); die Stellen der Währung prüft die Aggregatregel des Objekts ({@link Nachkommastellen}).</li>
- *   <li><b>Antwort:</b> Dezimal-Strings ({@link DezimalzahlAusgabe}) mit den Nachkommastellen der Währung
- *   ({@link #fuerAusgabe}).</li>
+ *   <li><b>Anfrage:</b> Wertfelder sind Dezimal-Strings ({@code shared.dezimal.Dezimalzahl}, ADR 0037), Preise
+ *   u.&nbsp;ä. mit {@link Preisbetrag} (dazu {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction =
+ *   Geld.NACHKOMMASTELLEN)} und {@code @Positive}); die Stellen der Währung prüft die Aggregatregel des Objekts
+ *   ({@link Nachkommastellen}).</li>
+ *   <li><b>Antwort:</b> Dezimal-Strings ({@code shared.dezimal.DezimalzahlAusgabe}) mit den Nachkommastellen der
+ *   Währung ({@link #fuerAusgabe}).</li>
  * </ul>
  */
 public final class Geld {

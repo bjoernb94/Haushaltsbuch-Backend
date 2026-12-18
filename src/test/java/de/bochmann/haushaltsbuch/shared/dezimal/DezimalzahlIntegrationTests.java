@@ -1,10 +1,11 @@
-package de.bochmann.haushaltsbuch.shared.geld;
+package de.bochmann.haushaltsbuch.shared.dezimal;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Positive;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,7 +29,7 @@ class DezimalzahlIntegrationTests {
 	private Validator validator;
 
 	record Anfrage(
-			@Preisbetrag String betrag,
+			@Dezimalzahl @Positive @Digits(integer = 17, fraction = 2) String betrag,
 			@Dezimalzahl @DecimalMin("1") @DecimalMax(value = "100", inclusive = false)
 			@Digits(integer = 3, fraction = 1) String prozent) {
 	}

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.geld;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 import jakarta.validation.constraints.Digits;

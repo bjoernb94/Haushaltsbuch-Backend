@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.shared.geld;
+package de.bochmann.haushaltsbuch.shared.dezimal;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

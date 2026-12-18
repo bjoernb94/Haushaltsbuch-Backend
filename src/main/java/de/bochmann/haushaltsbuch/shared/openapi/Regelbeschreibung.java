@@ -1,9 +1,9 @@
 package de.bochmann.haushaltsbuch.shared.openapi;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
-import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahl;
-import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import io.swagger.v3.core.converter.AnnotatedType;

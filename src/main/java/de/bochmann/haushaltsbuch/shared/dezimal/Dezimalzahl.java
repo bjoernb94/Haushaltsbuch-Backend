@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.shared.geld;
+package de.bochmann.haushaltsbuch.shared.dezimal;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
@@ -14,7 +14,7 @@ import java.lang.annotation.Target;
  * Ein Dezimalwert in einer Anfrage als Dezimal-String in kanonischer Form (ADR 0037): Punkt als Dezimaltrenner, keine
  * Tausendertrennzeichen, kein Exponent, optional {@code -} ({@link Dezimalzahlen#MUSTER}). Das Feld ist deshalb ein
  * {@code String}; den Wert liefert {@link Dezimalzahlen#wert}. Steckt in den zusammengesetzten Regeln wie
- * {@link Preisbetrag}, die übrigen Regeln ({@code Digits}, {@code Positive} …) prüfen einen ungültigen String nicht
+ * {@code shared.geld.Preisbetrag}, die übrigen Regeln ({@code Digits}, {@code Positive} …) prüfen einen ungültigen String nicht
  * ({@link Dezimalzahlen}), damit er nur diesen Feldfehler bekommt.
  * <p>
  * In Fehlerantworten erscheint der Name als {@code code} in {@code felder}, das Muster als {@code parameter}

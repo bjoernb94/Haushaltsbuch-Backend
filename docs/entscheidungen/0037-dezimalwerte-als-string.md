@@ -29,7 +29,7 @@ Abgewogen:
   Preissteigerung, Anteile in Prozent, berechnete Werte der Vorschau, `Betrag.wert`. Ganzzahlen (`version`,
   `kuendigungsfristMonate` …) bleiben JSON-Zahlen.
 - **Kanonische Form:** Punkt als Dezimaltrenner, keine Tausendertrennzeichen, kein Exponent, optional `-`; Muster
-  `^-?[0-9]+(\.[0-9]+)?$` (`shared.geld.Dezimalzahlen.MUSTER`). Es steht in der OpenAPI als `pattern` an jedem
+  `^-?[0-9]+(\.[0-9]+)?$` (`shared.dezimal.Dezimalzahlen.MUSTER`). Es steht in der OpenAPI als `pattern` an jedem
   Dezimalfeld und an Anfragen zusätzlich in `x-regeln` (ADR [0025](0025-validierung-in-der-spa.md)), damit die SPA es
   übernimmt.
 - **Anfragen:** Das Feld ist in Java ein `String` mit der Feldregel `Dezimalzahl` (wie die Währung mit

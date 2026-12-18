@@ -458,9 +458,9 @@ Beim Speichern ist zu beachten:
   ([ADR 0037](entscheidungen/0037-dezimalwerte-als-string.md)). **Request-DTOs** haben dafür ein `String`-Feld mit
   `@Preisbetrag` (Preise u.&nbsp;ä.: `Dezimalzahl`, `Positive` und
   `Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`), sonst mit `@Dezimalzahl` und den Regeln
-  für Zahlen (`Digits`, `DecimalMin` …), die am String gelten (`shared.geld.Dezimalzahlen`); den Wert liefert
+  für Zahlen (`Digits`, `DecimalMin` …), die am String gelten (`shared.dezimal.Dezimalzahlen`); den Wert liefert
   `Dezimalzahlen.wert`, z.&nbsp;B. in einer Methode `betragAlsZahl()`. Nie `BigDecimal` im Request-DTO: Jackson
-  läse auch eine JSON-Zahl. **Response-DTOs** behalten `BigDecimal`, `shared.geld.DezimalzahlAusgabe` schreibt ihn
+  läse auch eine JSON-Zahl. **Response-DTOs** behalten `BigDecimal`, `shared.dezimal.DezimalzahlAusgabe` schreibt ihn
   als String; Beträge bekommen vorher die Stellen der Währung (`Geld.fuerAusgabe`, Muster
   `Vertragswerte.fuerAusgabe`). Die Währung ist in Anfragen ein `String` mit `@NotNull @ErlaubteWaehrung` (ein Enum
   scheiterte schon beim Lesen des JSON), der Service wandelt sie mit `Waehrung.aus`.

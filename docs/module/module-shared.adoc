@@ -3,12 +3,12 @@
 |Base package
 |`de.bochmann.haushaltsbuch.shared`
 |Spring components
-|* `d.b.h.s.fachdaten.HaushaltKontext`
-* `d.b.h.s.geld.Dezimalzahl.Pruefung`
-* `d.b.h.s.geld.Dezimalzahlen.DecimalMaxPruefung`
-* `d.b.h.s.geld.Dezimalzahlen.DecimalMinPruefung`
-* `d.b.h.s.geld.Dezimalzahlen.DigitsPruefung`
-* `d.b.h.s.geld.Dezimalzahlen.PositivePruefung`
+|* `d.b.h.s.dezimal.Dezimalzahl.Pruefung`
+* `d.b.h.s.dezimal.Dezimalzahlen.DecimalMaxPruefung`
+* `d.b.h.s.dezimal.Dezimalzahlen.DecimalMinPruefung`
+* `d.b.h.s.dezimal.Dezimalzahlen.DigitsPruefung`
+* `d.b.h.s.dezimal.Dezimalzahlen.PositivePruefung`
+* `d.b.h.s.fachdaten.HaushaltKontext`
 * `d.b.h.s.geld.ErlaubteWaehrung.Pruefung`
 * `d.b.h.s.wechselkurse.Wechselkurse`
 * `d.b.h.s.zeit.PlausiblesDatum.Pruefung`
