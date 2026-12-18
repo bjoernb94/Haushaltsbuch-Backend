@@ -38,8 +38,9 @@ public record VertragVorschauAntwort(
 	 * @param grundlage wie nach dem Speichern, siehe {@code Vertragsberechnung#wieGespeichert}
 	 * @param anfrage für {@code neu} und den Vorschlag
 	 */
-	static VertragVorschauAntwort aus(Vertragswerte werte, Berechnungsgrundlage grundlage,
+	static VertragVorschauAntwort aus(Vertragswerte berechneteWerte, Berechnungsgrundlage grundlage,
 			VertragVorschauAnfrage anfrage) {
+		var werte = berechneteWerte.fuerAusgabe(anfrage.nachkommastellen());
 		var angefragt = anfrage.grundlage().preise() == null ? Set.<LocalDate>of()
 				: anfrage.grundlage().preise().preise().stream().map(Preis::gueltigAb).collect(Collectors.toSet());
 		var steigerung = anfrage.preissteigerung();

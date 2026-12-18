@@ -28,8 +28,8 @@ class VertragsregelnTests {
 	private static final Unterbrechung MAERZ = new Unterbrechung(LocalDate.of(2025, 3, 1), LocalDate.of(2025, 3, 31),
 			Unterbrechungsart.KUENDIGUNG);
 
-	private record Steigerung(Steigerungsart art, BigDecimal prozent, BigDecimal betrag, Erhoehungsrhythmus rhythmus,
-			LocalDate naechsteAm) implements Steigerungsangabe {
+	private record Steigerung(Steigerungsart art, BigDecimal prozentAlsZahl, BigDecimal betragAlsZahl,
+			Erhoehungsrhythmus rhythmus, LocalDate naechsteAm) implements Steigerungsangabe {
 	}
 
 	private static Preis preis(String gueltigAb) {

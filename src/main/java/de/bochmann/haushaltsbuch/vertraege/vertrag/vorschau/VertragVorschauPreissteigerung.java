@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
@@ -19,8 +20,19 @@ import java.time.LocalDate;
  */
 public record VertragVorschauPreissteigerung(
 		@Nullable Steigerungsart art,
-		@Steigerungsprozent @Nullable BigDecimal prozent,
-		@Preisbetrag @Nullable BigDecimal betrag,
+		@Steigerungsprozent @Nullable String prozent,
+		@Preisbetrag @Nullable String betrag,
 		@Nullable Erhoehungsrhythmus rhythmus,
 		@PlausiblesDatum @Nullable LocalDate naechsteAm) implements Steigerungsangabe {
+
+	@Override
+	public BigDecimal prozentAlsZahl() {
+		return Dezimalzahlen.wert(prozent);
+	}
+
+	@Override
+	public BigDecimal betragAlsZahl() {
+		return Dezimalzahlen.wert(betrag);
+	}
+
 }

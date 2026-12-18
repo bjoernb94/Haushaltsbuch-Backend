@@ -1,0 +1,4 @@
+de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen$DigitsPruefung
+de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen$DecimalMinPruefung
+de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen$DecimalMaxPruefung
+de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen$PositivePruefung

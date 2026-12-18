@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 import jakarta.validation.constraints.DecimalMax;
@@ -12,10 +13,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Prozent einer regelmäßigen Preissteigerung ({@code preissteigerung.prozent}): größer 0, höchstens 100, höchstens
- * zwei Nachkommastellen. Zusammengesetzt wie {@code Preisbetrag}: Feldfehler und OpenAPI zeigen {@code DecimalMin},
- * {@code DecimalMax} und {@code Digits}.
+ * Prozent einer regelmäßigen Preissteigerung ({@code preissteigerung.prozent}): ein Dezimal-String größer 0, höchstens
+ * 100, höchstens zwei Nachkommastellen. Zusammengesetzt wie {@code Preisbetrag}: Feldfehler und OpenAPI zeigen
+ * {@code Dezimalzahl}, {@code DecimalMin}, {@code DecimalMax} und {@code Digits}.
  */
+@Dezimalzahl
 @DecimalMin(value = "0", inclusive = false)
 @DecimalMax("100")
 @Digits(integer = 3, fraction = 2)

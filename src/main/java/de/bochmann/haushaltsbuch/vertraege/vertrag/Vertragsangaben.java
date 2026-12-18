@@ -2,7 +2,6 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Berechnungsangaben;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +32,7 @@ public interface Vertragsangaben extends Berechnungsangaben {
 
 	Zahlungsweg zahlungsweg();
 
-	BigDecimal anteilProzent();
+	String anteilProzent();
 
 	List<VertragEinmalkostenAnfrage> einmalkosten();
 

@@ -7,7 +7,6 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Feldlaengen;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -16,6 +15,6 @@ import java.time.LocalDate;
  */
 public record VertragVorschauEinmalkosten(
 		@Size(max = Feldlaengen.BEZEICHNUNG) @Nullable String bezeichnung,
-		@Preisbetrag @Nullable BigDecimal betrag,
+		@Preisbetrag @Nullable String betrag,
 		@PlausiblesDatum @Nullable LocalDate faelligAm) implements Einmalkostenangabe {
 }

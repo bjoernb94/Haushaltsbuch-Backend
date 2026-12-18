@@ -22,6 +22,16 @@ class GeldTests {
 		assertThat(Geld.normiert(new BigDecimal("12.345"))).isEqualTo(new BigDecimal("12.345"));
 	}
 
+	/** Für die Antwort genau mit den Stellen der Währung, ohne zu runden (ADR 0037). */
+	@Test
+	void fuerAusgabeMitDenStellenDerWaehrung() {
+		assertThat(Geld.fuerAusgabe(new BigDecimal("12.5"), 2).toPlainString()).isEqualTo("12.50");
+		assertThat(Geld.fuerAusgabe(new BigDecimal("12500.00"), 0).toPlainString()).isEqualTo("12500");
+		assertThat(Geld.fuerAusgabe(new BigDecimal("1E+3"), 2).toPlainString()).isEqualTo("1000.00");
+		assertThat(Geld.fuerAusgabe(new BigDecimal("12.345"), 2).toPlainString()).isEqualTo("12.345");
+		assertThat(Geld.fuerAusgabe(null, 2)).isNull();
+	}
+
 	@Test
 	void rundetKaufmaennisch() {
 		assertThat(Geld.mal(new BigDecimal("10.00"), new BigDecimal("0.2345"), 2)).isEqualTo(new BigDecimal("2.35"));

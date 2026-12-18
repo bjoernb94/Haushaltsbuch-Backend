@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
@@ -10,7 +11,6 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
 import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -24,11 +24,12 @@ record VertragWiederaufnahme(
 		@PlausiblesDatum @Nullable LocalDate laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
 		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
-		@Preisbetrag @Nullable BigDecimal betrag) implements Wiederaufnahmeangabe {
+		@Preisbetrag @Nullable String betrag) implements Wiederaufnahmeangabe {
 
 	/** Die Angaben für {@link Vertrag#wiederaufnehmen}, ohne {@code version}. */
 	Wiederaufnahme wiederaufnahme() {
-		return new Wiederaufnahme(datum, laufzeitende, verlaengerung, kuendigungsfristMonate, betrag);
+		return new Wiederaufnahme(datum, laufzeitende, verlaengerung, kuendigungsfristMonate,
+				Dezimalzahlen.wert(betrag));
 	}
 
 }

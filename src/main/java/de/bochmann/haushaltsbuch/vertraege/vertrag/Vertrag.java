@@ -202,7 +202,7 @@ class Vertrag extends FachEntity {
 		this.zahlweise = anfrage.zahlweise();
 		this.zahlungsweg = anfrage.zahlungsweg();
 		// Mit fester Nachkommastelle wie aus der Datenbank, damit die Antwort beim Anlegen dieselbe ist (50 → 50.0).
-		this.anteilProzent = anfrage.anteilProzent() != null ? anfrage.anteilProzent().setScale(1) : null;
+		this.anteilProzent = anfrage.anteilProzent() != null ? anfrage.anteilProzentAlsZahl().setScale(1) : null;
 		var einmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
 				.map(eintrag -> eintrag.angepasst(wechsel)).sorted(EINMALKOSTEN_REIHENFOLGE).toList();
 		// Wie bei den Preisen nur bei einer Änderung ersetzen.

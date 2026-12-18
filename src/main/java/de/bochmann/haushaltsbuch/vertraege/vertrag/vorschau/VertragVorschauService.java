@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau;
 
+import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
@@ -17,18 +18,24 @@ public class VertragVorschauService {
 
 	private final Clock clock;
 
-	VertragVorschauService(Clock clock) {
+	private final HaushaltKontext haushaltKontext;
+
+	VertragVorschauService(Clock clock, HaushaltKontext haushaltKontext) {
 		this.clock = clock;
+		this.haushaltKontext = haushaltKontext;
 	}
 
 	/**
 	 * Die berechneten Werte zu den Formularwerten; dieselbe Berechnung wie für gespeicherte Verträge, mit den Preisen,
-	 * wie sie nach dem Speichern wären (samt den Stufen, die das Speichern anlegt).
+	 * wie sie nach dem Speichern wären (samt den Stufen, die das Speichern anlegt). Ohne {@code waehrung} in der Währung
+	 * des Haushalts, mit der das Formular einen neuen Vertrag vorbelegt.
 	 *
 	 * @throws UngueltigeEingabeException bei Verstößen gegen die {@link Vertragsregeln} wie beim Speichern, mit den
 	 *         Positionen in der Anfrage
 	 */
-	public VertragVorschauAntwort vorschau(VertragVorschauAnfrage anfrage) {
+	public VertragVorschauAntwort vorschau(VertragVorschauAnfrage formular) {
+		var anfrage = formular.waehrung() != null ? formular
+				: formular.mitWaehrung(haushaltKontext.waehrung().name());
 		var verstoesse = Vertragsregeln.pruefe(anfrage.regeldaten());
 		if (!verstoesse.isEmpty()) {
 			throw new UngueltigeEingabeException(verstoesse, "Contract preview violates the contract rules: %s"

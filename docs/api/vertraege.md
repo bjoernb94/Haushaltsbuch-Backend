@@ -43,16 +43,16 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
   "vertragsnummer": "KFZ-4711-23",
   "waehrung": "EUR",
   "preise": [
-    { "gueltigAb": "2023-01-01", "betrag": 549.00 },
-    { "gueltigAb": "2026-01-01", "betrag": 586.80 }
+    { "gueltigAb": "2023-01-01", "betrag": "549.00" },
+    { "gueltigAb": "2026-01-01", "betrag": "586.80" }
   ],
   "zahlweise": "JAEHRLICH",
   "zahlungsweg": "LASTSCHRIFT",
   "anteilProzent": null,
   "einmalkosten": [
-    { "bezeichnung": "Anschlussgebühr", "betrag": 49.00, "faelligAm": "2023-01-15" }
+    { "bezeichnung": "Anschlussgebühr", "betrag": "49.00", "faelligAm": "2023-01-15" }
   ],
-  "preissteigerung": { "art": "PROZENT", "prozent": 2.5, "betrag": null, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01" },
+  "preissteigerung": { "art": "PROZENT", "prozent": "2.5", "betrag": null, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01" },
   "preisgarantieBis": null,
   "erinnerungSonderkuendigung": true,
   "kuendbar": true,
@@ -71,11 +71,11 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 | `bezeichnung` | nein | höchstens 200 Zeichen; leer = die SPA zeigt den Anbieter |
 | `kategorieId` | ja | Standardkategorie oder eigene des Haushalts, sonst Feldfehler `Unbekannt` |
 | `vertragsnummer` | nein | höchstens 100 Zeichen |
-| `waehrung` | ja | Währung aller Beträge des Vertrags ([ADR 0030](../entscheidungen/0030-waehrung-je-haushalt.md)), Schema `Waehrung` (sonst Feldfehler `ErlaubteWaehrung`, `parameter.waehrungen`); die SPA belegt neue Verträge mit der Währung des Haushalts vor. Alle Beträge sind reine Zahlen in dieser Währung, mit höchstens 2 Nachkommastellen (`Digits`) und nicht mehr, als die Währung hat (`Nachkommastellen`, z.&nbsp;B. keine bei `ISK`). Beim [Ändern](#vertrag-ändern) wird nichts umgerechnet |
+| `waehrung` | ja | Währung aller Beträge des Vertrags ([ADR 0030](../entscheidungen/0030-waehrung-je-haushalt.md)), Schema `Waehrung` (sonst Feldfehler `ErlaubteWaehrung`, `parameter.waehrungen`); die SPA belegt neue Verträge mit der Währung des Haushalts vor. Alle Beträge sind Dezimal-Strings ([Geldbeträge](../api.md#geldbeträge-und-datum)) in dieser Währung, mit höchstens 2 Nachkommastellen (`Digits`) und nicht mehr, als die Währung hat (`Nachkommastellen`, z.&nbsp;B. keine bei `ISK`). Beim [Ändern](#vertrag-ändern) wird nichts umgerechnet |
 | `preise` | ja | 1–1200 Einträge `{ gueltigAb, betrag, automatisch }` in beliebiger Reihenfolge, siehe [Preise](#preise) |
 | `zahlweise` | ja | `MONATLICH`, `VIERTELJAEHRLICH`, `HALBJAEHRLICH`, `JAEHRLICH` |
 | `zahlungsweg` | nein | `LASTSCHRIFT`, `KREDITKARTE`, `PAYPAL`, `WERO`, `UEBERWEISUNG`, `DAUERAUFTRAG` |
-| `anteilProzent` | nein | eigener Anteil an einem geteilten Vertrag, z.&nbsp;B. `50` oder `33.3`; leer = 100&nbsp;%. Zahl von 1 bis 100 mit höchstens einer Nachkommastelle (Feldfehler `DecimalMin`, `DecimalMax`, `Digits`). Gespeichert wie eingegeben, auch `100`; die Antwort liefert ihn mit einer Nachkommastelle (`50.0`). Übersichten zählen nur diesen Anteil der Kosten, siehe [Antwort](#antwort) |
+| `anteilProzent` | nein | eigener Anteil an einem geteilten Vertrag, z.&nbsp;B. `"50"` oder `"33.3"`; leer = 100&nbsp;%. Dezimal-String von 1 bis 100 mit höchstens einer Nachkommastelle (Feldfehler `Dezimalzahl`, `DecimalMin`, `DecimalMax`, `Digits`). Gespeichert wie eingegeben, auch `100`; die Antwort liefert ihn mit einer Nachkommastelle (`"50.0"`). Übersichten zählen nur diesen Anteil der Kosten, siehe [Antwort](#antwort) |
 | `einmalkosten` | ja | 0–100 Einträge `{ bezeichnung, betrag, faelligAm }` in beliebiger Reihenfolge, leer `[]`; siehe [Einmalkosten](#einmalkosten) |
 | `preissteigerung` | nein | „Preis steigt regelmäßig“, `null` wenn nicht; siehe [Preissteigerung](#preissteigerung) |
 | `preisgarantieBis` | nein | bis einschließlich dieses Tages erhöht die [Preissteigerung](#preissteigerung) nicht, auch vergangene Termine nicht; auch ohne `preissteigerung` erlaubt (dann nur gespeichert) |
@@ -128,7 +128,7 @@ und es gelten dieselben Regeln (z.&nbsp;B. `PreisNichtVorBeginn`, wenn der Begin
 | kein `gueltigAb` vor `beginn`, auch wenn der Beginn später nach hinten verschoben wird | `PreisNichtVorBeginn` an `preise[i].gueltigAb`, `parameter.beginn` |
 | kein `gueltigAb` nach dem letzten Vertragstag (`gekuendigtZum` bzw. Laufzeitende bei Verlängerung `KEINE`, das frühere; am letzten Tag gilt ein Preis noch), auch wenn die Kündigung später vor bestehende Preise rückt, auch automatische; der Nutzer entfernt sie dann. Ein stornierter Vertrag behält seinen Preis ab `beginn` | `PreisNichtNachVertragsende` an `preise[i].gueltigAb`, `parameter.vertragsende` |
 | der früheste Eintrag gilt genau ab `beginn`, nicht später (davor meldet `PreisNichtVorBeginn`) | `ErsterPreisAbBeginn` an `preise[i].gueltigAb` dieses Eintrags, `parameter.beginn` |
-| `betrag` bei jedem Eintrag, größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Positive` bzw. `Digits` an `preise[i].betrag` |
+| `betrag` bei jedem Eintrag, Dezimal-String größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Dezimalzahl`, `Positive` bzw. `Digits` an `preise[i].betrag` |
 | `betrag` mit höchstens so vielen Nachkommastellen wie die `waehrung` (2, bei `ISK` 0), auch automatische Stufen | `Nachkommastellen` an `preise[i].betrag`, `parameter.stellen` |
 
 Dazu wie bei jedem Datum `PlausiblesDatum` an `preise[i].gueltigAb`. Die Antwort liefert `preise` sortiert nach
@@ -156,7 +156,7 @@ vorab bezahlte Hardware); gleiche Einträge auch (zwei Geräte am selben Tag).
 |---|---|
 | Liste angegeben, höchstens 100 Einträge | `NotNull` bzw. `Size` an `einmalkosten` |
 | `bezeichnung` („Wofür“) angegeben, höchstens 200 Zeichen | `NotNull` bzw. `Size` an `einmalkosten[i].bezeichnung` |
-| `betrag` angegeben, größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Positive` bzw. `Digits` an `einmalkosten[i].betrag` |
+| `betrag` angegeben, Dezimal-String größer 0, höchstens 2 Nachkommastellen | `NotNull`, `Dezimalzahl`, `Positive` bzw. `Digits` an `einmalkosten[i].betrag` |
 | `betrag` mit höchstens so vielen Nachkommastellen wie die `waehrung` | `Nachkommastellen` an `einmalkosten[i].betrag`, `parameter.stellen` |
 | `faelligAm` angegeben | `NotNull` an `einmalkosten[i].faelligAm` |
 
@@ -201,8 +201,8 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 | Feld | Pflicht | Werte und Regeln |
 |---|---|---|
 | `art` | ja | `PROZENT` oder `BETRAG` |
-| `prozent` | bei `PROZENT` | größer 0, höchstens 100, höchstens zwei Nachkommastellen (z.&nbsp;B. `2.75`); die Antwort liefert zwei (`2.50`) |
-| `betrag` | bei `BETRAG` | größer 0, höchstens 2 Nachkommastellen, in der Währung des Vertrags |
+| `prozent` | bei `PROZENT` | Dezimal-String größer 0, höchstens 100, höchstens zwei Nachkommastellen (z.&nbsp;B. `"2.75"`); die Antwort liefert zwei (`"2.50"`) |
+| `betrag` | bei `BETRAG` | Dezimal-String größer 0, höchstens 2 Nachkommastellen, in der Währung des Vertrags |
 | `rhythmus` | ja | `VIERTELJAEHRLICH`, `HALBJAEHRLICH`, `JAEHRLICH`, `ZWEIJAEHRLICH`, `DREIJAEHRLICH` |
 | `naechsteAm` | ja | Datum der nächsten (bzw. ersten) Erhöhung; Anker im Rhythmus wie `beginn` für die Abbuchungen, darf in der Vergangenheit liegen. Die [Vorschau](#vorschau) schlägt `beginn` plus einen Rhythmus vor (`vorschlagNaechsteAm`) |
 
@@ -210,8 +210,8 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 |---|---|
 | `art`, `rhythmus`, `naechsteAm` angegeben | `NotNull` |
 | zur `art` genau der passende Wert (`prozent` bzw. `betrag`), der andere leer | `PassenderWert` an `prozent` bzw. `betrag` |
-| `prozent` größer 0, höchstens 100, zwei Nachkommastellen | `DecimalMin`, `DecimalMax`, `Digits` an `prozent` |
-| `betrag` größer 0, höchstens 2 Nachkommastellen | `Positive`, `Digits` an `betrag` |
+| `prozent` Dezimal-String größer 0, höchstens 100, zwei Nachkommastellen | `Dezimalzahl`, `DecimalMin`, `DecimalMax`, `Digits` an `prozent` |
+| `betrag` Dezimal-String größer 0, höchstens 2 Nachkommastellen | `Dezimalzahl`, `Positive`, `Digits` an `betrag` |
 | `betrag` mit höchstens so vielen Nachkommastellen wie die `waehrung` | `Nachkommastellen` an `betrag`, `parameter.stellen` |
 
 Dazu `PlausiblesDatum` an `naechsteAm` und an `preisgarantieBis`. Jede Stufe, ob gespeichert oder prognostiziert, wird
@@ -230,37 +230,38 @@ ignoriert, ebenso `preissteigerungBetrachtetBis` (Datum oder `null`, siehe
 `von`, siehe [Wieder aufnehmen](#wieder-aufnehmen)) ist
 gespeichert, wird beim Ändern aber nicht als Liste zurückgeschickt, sondern über `unterbrechungIds`.
 Was das Backend sonst berechnet, steht in `berechnet`; das hängt vom heutigen Tag ab und wird beim Ändern
-nicht zurückgeschickt. Alle Beträge, auch die berechneten, sind reine Zahlen in `waehrung`:
+nicht zurückgeschickt. Alle Beträge, auch die berechneten, sind Dezimal-Strings in `waehrung`, mit genau deren
+Nachkommastellen (`"586.80"` in EUR, `"58680"` in ISK):
 
 ```json
 "waehrung": "EUR",
-"betrag": 586.80,
+"betrag": "586.80",
 "betragErrechnet": false,
 "preise": [
-  { "gueltigAb": "2023-01-01", "betrag": 549.00, "art": "FRUEHER", "automatisch": false },
-  { "gueltigAb": "2026-01-01", "betrag": 586.80, "art": "AKTUELL", "automatisch": false }
+  { "gueltigAb": "2023-01-01", "betrag": "549.00", "art": "FRUEHER", "automatisch": false },
+  { "gueltigAb": "2026-01-01", "betrag": "586.80", "art": "AKTUELL", "automatisch": false }
 ],
 "berechnet": {
   "status": "AKTIV",
-  "kostenProMonat": 48.90,
-  "kostenImJahr": 586.80,
+  "kostenProMonat": "48.90",
+  "kostenImJahr": "586.80",
   "kostenImJahrMitPrognose": false,
   "jahr": 2026,
   "eigenerAnteil": null,
-  "einmalkosten": 49.00,
+  "einmalkosten": "49.00",
   "vertragsende": null,
   "aktuellerBeginn": "2023-01-01",
   "wiederaufnahme": null,
-  "naechstePreisaenderung": { "ab": "2027-01-01", "betrag": 601.47, "art": "PROGNOSE" },
+  "naechstePreisaenderung": { "ab": "2027-01-01", "betrag": "601.47", "art": "PROGNOSE" },
   "prognose": [
-    { "ab": "2027-01-01", "betrag": 601.47 },
-    { "ab": "2028-01-01", "betrag": 616.51 },
-    { "ab": "2029-01-01", "betrag": 631.92 }
+    { "ab": "2027-01-01", "betrag": "601.47" },
+    { "ab": "2028-01-01", "betrag": "616.51" },
+    { "ab": "2029-01-01", "betrag": "631.92" }
   ],
   "preisverlauf": [
-    { "ab": "2023-01-01", "betrag": 549.00, "art": "GEZAHLT" },
-    { "ab": "2026-01-01", "betrag": 586.80, "art": "GEZAHLT" },
-    { "ab": "2027-01-01", "betrag": 601.47, "art": "PROGNOSE" },
+    { "ab": "2023-01-01", "betrag": "549.00", "art": "GEZAHLT" },
+    { "ab": "2026-01-01", "betrag": "586.80", "art": "GEZAHLT" },
+    { "ab": "2027-01-01", "betrag": "601.47", "art": "PROGNOSE" },
     …
   ],
   "kuendigung": { "art": "KUENDIGEN_BIS", "kuendigenBis": "2026-11-30", "zum": "2026-12-31", "fristMonate": 1, "dringend": true }
@@ -450,7 +451,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 
 ```json
 { "version": 3, "datum": "2026-09-01", "laufzeitende": null, "verlaengerung": "ZAHLUNGSINTERVALL",
-  "kuendigungsfristMonate": 0, "betrag": 13.99 }
+  "kuendigungsfristMonate": 0, "betrag": "13.99" }
 ```
 
 | Feld | Pflicht | Bedeutung |
@@ -460,7 +461,7 @@ Vertrag wie in der [Antwort](#antwort) (es entsteht kein neuer Vertrag, daher ke
 | `laufzeitende` | nein | neue Mindestlaufzeit, wie beim Ändern auch bei nicht kündbaren Verträgen gespeichert |
 | `verlaengerung` | bei kündbaren | wie beim Anlegen; bei `kuendbar: false` ignoriert |
 | `kuendigungsfristMonate` | nein | 0–24; bei `kuendbar: false` ignoriert |
-| `betrag` | nein | neuer Preis ab `datum` in der Währung des Vertrags, nur wenn er sich ändert (`Positive`, `Digits`; zu viele Nachkommastellen für die Währung: `Nachkommastellen` an `betrag`) |
+| `betrag` | nein | neuer Preis ab `datum` in der Währung des Vertrags als Dezimal-String, nur wenn er sich ändert (`Dezimalzahl`, `Positive`, `Digits`; zu viele Nachkommastellen für die Währung: `Nachkommastellen` an `betrag`) |
 
 **Wirkung:**
 - Liegt zwischen `vertragsende` + 1 und `datum` − 1 mindestens ein Tag, wird das eine Unterbrechung
@@ -505,10 +506,10 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
 ```json
 {
   "laufendeVertraege": 9,
-  "kostenProMonat": { "wert": 202.08, "waehrung": "EUR" },
-  "kostenImJahr": { "wert": 2398.43, "waehrung": "EUR" },
+  "kostenProMonat": { "wert": "202.08", "waehrung": "EUR" },
+  "kostenImJahr": { "wert": "2398.43", "waehrung": "EUR" },
   "kostenImJahrMitPrognose": true,
-  "einmalkostenImJahr": { "wert": 149.00, "waehrung": "EUR" },
+  "einmalkostenImJahr": { "wert": "149.00", "waehrung": "EUR" },
   "umgerechnet": true,
   "unvollstaendig": false,
   "kursVom": "2026-11-27",
@@ -517,7 +518,7 @@ Kopf der Seite „Verträge“, zum heutigen Tag berechnet:
   "hatNichtBegonnene": false,
   "naechsteKuendigungsfristen": [
     { "id": "…", "anbieter": "Musterversicherung AG", "bezeichnung": "Kfz-Versicherung",
-      "betrag": { "wert": 586.80, "waehrung": "EUR" }, "zahlweise": "JAEHRLICH",
+      "betrag": { "wert": "586.80", "waehrung": "EUR" }, "zahlweise": "JAEHRLICH",
       "kuendigenBis": "2026-11-30", "zum": "2026-12-31", "dringend": true }
   ]
 }
@@ -574,10 +575,10 @@ speichern → **200** (ohne `Location`):
 
 ```json
 {
-  "betrag": 13.99,
-  "preise": [{ "gueltigAb": "2024-11-22", "betrag": 13.99, "art": "AKTUELL", "automatisch": false, "neu": false }],
-  "kostenProMonat": 13.99,
-  "eigenerAnteil": { "betrag": 7.00, "kostenProMonat": 7.00 },
+  "betrag": "13.99",
+  "preise": [{ "gueltigAb": "2024-11-22", "betrag": "13.99", "art": "AKTUELL", "automatisch": false, "neu": false }],
+  "kostenProMonat": "13.99",
+  "eigenerAnteil": { "betrag": "7.00", "kostenProMonat": "7.00" },
   "naechstePreisaenderung": null,
   "prognose": [],
   "einmalkosten": null,
@@ -590,8 +591,10 @@ speichern → **200** (ohne `Location`):
   `preissteigerung`, `preisgarantieBis`, `preissteigerungBetrachtetBis`, `kuendbar`, `beginn`, `laufzeitende`, `verlaengerung`,
   `kuendigungsfristMonate`, `gekuendigtZum` und `unterbrechungen` wie beim [Anlegen](#vertrag-anlegen); weitere Felder ignoriert das
   Backend, die SPA kann also das ganze Formular schicken. Die Vorschau rechnet nur innerhalb des Vertrags, alle
-  Beträge der Antwort sind Zahlen in `waehrung`, gerundet auf deren Nachkommastellen; ohne `waehrung` rundet sie auf
-  zwei und prüft `Nachkommastellen` nicht.
+  Beträge der Antwort sind Dezimal-Strings in `waehrung`, gerundet auf deren Nachkommastellen und mit genau so
+  vielen. Ohne `waehrung` rechnet sie in der Währung des Haushalts, mit der die SPA einen neuen Vertrag vorbelegt:
+  Sie rundet darauf und prüft `Nachkommastellen` damit
+  ([ADR 0037](../entscheidungen/0037-dezimalwerte-als-string.md)).
   `kuendbar` ist Pflicht, alle anderen dürfen fehlen, auch
   `beginn` (ohne Beginn ist der Status `AKTIV`, und ohne Laufzeitende ist kein Vertragsende bestimmbar). Ohne
   `beginn` rechnet die Vorschau ohne Preise, weil der früheste ab dem Beginn gilt und spätere sonst rückwirkend
@@ -607,8 +610,8 @@ speichern → **200** (ohne `Location`):
   „Noch offen“); die übrigen werden trotzdem berechnet. **Unvollständige Zeilen** ignoriert die Vorschau: eine
   Preiszeile ohne `gueltigAb` oder `betrag`, Einmalkosten ohne `bezeichnung`, `betrag` oder `faelligAm`, eine Preissteigerung ohne
   `art`, `rhythmus`, `naechsteAm` oder den Wert zur `art` (dann keine Prognose; der Wert der anderen Art zählt
-  nicht). Die Regeln über die Liste (`GueltigAbEindeutig`, `PreisNichtVorBeginn`, `ErsterPreisAbBeginn`, mit
-  `waehrung` auch `Nachkommastellen`, dort zusätzlich an jedem `betrag` der Einmalkosten) gelten für
+  nicht). Die Regeln über die Liste (`GueltigAbEindeutig`, `PreisNichtVorBeginn`, `ErsterPreisAbBeginn`, dazu
+  `Nachkommastellen`, dort zusätzlich an jedem `betrag` der Einmalkosten) gelten für
   die vollständigen Zeilen; `ErsterPreisAbBeginn` also erst mit `beginn` und einer
   vollständigen Zeile.
 - **Antwort**, je Wert wie in `berechnet` eines gespeicherten Vertrags ([Antwort](#antwort)); dieselbe Berechnung,

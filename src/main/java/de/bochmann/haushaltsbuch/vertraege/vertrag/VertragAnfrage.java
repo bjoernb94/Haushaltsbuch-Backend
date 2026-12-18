@@ -15,7 +15,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -36,7 +35,7 @@ record VertragAnfrage(
 		List<@NotNull @Valid VertragPreisAnfrage> preise,
 		@NotNull Zahlweise zahlweise,
 		@Nullable Zahlungsweg zahlungsweg,
-		@Anteil @Nullable BigDecimal anteilProzent,
+		@Anteil @Nullable String anteilProzent,
 		@NotNull @Size(max = Feldlaengen.EINMALKOSTEN) List<@NotNull @Valid VertragEinmalkostenAnfrage> einmalkosten,
 		@Valid @Nullable VertragPreissteigerungAnfrage preissteigerung,
 		@PlausiblesDatum @Nullable LocalDate preisgarantieBis,

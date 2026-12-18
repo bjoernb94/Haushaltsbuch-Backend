@@ -83,8 +83,13 @@ record VertragAntwort(
 		return aus(vertrag, berechnung.werte(vertrag.grundlage()), berechnung.heute().getYear());
 	}
 
-	/** Mit schon berechneten {@code werte} zur {@link Vertrag#grundlage}; {@code jahr} wie {@code berechnet.jahr}. */
-	static VertragAntwort aus(Vertrag vertrag, Vertragswerte werte, int jahr) {
+	/**
+	 * Mit schon berechneten {@code werte} zur {@link Vertrag#grundlage}; {@code jahr} wie {@code berechnet.jahr}.
+	 * Beträge mit den Nachkommastellen der Währung ({@link Vertragswerte#fuerAusgabe}).
+	 */
+	static VertragAntwort aus(Vertrag vertrag, Vertragswerte berechneteWerte, int jahr) {
+		int stellen = vertrag.getWaehrung().nachkommastellen();
+		var werte = berechneteWerte.fuerAusgabe(stellen);
 		// Gespeichert ist alles vollständig, die Werte also gesetzt, wo die API keine null kennt.
 		var berechnet = new VertragBerechnet(
 				werte.status(),
@@ -108,8 +113,10 @@ record VertragAntwort(
 				vertrag.getBezeichnung(), VertragKategorieAntwort.aus(vertrag.getKategorie()), vertrag.getVertragsnummer(),
 				vertrag.getWaehrung(), werte.betrag(), werte.betragErrechnet(), werte.preise().stream().map(VertragPreisAntwort::aus).toList(), vertrag.getZahlweise(), vertrag.getZahlungsweg(),
 				vertrag.getAnteilProzent(),
-				vertrag.getEinmalkosten().stream().map(VertragEinmalkostenAntwort::aus).toList(),
-				VertragPreissteigerungAntwort.aus(vertrag.getPreissteigerung()), vertrag.getPreisgarantieBis(), vertrag.getPreissteigerungBetrachtetBis(),
+				vertrag.getEinmalkosten().stream().map(eintrag -> VertragEinmalkostenAntwort.aus(eintrag, stellen))
+						.toList(),
+				VertragPreissteigerungAntwort.aus(vertrag.getPreissteigerung(), stellen), vertrag.getPreisgarantieBis(),
+				vertrag.getPreissteigerungBetrachtetBis(),
 				vertrag.isErinnerungSonderkuendigung(), vertrag.isKuendbar(), vertrag.getBeginn(), vertrag.getLaufzeitende(), vertrag.getVerlaengerung(),
 				vertrag.getKuendigungsfristMonate(), vertrag.getGekuendigtZum(), vertrag.getNotiz(),
 				vertrag.getUnterbrechungen().stream().map(VertragUnterbrechungAntwort::aus).toList(), berechnet);

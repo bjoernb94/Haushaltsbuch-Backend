@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung;
 
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Abbuchung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
@@ -57,4 +58,23 @@ public record Vertragswerte(
 		List<Prognosepreis> prognose,
 		List<Preispunkt> preisverlauf,
 		Kuendigung kuendigung) {
+
+	/**
+	 * Für die Antwort: alle Beträge, die die API zeigt, mit den Nachkommastellen der Währung
+	 * ({@link Geld#fuerAusgabe}, ADR 0037), z.&nbsp;B. {@code 12500} statt {@code 12500.00} in ISK.
+	 */
+	public Vertragswerte fuerAusgabe(int nachkommastellen) {
+		return new Vertragswerte(status, Geld.fuerAusgabe(betrag, nachkommastellen), betragErrechnet,
+				preise.stream().map(zeile -> zeile.fuerAusgabe(nachkommastellen)).toList(),
+				Geld.fuerAusgabe(kostenProMonat, nachkommastellen), Geld.fuerAusgabe(kostenImJahr, nachkommastellen),
+				abbuchungenImJahr, kostenImJahrMitPrognose, Geld.fuerAusgabe(eigenerAnteilBetrag, nachkommastellen),
+				Geld.fuerAusgabe(eigenerAnteilProMonat, nachkommastellen),
+				Geld.fuerAusgabe(eigenerAnteilImJahr, nachkommastellen),
+				Geld.fuerAusgabe(einmalkosten, nachkommastellen),
+				vertragsende, aktuellerBeginn, wiederaufnahme,
+				naechstePreisaenderung == null ? null : naechstePreisaenderung.fuerAusgabe(nachkommastellen),
+				prognose.stream().map(preis -> preis.fuerAusgabe(nachkommastellen)).toList(),
+				preisverlauf.stream().map(punkt -> punkt.fuerAusgabe(nachkommastellen)).toList(), kuendigung);
+	}
+
 }

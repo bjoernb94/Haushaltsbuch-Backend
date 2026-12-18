@@ -25,10 +25,13 @@ class BetragIntegrationTests {
 	record Anfrage(@NotNull @ErlaubteWaehrung String waehrung) {
 	}
 
+	/** Der Wert als Dezimal-String mit den Nachkommastellen der Währung (ADR 0037). */
 	@Test
-	void jsonMitWertAlsZahl() {
+	void jsonMitWertAlsDezimalString() {
 		assertThat(jsonMapper.writeValueAsString(new Betrag(new BigDecimal("12.3"), Waehrung.EUR)))
-				.isEqualTo("{\"wert\":12.30,\"waehrung\":\"EUR\"}");
+				.isEqualTo("{\"wert\":\"12.30\",\"waehrung\":\"EUR\"}");
+		assertThat(jsonMapper.writeValueAsString(new Betrag(new BigDecimal("12500.00"), Waehrung.ISK)))
+				.isEqualTo("{\"wert\":\"12500\",\"waehrung\":\"ISK\"}");
 	}
 
 	@Test

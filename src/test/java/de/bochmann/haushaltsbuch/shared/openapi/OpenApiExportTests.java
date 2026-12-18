@@ -5,6 +5,8 @@ import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.DecimalMax;
@@ -258,9 +260,14 @@ class OpenApiExportTests {
 						.value("#/components/schemas/VertragAenderung"))
 				.andExpect(jsonPath("$.components.schemas.VertragAenderung.required").value(hasItem("version")))
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.version").doesNotExist())
-				// Beträge im Vertrag sind Zahlen, die Währung steht einmal am Vertrag (ADR 0030).
-				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag.type").value("number"))
-				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.betrag.type").value("number"))
+				// Beträge im Vertrag sind Dezimal-Strings (ADR 0037), die Währung steht einmal am Vertrag (ADR 0030).
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag.type").value("string"))
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag.pattern")
+						.value(Dezimalzahlen.MUSTER))
+				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.betrag.type").value("string"))
+				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.betrag.pattern")
+						.value(Dezimalzahlen.MUSTER))
+				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert.type").value("string"))
 				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung.$ref")
 						.value("#/components/schemas/Waehrung"));
 	}
@@ -382,7 +389,7 @@ class OpenApiExportTests {
 		LocalDate heute = LocalDate.now(clock);
 		String nurPflichtfelder = """
 				{"anbieter": "Streamingdienst", "kategorieId": "%s", "waehrung": "EUR",
-				 "preise": [{"gueltigAb": "%2$s", "betrag": 10}],
+				 "preise": [{"gueltigAb": "%2$s", "betrag": "10"}],
 				 "zahlweise": "MONATLICH", "beginn": "%2$s", "einmalkosten": [], "erinnerungSonderkuendigung": true,
 				 "kuendbar": true%3$s}
 				""";
@@ -393,7 +400,7 @@ class OpenApiExportTests {
 				// Mit Kündigungsfrist, erscheint auch in der Übersicht.
 				", \"laufzeitende\": \"%s\", \"verlaengerung\": \"ZWOELF_MONATE\"".formatted(heute.plusMonths(6)),
 				// Mit Preissteigerung in Prozent (ohne Betrag) und Garantie: Prognose und Preisverlauf.
-				", \"preissteigerung\": {\"art\": \"PROZENT\", \"prozent\": 2.5, \"rhythmus\": \"JAEHRLICH\", \"naechsteAm\": \"%s\"}, \"preisgarantieBis\": \"%s\""
+				", \"preissteigerung\": {\"art\": \"PROZENT\", \"prozent\": \"2.5\", \"rhythmus\": \"JAEHRLICH\", \"naechsteAm\": \"%s\"}, \"preisgarantieBis\": \"%s\""
 						.formatted(heute.plusMonths(2), heute.plusMonths(1)))) {
 			String antwort = mockMvc.perform(post("/api/vertraege").with(csrf()).with(haushalt.anmeldung())
 							.contentType(MediaType.APPLICATION_JSON)
@@ -412,8 +419,8 @@ class OpenApiExportTests {
 				schemas(api), "VertragsuebersichtAntwort");
 		// Die Vorschau eines leeren und eines halb ausgefüllten Formulars: fast alles null.
 		for (String formular : List.of("{\"kuendbar\": true}", """
-				{"kuendbar": true, "zahlweise": "MONATLICH", "anteilProzent": 50,
-				 "preise": [{"betrag": 10}]}""")) {
+				{"kuendbar": true, "zahlweise": "MONATLICH", "anteilProzent": "50",
+				 "preise": [{"betrag": "10"}]}""")) {
 			String vorschau = mockMvc.perform(post("/api/vertraege/vorschau").with(csrf()).with(haushalt.anmeldung())
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(formular))
@@ -459,7 +466,9 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.gueltigAb['x-regeln'][?(@.code == 'PlausiblesDatum')].parameter")
 						.value(contains(Map.of("von", "1900-01-01", "bis", "2199-12-31"))))
 				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][*].code")
-						.value(contains("Digits", "NotNull", "Positive")))
+						.value(contains("Dezimalzahl", "Digits", "NotNull", "Positive")))
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][?(@.code == 'Dezimalzahl')].parameter.muster")
+						.value(contains(Dezimalzahlen.MUSTER)))
 				.andExpect(jsonPath("$.components.schemas.VertragAnfrage.properties.waehrung['x-regeln'][?(@.code == 'ErlaubteWaehrung')].parameter.waehrungen[0]")
 						.value(contains("EUR")))
 				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.betrag['x-regeln'][?(@.code == 'Digits')].parameter.integer")
@@ -477,7 +486,8 @@ class OpenApiExportTests {
 	/**
 	 * Die SPA bereinigt genau die Texte, die das Backend bereinigt (#210). Ob es das tut, ermittelt der Test an Jackson
 	 * selbst: Ein Text mit Leerraum je Feld der Anfrage, ankommen muss er getrimmt ({@code x-bereinigt}), unverändert
-	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. {@code BigDecimal}).
+	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. {@code LocalDate}). Dezimalwerte sind
+	 * Texte (ADR 0037) und werden wie alle bereinigt.
 	 */
 	@Test
 	void jederBereinigteTextIstGekennzeichnet() throws Exception {
@@ -506,7 +516,22 @@ class OpenApiExportTests {
 		}
 
 		assertThat(bereinigt).contains("VertragAnfrage.notiz", "VertragAnfrage.waehrung", "RegistrierungAnfrage.email",
-				"AnmeldungAnfrage.email").doesNotContain("VertragPreisAnfrage.betrag", "AnmeldungAnfrage.passwort");
+				"AnmeldungAnfrage.email", "VertragPreisAnfrage.betrag")
+				.doesNotContain("VertragPreisAnfrage.gueltigAb", "AnmeldungAnfrage.passwort");
+	}
+
+	/**
+	 * Kein Dezimalwert ist eine JSON-Zahl (ADR 0037): In JavaScript und Swift würde er zur Gleitkommazahl. Nur
+	 * Ganzzahlen bleiben Zahlen ({@code integer}).
+	 */
+	@Test
+	void keinDezimalwertIstEineZahl() throws Exception {
+		Map<String, Object> api = beschreibung();
+		List<Object> typen = JsonPath.read(api, "$..type");
+
+		assertThat(typen).isNotEmpty().allSatisfy(typ -> assertThat(typ instanceof List<?> liste ? liste : List.of(typ))
+				.doesNotContain("number"));
+		assertThat(JsonPath.<List<Object>>read(api, "$..format")).doesNotContain("double", "float");
 	}
 
 	/** Nur Anfragen werden bereinigt; in Schemas, die nur in Antworten vorkommen, wäre die Angabe irreführend. */
@@ -545,8 +570,12 @@ class OpenApiExportTests {
 			case Size size -> List.of(liste ? "maxItems" : "maxLength");
 			case Min ignored -> List.of("minimum");
 			case Max ignored -> List.of("maximum");
-			case DecimalMin min -> List.of(min.inclusive() ? "minimum" : "exclusiveMinimum");
-			case DecimalMax max -> List.of(max.inclusive() ? "maximum" : "exclusiveMaximum");
+			// An einem Dezimal-String (ADR 0037) gälten minimum und maximum nicht; die Grenzen stehen nur in x-regeln.
+			case DecimalMin min -> typen(feld).contains("string") ? List.of()
+					: List.of(min.inclusive() ? "minimum" : "exclusiveMinimum");
+			case DecimalMax max -> typen(feld).contains("string") ? List.of()
+					: List.of(max.inclusive() ? "maximum" : "exclusiveMaximum");
+			case Dezimalzahl ignored -> List.of("pattern");
 			case Email email -> ".*".equals(email.regexp()) ? List.of("format") : List.of("format", "pattern");
 			default -> List.of();
 		};

@@ -17,8 +17,8 @@ class SteigerungsangabeTests {
 	private static final BigDecimal EIN_EURO = new BigDecimal("1.00");
 
 	/** Wie die Preissteigerung der Vorschau: Alle Angaben dürfen fehlen. */
-	private record Angabe(Steigerungsart art, BigDecimal prozent, BigDecimal betrag, Erhoehungsrhythmus rhythmus,
-			LocalDate naechsteAm) implements Steigerungsangabe {
+	private record Angabe(Steigerungsart art, BigDecimal prozentAlsZahl, BigDecimal betragAlsZahl,
+			Erhoehungsrhythmus rhythmus, LocalDate naechsteAm) implements Steigerungsangabe {
 	}
 
 	@Test

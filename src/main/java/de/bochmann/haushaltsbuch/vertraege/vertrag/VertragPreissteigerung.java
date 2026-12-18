@@ -35,6 +35,16 @@ record VertragPreissteigerung(
 		betrag = Geld.normiert(betrag);
 	}
 
+	@Override
+	public BigDecimal prozentAlsZahl() {
+		return prozent;
+	}
+
+	@Override
+	public BigDecimal betragAlsZahl() {
+		return betrag;
+	}
+
 	Preissteigerung preissteigerung() {
 		return new Preissteigerung(art, prozent, betrag, rhythmus, naechsteAm);
 	}

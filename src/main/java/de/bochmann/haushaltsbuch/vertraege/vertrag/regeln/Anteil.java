@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 import jakarta.validation.constraints.DecimalMax;
@@ -12,10 +13,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Eigener Anteil an einem geteilten Vertrag in Prozent ({@code anteilProzent}): 1 bis 100 mit höchstens einer
- * Nachkommastelle. Zusammengesetzt wie {@code Preisbetrag}: Feldfehler und OpenAPI zeigen {@code DecimalMin},
- * {@code DecimalMax} und {@code Digits}.
+ * Eigener Anteil an einem geteilten Vertrag in Prozent ({@code anteilProzent}): ein Dezimal-String von 1 bis 100 mit
+ * höchstens einer Nachkommastelle. Zusammengesetzt wie {@code Preisbetrag}: Feldfehler und OpenAPI zeigen
+ * {@code Dezimalzahl}, {@code DecimalMin}, {@code DecimalMax} und {@code Digits}.
  */
+@Dezimalzahl
 @DecimalMin("1")
 @DecimalMax("100")
 @Digits(integer = 3, fraction = 1)

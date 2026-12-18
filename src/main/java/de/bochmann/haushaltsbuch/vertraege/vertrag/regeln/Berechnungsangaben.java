@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Berechnungsgrundlage;
@@ -27,8 +28,8 @@ import java.util.Objects;
 public interface Berechnungsangaben {
 
 	/**
-	 * ISO-Code der Währung aller Beträge, geprüft mit {@code ErlaubteWaehrung}; nur in der Vorschau darf er fehlen,
-	 * dann rechnet sie mit {@link Geld#NACHKOMMASTELLEN}.
+	 * ISO-Code der Währung aller Beträge, geprüft mit {@code ErlaubteWaehrung}. Die Vorschau setzt ohne Angabe die des
+	 * Haushalts ein; fehlt er trotzdem (nur in Tests), rechnet sie mit {@link Geld#NACHKOMMASTELLEN}.
 	 */
 	String waehrung();
 
@@ -41,7 +42,12 @@ public interface Berechnungsangaben {
 
 	Zahlweise zahlweise();
 
-	BigDecimal anteilProzent();
+	/** Dezimal-String, geprüft mit {@link Anteil}. */
+	String anteilProzent();
+
+	default BigDecimal anteilProzentAlsZahl() {
+		return Dezimalzahlen.wert(anteilProzent());
+	}
 
 	List<? extends Einmalkostenangabe> einmalkosten();
 
@@ -100,7 +106,7 @@ public interface Berechnungsangaben {
 		return new Berechnungsgrundlage(daten(), preise.isEmpty() ? null : new Preisliste(preise),
 				new Preisprognose(preissteigerung() == null ? null : preissteigerung().regel(), preisgarantieBis(),
 						preissteigerungBetrachtetBis(), nachkommastellen()),
-				Anteil.aus(anteilProzent()),
+				Anteil.aus(anteilProzentAlsZahl()),
 				einmalkosten.stream().filter(Objects::nonNull).filter(Einmalkostenangabe::vollstaendig)
 						.map(Einmalkostenangabe::einmalkostenFuerBerechnung).toList());
 	}

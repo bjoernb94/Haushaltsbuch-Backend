@@ -20,7 +20,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -91,9 +90,9 @@ class VertragsregelnSpeichernTests {
 	 */
 	@Test
 	void anlegen() {
-		var preise = List.of(new VertragPreisAnfrage(beginn.plusMonths(6), geld("12.00"), null),
-				new VertragPreisAnfrage(beginn.minusMonths(1), geld("9.00"), null),
-				new VertragPreisAnfrage(beginn.plusMonths(6), geld("13.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(beginn.plusMonths(6), "12.00", null),
+				new VertragPreisAnfrage(beginn.minusMonths(1), "9.00", null),
+				new VertragPreisAnfrage(beginn.plusMonths(6), "13.00", null));
 
 		assertThat(verstoesse(() -> imHaushalt(() -> service.anlegen(abo(preise, List.of(), null,
 				beginn.minusDays(1), null))))).containsExactly(
@@ -107,9 +106,9 @@ class VertragsregelnSpeichernTests {
 	@Test
 	void aendern() {
 		var vertrag = imHaushalt(() -> service.anlegen(abo()));
-		var preise = List.of(new VertragPreisAnfrage(beginn.plusMonths(6), geld("13.00"), null),
-				new VertragPreisAnfrage(beginn.plusMonths(6), geld("14.00"), null),
-				new VertragPreisAnfrage(beginn, geld("10.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(beginn.plusMonths(6), "13.00", null),
+				new VertragPreisAnfrage(beginn.plusMonths(6), "14.00", null),
+				new VertragPreisAnfrage(beginn, "10.00", null));
 
 		assertThat(verstoesse(() -> imHaushalt(() -> service.aendern(vertrag.id(), aenderung(vertrag.version(),
 				abo(preise, List.of(), null, null, null), List.of())))))
@@ -158,7 +157,7 @@ class VertragsregelnSpeichernTests {
 	 */
 	@Test
 	void automatischePreise() {
-		var steigerung = new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, geld("1.00"),
+		var steigerung = new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, "1.00",
 				Erhoehungsrhythmus.JAEHRLICH, heute.plusMonths(1));
 		var vertrag = imHaushalt(() -> service.anlegen(abo(VertragServiceTests.preis(beginn, "10.00"), List.of(),
 				steigerung, null, null)));
@@ -173,7 +172,7 @@ class VertragsregelnSpeichernTests {
 						UPDATE vertrag SET preissteigerung_naechste_am = :termin, preissteigerung_betrachtet_bis = NULL
 						WHERE id = :id""")
 				.param("termin", termin).param("id", vertrag.id()).update();
-		var faellig = new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, geld("1.00"),
+		var faellig = new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, "1.00",
 				Erhoehungsrhythmus.JAEHRLICH, termin);
 
 		// Unverändert zurückgeschickt, wie die SPA es tut.
