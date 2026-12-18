@@ -39,13 +39,14 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0027](0027-fehlercodes-in-der-openapi.md)           | Fehlercodes je Endpunkt in der OpenAPI                | angenommen |
 | [0028](0028-ereignisse-synchron.md)                  | Ereignisse zwischen Modulen synchron in der Transaktion | angenommen |
 | [0029](0029-restzeit-der-sitzung-als-header.md)      | Restzeit der Sitzung als Header, `/actuator` ohne Session (Backend und Frontend) | angenommen |
-| [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt (Backend und Frontend) | angenommen |
+| [0030](0030-waehrung-je-haushalt.md)                 | Währung je Haushalt, Ausnahmen je Fachobjekt (Backend und Frontend) | angenommen, Beträge als JSON-Zahl ersetzt durch [0037](0037-dezimalwerte-als-string.md) |
 | [0031](0031-wechselkurse-nur-im-cache.md)            | Wechselkurse der EZB nur im Cache                     | angenommen |
 | [0032](0032-registrierung-in-zwei-schritten.md)      | Registrierung in zwei Schritten, Nutzer ohne Haushalt (Backend und Frontend) | angenommen, Erkennen von Schritt 2 ersetzt durch [0034](0034-haushalt-als-eine-ressource.md) |
 | [0033](0033-summen-in-der-haushaltswaehrung.md)      | Summen in der Haushaltswährung, Anpassung beim Währungswechsel | angenommen |
 | [0034](0034-haushalt-als-eine-ressource.md)         | Haushalt als eine Ressource mit einer Version (Backend und Frontend) | angenommen |
 | [0035](0035-modul-anmeldung.md)                      | Modul `anmeldung`, `shared` mit benannten Schnittstellen | angenommen |
 | [0036](0036-sprache-und-format-am-nutzer.md)         | Sprache und Format am Nutzer (Backend und Frontend)   | angenommen |
+| [0037](0037-dezimalwerte-als-string.md)              | Dezimalwerte in der API als String (Backend und Frontend) | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

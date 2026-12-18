@@ -1,7 +1,8 @@
 # 0030 Währung je Haushalt, Ausnahmen je Fachobjekt
 
 **Status:** angenommen, 2026-12-11 ([#221](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/221),
-Frontend [#216](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/216))
+Frontend [#216](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/216)); Beträge als JSON-Zahl ersetzt durch
+[0037](0037-dezimalwerte-als-string.md)
 
 ## Kontext
 

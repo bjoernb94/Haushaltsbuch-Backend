@@ -8,8 +8,8 @@ import java.util.Objects;
  * einzelner Objekte in Übersichten und Listen. Innerhalb eines Objekts sind Beträge reine Zahlen ({@link Geld}), die
  * Währung steht einmal am Objekt.
  * <ul>
- *   <li><b>JSON:</b> {@code {"wert": 12.34, "waehrung": "EUR"}}; der Wert ist eine Zahl. Reiner Ausgabetyp, keine
- *   Eingabe und nicht gespeichert.</li>
+ *   <li><b>JSON:</b> {@code {"wert": "12.34", "waehrung": "EUR"}}; der Wert ist ein Dezimal-String (ADR 0037).
+ *   Reiner Ausgabetyp, keine Eingabe und nicht gespeichert.</li>
  *   <li><b>Rechnen:</b> nur mit Beträgen derselben Währung; Summen über Objekte in verschiedenen Währungen rechnen
  *   in die Haushaltswährung um ({@code shared.wechselkurse}). Werte dürfen negativ und ungerundet sein
  *   (Zwischenergebnisse, ADR 0011).</li>
@@ -17,11 +17,14 @@ import java.util.Objects;
  */
 public record Betrag(BigDecimal wert, Waehrung waehrung) {
 
-	/** Ergänzt fehlende Nachkommastellen ({@link Geld#normiert}), damit gleiche Beträge gleich sind. */
+	/**
+	 * Mit den Nachkommastellen der Währung ({@link Geld#fuerAusgabe}), damit gleiche Beträge gleich sind und die
+	 * Antwort sie so zeigt.
+	 */
 	public Betrag {
 		Objects.requireNonNull(wert, "wert");
 		Objects.requireNonNull(waehrung, "waehrung");
-		wert = Geld.normiert(wert);
+		wert = Geld.fuerAusgabe(wert, waehrung.nachkommastellen());
 	}
 
 	public static Betrag nullIn(Waehrung waehrung) {

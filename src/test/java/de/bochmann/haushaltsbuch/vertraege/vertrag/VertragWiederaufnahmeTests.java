@@ -104,7 +104,7 @@ class VertragWiederaufnahmeTests {
 
 	private VertragAntwort wiederaufnehmen(VertragAntwort vertrag, LocalDate datum, BigDecimal betrag) {
 		return imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(vertrag.version(),
-				datum, null, Verlaengerung.ZAHLUNGSINTERVALL, 0, betrag)));
+				datum, null, Verlaengerung.ZAHLUNGSINTERVALL, 0, betrag == null ? null : betrag.toPlainString())));
 	}
 
 	/** Die Angaben von {@code anfrage} als Änderung, die nur die Unterbrechungen mit diesen IDs behält. */
@@ -286,8 +286,8 @@ class VertragWiederaufnahmeTests {
 	/** Ein eingetragener Preis nach dem Vertragsende ist ungültig, am Tag der Wiederaufnahme also nur in Altdaten. */
 	@Test
 	void eingetragenerPreisAmDatumBleibtEindeutig() {
-		var preise = List.of(new VertragPreisAnfrage(beginn, geld("10.00"), null),
-				new VertragPreisAnfrage(wieder, geld("11.00"), null));
+		var preise = List.of(new VertragPreisAnfrage(beginn, "10.00", null),
+				new VertragPreisAnfrage(wieder, "11.00", null));
 		var vertrag = anlegen(abo(true, null, preise, null));
 		gekuendigtInAltdaten(vertrag.id(), ende);
 
@@ -306,12 +306,12 @@ class VertragWiederaufnahmeTests {
 				a.laufzeitende(), a.verlaengerung(), a.kuendigungsfristMonate(), a.gekuendigtZum(), a.notiz()));
 
 		feldfehler(() -> wiederaufnehmen(vertrag, wieder, geld("12.50")), "betrag", "Nachkommastellen");
-		assertThat(wiederaufnehmen(vertrag, wieder, geld("12")).betrag()).isEqualTo(geld("12.00"));
+		assertThat(wiederaufnehmen(vertrag, wieder, geld("12")).betrag()).isEqualTo(new BigDecimal("12"));
 	}
 
 	/** Jährlich +1 € ab dem Monat nach dem Ende: Der Termin fällt in die Unterbrechung oder auf die Wiederaufnahme. */
 	private VertragPreissteigerungAnfrage steigerungAb(LocalDate naechsteAm) {
-		return new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, geld("1.00"),
+		return new VertragPreissteigerungAnfrage(Steigerungsart.BETRAG, null, "1.00",
 				Erhoehungsrhythmus.JAEHRLICH, naechsteAm);
 	}
 
@@ -349,7 +349,7 @@ class VertragWiederaufnahmeTests {
 		var laufend = anlegen(anfrage);
 		assertThat(laufend.preise()).extracting(VertragPreisAntwort::automatisch).containsExactly(false, true);
 		var preise = laufend.preise().stream()
-				.map(preis -> new VertragPreisAnfrage(preis.gueltigAb(), preis.betrag(), preis.automatisch()))
+				.map(preis -> new VertragPreisAnfrage(preis.gueltigAb(), preis.betrag().toPlainString(), preis.automatisch()))
 				.toList();
 		var gekuendigt = new VertragAnfrage(anfrage.anbieter(), null, anfrage.kategorieId(), null, "EUR", preise,
 				anfrage.zahlweise(), null, null, List.of(), anfrage.preissteigerung(), null, true, true, beginn, null,
@@ -435,14 +435,15 @@ class VertragWiederaufnahmeTests {
 	void vorschauRechnetMitDenUnterbrechungen() {
 		var unterbrechung = new VertragVorschauUnterbrechung(ende.plusDays(1), heute.plusMonths(1).minusDays(1),
 				Unterbrechungsart.KUENDIGUNG);
-		var ohne = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(beginn, geld("10.00"), null)),
+		var ohne = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(beginn, "10.00", null)),
 				Zahlweise.MONATLICH, null, null, null, null, null, true, beginn, null, Verlaengerung.ZWOELF_MONATE, 0,
 				null, null);
 		var mitUnterbrechung = new VertragVorschauAnfrage(null, ohne.preise(), ohne.zahlweise(), null, null, null, null, null,
 				true, beginn, null, Verlaengerung.ZWOELF_MONATE, 0, null, List.of(unterbrechung));
 
-		assertThat(vorschauService.vorschau(ohne).kuendigung().art()).isEqualTo(Kuendigungsart.KUENDIGEN_BIS);
-		var vorschau = vorschauService.vorschau(mitUnterbrechung);
+		assertThat(imHaushalt(() -> vorschauService.vorschau(ohne)).kuendigung().art())
+				.isEqualTo(Kuendigungsart.KUENDIGEN_BIS);
+		var vorschau = imHaushalt(() -> vorschauService.vorschau(mitUnterbrechung));
 		assertThat(vorschau.kuendigung().art()).isEqualTo(Kuendigungsart.WIEDER_AB);
 		assertThat(vorschau.kuendigung().zum()).isEqualTo(heute.plusMonths(1));
 		assertThat(vorschau.naechstePreisaenderung()).isNull();

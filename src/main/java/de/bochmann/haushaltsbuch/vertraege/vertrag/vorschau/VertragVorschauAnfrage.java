@@ -17,7 +17,6 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -34,7 +33,7 @@ public record VertragVorschauAnfrage(
 		@Size(max = Preisangabe.HOECHSTENS)
 		@Nullable List<@Valid VertragVorschauPreis> preise,
 		@Nullable Zahlweise zahlweise,
-		@Anteil @Nullable BigDecimal anteilProzent,
+		@Anteil @Nullable String anteilProzent,
 		@Size(max = Feldlaengen.EINMALKOSTEN) @Nullable List<@Valid VertragVorschauEinmalkosten> einmalkosten,
 		@Valid @Nullable VertragVorschauPreissteigerung preissteigerung,
 		@PlausiblesDatum @Nullable LocalDate preisgarantieBis,
@@ -61,9 +60,16 @@ public record VertragVorschauAnfrage(
 						.map(unterbrechung -> unterbrechung != null && unterbrechung.vollstaendig()
 								? unterbrechung.unterbrechung() : null).toList(),
 				einmalkosten == null ? List.of() : einmalkosten.stream()
-						.map(eintrag -> eintrag == null ? null : eintrag.betrag()).toList(),
+						.map(eintrag -> eintrag == null ? null : eintrag.betragAlsZahl()).toList(),
 				waehrung == null ? null : Waehrung.aus(waehrung),
 				true);
+	}
+
+	/** Dieselben Formularwerte in {@code waehrung}. */
+	VertragVorschauAnfrage mitWaehrung(String waehrung) {
+		return new VertragVorschauAnfrage(waehrung, preise, zahlweise, anteilProzent, einmalkosten, preissteigerung,
+				preisgarantieBis, preissteigerungBetrachtetBis, kuendbar, beginn, laufzeitende, verlaengerung,
+				kuendigungsfristMonate, gekuendigtZum, unterbrechungen);
 	}
 
 	/** Nur die vollständigen, sortiert nach {@code von}. */

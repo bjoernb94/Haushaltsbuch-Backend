@@ -7,7 +7,6 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Feldlaengen;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -16,11 +15,11 @@ import java.time.LocalDate;
  */
 record VertragEinmalkostenAnfrage(
 		@NotNull @Size(max = Feldlaengen.BEZEICHNUNG) String bezeichnung,
-		@NotNull @Preisbetrag BigDecimal betrag,
+		@NotNull @Preisbetrag String betrag,
 		@NotNull @PlausiblesDatum LocalDate faelligAm) implements Einmalkostenangabe {
 
 	VertragEinmalkosten einmalkosten() {
-		return new VertragEinmalkosten(bezeichnung, betrag, faelligAm);
+		return new VertragEinmalkosten(bezeichnung, betragAlsZahl(), faelligAm);
 	}
 
 }

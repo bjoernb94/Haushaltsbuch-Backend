@@ -50,25 +50,25 @@ class VertragVorschauControllerTests {
 	void vorschauMitZeilen() throws Exception {
 		mockMvc.perform(vorschau("""
 						{"kuendbar": true, "zahlweise": "MONATLICH", "beginn": "2025-01-01",
-						 "preise": [{"gueltigAb": "2025-01-01", "betrag": 10.00},
+						 "preise": [{"gueltigAb": "2025-01-01", "betrag": "10.00"},
 						            {"gueltigAb": "2027-01-01", "betrag": null}, {"gueltigAb": "2027-01-01", "betrag": null},
-						            {"gueltigAb": null, "betrag": 11.00}],
+						            {"gueltigAb": null, "betrag": "11.00"}],
 						 "einmalkosten": [{"bezeichnung": "Router", "betrag": null, "faelligAm": null}],
 						 "preissteigerung": {"art": "BETRAG", "rhythmus": "JAEHRLICH"}}
 						"""))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.betrag").value(10.00))
+				.andExpect(jsonPath("$.betrag").value("10.00"))
 				.andExpect(jsonPath("$.preise", hasSize(1)))
 				.andExpect(jsonPath("$.preise[0].art").value("AKTUELL"))
-				.andExpect(jsonPath("$.kostenProMonat").value(10.00))
+				.andExpect(jsonPath("$.kostenProMonat").value("10.00"))
 				.andExpect(jsonPath("$.einmalkosten").doesNotExist())
 				.andExpect(jsonPath("$.prognose", hasSize(0)));
 
 		mockMvc.perform(vorschau("""
 						{"kuendbar": true,
-						 "preise": [{"gueltigAb": "2027-01-01", "betrag": 0.00}],
-						 "einmalkosten": [{"bezeichnung": "Router", "betrag": 5.001}],
-						 "preissteigerung": {"art": "PROZENT", "prozent": 101}}
+						 "preise": [{"gueltigAb": "2027-01-01", "betrag": "0.00"}],
+						 "einmalkosten": [{"bezeichnung": "Router", "betrag": "5.001"}],
+						 "preissteigerung": {"art": "PROZENT", "prozent": "101"}}
 						"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
@@ -79,10 +79,10 @@ class VertragVorschauControllerTests {
 
 		mockMvc.perform(vorschau("""
 						{"kuendbar": true, "beginn": "2025-01-01",
-						 "preise": [{"gueltigAb": null, "betrag": 9.00},
-						            {"gueltigAb": "2025-01-01", "betrag": 10.00},
-						            {"gueltigAb": "2025-01-01", "betrag": 11.00}],
-						 "preissteigerung": {"art": "PROZENT", "betrag": 1.00}}
+						 "preise": [{"gueltigAb": null, "betrag": "9.00"},
+						            {"gueltigAb": "2025-01-01", "betrag": "10.00"},
+						            {"gueltigAb": "2025-01-01", "betrag": "11.00"}],
+						 "preissteigerung": {"art": "PROZENT", "betrag": "1.00"}}
 						"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[0].feld").value("preise[2].gueltigAb"))
@@ -98,8 +98,8 @@ class VertragVorschauControllerTests {
 	@Test
 	void vorschauErsterPreisAbBeginn() throws Exception {
 		String preise = """
-				"preise": [{"gueltigAb": null, "betrag": 10.00},
-				           {"gueltigAb": "2025-06-01", "betrag": 11.00}]""";
+				"preise": [{"gueltigAb": null, "betrag": "10.00"},
+				           {"gueltigAb": "2025-06-01", "betrag": "11.00"}]""";
 
 		mockMvc.perform(vorschau("{\"kuendbar\": true, \"zahlweise\": \"MONATLICH\", " + preise + "}"))
 				.andExpect(status().isOk())
@@ -144,8 +144,8 @@ class VertragVorschauControllerTests {
 	void vorschauPreisNichtNachVertragsende() throws Exception {
 		String vertrag = """
 				{"kuendbar": true, "zahlweise": "MONATLICH", "beginn": "2025-01-01", "gekuendigtZum": "2025-06-30",
-				 "preise": [{"gueltigAb": "2025-01-01", "betrag": 10.00},
-				            {"gueltigAb": "%s", "betrag": 11.00}]}
+				 "preise": [{"gueltigAb": "2025-01-01", "betrag": "10.00"},
+				            {"gueltigAb": "%s", "betrag": "11.00"}]}
 				""";
 
 		mockMvc.perform(vorschau(vertrag.formatted("2025-06-30")))

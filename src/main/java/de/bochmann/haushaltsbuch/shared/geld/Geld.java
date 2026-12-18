@@ -11,10 +11,11 @@ import java.math.RoundingMode;
  * <ul>
  *   <li><b>Datenbank:</b> {@code NUMERIC(19, 2)} für alle Währungen; Werte haben immer zwei Nachkommastellen
  *   ({@link #normiert}), auch gerundete einer Währung ohne (ISK: {@code 12500.00}).</li>
- *   <li><b>Validierung:</b> Request-DTOs prüfen Wertfelder mit
- *   {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)}, Preise u.&nbsp;ä. mit
- *   {@link Preisbetrag} (dasselbe plus {@code @Positive}); die Stellen der Währung prüft die Aggregatregel des Objekts
- *   ({@link Nachkommastellen}).</li>
+ *   <li><b>Anfrage:</b> Wertfelder sind Dezimal-Strings ({@link Dezimalzahl}, ADR 0037), Preise u.&nbsp;ä. mit
+ *   {@link Preisbetrag} (dazu {@code @Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)} und
+ *   {@code @Positive}); die Stellen der Währung prüft die Aggregatregel des Objekts ({@link Nachkommastellen}).</li>
+ *   <li><b>Antwort:</b> Dezimal-Strings ({@link DezimalzahlAusgabe}) mit den Nachkommastellen der Währung
+ *   ({@link #fuerAusgabe}).</li>
  * </ul>
  */
 public final class Geld {
@@ -41,6 +42,15 @@ public final class Geld {
 	 */
 	public static BigDecimal normiert(BigDecimal wert) {
 		return wert != null && wert.scale() < NACHKOMMASTELLEN ? wert.setScale(NACHKOMMASTELLEN) : wert;
+	}
+
+	/**
+	 * Für Antworten (ADR 0037): genau mit {@code nachkommastellen}, denen der Währung, z.&nbsp;B. 12.5 → 12.50 in EUR,
+	 * 12500.00 → 12500 in ISK. Ohne Rundung: Eingaben haben nach den Regeln nicht mehr Stellen, berechnete Werte sind
+	 * schon gerundet; hat ein Wert doch mehr, bleibt er, wie er ist. {@code null} bleibt {@code null}.
+	 */
+	public static BigDecimal fuerAusgabe(BigDecimal wert, int nachkommastellen) {
+		return wert != null && hatHoechstens(wert, nachkommastellen) ? wert.setScale(nachkommastellen) : wert;
 	}
 
 	/**

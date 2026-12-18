@@ -2,6 +2,8 @@ package de.bochmann.haushaltsbuch.shared.openapi;
 
 import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
+import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahl;
+import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import io.swagger.v3.core.converter.AnnotatedType;
@@ -9,6 +11,7 @@ import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
@@ -17,6 +20,7 @@ import jakarta.validation.metadata.PropertyDescriptor;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.util.Collection;
@@ -45,6 +49,9 @@ import java.util.Map;
  *   neben {@code @NotEmpty} (dort gilt 1). Eine 0 sagt nichts und entfällt.</li>
  *   <li>{@code pattern} bei {@code @Email(regexp = …)}: springdoc setzt nur {@code format: email}.</li>
  *   <li>Ein {@code String} mit {@link ErlaubteWaehrung} verweist auf das Schema {@link Waehrung}, siehe dort.</li>
+ *   <li>Dezimalwerte sind Dezimal-Strings (ADR 0037): ein {@code BigDecimal} (Antworten) als {@code type: string} mit
+ *   {@code pattern}, ein {@code String} mit {@link Dezimalzahl} (Anfragen) mit demselben {@code pattern} und ohne
+ *   {@code minimum}/{@code maximum}.</li>
  * </ul>
  */
 @Component
@@ -71,8 +78,11 @@ class Regelbeschreibung implements ModelConverter {
 		if (!kette.hasNext()) {
 			return null;
 		}
-		Schema<?> schema = kette.next().resolve(typ, context, kette);
 		Class<?> klasse = Json.mapper().constructType(typ.getType()).getRawClass();
+		if (klasse == BigDecimal.class) {
+			return new StringSchema().pattern(Dezimalzahlen.MUSTER);
+		}
+		Schema<?> schema = kette.next().resolve(typ, context, kette);
 		if (schema != null && klasse.getName().startsWith(EIGENE) && !klasse.isEnum()) {
 			Schema<?> modell = schema.get$ref() != null && schema.get$ref().startsWith(SCHEMAS)
 					? context.getDefinedModels().get(schema.get$ref().substring(SCHEMAS.length()))
@@ -158,6 +168,26 @@ class Regelbeschreibung implements ModelConverter {
 				.filter(regexp -> !".*".equals(regexp))
 				.findFirst()
 				.ifPresent(feld::setPattern);
+		constraints.stream()
+				.map(ConstraintDescriptor::getAnnotation)
+				.filter(Dezimalzahl.class::isInstance)
+				.findFirst()
+				.ifPresent(dezimalzahl -> alsDezimalzahl(feld, ((Dezimalzahl) dezimalzahl).muster()));
+	}
+
+	/**
+	 * Ein Dezimal-String ({@link Dezimalzahl}): Grenzen aus {@code DecimalMin}, {@code DecimalMax} und
+	 * {@code Positive} setzt springdoc als {@code minimum}/{@code maximum}, die JSON Schema nur auf Zahlen anwendet; sie
+	 * entfallen, die SPA findet sie in {@value #REGELN}.
+	 */
+	private static void alsDezimalzahl(Schema<?> feld, String muster) {
+		feld.setPattern(muster);
+		feld.setMinimum(null);
+		feld.setMaximum(null);
+		feld.setExclusiveMinimum(null);
+		feld.setExclusiveMaximum(null);
+		feld.setExclusiveMinimumValue(null);
+		feld.setExclusiveMaximumValue(null);
 	}
 
 	/** Sortiert, damit die eingecheckte Datei nicht von der Reihenfolge der Metadaten abhängt. */

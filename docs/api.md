@@ -260,7 +260,7 @@ meint.
 | `code`                 | Status | Bedeutung                                                     |
 |------------------------|--------|---------------------------------------------------------------|
 | `VALIDIERUNG`          | 400    | Ungültige Felder im Request-Body, siehe `felder`              |
-| `ANFRAGE_UNGUELTIG`    | 400    | Request nicht lesbar (kaputtes JSON, unbekannter Enum-Wert …) |
+| `ANFRAGE_UNGUELTIG`    | 400    | Request nicht lesbar (kaputtes JSON, unbekannter Enum-Wert, Zahl statt Text …) |
 | `NICHT_ANGEMELDET`     | 401    | Keine oder abgelaufene Anmeldung                              |
 | `KEIN_ZUGRIFF`         | 403    | Keine Berechtigung, z.&nbsp;B. Komponente nicht gebucht       |
 | `CSRF_TOKEN_UNGUELTIG` | 403    | CSRF-Token fehlt oder ist ungültig                            |
@@ -333,16 +333,31 @@ das Schema `Waehrung` verweist (siehe [Geldbeträge](#geldbeträge-und-datum)), 
 
 ## Geldbeträge und Datum
 
+**Dezimalwerte** (Beträge, Prozente, Anteile) sind in Anfragen und Antworten **Dezimal-Strings**, keine JSON-Zahlen,
+damit kein Client sie als Gleitkommazahl liest ([ADR 0037](entscheidungen/0037-dezimalwerte-als-string.md)):
+`"1234.50"` statt `1234.5`. Kanonische Form: Punkt als Dezimaltrenner, keine Tausendertrennzeichen, kein Exponent,
+optional `-`, also das Muster `^-?[0-9]+(\.[0-9]+)?$`; es steht in der OpenAPI als `pattern` an jedem Dezimalfeld und
+in Anfragen als Feldregel `Dezimalzahl` in `x-regeln`. Ganzzahlen (`version`, `kuendigungsfristMonate` …) bleiben
+JSON-Zahlen.
+
+- **In Anfragen** darf ein Dezimalwert weniger Nachkommastellen haben als erlaubt (`"12.5"` für 12,50&nbsp;EUR).
+  Ein String in anderer Form ist der Feldfehler `Dezimalzahl` (Parameter `muster`), allein, ohne die übrigen Regeln
+  des Felds. Eine JSON-Zahl ist **400** `ANFRAGE_UNGUELTIG`, ebenso eine Zahl oder ein Wahrheitswert in jedem
+  anderen Textfeld. Leerraum am Anfang und Ende entfernt das Backend wie bei allen Texten (`x-bereinigt`), ein leerer
+  String ist `null`.
+- **In Antworten** haben Beträge genau die Nachkommastellen ihrer Währung (`"12.50"` in EUR, `"12500"` in `ISK`),
+  Prozente und Anteile ihre festen Stellen (`"50.0"`, `"2.50"`).
+
 Die Währung steht einmal am Fachobjekt (z.&nbsp;B. `waehrung` am Vertrag), nicht an jedem Betrag
 ([ADR 0030](entscheidungen/0030-waehrung-je-haushalt.md)):
 
-- **Innerhalb eines Fachobjekts** sind alle Beträge reine JSON-Zahlen in seiner Währung, eingegebene wie berechnete
-  (`"betrag": 12.34`). Summen und andere Berechnungen macht das Backend, die SPA formatiert nur.
+- **Innerhalb eines Fachobjekts** sind alle Beträge reine Dezimalwerte in seiner Währung, eingegebene wie berechnete
+  (`"betrag": "12.34"`). Summen und andere Berechnungen macht das Backend, die SPA formatiert nur.
 - **Außerhalb eines Fachobjekts**, in Übersichten und Listen über mehrere Objekte, haben Beträge Wert und Währung
   (Schema `Betrag`, nur in Antworten):
 
   ```json
-  { "wert": 12.34, "waehrung": "EUR" }
+  { "wert": "12.34", "waehrung": "EUR" }
   ```
 
   Summen über Objekte stehen in der Währung des Haushalts: Beträge in einer anderen rechnet das Backend beim Lesen
@@ -353,14 +368,16 @@ Die Währung steht einmal am Fachobjekt (z.&nbsp;B. `waehrung` am Vertrag), nich
   `DKK`, `SEK`, `NOK`, `PLN`, `CZK`, `HUF`, `RON`, `ISK`, `TRY`. Jeder Haushalt hat eine Währung, die neue Fachobjekte
   vorbelegt; gespeichert wird die des Objekts, ein Wechsel des Haushalts ändert nichts Bestehendes.
 - **Nachkommastellen** je Währung nach ISO 4217: 2, bei `ISK` 0. Werte haben höchstens so viele und dürfen negativ
-  sein, wo nichts anderes steht; im JSON stehen sie immer mit zwei Nachkommastellen (`12500.00`). Mehr als 2 lehnt die
-  Feldregel `Digits` ab, mehr als die Währung hat die Regel `Nachkommastellen` des Objekts (Parameter `stellen`).
+  sein, wo nichts anderes steht; in Antworten stehen sie mit genau so vielen (siehe oben). Mehr als 2 lehnt die
+  Feldregel `Digits` ab, mehr als die Währung hat die Regel `Nachkommastellen` des Objekts (Parameter `stellen`);
+  gerundet wird eine Eingabe nie.
   Wechselt ein Objekt seine Währung, passt das Backend seine Beträge an deren Stellen an (kaufmännisch gerundet, nicht
   umgerechnet: aus 12,50 EUR werden 13 ISK), statt sie abzulehnen.
 - **Rundung:** Berechnete Beträge rechnet das Backend ungerundet und rundet erst bei der Ausgabe kaufmännisch auf die
   Stellen der Währung (2,345 → 2,35); verbindlich ist nur der Betrag je Abbuchung, umgerechnete Werte und Summen
   können um wenige Cent abweichen ([ADR 0011](entscheidungen/0011-rundung-von-geldbetraegen.md)).
 - Ungültige Werte erscheinen in `felder`, z.&nbsp;B.
+  `{ "feld": "preise[0].betrag", "code": "Dezimalzahl", "parameter": { "muster": "^-?[0-9]+(\\.[0-9]+)?$" } }`,
   `{ "feld": "preise[0].betrag", "code": "Digits", "parameter": { "integer": 17, "fraction": 2 } }`,
   `{ "feld": "preise[0].betrag", "code": "Positive", "parameter": {} }`,
   `{ "feld": "preise[0].betrag", "code": "Nachkommastellen", "parameter": { "stellen": 0 } }` oder

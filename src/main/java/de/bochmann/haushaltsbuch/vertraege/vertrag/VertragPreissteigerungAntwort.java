@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
 import org.jspecify.annotations.Nullable;
@@ -15,9 +16,11 @@ record VertragPreissteigerungAntwort(
 		Erhoehungsrhythmus rhythmus,
 		LocalDate naechsteAm) {
 
-	static @Nullable VertragPreissteigerungAntwort aus(@Nullable VertragPreissteigerung steigerung) {
+	/** @param nachkommastellen die der Währung des Vertrags, für {@code betrag} ({@link Geld#fuerAusgabe}) */
+	static @Nullable VertragPreissteigerungAntwort aus(@Nullable VertragPreissteigerung steigerung,
+			int nachkommastellen) {
 		return steigerung == null ? null : new VertragPreissteigerungAntwort(steigerung.art(), steigerung.prozent(),
-				steigerung.betrag(), steigerung.rhythmus(), steigerung.naechsteAm());
+				Geld.fuerAusgabe(steigerung.betrag(), nachkommastellen), steigerung.rhythmus(), steigerung.naechsteAm());
 	}
 
 }

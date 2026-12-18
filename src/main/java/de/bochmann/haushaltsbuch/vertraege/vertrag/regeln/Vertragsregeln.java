@@ -42,7 +42,7 @@ public final class Vertragsregeln {
 	 * @param unterbrechungen wie {@code preise}, in beliebiger Reihenfolge
 	 * @param einmalkosten die Beträge der Einmalkosten in der Reihenfolge, auf die sich die Pfade beziehen;
 	 *        {@code null}, wo einer fehlt
-	 * @param waehrung die des Vertrags, für {@code Nachkommastellen}; leer nur in der Vorschau ohne Währung
+	 * @param waehrung die des Vertrags, für {@code Nachkommastellen}; leer nur in Tests der übrigen Regeln
 	 * @param entwurf {@code true} in der Vorschau: Das Formular ist womöglich halb ausgefüllt, daher entfällt
 	 *        {@code PassenderWert} (ein noch fehlender Wert der Preissteigerung ist dort kein Fehler)
 	 */
@@ -84,7 +84,7 @@ public final class Vertragsregeln {
 
 	/**
 	 * {@code Nachkommastellen} (Parameter {@code stellen}): Kein Betrag hat mehr Nachkommastellen als die Währung des
-	 * Vertrags: Preise, Einmalkosten und der Betrag der Preissteigerung. Ohne Währung (Vorschau) nicht.
+	 * Vertrags: Preise, Einmalkosten und der Betrag der Preissteigerung. Ohne Währung (nur in Tests) nicht.
 	 */
 	private static void nachkommastellen(Regeldaten daten, List<Verstoss> verstoesse) {
 		Waehrung waehrung = daten.waehrung();
@@ -102,7 +102,8 @@ public final class Vertragsregeln {
 					verstoesse);
 		}
 		if (daten.preissteigerung() != null) {
-			Nachkommastellen.pruefe("preissteigerung.betrag", daten.preissteigerung().betrag(), waehrung, verstoesse);
+			Nachkommastellen.pruefe("preissteigerung.betrag", daten.preissteigerung().betragAlsZahl(), waehrung,
+					verstoesse);
 		}
 	}
 
@@ -186,10 +187,10 @@ public final class Vertragsregeln {
 			return;
 		}
 		boolean prozent = steigerung.art() == Steigerungsart.PROZENT;
-		if (prozent != (steigerung.prozent() != null)) {
+		if (prozent != (steigerung.prozentAlsZahl() != null)) {
 			verstoesse.add(new Verstoss("preissteigerung.prozent", "PassenderWert"));
 		}
-		if (prozent == (steigerung.betrag() != null)) {
+		if (prozent == (steigerung.betragAlsZahl() != null)) {
 			verstoesse.add(new Verstoss("preissteigerung.betrag", "PassenderWert"));
 		}
 	}

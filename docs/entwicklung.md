@@ -369,7 +369,7 @@ Das Format für die SPA steht unter [Fehlerantworten](api.md#fehlerantworten).
   zusammengesetzte Regel: eine Constraint-Annotation mit `@Constraint(validatedBy = {})`, die die einzelnen Regeln
   trägt (`shared.geld.Preisbetrag`, `vertraege.vertrag.regeln.Anteil`); eine einzelne Länge eine Konstante
   (`@Size(max = Feldlaengen.ANBIETER)`). Ohne `@ReportAsSingleViolation`: So melden Feldfehler und `x-regeln` weiter
-  die einzelnen Regeln (`Positive`, `Digits`) mit ihren `parameter`n, und die SPA braucht keine neuen Codes
+  die einzelnen Regeln (`Dezimalzahl`, `Positive`, `Digits`) mit ihren `parameter`n, und die SPA braucht keine neuen Codes
   (`Regelparameter.einzelregeln`; `minimum` u.&nbsp;ä. setzt springdoc selbst). Pflicht (`@NotNull`) gehört nicht
   hinein, weil sie sich zwischen Speichern und Vorschau unterscheidet. Dass gemeinsame Felder gleich geprüft werden,
   hält ein Test fest (`VertragAnfragenTests`).
@@ -450,14 +450,20 @@ Beim Speichern ist zu beachten:
 
 - Die Währung steht einmal am Fachobjekt (Feld `waehrung`, Enum `shared.geld.Waehrung`), nicht an jedem Betrag
   ([ADR 0030](entscheidungen/0030-waehrung-je-haushalt.md)); der Haushalt hat eine als Vorbelegung und Zielwährung.
-  Beträge innerhalb eines Fachobjekts sind `BigDecimal`, in Entity und DTO, eingegeben wie berechnet; Rechenhilfen in
-  `shared.geld.Geld` (`normiert`, `gerundet`, `mal`, `geteilt`; die rundenden mit den Nachkommastellen der Währung,
-  `Waehrung.nachkommastellen()`, 2 oder bei `ISK` 0). Request-DTOs prüfen sie mit
-  `@Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`, Preise u.&nbsp;ä. mit `@Preisbetrag`
-  (dasselbe plus `@Positive`);
-  die Währung ist dort ein `String` mit `@NotNull @ErlaubteWaehrung` (ein Enum scheiterte schon beim Lesen des JSON),
-  der Service wandelt sie mit `Waehrung.aus`. Records mit Beträgen normieren sie im Konstruktor (`Geld.normiert`),
-  damit derselbe Betrag aus Anfrage und Datenbank gleich ist.
+  Beträge innerhalb eines Fachobjekts sind `BigDecimal`, in Entity und Response-DTO, eingegeben wie berechnet;
+  Rechenhilfen in `shared.geld.Geld` (`normiert`, `gerundet`, `mal`, `geteilt`; die rundenden mit den
+  Nachkommastellen der Währung, `Waehrung.nachkommastellen()`, 2 oder bei `ISK` 0). Records mit Beträgen normieren sie
+  im Konstruktor (`Geld.normiert`), damit derselbe Betrag aus Anfrage und Datenbank gleich ist.
+- In der API ist jeder Dezimalwert (Beträge, Prozente, Anteile) ein Dezimal-String
+  ([ADR 0037](entscheidungen/0037-dezimalwerte-als-string.md)). **Request-DTOs** haben dafür ein `String`-Feld mit
+  `@Preisbetrag` (Preise u.&nbsp;ä.: `Dezimalzahl`, `Positive` und
+  `Digits(integer = Geld.VORKOMMASTELLEN, fraction = Geld.NACHKOMMASTELLEN)`), sonst mit `@Dezimalzahl` und den Regeln
+  für Zahlen (`Digits`, `DecimalMin` …), die am String gelten (`shared.geld.Dezimalzahlen`); den Wert liefert
+  `Dezimalzahlen.wert`, z.&nbsp;B. in einer Methode `betragAlsZahl()`. Nie `BigDecimal` im Request-DTO: Jackson
+  läse auch eine JSON-Zahl. **Response-DTOs** behalten `BigDecimal`, `shared.geld.DezimalzahlAusgabe` schreibt ihn
+  als String; Beträge bekommen vorher die Stellen der Währung (`Geld.fuerAusgabe`, Muster
+  `Vertragswerte.fuerAusgabe`). Die Währung ist in Anfragen ein `String` mit `@NotNull @ErlaubteWaehrung` (ein Enum
+  scheiterte schon beim Lesen des JSON), der Service wandelt sie mit `Waehrung.aus`.
 - Die Nachkommastellen der Währung prüft die Aggregatregel des Objekts mit `shared.geld.Nachkommastellen` (Code
   `Nachkommastellen`, Parameter `stellen`), weil die Währung ein anderes Feld ist. Wechselt ein Objekt die Währung,
   gibt die Entity jeden Betrag durch `shared.geld.Waehrungswechsel.angepasst`, bevor die Regeln laufen: gerundet auf

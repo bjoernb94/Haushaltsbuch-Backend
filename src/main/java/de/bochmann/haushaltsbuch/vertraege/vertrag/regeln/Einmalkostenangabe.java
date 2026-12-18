@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 
 import java.math.BigDecimal;
@@ -13,7 +14,12 @@ public interface Einmalkostenangabe {
 
 	String bezeichnung();
 
-	BigDecimal betrag();
+	/** Dezimal-String, geprüft mit {@code Preisbetrag}. */
+	String betrag();
+
+	default BigDecimal betragAlsZahl() {
+		return Dezimalzahlen.wert(betrag());
+	}
 
 	LocalDate faelligAm();
 
@@ -23,7 +29,7 @@ public interface Einmalkostenangabe {
 	}
 
 	default Einmalkosten einmalkostenFuerBerechnung() {
-		return new Einmalkosten(faelligAm(), betrag());
+		return new Einmalkosten(faelligAm(), betragAlsZahl());
 	}
 
 }

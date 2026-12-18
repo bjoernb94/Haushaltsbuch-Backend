@@ -5,7 +5,6 @@ import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import org.jspecify.annotations.Nullable;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -14,6 +13,6 @@ import java.time.LocalDate;
  */
 public record VertragVorschauPreis(
 		@PlausiblesDatum @Nullable LocalDate gueltigAb,
-		@Preisbetrag @Nullable BigDecimal betrag,
+		@Preisbetrag @Nullable String betrag,
 		@Nullable Boolean automatisch) implements Preisangabe {
 }

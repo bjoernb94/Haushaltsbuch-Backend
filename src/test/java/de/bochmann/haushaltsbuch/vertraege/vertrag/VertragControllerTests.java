@@ -72,7 +72,7 @@ class VertragControllerTests {
 				 "erinnerungSonderkuendigung": true, "kuendbar": true, "beginn": %s, "laufzeitende": %s,
 				 "verlaengerung": "ZAHLUNGSINTERVALL", "kuendigungsfristMonate": %s, "gekuendigtZum": null,
 				 "notiz": "Familien-Abo"}
-				""".formatted(VertragServiceTests.VERSICHERUNG, ab, betrag, ab, json(laufzeitende), frist);
+				""".formatted(VertragServiceTests.VERSICHERUNG, ab, json(betrag), ab, json(laufzeitende), frist);
 	}
 
 	/** Der Beginn von {@link #abo} ohne {@code beginn}. */
@@ -80,8 +80,9 @@ class VertragControllerTests {
 		return heute.plusDays(9).minusYears(1).toString();
 	}
 
-	private static String json(String datum) {
-		return datum == null ? "null" : "\"" + datum + "\"";
+	/** Ein Datum oder Dezimalwert als JSON-String, {@code null} als {@code null}. */
+	private static String json(String wert) {
+		return wert == null ? "null" : "\"" + wert + "\"";
 	}
 
 	private MockHttpServletRequestBuilder anlegen(String body) {
@@ -98,18 +99,18 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.bezeichnung").doesNotExist())
 				.andExpect(jsonPath("$.kategorie.schluessel").value("VERSICHERUNG"))
 				.andExpect(jsonPath("$.waehrung").value("EUR"))
-				.andExpect(jsonPath("$.betrag").value(13.99))
+				.andExpect(jsonPath("$.betrag").value("13.99"))
 				.andExpect(jsonPath("$.version").value(0))
 				.andExpect(jsonPath("$.status").doesNotExist())
 				.andExpect(jsonPath("$.berechnet.status").value("AKTIV"))
-				.andExpect(jsonPath("$.berechnet.kostenProMonat").value(13.99))
+				.andExpect(jsonPath("$.berechnet.kostenProMonat").value("13.99"))
 				.andExpect(jsonPath("$.preise[0].gueltigAb").value(seitEinemJahr()))
-				.andExpect(jsonPath("$.preise[0].betrag").value(13.99))
+				.andExpect(jsonPath("$.preise[0].betrag").value("13.99"))
 				.andExpect(jsonPath("$.preise[0].art").value("AKTUELL"))
 				.andExpect(jsonPath("$.preise[0].automatisch").value(false))
 				.andExpect(jsonPath("$.betragErrechnet").value(false))
 				// Beginn im Vorjahr: zwölf Abbuchungen im Jahr.
-				.andExpect(jsonPath("$.berechnet.kostenImJahr").value(167.88))
+				.andExpect(jsonPath("$.berechnet.kostenImJahr").value("167.88"))
 				.andExpect(jsonPath("$.berechnet.jahr").value(heute.getYear()))
 				.andExpect(jsonPath("$.abbuchungAb").doesNotExist())
 				.andExpect(jsonPath("$.berechnet.naechsteAbbuchung").doesNotExist())
@@ -216,13 +217,13 @@ class VertragControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
 						{"laufendeVertraege": 1,
-						 "kostenProMonat": {"wert": 13.99, "waehrung": "EUR"},
-						 "kostenImJahr": {"wert": 167.88, "waehrung": "EUR"}, "kostenImJahrMitPrognose": false,
-						 "einmalkostenImJahr": {"wert": 0.00, "waehrung": "EUR"},
+						 "kostenProMonat": {"wert": "13.99", "waehrung": "EUR"},
+						 "kostenImJahr": {"wert": "167.88", "waehrung": "EUR"}, "kostenImJahrMitPrognose": false,
+						 "einmalkostenImJahr": {"wert": "0.00", "waehrung": "EUR"},
 						 "umgerechnet": false, "unvollstaendig": false, "kursVom": null, "jahr": %d,
 						 "hatAnteile": false, "hatNichtBegonnene": false,
 						 "naechsteKuendigungsfristen": [{"id": "%s", "anbieter": "Streamingdienst", "bezeichnung": null,
-						   "betrag": {"wert": 13.99, "waehrung": "EUR"}, "zahlweise": "MONATLICH",
+						   "betrag": {"wert": "13.99", "waehrung": "EUR"}, "zahlweise": "MONATLICH",
 						   "kuendigenBis": "%s", "zum": "%s", "dringend": %s}]}
 						""".formatted(heute.getYear(), JsonPath.read(angelegt, "$.id"),
 						JsonPath.read(angelegt, "$.berechnet.kuendigung.kuendigenBis"), heute.plusDays(100),
@@ -238,9 +239,9 @@ class VertragControllerTests {
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(fremder.anmeldung()))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						{"laufendeVertraege": 0, "kostenProMonat": {"wert": 0.00, "waehrung": "EUR"},
-						 "kostenImJahr": {"wert": 0.00, "waehrung": "EUR"}, "kostenImJahrMitPrognose": false,
-						 "einmalkostenImJahr": {"wert": 0.00, "waehrung": "EUR"},
+						{"laufendeVertraege": 0, "kostenProMonat": {"wert": "0.00", "waehrung": "EUR"},
+						 "kostenImJahr": {"wert": "0.00", "waehrung": "EUR"}, "kostenImJahrMitPrognose": false,
+						 "einmalkostenImJahr": {"wert": "0.00", "waehrung": "EUR"},
 						 "umgerechnet": false, "unvollstaendig": false, "kursVom": null, "jahr": %d,
 						 "hatAnteile": false, "hatNichtBegonnene": false, "naechsteKuendigungsfristen": []}
 						""".formatted(heute.getYear()), JsonCompareMode.STRICT));
@@ -248,7 +249,7 @@ class VertragControllerTests {
 
 	/** {@code vertrag} (JSON wie aus {@link #abo}) mit eigenem Anteil. */
 	private static String mitAnteil(String vertrag, String prozent) {
-		return vertrag.replaceFirst("\"zahlungsweg\"", "\"anteilProzent\": " + prozent + ", \"zahlungsweg\"");
+		return vertrag.replaceFirst("\"zahlungsweg\"", "\"anteilProzent\": " + json(prozent) + ", \"zahlungsweg\"");
 	}
 
 	/** 33,3 % von 13,99 € im Monat: 4,66 € (4,65867) je Abbuchung und pro Monat, im Jahr 55,90 € (55,904). */
@@ -256,17 +257,17 @@ class VertragControllerTests {
 	void geteilterVertragZaehltNurDenAnteil() throws Exception {
 		mockMvc.perform(anlegen(mitAnteil(abo("13.99", null, null, 0), "33.3")))
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.anteilProzent").value(33.3))
-				.andExpect(jsonPath("$.betrag").value(13.99))
-				.andExpect(jsonPath("$.berechnet.kostenProMonat").value(13.99))
-				.andExpect(jsonPath("$.berechnet.eigenerAnteil.betrag").value(4.66))
-				.andExpect(jsonPath("$.berechnet.eigenerAnteil.kostenProMonat").value(4.66))
-				.andExpect(jsonPath("$.berechnet.eigenerAnteil.kostenImJahr").value(55.90));
+				.andExpect(jsonPath("$.anteilProzent").value("33.3"))
+				.andExpect(jsonPath("$.betrag").value("13.99"))
+				.andExpect(jsonPath("$.berechnet.kostenProMonat").value("13.99"))
+				.andExpect(jsonPath("$.berechnet.eigenerAnteil.betrag").value("4.66"))
+				.andExpect(jsonPath("$.berechnet.eigenerAnteil.kostenProMonat").value("4.66"))
+				.andExpect(jsonPath("$.berechnet.eigenerAnteil.kostenImJahr").value("55.90"));
 
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.kostenProMonat.wert").value(4.66))
-				.andExpect(jsonPath("$.kostenImJahr.wert").value(55.90))
+				.andExpect(jsonPath("$.kostenProMonat.wert").value("4.66"))
+				.andExpect(jsonPath("$.kostenImJahr.wert").value("55.90"))
 				.andExpect(jsonPath("$.hatAnteile").value(true));
 	}
 
@@ -274,7 +275,7 @@ class VertragControllerTests {
 	void ohneAnteilKeinEigenerAnteil() throws Exception {
 		mockMvc.perform(anlegen(mitAnteil(abo("13.99", null, null, 0), "100")))
 				.andExpect(status().isCreated())
-				.andExpect(jsonPath("$.anteilProzent").value(100.0))
+				.andExpect(jsonPath("$.anteilProzent").value("100.0"))
 				.andExpect(jsonPath("$.berechnet.eigenerAnteil").doesNotExist());
 	}
 
@@ -297,7 +298,7 @@ class VertragControllerTests {
 	private static String einmalkosten(String bezeichnung, String betrag, String faelligAm) {
 		return """
 				{"bezeichnung": %s, "betrag": %s, "faelligAm": %s}"""
-				.formatted(bezeichnung == null ? "null" : "\"" + bezeichnung + "\"", betrag, json(faelligAm));
+				.formatted(bezeichnung == null ? "null" : "\"" + bezeichnung + "\"", json(betrag), json(faelligAm));
 	}
 
 	@Test
@@ -312,11 +313,11 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.einmalkosten[0].bezeichnung").value("Anschluss"))
 				.andExpect(jsonPath("$.einmalkosten[0].faelligAm").value(vorjahr))
 				.andExpect(jsonPath("$.einmalkosten[1].bezeichnung").value("Router"))
-				.andExpect(jsonPath("$.einmalkosten[1].betrag").value(99.99))
-				.andExpect(jsonPath("$.berechnet.einmalkosten").value(148.99))
+				.andExpect(jsonPath("$.einmalkosten[1].betrag").value("99.99"))
+				.andExpect(jsonPath("$.berechnet.einmalkosten").value("148.99"))
 				// Laufende Kosten ohne Einmalkosten.
-				.andExpect(jsonPath("$.berechnet.kostenImJahr").value(167.88))
-				.andExpect(jsonPath("$.berechnet.eigenerAnteil.kostenImJahr").value(83.94))
+				.andExpect(jsonPath("$.berechnet.kostenImJahr").value("167.88"))
+				.andExpect(jsonPath("$.berechnet.eigenerAnteil.kostenImJahr").value("83.94"))
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", JsonPath.<String>read(angelegt, "$.id")).with(haushalt.anmeldung()))
@@ -324,8 +325,8 @@ class VertragControllerTests {
 		// Nur der im Jahr fällige Eintrag, zur Hälfte: 99,99 × 50 % = 49,995 → 50,00.
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.einmalkostenImJahr.wert").value(50.00))
-				.andExpect(jsonPath("$.kostenImJahr.wert").value(83.94));
+				.andExpect(jsonPath("$.einmalkostenImJahr.wert").value("50.00"))
+				.andExpect(jsonPath("$.kostenImJahr.wert").value("83.94"));
 	}
 
 	@Test
@@ -333,7 +334,7 @@ class VertragControllerTests {
 		mockMvc.perform(anlegen(abo("13.99", null, null, 0)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.einmalkosten", hasSize(0)))
-				.andExpect(jsonPath("$.berechnet.einmalkosten").value(0.00));
+				.andExpect(jsonPath("$.berechnet.einmalkosten").value("0.00"));
 	}
 
 	/** Pflichttexte aus Leerzeichen gelten als fehlend. */
@@ -372,7 +373,7 @@ class VertragControllerTests {
 		String eintraege = String.join(", ", einmalkosten(" ", "10.00", "2026-01-01"),
 				einmalkosten("Router", "0.00", "2026-01-01"), einmalkosten("Router", "10.00", null),
 				einmalkosten("Router", "10.001", "2026-01-01"), einmalkosten("x".repeat(201), "10.00", "1899-12-31"),
-				einmalkosten("Router", "null", "2026-01-01"));
+				einmalkosten("Router", null, "2026-01-01"));
 
 		mockMvc.perform(anlegen(mitEinmalkosten(abo("13.99", null, null, 0), eintraege)))
 				.andExpect(status().isBadRequest())
@@ -405,21 +406,21 @@ class VertragControllerTests {
 	@Test
 	void preissteigerungMitPrognose() throws Exception {
 		String regel = """
-				{"art": "PROZENT", "prozent": 10, "betrag": null, "rhythmus": "JAEHRLICH", "naechsteAm": "%s"}"""
+				{"art": "PROZENT", "prozent": "10", "betrag": null, "rhythmus": "JAEHRLICH", "naechsteAm": "%s"}"""
 				.formatted(heute.plusMonths(2));
 
 		String angelegt = mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), regel)
 						.replace("\"preisgarantieBis\": null", "\"preisgarantieBis\": \"" + heute.plusMonths(1) + "\"")))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.preissteigerung.art").value("PROZENT"))
-				.andExpect(jsonPath("$.preissteigerung.prozent").value(10.00))
+				.andExpect(jsonPath("$.preissteigerung.prozent").value("10.00"))
 				.andExpect(jsonPath("$.preissteigerung.rhythmus").value("JAEHRLICH"))
 				.andExpect(jsonPath("$.preisgarantieBis").value(heute.plusMonths(1).toString()))
 				.andExpect(jsonPath("$.erinnerungSonderkuendigung").value(true))
 				.andExpect(jsonPath("$.berechnet.prognose", hasSize(3)))
 				.andExpect(jsonPath("$.berechnet.prognose[0].ab").value(heute.plusMonths(2).toString()))
-				.andExpect(jsonPath("$.berechnet.prognose[0].betrag").value(11.00))
-				.andExpect(jsonPath("$.berechnet.prognose[1].betrag").value(12.10))
+				.andExpect(jsonPath("$.berechnet.prognose[0].betrag").value("11.00"))
+				.andExpect(jsonPath("$.berechnet.prognose[1].betrag").value("12.10"))
 				.andExpect(jsonPath("$.berechnet.naechstePreisaenderung.art").value("PROGNOSE"))
 				.andExpect(jsonPath("$.berechnet.preisverlauf[0].art").value("GEZAHLT"))
 				.andExpect(jsonPath("$.berechnet.preisverlauf[1].art").value("PROGNOSE"))
@@ -433,7 +434,7 @@ class VertragControllerTests {
 	@Test
 	void prueftPreissteigerung() throws Exception {
 		String falscherWert = """
-				{"art": "PROZENT", "prozent": null, "betrag": 1.00, "rhythmus": null,
+				{"art": "PROZENT", "prozent": null, "betrag": "1.00", "rhythmus": null,
 				 "naechsteAm": null}""";
 		// Erst die Feldregeln, mit gültigen Feldern dann die Regeln über mehrere Felder.
 		mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), falscherWert)))
@@ -451,7 +452,7 @@ class VertragControllerTests {
 
 		for (var fall : new String[][] {{"0", "DecimalMin"}, {"100.01", "DecimalMax"}, {"2.555", "Digits"}}) {
 			mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), """
-							{"art": "PROZENT", "prozent": %s, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}"""
+							{"art": "PROZENT", "prozent": "%s", "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}"""
 							.formatted(fall[0]))))
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.felder[0].feld").value("preissteigerung.prozent"))
@@ -460,7 +461,7 @@ class VertragControllerTests {
 
 		for (var fall : new String[][] {{"0.00", "Positive"}, {"1.001", "Digits"}}) {
 			mockMvc.perform(anlegen(mitSteigerung(abo("10.00", null, null, 0), """
-							{"art": "BETRAG", "betrag": %s, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}"""
+							{"art": "BETRAG", "betrag": "%s", "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}"""
 							.formatted(fall[0]))))
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.felder[0].feld").value("preissteigerung.betrag"))
@@ -488,8 +489,8 @@ class VertragControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(id))
 				.andExpect(jsonPath("$.version").value(1))
-				.andExpect(jsonPath("$.betrag").value(20.00))
-				.andExpect(jsonPath("$.berechnet.kostenImJahr").value(240.00))
+				.andExpect(jsonPath("$.betrag").value("20.00"))
+				.andExpect(jsonPath("$.berechnet.kostenImJahr").value("240.00"))
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
@@ -544,7 +545,7 @@ class VertragControllerTests {
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
-				.andExpect(jsonPath("$.betrag").value(13.99))
+				.andExpect(jsonPath("$.betrag").value("13.99"))
 				.andExpect(jsonPath("$.version").value(0));
 	}
 
@@ -607,7 +608,7 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.code").value("KONFLIKT"));
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.betrag").value(20.00));
+				.andExpect(jsonPath("$.betrag").value("20.00"));
 	}
 
 	@Test
@@ -696,7 +697,7 @@ class VertragControllerTests {
 		String mitEinmalkosten = mitEinmalkosten(inWaehrung(abo("1250.50", null, null, 0), "ISK"),
 				einmalkosten("Gebühr", "100", "2026-01-01") + ", " + einmalkosten("Gerät", "99.90", "2025-01-01"));
 		mockMvc.perform(anlegen(mitSteigerung(mitEinmalkosten, """
-						{"art": "BETRAG", "betrag": 10.5, "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}""")))
+						{"art": "BETRAG", "betrag": "10.5", "rhythmus": "JAEHRLICH", "naechsteAm": "2027-01-01"}""")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[*].feld", containsInAnyOrder("preise[0].betrag", "einmalkosten[1].betrag",
@@ -708,7 +709,7 @@ class VertragControllerTests {
 		mockMvc.perform(anlegen(inWaehrung(abo("1250", null, null, 0), "ISK")))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.waehrung").value("ISK"))
-				.andExpect(jsonPath("$.betrag").value(1250.00));
+				.andExpect(jsonPath("$.betrag").value("1250"));
 	}
 
 	/**
@@ -722,8 +723,8 @@ class VertragControllerTests {
 		mockMvc.perform(aendern(id, inWaehrung(aenderung(0, "13.99"), "ISK")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.waehrung").value("ISK"))
-				.andExpect(jsonPath("$.betrag").value(14.00))
-				.andExpect(jsonPath("$.preise[0].betrag").value(14.00));
+				.andExpect(jsonPath("$.betrag").value("14"))
+				.andExpect(jsonPath("$.preise[0].betrag").value("14"));
 		mockMvc.perform(aendern(id, inWaehrung(aenderung(1, "13.99"), "ISK")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[0].feld").value("preise[0].betrag"))
@@ -747,14 +748,14 @@ class VertragControllerTests {
 
 		mockMvc.perform(get("/api/vertraege/{id}", id).with(haushalt.anmeldung()))
 				.andExpect(jsonPath("$.waehrung").value("EUR"))
-				.andExpect(jsonPath("$.betrag").value(13.99))
+				.andExpect(jsonPath("$.betrag").value("13.99"))
 				.andExpect(jsonPath("$.version").value(0));
 		// 13,99 × 1,10 = 15,389; im Jahr 167,88 × 1,10 = 184,668.
 		mockMvc.perform(get("/api/vertraege/uebersicht").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.kostenProMonat.wert").value(15.39))
+				.andExpect(jsonPath("$.kostenProMonat.wert").value("15.39"))
 				.andExpect(jsonPath("$.kostenProMonat.waehrung").value("USD"))
-				.andExpect(jsonPath("$.kostenImJahr.wert").value(184.67))
+				.andExpect(jsonPath("$.kostenImJahr.wert").value("184.67"))
 				.andExpect(jsonPath("$.einmalkostenImJahr.waehrung").value("USD"))
 				.andExpect(jsonPath("$.umgerechnet").value(true))
 				.andExpect(jsonPath("$.unvollstaendig").value(false))
@@ -786,18 +787,18 @@ class VertragControllerTests {
 	@Test
 	void prueftPreise() throws Exception {
 		mockMvc.perform(anlegen(abo("10.00", "2020-01-01", null, 0).replaceFirst("\"preise\": \\[.*?\\],", """
-						"preise": [{"gueltigAb": null, "betrag": 10.00},
-						           {"gueltigAb": "2019-01-01", "betrag": 14.001}],""")))
+						"preise": [{"gueltigAb": null, "betrag": "10.00"},
+						           {"gueltigAb": "2019-01-01", "betrag": "14.001"}],""")))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[0].gueltigAb')].code").value("NotNull"))
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise[1].betrag')].code").value("Digits"))
 				.andExpect(jsonPath("$.felder", hasSize(2)));
 
 		String preise = """
-				"preise": [{"gueltigAb": "2026-01-01", "betrag": 12.00},
-				           {"gueltigAb": "2020-01-01", "betrag": 10.00},
-				           {"gueltigAb": "2026-01-01", "betrag": 13.00},
-				           {"gueltigAb": "2019-01-01", "betrag": 14.00}],""";
+				"preise": [{"gueltigAb": "2026-01-01", "betrag": "12.00"},
+				           {"gueltigAb": "2020-01-01", "betrag": "10.00"},
+				           {"gueltigAb": "2026-01-01", "betrag": "13.00"},
+				           {"gueltigAb": "2019-01-01", "betrag": "14.00"}],""";
 
 		mockMvc.perform(anlegen(abo("10.00", "2020-01-01", null, 0).replaceFirst("\"preise\": \\[.*?\\],", preise)))
 				.andExpect(status().isBadRequest())
@@ -812,8 +813,8 @@ class VertragControllerTests {
 	@Test
 	void fruehesterPreisAbBeginn() throws Exception {
 		String preise = """
-				"preise": [{"gueltigAb": "2021-01-01", "betrag": 11.00},
-				           {"gueltigAb": "2020-03-01", "betrag": 10.00}],""";
+				"preise": [{"gueltigAb": "2021-01-01", "betrag": "11.00"},
+				           {"gueltigAb": "2020-03-01", "betrag": "10.00"}],""";
 
 		mockMvc.perform(anlegen(abo("10.00", "2020-01-01", null, 0).replaceFirst("\"preise\": \\[.*?\\],", preise)))
 				.andExpect(status().isBadRequest())
@@ -824,7 +825,7 @@ class VertragControllerTests {
 
 	@Test
 	void preiseNichtLeerUndBegrenzt() throws Exception {
-		String preis = "{\"gueltigAb\": \"" + seitEinemJahr() + "\", \"betrag\": 10.00}";
+		String preis = "{\"gueltigAb\": \"" + seitEinemJahr() + "\", \"betrag\": \"10.00\"}";
 
 		mockMvc.perform(anlegen(abo("10.00", null, null, 0).replaceFirst("\"preise\": \\[.*?\\],", "\"preise\": [],")))
 				.andExpect(status().isBadRequest())
@@ -881,8 +882,8 @@ class VertragControllerTests {
 		String vorschau = mockMvc.perform(vorschau(vertrag))
 				.andExpect(status().isOk())
 				.andExpect(header().doesNotExist("Location"))
-				.andExpect(jsonPath("$.eigenerAnteil.betrag").value(7.00))
-				.andExpect(jsonPath("$.eigenerAnteil.kostenProMonat").value(7.00))
+				.andExpect(jsonPath("$.eigenerAnteil.betrag").value("7.00"))
+				.andExpect(jsonPath("$.eigenerAnteil.kostenProMonat").value("7.00"))
 				.andExpect(jsonPath("$.prognose", hasSize(0)))
 				.andExpect(jsonPath("$.einmalkosten").doesNotExist())
 				.andExpect(jsonPath("$.preise", hasSize(1)))
@@ -954,7 +955,7 @@ class VertragControllerTests {
 		return """
 				{"version": %s, "datum": %s, "laufzeitende": null, "verlaengerung": "ZAHLUNGSINTERVALL",
 				 "kuendigungsfristMonate": 0, "betrag": %s}
-				""".formatted(version, json(datum), betrag == null ? "null" : "" + betrag + "");
+				""".formatted(version, json(datum), json(betrag));
 	}
 
 	@Test
@@ -965,7 +966,7 @@ class VertragControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.version").value(1))
 				.andExpect(jsonPath("$.gekuendigtZum").doesNotExist())
-				.andExpect(jsonPath("$.betrag").value(14.99))
+				.andExpect(jsonPath("$.betrag").value("14.99"))
 				.andExpect(jsonPath("$.unterbrechungen", hasSize(1)))
 				.andExpect(jsonPath("$.unterbrechungen[0].von").value(heute.minusMonths(1).plusDays(1).toString()))
 				.andExpect(jsonPath("$.unterbrechungen[0].bis").value(heute.minusDays(1).toString()))

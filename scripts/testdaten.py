@@ -320,7 +320,7 @@ def anfrage_zu(fall, kategorie_ids, heute):
     } | fall.felder
     # Ohne eigene Preisliste ein Preis ab Vertragsbeginn.
     daten.setdefault("preise", [{"gueltigAb": daten["beginn"].isoformat(),
-                                 "betrag": 9.99}])
+                                 "betrag": "9.99"}])
     return {schluessel: wert.isoformat() if isinstance(wert, date) else wert for schluessel, wert in daten.items()}
 
 
@@ -427,7 +427,7 @@ def wieder_aufnehmen(sitzung, fall, anfrage, antwort):
 def geteilt(fall):
     """Mit Anteil unter 100 %: Dann gibt es berechnet.eigenerAnteil."""
     anteil = fall.felder.get("anteilProzent")
-    return anteil is not None and anteil < 100
+    return anteil is not None and Decimal(anteil) < 100
 
 
 def in_fremdwaehrung(fall):
@@ -614,7 +614,7 @@ def erhoehung_morgen(heute):
                 prognose_ab=termine(morgen, 12, nach=heute),
                 prognose_betraege=[Decimal("10.99"), Decimal("11.99"), Decimal("12.99")],
                 felder={"beginn": beginn,
-                        "preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": 1.00, "rhythmus": "JAEHRLICH",
+                        "preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": "1.00", "rhythmus": "JAEHRLICH",
                                             "naechsteAm": morgen.isoformat()}})
 
 
@@ -689,7 +689,7 @@ def faelle_alles(heute):
         Fall("Fremdwährung – USD", "KEINE_LAUFZEIT", felder={"waehrung": "USD"},
              aktueller_preis=Decimal("9.99")),
         Fall("Fremdwährung – ISK ohne Nachkommastellen", "KEINE_LAUFZEIT",
-             felder={"waehrung": "ISK", "preise": [{"gueltigAb": standardbeginn(heute).isoformat(), "betrag": 1500}]},
+             felder={"waehrung": "ISK", "preise": [{"gueltigAb": standardbeginn(heute).isoformat(), "betrag": "1500"}]},
              aktueller_preis=Decimal("1500.00")),
         # Kündigungsart NICHT_KUENDBAR
         Fall("Nicht kündbar", "NICHT_KUENDBAR", kuendbar=False, felder={"beginn": tage(-1000)}),
@@ -718,7 +718,7 @@ def faelle_alles(heute):
              preis_arten=["AKTUELL", "ANGEKUENDIGT"],
              felder={"beginn": tage(-400), "verlaengerung": "ZAHLUNGSINTERVALL", "kuendigungsfristMonate": 0,
                      "gekuendigtZum": tage(-30)},
-             wiederaufnahme={"datum": tage(30), "betrag": 11.99}),
+             wiederaufnahme={"datum": tage(30), "betrag": "11.99"}),
         Fall("Wiederaufnahme – nicht kündbar, nach einer Trennung", "NICHT_KUENDBAR", kuendbar=False,
              kategorie="GEBUEHREN_BEITRAEGE", zahlweise="VIERTELJAEHRLICH", unterbrechungen=1,
              felder={"beginn": tage(-2000), "gekuendigtZum": tage(-600)},
@@ -734,52 +734,52 @@ def faelle_alles(heute):
              felder={"beginn": tage(25), "gekuendigtZum": tage(25)}),
         Fall("Storniert – vor dem Beginn gekündigt", "STORNIERT",
              felder={"beginn": tage(30), "gekuendigtZum": tage(29), "einmalkosten": [
-                 {"bezeichnung": "Stornogebühr", "betrag": 15.00,
+                 {"bezeichnung": "Stornogebühr", "betrag": "15.00",
                   "faelligAm": heute.isoformat()}]}),
         # Preisliste: früherer Preis, aktueller und angekündigte Erhöhung.
         Fall("Preise – Erhöhung angekündigt", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS",
              preis_arten=["FRUEHER", "AKTUELL", "ANGEKUENDIGT"], aktueller_preis=Decimal("9.99"),
              felder={"beginn": tage(-400), "preise": [
-                 {"gueltigAb": tage(-400).isoformat(), "betrag": 7.99},
-                 {"gueltigAb": tage(-100).isoformat(), "betrag": 9.99},
-                 {"gueltigAb": tage(30).isoformat(), "betrag": 11.99}]}),
+                 {"gueltigAb": tage(-400).isoformat(), "betrag": "7.99"},
+                 {"gueltigAb": tage(-100).isoformat(), "betrag": "9.99"},
+                 {"gueltigAb": tage(30).isoformat(), "betrag": "11.99"}]}),
         # Eine Erhöhung am letzten Vertragstag gilt noch (danach wäre sie ungültig: PreisNichtNachVertragsende).
         Fall("Preise – Erhöhung am letzten Tag", "GEKUENDIGT", preis_arten=["AKTUELL", "ANGEKUENDIGT"],
              felder={"gekuendigtZum": tage(60), "preise": [
-                 {"gueltigAb": standardbeginn(heute).isoformat(), "betrag": 9.99},
-                 {"gueltigAb": tage(60).isoformat(), "betrag": 11.99}]}),
+                 {"gueltigAb": standardbeginn(heute).isoformat(), "betrag": "9.99"},
+                 {"gueltigAb": tage(60).isoformat(), "betrag": "11.99"}]}),
         # Beendet: aktuell ist der Preis am letzten Tag, auch wenn er erst an diesem Tag gilt.
         Fall("Preise – beendet mit Erhöhung am letzten Tag", "BEENDET", preis_arten=["FRUEHER", "FRUEHER", "AKTUELL"],
              aktueller_preis=Decimal("11.99"),
              felder={"beginn": tage(-400), "gekuendigtZum": tage(-30), "preise": [
-                 {"gueltigAb": tage(-400).isoformat(), "betrag": 7.99},
-                 {"gueltigAb": tage(-100).isoformat(), "betrag": 9.99},
-                 {"gueltigAb": tage(-30).isoformat(), "betrag": 11.99}]}),
+                 {"gueltigAb": tage(-400).isoformat(), "betrag": "7.99"},
+                 {"gueltigAb": tage(-100).isoformat(), "betrag": "9.99"},
+                 {"gueltigAb": tage(-30).isoformat(), "betrag": "11.99"}]}),
         # Geteilte Verträge: Übersichten zählen nur den Anteil; 100 % zählt wie ohne Anteil.
-        Fall("Geteilt – 50 %", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS", felder={"anteilProzent": 50}),
+        Fall("Geteilt – 50 %", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS", felder={"anteilProzent": "50"}),
         Fall("Geteilt – 33,3 %", "KEINE_LAUFZEIT", kategorie="MOBILFUNK_INTERNET", zahlweise="VIERTELJAEHRLICH",
-             felder={"anteilProzent": 33.3}),
-        Fall("Geteilt – 100 %", "KEINE_LAUFZEIT", felder={"anteilProzent": 100}),
+             felder={"anteilProzent": "33.3"}),
+        Fall("Geteilt – 100 %", "KEINE_LAUFZEIT", felder={"anteilProzent": "100"}),
         # Preissteigerung: Prognose der nächsten drei Preise, auch mit Garantie und vergangenem Anker.
         Fall("Preissteigerung – 2,5 % jährlich", "KEINE_LAUFZEIT", kategorie="VERSICHERUNG", zahlweise="JAEHRLICH",
-             felder={"preissteigerung": {"art": "PROZENT", "prozent": 2.5, "betrag": None, "rhythmus": "JAEHRLICH",
+             felder={"preissteigerung": {"art": "PROZENT", "prozent": "2.5", "betrag": None, "rhythmus": "JAEHRLICH",
                                          "naechsteAm": tage(60).isoformat()}}),
         Fall("Preissteigerung – 1 € vierteljährlich mit Preisgarantie", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS",
              prognose_ab=termine(tage(20), 3, nach=tage(100)),
              felder={"preisgarantieBis": tage(100),
-                     "preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": 1.00,
+                     "preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": "1.00",
                                          "rhythmus": "VIERTELJAEHRLICH", "naechsteAm": tage(20).isoformat()}}),
         Fall("Preissteigerung – nächste Erhöhung vergangen, ohne Erinnerung", "KEINE_LAUFZEIT",
              felder={"erinnerungSonderkuendigung": False,
-                     "preissteigerung": {"art": "PROZENT", "prozent": 3, "betrag": None, "rhythmus": "ZWEIJAEHRLICH",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "3", "betrag": None, "rhythmus": "ZWEIJAEHRLICH",
                                          "naechsteAm": tage(-400).isoformat()}}),
         # Alle Rhythmen; die Termine zählen vom Anker aus.
         Fall("Preissteigerung – 2 % halbjährlich", "KEINE_LAUFZEIT", prognose_ab=termine(tage(50), 6, nach=tage(0)),
-             felder={"preissteigerung": {"art": "PROZENT", "prozent": 2, "betrag": None, "rhythmus": "HALBJAEHRLICH",
+             felder={"preissteigerung": {"art": "PROZENT", "prozent": "2", "betrag": None, "rhythmus": "HALBJAEHRLICH",
                                          "naechsteAm": tage(50).isoformat()}}),
         Fall("Preissteigerung – 5 € dreijährlich", "KEINE_LAUFZEIT", zahlweise="JAEHRLICH",
              prognose_ab=termine(tage(200), 36, nach=tage(0)),
-             felder={"preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": 5.00,
+             felder={"preissteigerung": {"art": "BETRAG", "prozent": None, "betrag": "5.00",
                                          "rhythmus": "DREIJAEHRLICH", "naechsteAm": tage(200).isoformat()}}),
         # Vergangene Erhöhungen (#159): Beim Speichern legt das Backend die fälligen Stufen als automatische Preise an
         # (je Schritt gerundet), die Prognose rechnet auf der letzten weiter.
@@ -788,8 +788,8 @@ def faelle_alles(heute):
              prognose_ab=termine(plus_monate(seit_fuenf_jahren, 12), 12, nach=heute),
              prognose_betraege=[Decimal("112.61"), Decimal("114.86"), Decimal("117.16")],
              felder={"beginn": seit_fuenf_jahren, "preise": [
-                 {"gueltigAb": seit_fuenf_jahren.isoformat(), "betrag": 100.00}],
-                     "preissteigerung": {"art": "PROZENT", "prozent": 2, "betrag": None, "rhythmus": "JAEHRLICH",
+                 {"gueltigAb": seit_fuenf_jahren.isoformat(), "betrag": "100.00"}],
+                     "preissteigerung": {"art": "PROZENT", "prozent": "2", "betrag": None, "rhythmus": "JAEHRLICH",
                                          "naechsteAm": plus_monate(seit_fuenf_jahren, 12).isoformat()}}),
         # Angekündigter Preis und Prognose: Die Erhöhung kommt zuerst, der Termin der Regel davor wird übersprungen,
         # die Prognose rechnet vom angekündigten Preis aus weiter (je Schritt auf Cent gerundet).
@@ -798,53 +798,53 @@ def faelle_alles(heute):
              preis_arten=["AKTUELL", "ANGEKUENDIGT"],
              prognose_betraege=[Decimal("13.19"), Decimal("14.51"), Decimal("15.96")],
              felder={"beginn": tage(-400), "preise": [
-                 {"gueltigAb": tage(-400).isoformat(), "betrag": 9.99},
-                 {"gueltigAb": tage(30).isoformat(), "betrag": 11.99}],
-                     "preissteigerung": {"art": "PROZENT", "prozent": 10, "betrag": None, "rhythmus": "JAEHRLICH",
+                 {"gueltigAb": tage(-400).isoformat(), "betrag": "9.99"},
+                 {"gueltigAb": tage(30).isoformat(), "betrag": "11.99"}],
+                     "preissteigerung": {"art": "PROZENT", "prozent": "10", "betrag": None, "rhythmus": "JAEHRLICH",
                                          "naechsteAm": tage(10).isoformat()}}),
         # Preisgarantie: abgelaufen ändert nichts; laufend verschiebt sie die Prognose, auch bei Prozent.
         Fall("Preisgarantie – abgelaufen", "KEINE_LAUFZEIT", prognose_ab=termine(tage(40), 12, nach=tage(0)),
              felder={"preisgarantieBis": tage(-30),
-                     "preissteigerung": {"art": "PROZENT", "prozent": 2, "betrag": None, "rhythmus": "JAEHRLICH",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "2", "betrag": None, "rhythmus": "JAEHRLICH",
                                          "naechsteAm": tage(40).isoformat()}}),
         Fall("Preisgarantie – Steigerung in Prozent", "KEINE_LAUFZEIT", kategorie="VERSICHERUNG",
              prognose_ab=termine(tage(20), 3, nach=tage(200)),
              felder={"preisgarantieBis": tage(200),
-                     "preissteigerung": {"art": "PROZENT", "prozent": 3, "betrag": None, "rhythmus": "VIERTELJAEHRLICH",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "3", "betrag": None, "rhythmus": "VIERTELJAEHRLICH",
                                          "naechsteAm": tage(20).isoformat()}}),
         # Mit Vertragsende: Die Prognose hört am letzten Tag auf; beendet oder storniert gibt es keine.
         Fall("Preissteigerung – gekündigt, Prognose bis zum Ende", "GEKUENDIGT", prognose_ab=[tage(20)],
              felder={"gekuendigtZum": tage(100),
-                     "preissteigerung": {"art": "PROZENT", "prozent": 2, "betrag": None, "rhythmus": "VIERTELJAEHRLICH",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "2", "betrag": None, "rhythmus": "VIERTELJAEHRLICH",
                                          "naechsteAm": tage(20).isoformat()}}),
         Fall("Preissteigerung – beendet", "BEENDET", prognose_ab=[], naechste_art=None,
              felder={"gekuendigtZum": tage(-1),
-                     "preissteigerung": {"art": "PROZENT", "prozent": 2, "betrag": None, "rhythmus": "VIERTELJAEHRLICH",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "2", "betrag": None, "rhythmus": "VIERTELJAEHRLICH",
                                          "naechsteAm": tage(20).isoformat()}}),
         Fall("Preissteigerung – storniert", "STORNIERT", prognose_ab=[], naechste_art=None,
              felder={"beginn": tage(30), "gekuendigtZum": tage(29),
-                     "preissteigerung": {"art": "PROZENT", "prozent": 2, "betrag": None, "rhythmus": "JAEHRLICH",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "2", "betrag": None, "rhythmus": "JAEHRLICH",
                                          "naechsteAm": tage(10).isoformat()}}),
         # Geteilt: Die Prognose zeigt die vollen Beträge, nur eigenerAnteil zählt den Anteil.
         Fall("Preissteigerung – geteilt 50 %", "KEINE_LAUFZEIT", kategorie="MOBILFUNK_INTERNET",
              prognose_betraege=[Decimal("10.49"), Decimal("11.01"), Decimal("11.56")],
-             felder={"anteilProzent": 50,
-                     "preissteigerung": {"art": "PROZENT", "prozent": 5, "betrag": None, "rhythmus": "JAEHRLICH",
+             felder={"anteilProzent": "50",
+                     "preissteigerung": {"art": "PROZENT", "prozent": "5", "betrag": None, "rhythmus": "JAEHRLICH",
                                          "naechsteAm": tage(60).isoformat()}}),
         # Einmalkosten: im Jahr und im Vorjahr; in der Übersicht nur die im Jahr, beim geteilten nur der Anteil.
         Fall("Einmalkosten – im Jahr und im Vorjahr", "KEINE_LAUFZEIT", kategorie="MOBILFUNK_INTERNET",
              felder={"einmalkosten": [
-                 {"bezeichnung": "Anschlussgebühr", "betrag": 49.00,
+                 {"bezeichnung": "Anschlussgebühr", "betrag": "49.00",
                   "faelligAm": date(heute.year - 1, 6, 1).isoformat()},
-                 {"bezeichnung": "Router", "betrag": 99.99,
+                 {"bezeichnung": "Router", "betrag": "99.99",
                   "faelligAm": date(heute.year, 6, 1).isoformat()}]}),
         Fall("Einmalkosten – im nächsten Jahr", "KEINE_LAUFZEIT",
              felder={"einmalkosten": [
-                 {"bezeichnung": "Wechselprämie zurück", "betrag": 25.00,
+                 {"bezeichnung": "Wechselprämie zurück", "betrag": "25.00",
                   "faelligAm": date(heute.year + 1, 3, 1).isoformat()}]}),
         Fall("Einmalkosten – geteilt 50 %", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS",
-             felder={"anteilProzent": 50, "einmalkosten": [
-                 {"bezeichnung": "Aufnahmegebühr", "betrag": 10.01,
+             felder={"anteilProzent": "50", "einmalkosten": [
+                 {"bezeichnung": "Aufnahmegebühr", "betrag": "10.01",
                   "faelligAm": date(heute.year, 2, 1).isoformat()}]}),
         # Felder: Höchstlängen wie in VertragAnfrage.
         Fall("Sehr lange Namen – " + "Langer Anbietername " * 9, "KEINE_LAUFZEIT",

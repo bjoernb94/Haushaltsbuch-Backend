@@ -16,9 +16,11 @@ public interface Steigerungsangabe {
 
 	Steigerungsart art();
 
-	BigDecimal prozent();
+	/** In der Anfrage ein Dezimal-String ({@link Steigerungsprozent}), hier sein Wert. */
+	BigDecimal prozentAlsZahl();
 
-	BigDecimal betrag();
+	/** In der Anfrage ein Dezimal-String ({@code Preisbetrag}), hier sein Wert. */
+	BigDecimal betragAlsZahl();
 
 	Erhoehungsrhythmus rhythmus();
 
@@ -33,10 +35,11 @@ public interface Steigerungsangabe {
 			return null;
 		}
 		return switch (art()) {
-			case PROZENT -> prozent() == null ? null
-					: new Preissteigerung(art(), prozent(), null, rhythmus(), naechsteAm());
+			case PROZENT -> prozentAlsZahl() == null ? null
+					: new Preissteigerung(art(), prozentAlsZahl(), null, rhythmus(), naechsteAm());
 			case BETRAG ->
-					betrag() == null ? null : new Preissteigerung(art(), null, betrag(), rhythmus(), naechsteAm());
+					betragAlsZahl() == null ? null
+							: new Preissteigerung(art(), null, betragAlsZahl(), rhythmus(), naechsteAm());
 		};
 	}
 

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.geld.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
 import org.jspecify.annotations.Nullable;
@@ -22,7 +23,12 @@ public interface Preisangabe {
 
 	LocalDate gueltigAb();
 
-	BigDecimal betrag();
+	/** Dezimal-String, geprüft mit {@code Preisbetrag}. */
+	String betrag();
+
+	default BigDecimal betragAlsZahl() {
+		return Dezimalzahlen.wert(betrag());
+	}
 
 	/**
 	 * Wie in der Antwort: eine automatisch angelegte Stufe der Preissteigerung. Ob das stimmt, prüft das Backend
@@ -36,7 +42,7 @@ public interface Preisangabe {
 	}
 
 	default Preis preis() {
-		return new Preis(gueltigAb(), betrag(),
+		return new Preis(gueltigAb(), betragAlsZahl(),
 				Boolean.TRUE.equals(automatisch()) ? Preisherkunft.AUTOMATISCH : Preisherkunft.EINGETRAGEN);
 	}
 
