@@ -34,6 +34,9 @@ erDiagram
     nutzer {
         uuid id PK
         timestamptz angelegt_am
+        bigint version
+        varchar(40) sprache
+        varchar(40) format
     }
     spring_session {
         character(36) primary_id PK

@@ -10,7 +10,9 @@ import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
 import de.bochmann.haushaltsbuch.anmeldung.Passwortregel;
 import de.bochmann.haushaltsbuch.anmeldung.RegistrierungAbgelehntException;
+import de.bochmann.haushaltsbuch.nutzer.konto.Format;
 import de.bochmann.haushaltsbuch.nutzer.konto.NutzerRepository;
+import de.bochmann.haushaltsbuch.nutzer.konto.Sprache;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +29,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -80,7 +84,7 @@ class RegistrierungControllerTests {
 
 		TestSitzung sitzung = TestSitzung.aus(mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(anfrage("max@example.org")))
+						.content(anfrage("max@example.org", "en", "en-US")))
 				.andExpect(status().isCreated())
 				.andReturn());
 
@@ -88,8 +92,11 @@ class RegistrierungControllerTests {
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("KEIN_HAUSHALT"));
 
-		assertThat(nutzerRepository.findById(id)).hasValueSatisfying(nutzer ->
-				assertThat(nutzer.getAngelegtAm()).isNotNull());
+		assertThat(nutzerRepository.findById(id)).hasValueSatisfying(nutzer -> {
+			assertThat(nutzer.getAngelegtAm()).isNotNull();
+			assertThat(nutzer.getSprache()).isEqualTo(Sprache.EN);
+			assertThat(nutzer.getFormat()).isEqualTo(Format.EN_US);
+		});
 		assertThat(haushaltAbfrage.haushaltVon(id)).isEmpty();
 		verify(anmeldung).anmelden(eq("max@example.org"), eq("geheim123"), any(), any());
 	}
@@ -104,7 +111,8 @@ class RegistrierungControllerTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": " rand@example.org ", "passwort": " geheim123 ", "vorname": " Max", "name": "Muster "}
+								{"email": " rand@example.org ", "passwort": " geheim123 ", "vorname": " Max", "name": "Muster ",
+								 "sprache": " en ", "format": " en-US "}
 								"""))
 				.andExpect(status().isCreated());
 
@@ -159,7 +167,7 @@ class RegistrierungControllerTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": "lang@example.org", "passwort": "%s", "vorname": "Max", "name": "Muster"}
+								{"email": "lang@example.org", "passwort": "%s", "vorname": "Max", "name": "Muster", "sprache": "de", "format": "de-DE"}
 								""".formatted("Geheim123!".repeat(26))))
 				.andExpect(status().isBadRequest())
 				.andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -176,13 +184,43 @@ class RegistrierungControllerTests {
 		mockMvc.perform(post("/api/registrierung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"email": "lang@example.org", "passwort": "Geheim123!", "vorname": "Max", "name": "%s"}
+								{"email": "lang@example.org", "passwort": "Geheim123!", "vorname": "Max", "name": "%s", "sprache": "de", "format": "de-DE"}
 								""".formatted("x".repeat(256))))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
 				.andExpect(jsonPath("$.felder[0].feld").value("name"))
 				.andExpect(jsonPath("$.felder[0].code").value("Size"))
 				.andExpect(jsonPath("$.felder[0].parameter.max").value(255));
+		verifyNoInteractions(identitaetsanbieter);
+	}
+
+	/** Unbekannte Werte sind Feldfehler mit den erlaubten Tags, nicht {@code ANFRAGE_UNGUELTIG}. */
+	@Test
+	void unbekannteSpracheUndFormatUngueltig() throws Exception {
+		mockMvc.perform(post("/api/registrierung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(anfrage("sprache@example.org", "fr", "de_DE")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'sprache')].code").value("ErlaubteSprache"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'sprache')].parameter.sprachen[*]").value(contains("de", "en")))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'format')].code").value("ErlaubtesFormat"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'format')].parameter.formate[*]")
+						.value(contains("de-DE", "en-GB", "en-US")));
+		verifyNoInteractions(identitaetsanbieter);
+	}
+
+	@Test
+	void ohneSpracheUndFormatUngueltig() throws Exception {
+		mockMvc.perform(post("/api/registrierung").with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"email": "ohne@example.org", "passwort": "geheim123", "vorname": "Max", "name": "Muster"}
+								"""))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder[*].feld").value(containsInAnyOrder("sprache", "format")))
+				.andExpect(jsonPath("$.felder[*].code").value(contains("NotNull", "NotNull")));
 		verifyNoInteractions(identitaetsanbieter);
 	}
 
@@ -265,7 +303,7 @@ class RegistrierungControllerTests {
 		// Liefert der Identity Provider eine bereits vergebene ID, schlägt das Speichern fehl.
 		UUID id = UUID.randomUUID();
 		when(identitaetsanbieter.benutzerAnlegen(any(), any(), any(), any())).thenReturn(id);
-		var anfrage = new RegistrierungAnfrage("doppelt@example.org", "geheim123", "Max", "Muster");
+		var anfrage = new RegistrierungAnfrage("doppelt@example.org", "geheim123", "Max", "Muster", "de", "de-DE");
 		registrierungService.registrieren(anfrage);
 
 		assertThatThrownBy(() -> registrierungService.registrieren(anfrage))
@@ -278,7 +316,7 @@ class RegistrierungControllerTests {
 	void loeschfehlerHaengtAmUrspruenglichenFehler() {
 		UUID id = UUID.randomUUID();
 		when(identitaetsanbieter.benutzerAnlegen(any(), any(), any(), any())).thenReturn(id);
-		var anfrage = new RegistrierungAnfrage("doppelt-ohne-loeschen@example.org", "geheim123", "Max", "Muster");
+		var anfrage = new RegistrierungAnfrage("doppelt-ohne-loeschen@example.org", "geheim123", "Max", "Muster", "de", "de-DE");
 		registrierungService.registrieren(anfrage);
 		var loeschfehler = new IllegalStateException("Keycloak nicht erreichbar");
 		doThrow(loeschfehler).when(identitaetsanbieter).benutzerLoeschen(id);
@@ -289,9 +327,13 @@ class RegistrierungControllerTests {
 	}
 
 	private static String anfrage(String email) {
+		return anfrage(email, "de", "de-DE");
+	}
+
+	private static String anfrage(String email, String sprache, String format) {
 		return """
-				{"email": "%s", "passwort": "geheim123", "vorname": "Max", "name": "Muster"}
-				""".formatted(email);
+				{"email": "%s", "passwort": "geheim123", "vorname": "Max", "name": "Muster", "sprache": "%s", "format": "%s"}
+				""".formatted(email, sprache, format);
 	}
 
 }

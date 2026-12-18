@@ -45,6 +45,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0033](0033-summen-in-der-haushaltswaehrung.md)      | Summen in der Haushaltswährung, Anpassung beim Währungswechsel | angenommen |
 | [0034](0034-haushalt-als-eine-ressource.md)         | Haushalt als eine Ressource mit einer Version (Backend und Frontend) | angenommen |
 | [0035](0035-modul-anmeldung.md)                      | Modul `anmeldung`, `shared` mit benannten Schnittstellen | angenommen |
+| [0036](0036-sprache-und-format-am-nutzer.md)         | Sprache und Format am Nutzer (Backend und Frontend)   | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

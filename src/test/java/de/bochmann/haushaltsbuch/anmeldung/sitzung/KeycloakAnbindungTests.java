@@ -56,7 +56,9 @@ class KeycloakAnbindungTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.email").value(email))
 				.andExpect(jsonPath("$.vorname").value("Max"))
-				.andExpect(jsonPath("$.name").value("Muster"));
+				.andExpect(jsonPath("$.name").value("Muster"))
+				.andExpect(jsonPath("$.sprache").value("en"))
+				.andExpect(jsonPath("$.format").value("en-GB"));
 		String refreshToken = sitzung.<KeycloakSitzung>attribut(sessions, KeycloakSitzung.ATTRIBUT).refreshToken();
 
 		mockMvc.perform(post("/api/abmeldung").with(csrf()).with(sitzung))
@@ -169,7 +171,7 @@ class KeycloakAnbindungTests {
 
 	private static String registrierung(String email, String passwort) {
 		return """
-				{"email": "%s", "passwort": "%s", "vorname": "Max", "name": "Muster"}
+				{"email": "%s", "passwort": "%s", "vorname": "Max", "name": "Muster", "sprache": "en", "format": "en-GB"}
 				""".formatted(email, passwort);
 	}
 

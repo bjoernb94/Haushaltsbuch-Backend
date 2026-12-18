@@ -362,7 +362,7 @@ dafür einhält, steht unter [Logs](entwicklung.md#logs).
 | Ort | Daten | Gelöscht | Abschnitt |
 |-----|-------|----------|-----------|
 | Keycloak (Datenbank `keycloak`) | E-Mail, Vorname, Name, Passwort-Hash, Sitzungen. Anmelde- und Admin-Ereignisse nicht: Der Realm-Import schaltet sie nicht ein, Standard ist aus | mit dem Konto (Admin API), sonst nie | [Konto löschen](#konto-löschen) |
-| App-Datenbank `nutzer`, `nutzer_komponente` | nur Keycloak-ID, `angelegt_am` und die gewählten Komponenten | mit dem Konto | [Konto löschen](#konto-löschen) |
+| App-Datenbank `nutzer`, `nutzer_komponente` | nur Keycloak-ID, `angelegt_am`, Sprache und Format und die gewählten Komponenten | mit dem Konto | [Konto löschen](#konto-löschen) |
 | App-Datenbank `haushalt_mitglied` | Zuordnung Keycloak-ID ↔ Haushalt | mit dem Konto | [Konto löschen](#konto-löschen) |
 | App-Datenbank, Fachdaten (`haushalt`, `vertrag*`) | gehören dem Haushalt: Name des Haushalts, eigene Kategorien, Verträge mit Anbieter, Bezeichnung, Vertragsnummer, Notiz und Beträgen; Audit-Spalten `angelegt_von`, `geaendert_von` mit Keycloak-ID | mit dem Haushalt, wenn sein letztes Mitglied das Konto löscht | [Datenmodell](datenmodell.md), [API](api.md#konto-löschen) |
 | App-Datenbank `spring_session*` | Session: `principal_name` ist die Keycloak-ID; dazu die Anmeldung mit dem ID-Token (Name, E-Mail) und der Refresh Token von Keycloak | bei Abmeldung, bei Ablauf (das Backend löscht abgelaufene Sessions selbst), beim Konto löschen nur die Session, die löscht | [Sitzungsdauer](#sitzungsdauer) |

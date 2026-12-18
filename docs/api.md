@@ -20,7 +20,9 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `PUT /api/haushalt/waehrung`      | angemeldet      | Währung des Haushalts ändern, siehe [Haushalt](#haushalt) |
 | `PUT /api/haushalt/komponenten`   | angemeldet      | Komponenten des Haushalts ändern, siehe [Haushalt](#haushalt) |
 | `GET /api/nutzer/passwortrichtlinie` | öffentlich   | Regeln für Passwörter, siehe [Passwortrichtlinie](#passwortrichtlinie) |
-| `GET /api/nutzer/ich`             | angemeldet      | Profil: `vorname`, `name`, `email`              |
+| `GET /api/nutzer/ich`             | angemeldet      | Profil lesen, siehe [Profil](#profil)           |
+| `PUT /api/nutzer/ich/sprache`     | angemeldet      | Sprache des Kontos ändern, siehe [Profil](#profil) |
+| `PUT /api/nutzer/ich/format`      | angemeldet      | Format des Kontos ändern, siehe [Profil](#profil) |
 | `POST /api/nutzer/ich/loeschung`  | angemeldet      | Konto löschen, siehe [Konto löschen](#konto-löschen) |
 | `POST /api/anmeldung`             | öffentlich      | Anmeldung mit E-Mail und Passwort (Session)     |
 | `POST /api/abmeldung`             | angemeldet      | Abmeldung, auch bei Keycloak                    |
@@ -110,7 +112,7 @@ Session-Cookie `SESSION` (`HttpOnly`, `SameSite=Lax`). Die Session übersteht Ne
   `X-XSRF-TOKEN` zurück. Nach der Anmeldung wird das Token erneuert; Angular liest es dafür
   ohnehin vor jeder Anfrage neu aus dem Cookie.
 - **Beim Start** (und nach Anmeldung oder Registrierung): `GET /api/nutzer/ich`. **401** → Login-Seite zeigen,
-  **200** → angemeldet, danach `GET /api/haushalt`: **404** `KEIN_HAUSHALT` → noch ohne Haushalt, Schritt 2 der
+  **200** → angemeldet, Sprache und Format aus dem [Profil](#profil) übernehmen, danach `GET /api/haushalt`: **404** `KEIN_HAUSHALT` → noch ohne Haushalt, Schritt 2 der
   Registrierung zeigen ([Haushalt einrichten](#haushalt-einrichten)), **200** → Bereiche nach `komponenten`
   einblenden.
 - **Anmeldung:** `POST /api/anmeldung` mit `{"email": "...", "passwort": "..."}`.
@@ -302,7 +304,7 @@ meldet nur das Backend (Vorschau oder Speichern).
 - **Standardangaben von JSON Schema** stehen zusätzlich, wo sie die Regel ausdrücken können: `required`,
   `maxLength`/`minLength`, `maxItems`/`minItems`, `minimum`/`maximum`/`exclusiveMinimum`, `format: email` und
   `pattern`, Enums als `enum`. Ein `minLength`/`minItems` von 0 fehlt, es sagt nichts. Maßgeblich ist `x-regeln`;
-  eigene Regeln wie `PlausiblesDatum`, `ErlaubteWaehrung` und `Digits` stehen nur dort. Jedes Feld
+  eigene Regeln wie `PlausiblesDatum`, `ErlaubteWaehrung`, `ErlaubteSprache` und `Digits` stehen nur dort. Jedes Feld
   in `required` hat dort auch `NotNull` oder `NotEmpty`.
 - **E-Mail-Adressen** prüft das Backend mit einem Muster, das als `pattern` und als `parameter.regexp` der Regel
   `Email` dasteht. Es bedeutet in JavaScript dasselbe (`RegExp` mit `u`- oder `v`-Flag, wie im HTML-Attribut
@@ -326,7 +328,8 @@ heißt dort „nicht leer und nicht nur Leerzeichen“, auch wenn die OpenAPI da
 `maxLength` gilt für den getrimmten Text. Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind. Andere
 `string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. Enums, Datum und IDs; aus dem
 Fehlen eines `format` lässt sich das nicht ablesen. Die Währung in Anfragen (`waehrung`) ist bereinigt, obwohl sie auf
-das Schema `Waehrung` verweist (siehe [Geldbeträge](#geldbeträge-und-datum)). In Antworten steht `x-bereinigt` nicht.
+das Schema `Waehrung` verweist (siehe [Geldbeträge](#geldbeträge-und-datum)), ebenso `sprache` und `format` (Schemas
+`Sprache` und `Format`, siehe [Profil](#profil)). In Antworten steht `x-bereinigt` nicht.
 
 ## Geldbeträge und Datum
 
@@ -407,7 +410,9 @@ ein gültiger Zwischenzustand: Meldet er sich in Schritt 2 ab, geht es nach der 
   "email": "max@example.org",
   "passwort": "Geheim123!",
   "vorname": "Max",
-  "name": "Muster"
+  "name": "Muster",
+  "sprache": "de",
+  "format": "de-DE"
 }
 ```
 
@@ -420,7 +425,8 @@ Nach 201 ist der Nutzer direkt angemeldet, noch ohne Haushalt. Nach 503 kann das
 worden sein, siehe [Betrieb](betrieb.md#konten-und-registrierung).
 
 Alle Textfelder sind Pflicht und höchstens 255 Zeichen lang. Welche Regeln für das Passwort gelten, liefert die
-[Passwortrichtlinie](#passwortrichtlinie); geprüft wird sie nur von Keycloak.
+[Passwortrichtlinie](#passwortrichtlinie); geprüft wird sie nur von Keycloak. `sprache` und `format` sind ebenfalls
+Pflicht, Werte und Feldfehler wie unter [Profil](#profil); die SPA belegt sie aus dem Browser vor.
 
 Was bei der Registrierung intern passiert und was bei Fehlern zu tun ist, steht unter
 [Betrieb](betrieb.md#konten-und-registrierung).
@@ -543,6 +549,55 @@ Verträge behalten ihre Währung. Summen folgen der neuen Währung, weil das Bac
 - **400** `VALIDIERUNG`: keine Komponente (`komponenten`, `NotEmpty`) oder `version` fehlt
 - **400** `ANFRAGE_UNGUELTIG`: unbekannte Komponente oder `null` in der Liste
 - **409** `KONFLIKT`: `version` veraltet
+
+## Profil
+
+`GET /api/nutzer/ich` (angemeldet) liefert das Profil des angemeldeten Nutzers (Schema `ProfilAntwort`):
+
+```json
+{
+  "vorname": "Max",
+  "name": "Muster",
+  "email": "max@example.org",
+  "sprache": "de",
+  "format": "de-DE",
+  "version": 0
+}
+```
+
+`vorname`, `name` und `email` stehen im Konto in Keycloak und kommen aus dem Token der Anmeldung. `sprache` und
+`format` gehören zur Person und stehen nur in der Datenbank
+([ADR 0036](entscheidungen/0036-sprache-und-format-am-nutzer.md)):
+
+- **`sprache`:** Sprache der Oberfläche und der Mails, die das Backend verschickt. BCP-47-Tag aus dem Schema `Sprache`:
+  `de`, `en`.
+- **`format`:** Darstellung von Datum, Zahlen und Beträgen in den Clients, unabhängig von der Sprache.
+  BCP-47-Tag aus dem Schema `Format`: `de-DE`, `en-GB`, `en-US`; die SPA gibt es an `Intl` weiter. Das Backend wertet
+  es nie aus: Die API bleibt bei den Formaten unter [Geldbeträge und Datum](#geldbeträge-und-datum).
+
+Beides ist ein Vorschlag an die Clients: Die SPA übernimmt ihn, eine App darf den Einstellungen des Geräts folgen.
+Bestehende Konten haben `de` und `de-DE`.
+
+Geändert wird je Teil ein `PUT` (CSRF-Token nötig) mit der zuletzt gelesenen `version`, z.&nbsp;B. unter „Einstellungen
+› Sprache und Format“; jedes antwortet mit **200** und dem ganzen Profil mit der neuen `version`. Dieselben Werte
+noch einmal ändern nichts, auch nicht die `version`. Wie beim [Haushalt](#haushalt) gilt die `version` für Sprache und
+Format zusammen: Nach einer Änderung der Sprache ist die `version` für das Format veraltet. Die SPA übernimmt deshalb
+nach jedem Speichern die `version` aus der Antwort und lädt bei 409 neu.
+
+`PUT /api/nutzer/ich/sprache`: Body `{ "sprache": "en", "version": 0 }` (Schema `NutzerSpracheAenderung`).
+
+- **400** `VALIDIERUNG`: `sprache` fehlt (`NotNull`) oder ist nicht erlaubt
+  (`{ "feld": "sprache", "code": "ErlaubteSprache", "parameter": { "sprachen": ["de", "en"] } }`), `version` fehlt
+- **409** `KONFLIKT`: `version` veraltet
+
+`PUT /api/nutzer/ich/format`: Body `{ "format": "en-GB", "version": 0 }` (Schema `NutzerFormatAenderung`).
+
+- **400** `VALIDIERUNG`: `format` fehlt (`NotNull`) oder ist nicht erlaubt
+  (`{ "feld": "format", "code": "ErlaubtesFormat", "parameter": { "formate": ["de-DE", "en-GB", "en-US"] } }`),
+  `version` fehlt
+- **409** `KONFLIKT`: `version` veraltet
+
+Ein unbekannter Wert ist ein solcher Feldfehler, kein `ANFRAGE_UNGUELTIG`, auch der Name einer Konstante (`DE_DE`).
 
 ## Konto löschen
 

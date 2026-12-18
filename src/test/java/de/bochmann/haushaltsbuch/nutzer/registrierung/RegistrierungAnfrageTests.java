@@ -74,7 +74,7 @@ class RegistrierungAnfrageTests {
 	}
 
 	private static Set<String> fehler(String email) {
-		var anfrage = new RegistrierungAnfrage(email, "geheim123", "Max", "Muster");
+		var anfrage = new RegistrierungAnfrage(email, "geheim123", "Max", "Muster", "de", "de-DE");
 		return validator.validate(anfrage).stream()
 				.map(verstoss -> verstoss.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName())
 				.collect(Collectors.toSet());

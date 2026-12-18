@@ -78,7 +78,7 @@ class KontoLoeschungControllerTests {
 	/** Registrierter Nutzer mit einem Vertrag, angemeldet. */
 	@BeforeEach
 	void setUp() throws Exception {
-		nutzerRepository.save(new Nutzer(nutzerId, Instant.now()));
+		nutzerRepository.save(new Nutzer(nutzerId, Instant.now(), Sprache.DE, Format.DE_DE));
 		haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT));
 		GemockteAnmeldung.nimmtAn(context, email, PASSWORT, nutzerId);
 		sitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
@@ -121,7 +121,7 @@ class KontoLoeschungControllerTests {
 	void loeschtKontoOhneHaushalt() throws Exception {
 		UUID ohneHaushalt = UUID.randomUUID();
 		String andereEmail = "ohne-haushalt-" + ohneHaushalt + "@example.org";
-		nutzerRepository.save(new Nutzer(ohneHaushalt, Instant.now()));
+		nutzerRepository.save(new Nutzer(ohneHaushalt, Instant.now(), Sprache.DE, Format.DE_DE));
 		GemockteAnmeldung.nimmtAn(context, andereEmail, PASSWORT, ohneHaushalt);
 		var andereSitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)

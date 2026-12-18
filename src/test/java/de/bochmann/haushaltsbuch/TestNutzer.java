@@ -17,7 +17,7 @@ public final class TestNutzer {
 	/** Legt einen Nutzer ohne Haushalt an, wie nach Schritt 1 der Registrierung. */
 	public static UUID anlegen(JdbcClient jdbc) {
 		UUID id = UUID.randomUUID();
-		jdbc.sql("INSERT INTO nutzer (id, angelegt_am) VALUES (?, now())").param(id).update();
+		jdbc.sql("INSERT INTO nutzer (id, angelegt_am, sprache, format) VALUES (?, now(), 'DE', 'DE_DE')").param(id).update();
 		return id;
 	}
 

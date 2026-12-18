@@ -223,6 +223,8 @@ def anmelden(sitzung, konto):
         "passwort": PASSWORT,
         "vorname": "Testkonto",
         "name": konto.name,
+        "sprache": "de",
+        "format": "de-DE",
     })
     if status == 201 and sitzung.anfrage("GET", "/api/nutzer/ich")[0] == 200:
         return "angelegt"

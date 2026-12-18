@@ -4,8 +4,8 @@
  * (Modul {@code haushalt}). Für die Anmeldung beantwortet das Modul {@code anmeldung.NutzerAbfrage}: Angemeldet wird
  * nur, wer hier registriert ist.
  * <p>
- * Themen: {@code registrierung} (Registrierung, Passwortrichtlinie) und {@code konto} (Nutzer-Entity, Profil,
- * Kontolöschung). Das Modul bietet anderen Modulen keine eigenen Typen an; das Wurzelpaket ist leer.
+ * Themen: {@code registrierung} (Registrierung, Passwortrichtlinie) und {@code konto} (Nutzer-Entity, Profil mit
+ * Sprache und Format, Kontolöschung). Das Modul bietet anderen Modulen keine eigenen Typen an; das Wurzelpaket ist leer.
  */
 @ApplicationModule(displayName = "Nutzer")
 package de.bochmann.haushaltsbuch.nutzer;
