@@ -18,7 +18,7 @@ class SteigerungsangabeTests {
 
 	/** Wie die Preissteigerung der Vorschau: Alle Angaben dürfen fehlen. */
 	private record Angabe(Steigerungsart art, BigDecimal prozentAlsZahl, BigDecimal betragAlsZahl,
-			Erhoehungsrhythmus rhythmus, LocalDate naechsteAm) implements Steigerungsangabe {
+			Erhoehungsrhythmus rhythmus, LocalDate naechsteAmAlsDatum) implements Steigerungsangabe {
 	}
 
 	@Test

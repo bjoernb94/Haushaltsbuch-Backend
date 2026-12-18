@@ -497,9 +497,12 @@ class VertragControllerTests {
 				.andExpect(content().json(geaendert, JsonCompareMode.STRICT));
 	}
 
-	/** Die SPA darf die Antwort samt {@code id}, {@code kategorie} und {@code berechnet} zurückschicken. */
+	/**
+	 * Die Antwort samt {@code id}, {@code kategorie} und {@code berechnet} zurückzuschicken ist unlesbar: Unbekannte
+	 * Felder lehnt das Backend ab (ADR 0038).
+	 */
 	@Test
-	void ignoriertMitgeschickteFelderDerAntwort() throws Exception {
+	void lehntMitgeschickteFelderDerAntwortAb() throws Exception {
 		String angelegt = angelegt();
 		String id = JsonPath.read(angelegt, "$.id");
 		String zurueck = angelegt.replaceFirst("\\{", "{\"kategorieId\": \"" + VertragServiceTests.VERSICHERUNG
@@ -507,9 +510,8 @@ class VertragControllerTests {
 				.replace("\"Streamingdienst\"", "\"Videodienst\"");
 
 		mockMvc.perform(aendern(id, zurueck))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.anbieter").value("Videodienst"))
-				.andExpect(jsonPath("$.version").value(1));
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
 	}
 
 	@Test
@@ -839,7 +841,10 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.felder[?(@.feld == 'preise')].parameter.max").value(Preisangabe.HOECHSTENS));
 	}
 
-	/** Ohne Grenze gäbe es einen Überlauf beim Weiterzählen bzw. Postgres könnte nicht speichern: 500 statt 400. */
+	/**
+	 * Ohne Grenze gäbe es einen Überlauf beim Weiterzählen bzw. Postgres könnte nicht speichern: 500 statt 400. Mehr
+	 * als vier Stellen im Jahr sind schon kein {@code Datum}.
+	 */
 	@Test
 	void extremeDatenUngueltig() throws Exception {
 		mockMvc.perform(anlegen(abo("13.99", "1899-12-31", "+6000000-01-01", 1)))
@@ -848,7 +853,7 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.felder[*].feld")
 						.value(containsInAnyOrder("beginn", "laufzeitende", "preise[0].gueltigAb")))
 				.andExpect(jsonPath("$.felder[*].code")
-						.value(containsInAnyOrder("PlausiblesDatum", "PlausiblesDatum", "PlausiblesDatum")));
+						.value(containsInAnyOrder("PlausiblesDatum", "Datum", "PlausiblesDatum")));
 
 		String id = JsonPath.read(angelegt(), "$.id");
 		mockMvc.perform(aendern(id, aenderung(0, "20.00").replace("\"gekuendigtZum\": null",
@@ -858,7 +863,7 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.felder[0].code").value("PlausiblesDatum"));
 
 		mockMvc.perform(vorschau("""
-						{"kuendbar": true, "beginn": "+999999999-12-31", "verlaengerung": "ZWOELF_MONATE"}
+						{"kuendbar": true, "beginn": "9999-12-31", "verlaengerung": "ZWOELF_MONATE"}
 						"""))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.felder[0].feld").value("beginn"))
@@ -878,8 +883,13 @@ class VertragControllerTests {
 				.andExpect(status().isCreated())
 				.andReturn().getResponse().getContentAsString();
 
-		// Dieselben Werte (überzählige Felder ignoriert das Backend) ergeben dieselben Ergebnisse.
-		String vorschau = mockMvc.perform(vorschau(vertrag))
+		// Dieselben Werte ergeben dieselben Ergebnisse; die Felder, die nur gespeichert werden, kennt die Vorschau nicht.
+		var formular = JsonPath.parse(vertrag);
+		for (String feld : new String[] {"anbieter", "bezeichnung", "kategorieId", "vertragsnummer", "zahlungsweg",
+				"erinnerungSonderkuendigung", "notiz"}) {
+			formular.delete("$." + feld);
+		}
+		String vorschau = mockMvc.perform(vorschau(formular.jsonString()))
 				.andExpect(status().isOk())
 				.andExpect(header().doesNotExist("Location"))
 				.andExpect(jsonPath("$.eigenerAnteil.betrag").value("7.00"))

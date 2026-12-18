@@ -36,14 +36,14 @@ public record VertragVorschauAnfrage(
 		@Anteil @Nullable String anteilProzent,
 		@Size(max = Feldlaengen.EINMALKOSTEN) @Nullable List<@Valid VertragVorschauEinmalkosten> einmalkosten,
 		@Valid @Nullable VertragVorschauPreissteigerung preissteigerung,
-		@PlausiblesDatum @Nullable LocalDate preisgarantieBis,
-		@PlausiblesDatum @Nullable LocalDate preissteigerungBetrachtetBis,
+		@PlausiblesDatum @Nullable String preisgarantieBis,
+		@PlausiblesDatum @Nullable String preissteigerungBetrachtetBis,
 		@NotNull Boolean kuendbar,
-		@PlausiblesDatum @Nullable LocalDate beginn,
-		@PlausiblesDatum @Nullable LocalDate laufzeitende,
+		@PlausiblesDatum @Nullable String beginn,
+		@PlausiblesDatum @Nullable String laufzeitende,
 		@Nullable Verlaengerung verlaengerung,
 		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
-		@PlausiblesDatum @Nullable LocalDate gekuendigtZum,
+		@PlausiblesDatum @Nullable String gekuendigtZum,
 		@Size(max = Feldlaengen.UNTERBRECHUNGEN) @Nullable List<@Valid VertragVorschauUnterbrechung> unterbrechungen)
 		implements Berechnungsangaben {
 
@@ -52,7 +52,7 @@ public record VertragVorschauAnfrage(
 	 * Positionen der Anfrage; unvollständige Zeilen als {@code null}, damit keine Regel sie prüft.
 	 */
 	Vertragsregeln.Regeldaten regeldaten() {
-		return new Vertragsregeln.Regeldaten(beginn, laufzeitende, gekuendigtZum, daten().vertragsende().orElse(null),
+		return new Vertragsregeln.Regeldaten(beginnAlsDatum(), laufzeitendeAlsDatum(), gekuendigtZumAlsDatum(), daten().vertragsende().orElse(null),
 				preise == null ? List.of() : preise.stream()
 						.map(preis -> preis != null && preis.vollstaendig() ? preis.preis() : null).toList(),
 				preissteigerung,

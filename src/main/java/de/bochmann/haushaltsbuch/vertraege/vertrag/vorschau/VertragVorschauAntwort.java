@@ -45,7 +45,7 @@ public record VertragVorschauAntwort(
 				: anfrage.grundlage().preise().preise().stream().map(Preis::gueltigAb).collect(Collectors.toSet());
 		var steigerung = anfrage.preissteigerung();
 		var vorschlag = anfrage.beginn() != null && steigerung != null && steigerung.rhythmus() != null
-				? steigerung.rhythmus().nach(anfrage.beginn())
+				? steigerung.rhythmus().nach(anfrage.beginnAlsDatum())
 				: null;
 		return new VertragVorschauAntwort(werte.betrag(),
 				werte.preise().stream().map(preis -> VertragVorschauPreisAntwort.aus(preis, angefragt)).toList(),

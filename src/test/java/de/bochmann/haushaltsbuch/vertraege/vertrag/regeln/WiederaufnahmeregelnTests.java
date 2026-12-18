@@ -21,12 +21,12 @@ class WiederaufnahmeregelnTests {
 
 	private static final LocalDate VERTRAGSENDE = LocalDate.of(2026, 5, 31);
 
-	private record Angabe(LocalDate datum, LocalDate laufzeitende, Verlaengerung verlaengerung)
+	private record Angabe(String datum, String laufzeitende, Verlaengerung verlaengerung)
 			implements Wiederaufnahmeangabe {
 	}
 
 	private static Angabe am(String datum) {
-		return new Angabe(LocalDate.parse(datum), null, Verlaengerung.MONATLICH);
+		return new Angabe(datum, null, Verlaengerung.MONATLICH);
 	}
 
 	private static void verstoss(Executable pruefung, String feld, String code) {
@@ -50,8 +50,8 @@ class WiederaufnahmeregelnTests {
 	/** Kündbare brauchen eine Verlängerung und ohne sie ein Laufzeitende; nicht kündbare ignorieren beides. */
 	@Test
 	void verlaengerungBeiKuendbaren() {
-		var ohne = new Angabe(LocalDate.of(2026, 6, 1), null, null);
-		var keine = new Angabe(LocalDate.of(2026, 6, 1), null, Verlaengerung.KEINE);
+		var ohne = new Angabe("2026-06-01", null, null);
+		var keine = new Angabe("2026-06-01", null, Verlaengerung.KEINE);
 
 		verstoss(() -> Wiederaufnahmeregeln.pruefe(ohne, true, VERTRAGSENDE), "verlaengerung", "NotNull");
 		verstoss(() -> Wiederaufnahmeregeln.pruefe(keine, true, VERTRAGSENDE), "verlaengerung",
@@ -62,14 +62,14 @@ class WiederaufnahmeregelnTests {
 
 	@Test
 	void laufzeitendeNichtVorDemDatum() {
-		var angabe = new Angabe(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 5, 31), Verlaengerung.MONATLICH);
+		var angabe = new Angabe("2026-06-01", "2026-05-31", Verlaengerung.MONATLICH);
 
 		var fehler = assertThrows(UngueltigeEingabeException.class,
 				() -> Wiederaufnahmeregeln.pruefe(angabe, true, VERTRAGSENDE));
 
 		// Wie LaufzeitendeNachBeginn am Vertrag, mit der Wiederaufnahme als Beginn.
 		assertThat(fehler.getVerstoesse()).containsExactly(new Verstoss("laufzeitende", "LaufzeitendeNachBeginn",
-				Map.of("beginn", angabe.datum())));
+				Map.of("beginn", angabe.datumAlsDatum())));
 	}
 
 }

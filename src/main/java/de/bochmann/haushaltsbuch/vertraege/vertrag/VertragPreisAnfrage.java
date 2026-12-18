@@ -6,7 +6,6 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -15,7 +14,7 @@ import java.util.List;
  * {@code Vertragsregeln}.
  */
 record VertragPreisAnfrage(
-		@NotNull @PlausiblesDatum LocalDate gueltigAb,
+		@NotNull @PlausiblesDatum String gueltigAb,
 		@NotNull @Preisbetrag String betrag,
 		@Nullable Boolean automatisch) implements Preisangabe {
 
@@ -26,9 +25,9 @@ record VertragPreisAnfrage(
 	 * @param bisher die gespeicherten Preise des Vertrags; beim Anlegen leer
 	 */
 	VertragPreis vertragPreis(List<VertragPreis> bisher) {
-		var preis = new VertragPreis(gueltigAb, betragAlsZahl(), true);
+		var preis = new VertragPreis(gueltigAbAlsDatum(), betragAlsZahl(), true);
 		boolean bestaetigt = Boolean.TRUE.equals(automatisch) && bisher.contains(preis);
-		return new VertragPreis(gueltigAb, betragAlsZahl(), bestaetigt);
+		return new VertragPreis(gueltigAbAlsDatum(), betragAlsZahl(), bestaetigt);
 	}
 
 }

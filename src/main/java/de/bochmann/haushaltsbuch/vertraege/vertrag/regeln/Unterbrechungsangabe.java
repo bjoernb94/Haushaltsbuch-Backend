@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.zeit.Datumswerte;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Unterbrechungsart;
 
@@ -11,9 +12,19 @@ import java.time.LocalDate;
  */
 public interface Unterbrechungsangabe {
 
-	LocalDate von();
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String von();
 
-	LocalDate bis();
+	default LocalDate vonAlsDatum() {
+		return Datumswerte.wert(von());
+	}
+
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String bis();
+
+	default LocalDate bisAlsDatum() {
+		return Datumswerte.wert(bis());
+	}
 
 	Unterbrechungsart art();
 
@@ -23,7 +34,7 @@ public interface Unterbrechungsangabe {
 	}
 
 	default Unterbrechung unterbrechung() {
-		return new Unterbrechung(von(), bis(), art());
+		return new Unterbrechung(vonAlsDatum(), bisAlsDatum(), art());
 	}
 
 }

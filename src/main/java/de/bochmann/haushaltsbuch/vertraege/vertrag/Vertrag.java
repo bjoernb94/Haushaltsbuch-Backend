@@ -197,7 +197,7 @@ class Vertrag extends FachEntity {
 		this.waehrung = wechsel.neu();
 		this.preissteigerung = anfrage.preissteigerung() != null
 				? anfrage.preissteigerung().preissteigerung().angepasst(wechsel) : null;
-		this.preisgarantieBis = anfrage.preisgarantieBis();
+		this.preisgarantieBis = anfrage.preisgarantieBisAlsDatum();
 		this.erinnerungSonderkuendigung = anfrage.erinnerungSonderkuendigung();
 		this.zahlweise = anfrage.zahlweise();
 		this.zahlungsweg = anfrage.zahlungsweg();
@@ -211,13 +211,13 @@ class Vertrag extends FachEntity {
 			this.einmalkosten.addAll(einmalkosten);
 		}
 		this.kuendbar = anfrage.kuendbar();
-		this.beginn = anfrage.beginn();
-		this.laufzeitende = anfrage.laufzeitende();
+		this.beginn = anfrage.beginnAlsDatum();
+		this.laufzeitende = anfrage.laufzeitendeAlsDatum();
 		// Bereinigt wie in der Vorschau, siehe Berechnungsangaben#daten.
 		var daten = anfrage.daten();
 		this.verlaengerung = daten.verlaengerung();
 		this.kuendigungsfristMonate = daten.kuendigungsfristMonate();
-		this.gekuendigtZum = anfrage.gekuendigtZum();
+		this.gekuendigtZum = anfrage.gekuendigtZumAlsDatum();
 		this.notiz = anfrage.notiz();
 		// Zuletzt, weil die fälligen Stufen von Regel, Garantie und Vertragsende abhängen.
 		var bisher = getPreise();

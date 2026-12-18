@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * {@code docs/api/vertraege.md}, Abschnitt „Vorschau“. Unvollständige ignoriert die Vorschau.
  */
 public record VertragVorschauUnterbrechung(
-		@PlausiblesDatum @Nullable LocalDate von,
-		@PlausiblesDatum @Nullable LocalDate bis,
+		@PlausiblesDatum @Nullable String von,
+		@PlausiblesDatum @Nullable String bis,
 		@Nullable Unterbrechungsart art) implements Unterbrechungsangabe {
 }

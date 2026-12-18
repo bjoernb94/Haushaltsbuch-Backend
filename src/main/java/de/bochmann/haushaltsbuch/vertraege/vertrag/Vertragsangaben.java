@@ -38,7 +38,7 @@ public interface Vertragsangaben extends Berechnungsangaben {
 
 	VertragPreissteigerungAnfrage preissteigerung();
 
-	LocalDate preisgarantieBis();
+	String preisgarantieBis();
 
 	Boolean erinnerungSonderkuendigung();
 

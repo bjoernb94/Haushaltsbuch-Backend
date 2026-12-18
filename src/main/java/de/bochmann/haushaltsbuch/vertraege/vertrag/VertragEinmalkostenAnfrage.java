@@ -16,10 +16,10 @@ import java.time.LocalDate;
 record VertragEinmalkostenAnfrage(
 		@NotNull @Size(max = Feldlaengen.BEZEICHNUNG) String bezeichnung,
 		@NotNull @Preisbetrag String betrag,
-		@NotNull @PlausiblesDatum LocalDate faelligAm) implements Einmalkostenangabe {
+		@NotNull @PlausiblesDatum String faelligAm) implements Einmalkostenangabe {
 
 	VertragEinmalkosten einmalkosten() {
-		return new VertragEinmalkosten(bezeichnung, betragAlsZahl(), faelligAm);
+		return new VertragEinmalkosten(bezeichnung, betragAlsZahl(), faelligAmAlsDatum());
 	}
 
 }

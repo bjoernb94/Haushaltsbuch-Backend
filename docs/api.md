@@ -260,7 +260,7 @@ meint.
 | `code`                 | Status | Bedeutung                                                     |
 |------------------------|--------|---------------------------------------------------------------|
 | `VALIDIERUNG`          | 400    | Ungültige Felder im Request-Body, siehe `felder`              |
-| `ANFRAGE_UNGUELTIG`    | 400    | Request nicht lesbar (kaputtes JSON, unbekannter Enum-Wert, Zahl statt Text …) |
+| `ANFRAGE_UNGUELTIG`    | 400    | Request nicht lesbar (kaputtes JSON, falscher JSON-Typ, unbekanntes Feld oder Enum-Wert …), siehe [Was die API annimmt](#was-die-api-annimmt) |
 | `NICHT_ANGEMELDET`     | 401    | Keine oder abgelaufene Anmeldung                              |
 | `KEIN_ZUGRIFF`         | 403    | Keine Berechtigung, z.&nbsp;B. Komponente nicht gebucht       |
 | `CSRF_TOKEN_UNGUELTIG` | 403    | CSRF-Token fehlt oder ist ungültig                            |
@@ -294,8 +294,9 @@ meldet nur das Backend (Vorschau oder Speichern).
   den Einträgen einer Liste (z.&nbsp;B. `NotNull` an jedem Preis) stehen an `items`.
   ```json
   "gueltigAb": {
-    "type": "string", "format": "date",
+    "type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
     "x-regeln": [
+      { "code": "Datum", "parameter": { "muster": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" } },
       { "code": "NotNull", "parameter": {} },
       { "code": "PlausiblesDatum", "parameter": { "bis": "2199-12-31", "von": "1900-01-01" } }
     ]
@@ -304,7 +305,8 @@ meldet nur das Backend (Vorschau oder Speichern).
 - **Standardangaben von JSON Schema** stehen zusätzlich, wo sie die Regel ausdrücken können: `required`,
   `maxLength`/`minLength`, `maxItems`/`minItems`, `minimum`/`maximum`/`exclusiveMinimum`, `format: email` und
   `pattern`, Enums als `enum`. Ein `minLength`/`minItems` von 0 fehlt, es sagt nichts. Maßgeblich ist `x-regeln`;
-  eigene Regeln wie `PlausiblesDatum`, `ErlaubteWaehrung`, `ErlaubteSprache` und `Digits` stehen nur dort. Jedes Feld
+  eigene Regeln wie `PlausiblesDatum`, `ErlaubteWaehrung`, `ErlaubteSprache` und `Digits` stehen nur dort. Das
+  `pattern` von `Datum` und `Dezimalzahl` steht an beiden Stellen. Jedes Feld
   in `required` hat dort auch `NotNull` oder `NotEmpty`.
 - **E-Mail-Adressen** prüft das Backend mit einem Muster, das als `pattern` und als `parameter.regexp` der Regel
   `Email` dasteht. Es bedeutet in JavaScript dasselbe (`RegExp` mit `u`- oder `v`-Flag, wie im HTML-Attribut
@@ -316,6 +318,27 @@ meldet nur das Backend (Vorschau oder Speichern).
 
 `OpenApiExportTests` prüft, dass jede Feldregel jeder Anfrage so beschrieben ist.
 
+## Was die API annimmt
+
+Das Backend liest Request-Bodys streng: Jeder Wert muss den JSON-Typ haben, den die OpenAPI für sein Feld angibt.
+Umgewandelt wird nichts, damit ein Fehler im Client nicht als anderer Wert gespeichert wird
+([ADR 0038](entscheidungen/0038-datum-als-string-und-strenges-lesen.md)). Die Grenze:
+
+- **Falscher JSON-Typ oder unbekanntes Feld:** **400** `ANFRAGE_UNGUELTIG`, ohne `felder`. Das sind:
+  - ein Feld, das die OpenAPI für die Anfrage nicht nennt (`"zahlwiese"`), auch eines aus der Antwort (`id`),
+  - ein String für eine Zahl oder einen Wahrheitswert (`"1"`, `"true"`) und eine Zahl für einen Wahrheitswert (`1`),
+  - eine Kommazahl für eine Ganzzahl (`1.0`),
+  - ein unbekannter Enum-Wert, auch in anderer Schreibweise (`"monatlich"`), und eine Zahl für ein Enum (`0`),
+  - ein leerer String für alles, was kein Text ist (Zahl, Wahrheitswert, Enum, Liste, Objekt),
+  - ein einzelner Wert statt einer Liste,
+  - eine Zahl oder ein Wahrheitswert für einen Text, ein Datum oder einen Dezimalwert (`12.5`, `20261217`).
+- **Richtiger JSON-Typ, ungültiger Wert:** **400** `VALIDIERUNG` mit dem Feldfehler, zusammen mit allen übrigen,
+  siehe [Fehlerantworten](#fehlerantworten). Dazu gehören ein Datum in anderer Form (`Datum`, siehe
+  [Geldbeträge und Datum](#geldbeträge-und-datum)), ein Dezimalwert in anderer Form (`Dezimalzahl`) und Werte, die
+  als String mit eigener Regel kommen (`ErlaubteWaehrung`, `ErlaubteSprache`, `ErlaubtesFormat`).
+
+Texte bereinigt das Backend vor der Prüfung (siehe [Texte](#texte)); ein leerer Text ist also `null`, kein Fehler.
+
 ## Texte
 
 Das Backend bereinigt alle Texte in Anfragen, bevor es sie prüft: Leerraum am Anfang und Ende fällt weg, leere
@@ -326,7 +349,8 @@ Welche Felder bereinigte Texte sind, steht in der OpenAPI als `x-bereinigt` an j
 (auch an E-Mail-Adressen mit `format: email`). Die SPA prüft diese Felder ebenso bereinigt: `required` bzw. `NotNull`
 heißt dort „nicht leer und nicht nur Leerzeichen“, auch wenn die OpenAPI dafür kein `minLength` angibt, und
 `maxLength` gilt für den getrimmten Text. Felder mit `x-unbereinigt` prüft sie, wie sie eingegeben sind. Andere
-`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. Enums, Datum und IDs; aus dem
+`string`-Felder sind keine Texte in diesem Sinn und werden nicht bereinigt, z.&nbsp;B. Enums, Datum, Dezimalwerte
+und IDs; aus dem
 Fehlen eines `format` lässt sich das nicht ablesen. Die Währung in Anfragen (`waehrung`) ist bereinigt, obwohl sie auf
 das Schema `Waehrung` verweist (siehe [Geldbeträge](#geldbeträge-und-datum)), ebenso `sprache` und `format` (Schemas
 `Sprache` und `Format`, siehe [Profil](#profil)). In Antworten steht `x-bereinigt` nicht.
@@ -343,8 +367,9 @@ JSON-Zahlen.
 - **In Anfragen** darf ein Dezimalwert weniger Nachkommastellen haben als erlaubt (`"12.5"` für 12,50&nbsp;EUR).
   Ein String in anderer Form ist der Feldfehler `Dezimalzahl` (Parameter `muster`), allein, ohne die übrigen Regeln
   des Felds. Eine JSON-Zahl ist **400** `ANFRAGE_UNGUELTIG`, ebenso eine Zahl oder ein Wahrheitswert in jedem
-  anderen Textfeld. Leerraum am Anfang und Ende entfernt das Backend wie bei allen Texten (`x-bereinigt`), ein leerer
-  String ist `null`.
+  anderen Textfeld. Ein Dezimalwert ist kein Text und wird nicht bereinigt
+  ([ADR 0038](entscheidungen/0038-datum-als-string-und-strenges-lesen.md)): Leerraum und `""` sind der Feldfehler
+  `Dezimalzahl`; fehlt der Wert, ist er `null`.
 - **In Antworten** haben Beträge genau die Nachkommastellen ihrer Währung (`"12.50"` in EUR, `"12500"` in `ISK`),
   Prozente und Anteile ihre festen Stellen (`"50.0"`, `"2.50"`).
 
@@ -384,11 +409,20 @@ Die Währung steht einmal am Fachobjekt (z.&nbsp;B. `waehrung` am Vertrag), nich
   `{ "feld": "waehrung", "code": "ErlaubteWaehrung", "parameter": { "waehrungen": ["EUR", "USD", …] } }`. Eine
   unbekannte Währung ist ein solcher Feldfehler, kein `ANFRAGE_UNGUELTIG`.
 
-Fachliche Daten (Buchungsdatum, Vertragsbeginn) sind Datumswerte ohne Uhrzeit, im JSON ISO-8601
-(`2026-10-31`). „Heute“ bestimmt das Backend in der Zeitzone Europe/Berlin. Fachliche Datumswerte in
-Anfragen liegen zwischen `1900-01-01` und `2199-12-31`, sonst Feldfehler `PlausiblesDatum` mit diesen Grenzen als
-`parameter.von` und `parameter.bis`. Zeitstempel sind
-ISO-8601 in UTC (`2026-10-31T19:21:54Z`).
+Fachliche Daten (Buchungsdatum, Vertragsbeginn) sind Datumswerte ohne Uhrzeit, im JSON ein String in der Form
+`JJJJ-MM-TT` (ISO-8601, `2026-10-31`). „Heute“ bestimmt das Backend in der Zeitzone Europe/Berlin. Zeitstempel sind
+ISO-8601 in UTC (`2026-10-31T19:21:54Z`). In Anfragen gilt für jedes Datum
+([ADR 0038](entscheidungen/0038-datum-als-string-und-strenges-lesen.md)):
+
+- **Form:** genau `JJJJ-MM-TT` mit führenden Nullen, und den Tag muss es geben. `17.12.2026`, `2026-1-7`,
+  `20261217`, `2026-12-17T00:00:00Z`, `2026-02-30`, Leerraum und `""` sind der Feldfehler `Datum` mit dem Muster als
+  `parameter.muster` (`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`), allein, ohne die übrigen Regeln des Felds. Ein Datum ist kein
+  Text und wird nicht bereinigt; fehlt es, ist es `null`. Eine Zahl oder Liste ist `ANFRAGE_UNGUELTIG`.
+- **Grenzen:** zwischen `1900-01-01` und `2199-12-31`, sonst Feldfehler `PlausiblesDatum` mit diesen Grenzen als
+  `parameter.von` und `parameter.bis`.
+
+In der OpenAPI steht an jedem Datum einer Anfrage `format: date` und das Muster als `pattern`, in `x-regeln` die
+Regeln `Datum` und `PlausiblesDatum`.
 
 ## Fachendpunkte
 

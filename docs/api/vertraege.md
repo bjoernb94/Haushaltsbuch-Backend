@@ -88,8 +88,8 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 | `gekuendigtZum` | nein | gesetzt = gekündigt; ein vergangenes Datum erfasst einen beendeten Vertrag, eines vor `beginn` einen stornierten (wird nicht abgelehnt, weil trotzdem Einmalkosten anfallen können) |
 | `notiz` | nein | höchstens 1000 Zeichen |
 
-Alle Datumsfelder zwischen `1900-01-01` und `2199-12-31` (Feldfehler `PlausiblesDatum`, siehe
-[Geldbeträge und Datum](../api.md#geldbeträge-und-datum)). Leere Texte werden `null` (siehe [Texte](../api.md#texte)). Einen **Status** schickt die SPA nicht mit; er wird
+Alle Datumsfelder in der Form `JJJJ-MM-TT` (Feldfehler `Datum`) und zwischen `1900-01-01` und `2199-12-31`
+(Feldfehler `PlausiblesDatum`), siehe [Geldbeträge und Datum](../api.md#geldbeträge-und-datum). Leere Texte werden `null` (siehe [Texte](../api.md#texte)). Einen **Status** schickt die SPA nicht mit; er wird
 berechnet (siehe unten).
 
 <a id="vertragsregeln"></a>**Regeln über mehrere Felder** (in den Tabellen zu [Preisen](#preise),
@@ -223,8 +223,8 @@ gerundeten weiter.
 Die Antwort enthält die gespeicherten Felder wie oben, die Kategorie als Objekt (wie bei den
 Kategorien) statt `kategorieId`, dazu `id` und `version` sowie `betrag`, den aktuellen Preis (siehe
 [Preise](#preise)) mit `betragErrechnet` (`true`, wenn er eine seit dem letzten Speichern fällige Stufe ist, siehe
-[Fällige Stufen](#faellige-stufen); die SPA zeigt dann „errechnet“). Beide sind berechnet und werden beim Ändern
-ignoriert, ebenso `preissteigerungBetrachtetBis` (Datum oder `null`, siehe
+[Fällige Stufen](#faellige-stufen); die SPA zeigt dann „errechnet“). Beide sind berechnet und gehören nicht in die
+Anfrage, ebenso `preissteigerungBetrachtetBis` (Datum oder `null`, siehe
 [Gelöschte Stufen bleiben gelöscht](#betrachtet-bis)); den schickt die SPA nur an die [Vorschau](#vorschau).
 `unterbrechungen` (`[{ id, von, bis, art }]`, von `von` bis einschließlich `bis` wurde nichts abgebucht, sortiert nach
 `von`, siehe [Wieder aufnehmen](#wieder-aufnehmen)) ist
@@ -589,8 +589,8 @@ speichern → **200** (ohne `Location`):
 
 - **Anfrage:** die Formularwerte `waehrung`, `preise`, `zahlweise`, `anteilProzent`, `einmalkosten`,
   `preissteigerung`, `preisgarantieBis`, `preissteigerungBetrachtetBis`, `kuendbar`, `beginn`, `laufzeitende`, `verlaengerung`,
-  `kuendigungsfristMonate`, `gekuendigtZum` und `unterbrechungen` wie beim [Anlegen](#vertrag-anlegen); weitere Felder ignoriert das
-  Backend, die SPA kann also das ganze Formular schicken. Die Vorschau rechnet nur innerhalb des Vertrags, alle
+  `kuendigungsfristMonate`, `gekuendigtZum` und `unterbrechungen` wie beim [Anlegen](#vertrag-anlegen); weitere Felder sind
+  `ANFRAGE_UNGUELTIG` (siehe [Was die API annimmt](../api.md#was-die-api-annimmt)), die SPA schickt also nur diese. Die Vorschau rechnet nur innerhalb des Vertrags, alle
   Beträge der Antwort sind Dezimal-Strings in `waehrung`, gerundet auf deren Nachkommastellen und mit genau so
   vielen. Ohne `waehrung` rechnet sie in der Währung des Haushalts, mit der die SPA einen neuen Vertrag vorbelegt:
   Sie rundet darauf und prüft `Nachkommastellen` damit

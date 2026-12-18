@@ -45,6 +45,11 @@ record VertragPreissteigerung(
 		return betrag;
 	}
 
+	@Override
+	public LocalDate naechsteAmAlsDatum() {
+		return naechsteAm;
+	}
+
 	Preissteigerung preissteigerung() {
 		return new Preissteigerung(art, prozent, betrag, rhythmus, naechsteAm);
 	}

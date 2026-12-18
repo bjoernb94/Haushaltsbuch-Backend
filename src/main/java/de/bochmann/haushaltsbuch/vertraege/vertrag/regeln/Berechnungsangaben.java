@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.zeit.Datumswerte;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -53,14 +54,23 @@ public interface Berechnungsangaben {
 
 	Steigerungsangabe preissteigerung();
 
-	LocalDate preisgarantieBis();
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String preisgarantieBis();
+
+	default LocalDate preisgarantieBisAlsDatum() {
+		return Datumswerte.wert(preisgarantieBis());
+	}
 
 	/**
 	 * Wie in der Antwort; nur die Vorschau bekommt ihn (die SPA schickt ihn unverändert zurück), beim Speichern zählt
 	 * der gespeicherte Wert. Leer bei einem neuen Vertrag.
 	 */
-	default @Nullable LocalDate preissteigerungBetrachtetBis() {
+	default @Nullable String preissteigerungBetrachtetBis() {
 		return null;
+	}
+
+	default @Nullable LocalDate preissteigerungBetrachtetBisAlsDatum() {
+		return Datumswerte.wert(preissteigerungBetrachtetBis());
 	}
 
 	/**
@@ -73,15 +83,30 @@ public interface Berechnungsangaben {
 
 	Boolean kuendbar();
 
-	LocalDate beginn();
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String beginn();
 
-	LocalDate laufzeitende();
+	default LocalDate beginnAlsDatum() {
+		return Datumswerte.wert(beginn());
+	}
+
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String laufzeitende();
+
+	default LocalDate laufzeitendeAlsDatum() {
+		return Datumswerte.wert(laufzeitende());
+	}
 
 	Verlaengerung verlaengerung();
 
 	Integer kuendigungsfristMonate();
 
-	LocalDate gekuendigtZum();
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String gekuendigtZum();
+
+	default LocalDate gekuendigtZumAlsDatum() {
+		return Datumswerte.wert(gekuendigtZum());
+	}
 
 	/**
 	 * Bereinigt: Ein nicht kündbarer Vertrag hat weder Verlängerung noch Kündigungsfrist; Beginn und Laufzeitende
@@ -89,8 +114,8 @@ public interface Berechnungsangaben {
 	 */
 	default Vertragsdaten daten() {
 		boolean kuendbar = kuendbar();
-		return new Vertragsdaten(zahlweise(), kuendbar, beginn(), laufzeitende(),
-				kuendbar ? verlaengerung() : null, kuendbar ? kuendigungsfristMonate() : null, gekuendigtZum(),
+		return new Vertragsdaten(zahlweise(), kuendbar, beginnAlsDatum(), laufzeitendeAlsDatum(),
+				kuendbar ? verlaengerung() : null, kuendbar ? kuendigungsfristMonate() : null, gekuendigtZumAlsDatum(),
 				unterbrechungenFuerBerechnung());
 	}
 
@@ -104,8 +129,8 @@ public interface Berechnungsangaben {
 				.filter(Objects::nonNull).filter(Preisangabe::vollstaendig).<Preis>map(Preisangabe::preis).toList();
 		List<? extends Einmalkostenangabe> einmalkosten = einmalkosten() == null ? List.of() : einmalkosten();
 		return new Berechnungsgrundlage(daten(), preise.isEmpty() ? null : new Preisliste(preise),
-				new Preisprognose(preissteigerung() == null ? null : preissteigerung().regel(), preisgarantieBis(),
-						preissteigerungBetrachtetBis(), nachkommastellen()),
+				new Preisprognose(preissteigerung() == null ? null : preissteigerung().regel(),
+						preisgarantieBisAlsDatum(), preissteigerungBetrachtetBisAlsDatum(), nachkommastellen()),
 				Anteil.aus(anteilProzentAlsZahl()),
 				einmalkosten.stream().filter(Objects::nonNull).filter(Einmalkostenangabe::vollstaendig)
 						.map(Einmalkostenangabe::einmalkostenFuerBerechnung).toList());

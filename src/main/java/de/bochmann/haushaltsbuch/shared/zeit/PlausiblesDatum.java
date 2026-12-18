@@ -12,12 +12,18 @@ import java.lang.annotation.Target;
 import java.time.LocalDate;
 
 /**
- * Fachliches Datum zwischen {@link #VON} und {@link #BIS}, z.&nbsp;B. Vertragsbeginn oder Buchungsdatum. Ohne die
- * Grenze ergäben Werte wie {@code +999999999-12-31} beim Weiterzählen einen Überlauf oder ließen sich in Postgres
- * nicht speichern (500 statt 400). Leere Werte prüft {@code @NotNull}. In Fehlerantworten erscheint der Name als
- * {@code code} in {@code felder}, die Grenzen als {@code parameter} {@code von} und {@code bis}; dieselben stehen in
- * der OpenAPI ({@code x-regeln}). Deshalb sind sie Attribute, gedacht sind sie für alle Felder gleich.
+ * Fachliches Datum in einer Anfrage zwischen {@link #VON} und {@link #BIS}, z.&nbsp;B. Vertragsbeginn oder
+ * Buchungsdatum: ein String in der Form von {@link Datum} (ADR 0038), das diese Regel enthält. Ohne die Grenze
+ * ergäben Werte wie {@code 9999-12-31} beim Weiterzählen einen Überlauf oder ließen sich nicht sinnvoll speichern.
+ * Einen String, der kein {@link Datum} ist, prüft die Grenze nicht, er bekommt nur diesen Feldfehler; leere Werte
+ * prüft {@code @NotNull}.
+ * <p>
+ * In Fehlerantworten erscheint der Name als {@code code} in {@code felder}, die Grenzen als {@code parameter}
+ * {@code von} und {@code bis}; dieselben stehen in der OpenAPI ({@code x-regeln}). Deshalb sind sie Attribute, gedacht
+ * sind sie für alle Felder gleich. Feldfehler und {@code x-regeln} zeigen {@code PlausiblesDatum} und {@code Datum}
+ * einzeln.
  */
+@Datum
 @Target({ElementType.FIELD, ElementType.METHOD, ElementType.PARAMETER, ElementType.TYPE_USE})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = PlausiblesDatum.Pruefung.class)
@@ -39,7 +45,7 @@ public @interface PlausiblesDatum {
 
 	Class<? extends Payload>[] payload() default {};
 
-	class Pruefung implements ConstraintValidator<PlausiblesDatum, LocalDate> {
+	class Pruefung implements ConstraintValidator<PlausiblesDatum, String> {
 
 		private LocalDate von;
 
@@ -52,8 +58,12 @@ public @interface PlausiblesDatum {
 		}
 
 		@Override
-		public boolean isValid(LocalDate datum, ConstraintValidatorContext context) {
-			return datum == null || (!datum.isBefore(von) && !datum.isAfter(bis));
+		public boolean isValid(String text, ConstraintValidatorContext context) {
+			if (text == null || !Datumswerte.gueltig(text)) {
+				return true;
+			}
+			LocalDate datum = Datumswerte.wert(text);
+			return !datum.isBefore(von) && !datum.isAfter(bis);
 		}
 
 	}

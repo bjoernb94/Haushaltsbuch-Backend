@@ -267,7 +267,12 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
 - **Texte** bereinigt `shared.eingabe.Textbereinigung` zentral beim Lesen des JSON
   ([API](api.md#texte)); Pflichttexte brauchen `@NotNull`, kein `@NotBlank`, und der Code trimmt nicht selbst.
   Muss ein Text unverändert bleiben (Passwort), bekommt er `@Unbereinigt` und als Pflichtfeld `@NotEmpty`, weil
-  leer dort nicht zu `null` wird.
+  leer dort nicht zu `null` wird. Eine Feldregel für Strings, die keine Texte sind, trägt `@Unbereinigt` selbst
+  (`shared.zeit.Datum`, `shared.dezimal.Dezimalzahl`).
+- **Request-Bodys** liest Jackson streng (`shared.eingabe.EingabeConfig`,
+  [Was die API annimmt](api.md#was-die-api-annimmt)): Falscher JSON-Typ und unbekannte Felder sind
+  `ANFRAGE_UNGUELTIG`. Ein Request-DTO hat deshalb nur Felder, die die SPA schickt; Werte, die als falscher Typ ein
+  Feldfehler sein sollen (Datum, Dezimalwert, Währung), sind ein `String` mit Feldregel.
 - **Fach-Entities** erben von `shared.fachdaten.FachEntity`: UUID, Haushalt (siehe
   [Trennung der Haushalte](#trennung-der-haushalte)), `@Version` und Audit-Spalten (Spalten siehe
   [Datenbank](#datenbank)). ID, Version, Audit-Spalten und `versionPruefen` stammen aus
@@ -485,8 +490,12 @@ Beim Speichern ist zu beachten:
 - Fachliche Daten sind `LocalDate`. „Heute“ ist `LocalDate.now(clock)` mit dem `Clock`-Bean
   (Europe/Berlin, `shared.zeit`), damit Tests das Datum festlegen können. Zeitstempel sind `Instant`, „jetzt“ ist
   `clock.instant()`; nie `Instant.now()` oder `LocalDate.now()` ohne `Clock`.
-  Datumsfelder in Anfrage-DTOs bekommen `@PlausiblesDatum` (1900–2199): Extremwerte ergäben sonst beim
-  Weiterzählen einen Überlauf oder einen Datenbankfehler, also 500 statt 400.
+  Datumsfelder in **Request-DTOs** sind ein `String` mit `@PlausiblesDatum`
+  ([ADR 0038](entscheidungen/0038-datum-als-string-und-strenges-lesen.md)): Es enthält `shared.zeit.Datum`
+  (Form `JJJJ-MM-TT`, nicht bereinigt) und begrenzt auf 1900–2199, weil Extremwerte beim Weiterzählen einen Überlauf
+  oder einen Datenbankfehler ergäben, also 500 statt 400. Den Wert liefert `shared.zeit.Datumswerte.wert`, z.&nbsp;B.
+  in einer Methode `beginnAlsDatum()`. Nie `LocalDate` im Request-DTO: Jackson meldete eine falsche Form ohne Feld
+  und läse `""` als `null`. Response-DTOs behalten `LocalDate`.
 - Berechnungen gehören ins Backend, die SPA formatiert nur ([ADR 0010](entscheidungen/0010-berechnungen-nur-im-backend.md)).
   Gespeichert werden nur Angaben des Nutzers, abgeleitete Werte entstehen beim Lesen
   ([ADR 0014](entscheidungen/0014-abgeleitete-werte-nicht-speichern.md)).

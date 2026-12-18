@@ -7,7 +7,10 @@ import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
+import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
+import de.bochmann.haushaltsbuch.shared.zeit.Datum;
+import de.bochmann.haushaltsbuch.shared.zeit.Datumswerte;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.annotation.MergedAnnotations;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -267,6 +271,12 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.betrag.type").value("string"))
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.betrag.pattern")
 						.value(Dezimalzahlen.MUSTER))
+				// Datumswerte in Anfragen sind Strings mit Feldregel (ADR 0038), in der OpenAPI wie LocalDate mit Muster.
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.gueltigAb.format").value("date"))
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.gueltigAb.pattern")
+						.value(Datumswerte.MUSTER))
+				.andExpect(jsonPath("$.components.schemas.VertragPreisAnfrage.properties.gueltigAb['x-regeln'][*].code")
+						.value(contains("Datum", "NotNull", "PlausiblesDatum")))
 				.andExpect(jsonPath("$.components.schemas.Betrag.properties.wert.type").value("string"))
 				.andExpect(jsonPath("$.components.schemas.Betrag.properties.waehrung.$ref")
 						.value("#/components/schemas/Waehrung"));
@@ -486,8 +496,9 @@ class OpenApiExportTests {
 	/**
 	 * Die SPA bereinigt genau die Texte, die das Backend bereinigt (#210). Ob es das tut, ermittelt der Test an Jackson
 	 * selbst: Ein Text mit Leerraum je Feld der Anfrage, ankommen muss er getrimmt ({@code x-bereinigt}), unverändert
-	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. {@code LocalDate}). Dezimalwerte sind
-	 * Texte (ADR 0037) und werden wie alle bereinigt.
+	 * ({@code x-unbereinigt}) oder gar nicht, weil das Feld kein Text ist (z. B. ein Enum). Datum und Dezimalwert sind
+	 * Strings, aber keine Texte (ADR 0038): unverändert und ohne Kennzeichen, weil ihre Feldregel
+	 * {@code @Unbereinigt} trägt.
 	 */
 	@Test
 	void jederBereinigteTextIstGekennzeichnet() throws Exception {
@@ -502,6 +513,12 @@ class OpenApiExportTests {
 				}
 				String pfad = klasse.getSimpleName() + "." + feld.getName();
 				Map<String, Object> schema = felder.get(feld.getName());
+				if (feld.getAnnotation(Unbereinigt.class) == null
+						&& MergedAnnotations.from(feld).isPresent(Unbereinigt.class)) {
+					assertThat(gelesen(klasse, feld, "  x  ")).as(pfad).isEqualTo("  x  ");
+					assertThat(schema).as(pfad).doesNotContainKeys("x-bereinigt", "x-unbereinigt");
+					continue;
+				}
 				boolean liste = typen(schema).contains("array");
 				Object gelesen = gelesen(klasse, feld, liste ? List.of("  x  ") : "  x  ");
 				Object text = liste ? gelesen instanceof List<?> eintraege && eintraege.size() == 1 ? eintraege.getFirst() : null
@@ -516,8 +533,8 @@ class OpenApiExportTests {
 		}
 
 		assertThat(bereinigt).contains("VertragAnfrage.notiz", "VertragAnfrage.waehrung", "RegistrierungAnfrage.email",
-				"AnmeldungAnfrage.email", "VertragPreisAnfrage.betrag")
-				.doesNotContain("VertragPreisAnfrage.gueltigAb", "AnmeldungAnfrage.passwort");
+				"AnmeldungAnfrage.email")
+				.doesNotContain("VertragPreisAnfrage.gueltigAb", "VertragPreisAnfrage.betrag", "AnmeldungAnfrage.passwort");
 	}
 
 	/**
@@ -576,6 +593,7 @@ class OpenApiExportTests {
 			case DecimalMax max -> typen(feld).contains("string") ? List.of()
 					: List.of(max.inclusive() ? "maximum" : "exclusiveMaximum");
 			case Dezimalzahl ignored -> List.of("pattern");
+			case Datum ignored -> List.of("format", "pattern");
 			case Email email -> ".*".equals(email.regexp()) ? List.of("format") : List.of("format", "pattern");
 			default -> List.of();
 		};

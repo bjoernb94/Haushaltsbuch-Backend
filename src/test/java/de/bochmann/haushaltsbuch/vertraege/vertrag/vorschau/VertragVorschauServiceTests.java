@@ -38,6 +38,11 @@ class VertragVorschauServiceTests {
 		return haushalt;
 	}
 
+	/** Ein Datum wie in einer Anfrage, {@code null} als {@code null}. */
+	private static String iso(LocalDate datum) {
+		return datum == null ? null : datum.toString();
+	}
+
 	@Test
 	void vorschauMitFehlendenWerten() {
 		var leer = new VertragVorschauAnfrage(null, null, null, null, null, null, null, null, true, null, null, null, null, null, null);
@@ -53,11 +58,11 @@ class VertragVorschauServiceTests {
 	@Test
 	void vorschauMitTeilweisenAngaben() {
 		LocalDate heute = LocalDate.now(clock);
-		var preis = List.of(new VertragVorschauPreis(heute, "10.00", null));
+		var preis = List.of(new VertragVorschauPreis(iso(heute), "10.00", null));
 		var ohneBeginn = new VertragVorschauAnfrage(null, preis, Zahlweise.MONATLICH, "50", null, null,
 				null, null, true, null, null, null, null, null, null);
 		var ohneZahlweise = new VertragVorschauAnfrage(null, preis, null, "50", null,
-				null, null, null, true, heute, null, null, null, null, null);
+				null, null, null, true, iso(heute), null, null, null, null, null);
 
 		var ohneBeginnVorschau = service.vorschau(ohneBeginn);
 		var ohneZahlweiseVorschau = service.vorschau(ohneZahlweise);
@@ -79,17 +84,17 @@ class VertragVorschauServiceTests {
 	@Test
 	void vorschauIgnoriertUnvollstaendigeZeilen() {
 		LocalDate heute = LocalDate.now(clock);
-		var preise = List.of(new VertragVorschauPreis(heute, "10.00", null), new VertragVorschauPreis(heute.plusDays(5), null, null),
+		var preise = List.of(new VertragVorschauPreis(iso(heute), "10.00", null), new VertragVorschauPreis(iso(heute.plusDays(5)), null, null),
 				new VertragVorschauPreis(null, "11.00", null));
 		var einmalkosten = List.of(new VertragVorschauEinmalkosten("Router", "99.99", null),
-				new VertragVorschauEinmalkosten(null, "5.00", heute),
-				new VertragVorschauEinmalkosten("Anschluss", "49.00", heute));
+				new VertragVorschauEinmalkosten(null, "5.00", iso(heute)),
+				new VertragVorschauEinmalkosten("Anschluss", "49.00", iso(heute)));
 		// Prozent ohne Prozentsatz; der Betrag gehört zur anderen Art und zählt nicht.
 		var steigerung = new VertragVorschauPreissteigerung(Steigerungsart.PROZENT, null, "1.00",
-				Erhoehungsrhythmus.JAEHRLICH, heute);
+				Erhoehungsrhythmus.JAEHRLICH, iso(heute));
 
 		var vorschau = service.vorschau(new VertragVorschauAnfrage(null, preise, Zahlweise.MONATLICH,
-				null, einmalkosten, steigerung, null, null, true, heute, null, null, null, null, null));
+				null, einmalkosten, steigerung, null, null, true, iso(heute), null, null, null, null, null));
 
 		assertThat(vorschau.betrag()).isEqualTo(geld("10.00"));
 		assertThat(vorschau.preise())
@@ -103,7 +108,7 @@ class VertragVorschauServiceTests {
 	@Test
 	void vorschauEinmalkostenOhnePreis() {
 		var nurEinmalkosten = new VertragVorschauAnfrage(null, null, null, null,
-				List.of(new VertragVorschauEinmalkosten("Router", "99.99", LocalDate.now(clock))), null, null, null, true,
+				List.of(new VertragVorschauEinmalkosten("Router", "99.99", iso(LocalDate.now(clock)))), null, null, null, true,
 				null, null, null, null, null, null);
 		var nichtsVollstaendig = new VertragVorschauAnfrage(null, List.of(new VertragVorschauPreis(null, "10.00", null)), null,
 				null, List.of(new VertragVorschauEinmalkosten("Router", null, null)), null, null, null, true, null, null,
@@ -121,10 +126,10 @@ class VertragVorschauServiceTests {
 	@Test
 	void rundetAufDieStellenDerWaehrung() {
 		LocalDate beginn = LocalDate.now(clock).minusYears(2).withDayOfMonth(1);
-		var anfrage = new VertragVorschauAnfrage("ISK", List.of(new VertragVorschauPreis(beginn, "1000", null)),
+		var anfrage = new VertragVorschauAnfrage("ISK", List.of(new VertragVorschauPreis(iso(beginn), "1000", null)),
 				Zahlweise.JAEHRLICH, "33.3", null, new VertragVorschauPreissteigerung(Steigerungsart.PROZENT,
-				"2.5", null, Erhoehungsrhythmus.JAEHRLICH, beginn.plusYears(1)),
-				null, null, true, beginn, null, null, null, null, null);
+				"2.5", null, Erhoehungsrhythmus.JAEHRLICH, iso(beginn.plusYears(1))),
+				null, null, true, iso(beginn), null, null, null, null, null);
 
 		var vorschau = service.vorschau(anfrage);
 
@@ -143,14 +148,14 @@ class VertragVorschauServiceTests {
 	@Test
 	void nachkommastellenDerWaehrungOderDesHaushalts() {
 		LocalDate beginn = LocalDate.now(clock).withDayOfMonth(1);
-		var preise = List.of(new VertragVorschauPreis(beginn, "10.50", null));
-		var mitIsk = new VertragVorschauAnfrage("ISK", preise, null, null, null, null, null, null, true, beginn, null,
+		var preise = List.of(new VertragVorschauPreis(iso(beginn), "10.50", null));
+		var mitIsk = new VertragVorschauAnfrage("ISK", preise, null, null, null, null, null, null, true, iso(beginn), null,
 				null, null, null, null);
-		var ohneWaehrung = new VertragVorschauAnfrage(null, preise, null, null, null, null, null, null, true, beginn,
+		var ohneWaehrung = new VertragVorschauAnfrage(null, preise, null, null, null, null, null, null, true, iso(beginn),
 				null, null, null, null, null);
 		var ohneWaehrungZuGenau = new VertragVorschauAnfrage(null,
-				List.of(new VertragVorschauPreis(beginn, "10.505", null)), null, null, null, null, null, null, true,
-				beginn, null, null, null, null, null);
+				List.of(new VertragVorschauPreis(iso(beginn), "10.505", null)), null, null, null, null, null, null, true,
+				iso(beginn), null, null, null, null, null);
 
 		assertThatThrownBy(() -> service.vorschau(mitIsk))
 				.isInstanceOfSatisfying(UngueltigeEingabeException.class, fehler -> assertThat(fehler.getVerstoesse())

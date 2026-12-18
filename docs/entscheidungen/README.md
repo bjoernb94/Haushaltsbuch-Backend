@@ -23,7 +23,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0011](0011-rundung-von-geldbetraegen.md)            | Ungerundet rechnen, erst bei der Ausgabe runden         | angenommen |
 | [0012](0012-konflikterkennung-per-version.md)        | Konflikterkennung per `version`, auch beim Löschen      | angenommen |
 | [0013](0013-openapi-als-vertrag-mit-der-spa.md)      | OpenAPI-Beschreibung als Vertrag mit der SPA            | angenommen |
-| [0014](0014-abgeleitete-werte-nicht-speichern.md)    | Abgeleitete Werte nicht speichern                       | angenommen |
+| [0014](0014-abgeleitete-werte-nicht-speichern.md)    | Abgeleitete Werte nicht speichern                       | angenommen, Ignorieren mitgeschickter Werte ersetzt durch [0038](0038-datum-als-string-und-strenges-lesen.md) |
 | [0015](0015-release-prozess.md)                      | Release nur per Tag mit passendem Milestone             | angenommen |
 | [0016](0016-oberflaeche-ohne-ui-bibliothek.md)       | Eigene Oberfläche ohne UI-Bibliothek (Frontend)         | angenommen |
 | [0017](0017-standalone-signals-onpush-zoneless.md)   | Standalone, Signals, `OnPush` und zoneless (Frontend)   | angenommen |
@@ -47,6 +47,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0035](0035-modul-anmeldung.md)                      | Modul `anmeldung`, `shared` mit benannten Schnittstellen | angenommen |
 | [0036](0036-sprache-und-format-am-nutzer.md)         | Sprache und Format am Nutzer (Backend und Frontend)   | angenommen |
 | [0037](0037-dezimalwerte-als-string.md)              | Dezimalwerte in der API als String (Backend und Frontend) | angenommen |
+| [0038](0038-datum-als-string-und-strenges-lesen.md)  | Datum in Anfragen als String, Request-Bodys streng lesen (Backend und Frontend) | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

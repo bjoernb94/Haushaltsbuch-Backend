@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.shared.eingabe;
 
 import org.springframework.boot.jackson.JacksonComponent;
+import org.springframework.core.annotation.MergedAnnotations;
 import tools.jackson.core.JsonParser;
 import tools.jackson.core.JsonToken;
 import tools.jackson.databind.BeanProperty;
@@ -11,7 +12,8 @@ import tools.jackson.databind.deser.std.StdScalarDeserializer;
 
 /**
  * Bereinigt alle Texte beim Lesen von JSON (ADR 0024): ohne Leerraum am Anfang und Ende, leere werden {@code null}.
- * Ausgenommen sind Felder mit {@link Unbereinigt}. Gilt für den {@code JsonMapper} von Spring Boot, also für
+ * Ausgenommen sind Felder mit {@link Unbereinigt}, auch über eine Feldregel, die es trägt (z.&nbsp;B. Datumswerte mit
+ * {@code shared.zeit.Datum}, die kein Text sind). Gilt für den {@code JsonMapper} von Spring Boot, also für
  * Request-Bodys.
  * <p>
  * Ein Text ist immer ein JSON-String: Eine Zahl oder ein Wahrheitswert in einem Textfeld macht die Anfrage unlesbar
@@ -34,7 +36,13 @@ class Textbereinigung extends StdScalarDeserializer<String> {
 
 	@Override
 	public ValueDeserializer<?> createContextual(DeserializationContext context, BeanProperty feld) {
-		return feld != null && feld.getAnnotation(Unbereinigt.class) != null ? new Textbereinigung(false) : this;
+		return feld != null && unbereinigt(feld) ? new Textbereinigung(false) : this;
+	}
+
+	/** Mit {@link Unbereinigt} oder einer Annotation, die es trägt, auch verschachtelt. */
+	private static boolean unbereinigt(BeanProperty feld) {
+		return feld.getMember().annotations().anyMatch(annotation -> annotation instanceof Unbereinigt
+				|| MergedAnnotations.from(annotation.annotationType()).isPresent(Unbereinigt.class));
 	}
 
 	@Override

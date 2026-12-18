@@ -3,7 +3,8 @@
 **Status:** angenommen, 2026-11-01, nachgetragen mit
 [#122](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/122) (ergänzt ADR
 [0010](0010-berechnungen-nur-im-backend.md)); Ausnahme für fällige Preiserhöhungen in ADR
-[0022](0022-automatische-preiserhoehungen-speichern.md)
+[0022](0022-automatische-preiserhoehungen-speichern.md); Ignorieren mitgeschickter Werte ersetzt durch
+[0038](0038-datum-als-string-und-strenges-lesen.md)
 
 ## Kontext
 

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.regeln;
 
+import de.bochmann.haushaltsbuch.shared.zeit.Datumswerte;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
@@ -21,7 +22,12 @@ public interface Preisangabe {
 	 */
 	int HOECHSTENS = 1200;
 
-	LocalDate gueltigAb();
+	/** Datum als String, geprüft mit {@code PlausiblesDatum}. */
+	String gueltigAb();
+
+	default LocalDate gueltigAbAlsDatum() {
+		return Datumswerte.wert(gueltigAb());
+	}
 
 	/** Dezimal-String, geprüft mit {@code Preisbetrag}. */
 	String betrag();
@@ -42,7 +48,7 @@ public interface Preisangabe {
 	}
 
 	default Preis preis() {
-		return new Preis(gueltigAb(), betragAlsZahl(),
+		return new Preis(gueltigAbAlsDatum(), betragAlsZahl(),
 				Boolean.TRUE.equals(automatisch()) ? Preisherkunft.AUTOMATISCH : Preisherkunft.EINGETRAGEN);
 	}
 

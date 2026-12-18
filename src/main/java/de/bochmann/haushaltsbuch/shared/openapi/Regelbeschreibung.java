@@ -6,6 +6,7 @@ import de.bochmann.haushaltsbuch.shared.eingabe.Unbereinigt;
 import de.bochmann.haushaltsbuch.shared.fehler.Regelparameter;
 import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import de.bochmann.haushaltsbuch.shared.zeit.Datum;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -17,6 +18,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.metadata.ConstraintDescriptor;
 import jakarta.validation.metadata.PropertyDescriptor;
+import org.springframework.core.annotation.MergedAnnotations;
 import org.springframework.stereotype.Component;
 
 import java.lang.reflect.Field;
@@ -39,8 +41,9 @@ import java.util.Map;
  *   {@code ErlaubteWaehrung}, {@code Digits} …). Regeln an Listeneinträgen stehen an {@code items}.</li>
  *   <li>{@value #BEREINIGT}: Texte, die das Backend vor der Prüfung bereinigt ({@code Textbereinigung}), also jedes
  *   {@code String}-Feld ohne {@link Unbereinigt}, bei Listen von Texten an {@code items}, auch
- *   {@code waehrung} (in der OpenAPI das Schema {@code Waehrung}, in Java ein {@code String}). Nur in Anfragen
- *   sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@link Schemaregeln}.</li>
+ *   {@code waehrung} (in der OpenAPI das Schema {@code Waehrung}, in Java ein {@code String}), nicht Strings mit
+ *   einer Feldregel, die {@link Unbereinigt} trägt ({@link Datum}, {@link Dezimalzahl}): Sie sind kein Text. Nur in
+ *   Anfragen sinnvoll; aus Schemas, die nur in Antworten vorkommen, entfernt es {@link Schemaregeln}.</li>
  *   <li>{@value #UNBEREINIGT}: Texte mit {@link Unbereinigt}, die das Backend so prüft, wie sie ankommen.</li>
  * </ul>
  * Außerdem ergänzt und korrigiert sie Standardangaben, die springdoc falsch oder gar nicht setzt:
@@ -52,6 +55,8 @@ import java.util.Map;
  *   <li>Dezimalwerte sind Dezimal-Strings (ADR 0037): ein {@code BigDecimal} (Antworten) als {@code type: string} mit
  *   {@code pattern}, ein {@code String} mit {@link Dezimalzahl} (Anfragen) mit demselben {@code pattern} und ohne
  *   {@code minimum}/{@code maximum}.</li>
+ *   <li>Datumswerte in Anfragen sind ein {@code String} mit {@link Datum} (ADR 0038): {@code format: date} wie bei
+ *   {@code LocalDate} und das Muster als {@code pattern}.</li>
  * </ul>
  */
 @Component
@@ -118,7 +123,8 @@ class Regelbeschreibung implements ModelConverter {
 			if (feld.isAnnotationPresent(Unbereinigt.class)) {
 				schema.addExtension(UNBEREINIGT, true);
 			}
-			else if (feld.getType() == String.class) {
+			else if (feld.getType() == String.class
+					&& !MergedAnnotations.from(feld).isPresent(Unbereinigt.class)) {
 				schema.addExtension(BEREINIGT, true);
 				if (feld.isAnnotationPresent(ErlaubteWaehrung.class)) {
 					alsWaehrung(schema, context);
@@ -173,6 +179,14 @@ class Regelbeschreibung implements ModelConverter {
 				.filter(Dezimalzahl.class::isInstance)
 				.findFirst()
 				.ifPresent(dezimalzahl -> alsDezimalzahl(feld, ((Dezimalzahl) dezimalzahl).muster()));
+		constraints.stream()
+				.map(ConstraintDescriptor::getAnnotation)
+				.filter(Datum.class::isInstance)
+				.findFirst()
+				.ifPresent(datum -> {
+					feld.setFormat("date");
+					feld.setPattern(((Datum) datum).muster());
+				});
 	}
 
 	/**
