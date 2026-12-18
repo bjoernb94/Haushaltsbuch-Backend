@@ -24,10 +24,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Was die API in Request-Bodys annimmt ({@code docs/api.md} „Was die API annimmt“): je Regel eine Ablehnung, über die
  * Vorschau der Verträge, weil sie Felder jeden Typs hat und außer {@code kuendbar} keine Pflichtfelder. Die
- * Einstellungen gelten für alle Endpunkte ({@link StrengesLesen}, {@code shared.zeit.Datum}).
+ * Einstellungen gelten für alle Endpunkte ({@link EingabeConfig#strengesLesen}, {@code shared.zeit.Datum}).
  */
 @IntegrationTest
-class StrengesLesenTests {
+class EingabeConfigTests {
 
 	@Autowired
 	private MockMvc mockMvc;

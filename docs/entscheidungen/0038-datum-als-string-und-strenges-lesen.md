@@ -32,7 +32,7 @@ Abgewogen fürs Datum:
   `Datum`, nicht `null`. Ebenso Dezimalwerte (`Dezimalzahl` trägt `@Unbereinigt`): Bisher entfernte das Backend
   Leerraum und machte `""` zu `null` wie bei Texten; jetzt ist beides der Feldfehler `Dezimalzahl`.
 - **Antworten** behalten `LocalDate` (ISO-8601).
-- **Jackson liest streng** (`shared.eingabe.StrengesLesen`): Jeder Wert muss den JSON-Typ seines Felds haben, sonst
+- **Jackson liest streng** (`shared.eingabe.EingabeConfig`): Jeder Wert muss den JSON-Typ seines Felds haben, sonst
   **400** `ANFRAGE_UNGUELTIG`. Abgelehnt werden unbekannte Felder, Strings für Zahlen und Wahrheitswerte, Zahlen für
   Wahrheitswerte und Enums, Kommazahlen für Ganzzahlen, `""` für alles außer Texten, ein einzelner Wert statt einer
   Liste und `null` für primitive Felder. Die Grenze: Falscher JSON-Typ ist `ANFRAGE_UNGUELTIG`, richtiger Typ mit
