@@ -92,6 +92,9 @@ ALLE_KATEGORIEN = {"STREAMING_ABOS", "SOFTWARE_APPS", "VERSICHERUNG", "MOBILFUNK
 
 ALLE_RHYTHMEN = {"VIERTELJAEHRLICH", "HALBJAEHRLICH", "JAEHRLICH", "ZWEIJAEHRLICH", "DREIJAEHRLICH"}
 
+# So viele Kündigungsfristen nennt die Übersicht höchstens (Vertragsuebersicht.FRISTEN).
+FRISTEN_IN_UEBERSICHT = 4
+
 class Abbruch(Exception):
     """Etwas stimmt nicht; das Skript endet mit dieser Meldung."""
 
@@ -628,7 +631,7 @@ def faelle_alles(heute):
     seit_fuenf_jahren = plus_monate(heute, -60) - timedelta(days=10)
 
     return [
-        # Kündigungsart KUENDIGEN_BIS; mehr als fünf, damit die Übersicht kürzt.
+        # Kündigungsart KUENDIGEN_BIS; mehr als FRISTEN_IN_UEBERSICHT, damit die Übersicht kürzt.
         Fall("Kündigen bis – dringend", "KUENDIGEN_BIS", dringend=True, kategorie="VERSICHERUNG",
              felder={"laufzeitende": tage(60), "verlaengerung": "ZWOELF_MONATE", "kuendigungsfristMonate": 1,
                      "zahlungsweg": "LASTSCHRIFT"}),
@@ -865,10 +868,10 @@ def faelle_nur_euro(heute):
 
 def konten(heute):
     return [
-        Konto("alles", ALLE_KOMPONENTEN, faelle_alles(heute), 5),
+        Konto("alles", ALLE_KOMPONENTEN, faelle_alles(heute), FRISTEN_IN_UEBERSICHT),
         Konto("leer", {"VERTRAGSUEBERSICHT"}, [], 0),
         Konto("ohne-fristen", {"VERTRAGSUEBERSICHT"}, faelle_ohne_fristen(heute), 0),
-        Konto("nur-euro", {"VERTRAGSUEBERSICHT"}, faelle_nur_euro(heute), 5),
+        Konto("nur-euro", {"VERTRAGSUEBERSICHT"}, faelle_nur_euro(heute), FRISTEN_IN_UEBERSICHT),
         Konto("ohne-vertragsbereich", {"PORTFOLIO"}, [], None),
     ]
 
@@ -887,8 +890,8 @@ def pruefe_abdeckung(faelle):
     for was, werte in fehlend.items():
         if werte:
             raise Abbruch(f"Im Konto „alles“ fehlen {was}: {sorted(map(str, werte))}")
-    if sum(fall.art == "KUENDIGEN_BIS" for fall in faelle) <= 5:
-        raise Abbruch("Im Konto „alles“ müssen mehr als fünf Fristen anstehen.")
+    if sum(fall.art == "KUENDIGEN_BIS" for fall in faelle) <= FRISTEN_IN_UEBERSICHT:
+        raise Abbruch(f"Im Konto „alles“ müssen mehr als {FRISTEN_IN_UEBERSICHT} Fristen anstehen.")
 
 
 def ausgeben(konto, zustand, zeilen):
