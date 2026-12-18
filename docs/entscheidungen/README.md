@@ -48,6 +48,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0036](0036-sprache-und-format-am-nutzer.md)         | Sprache und Format am Nutzer (Backend und Frontend)   | angenommen |
 | [0037](0037-dezimalwerte-als-string.md)              | Dezimalwerte in der API als String (Backend und Frontend) | angenommen |
 | [0038](0038-datum-als-string-und-strenges-lesen.md)  | Datum in Anfragen als String, Request-Bodys streng lesen (Backend und Frontend) | angenommen |
+| [0039](0039-uebersetzung-zur-laufzeit.md)           | Übersetzung zur Laufzeit mit Transloco (Frontend)       | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.
