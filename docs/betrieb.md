@@ -93,6 +93,10 @@ steht in seinen Release Notes; wer Versionen überspringt, führt die Schritte a
    Compose nutzt also dasselbe Volume `postgres-data`.
 4. **`.env` mit der neuen `.env.beispiel` vergleichen** und neue Variablen ergänzen. Fehlt eine Pflichtangabe,
    bricht Compose mit einer Meldung ab; neue optionale fallen sonst nicht auf.
+   Ebenso den Aufbau der `instanz.json` mit den
+   [Angaben des Betreibers](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers)
+   vergleichen, hier meldet Compose nichts: Passt er nicht, zeigen Impressum und Datenschutz nur einen Hinweis statt
+   der Angaben. Zuletzt geändert mit v0.3.1: `rechtsgrundlage` und `speicherort` stehen je Sprache unter `texte`.
 5. **Images holen und starten:** `podman compose pull`, dann `podman compose up -d` (oder `docker compose …`).
    Compose startet nur die Container mit neuem Image neu; mit `pull` vorher ist die Anwendung kürzer weg. Backend
    und Frontend gehören zusammen, das Paket startet beide in derselben Version.
