@@ -44,6 +44,19 @@ spring:
     clients:
       connect-timeout: 2s
       read-timeout: 5s
+  # Mailversand (ADR 0040); Server und Zugang je Profil. JavaMail wartet ohne Timeouts unbegrenzt.
+  mail:
+    properties:
+      mail:
+        smtp:
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+          starttls:
+            # Verschlüsseln, sobald der Server es anbietet; in prod Pflicht (starttls.required).
+            enable: true
+          ssl:
+            checkserveridentity: true
   # Keycloak-Anbindung; die Werte stehen unter haushaltsbuch.keycloak (je Profil).
   security:
     oauth2:
@@ -75,6 +88,10 @@ server:
       timeout: 30m
 
 management:
+  health:
+    mail:
+      # Sonst baut jeder Health-Check eine Verbindung zum Mailserver auf, und sein Ausfall setzt /actuator/health auf DOWN.
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -137,6 +154,10 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/haushaltsbuch}
     username: ${DB_USERNAME:haushaltsbuch}
     password: ${DB_PASSWORD:haushaltsbuch}
+  # Mailpit aus compose.yaml: nimmt alle Mails an, stellt keine zu. Ohne Anmeldung und Verschlüsselung.
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
 
 management:
   endpoint:
@@ -145,6 +166,8 @@ management:
 
 haushaltsbuch:
   stage: ${HAUSHALTSBUCH_STAGE:DEV}
+  mail:
+    absender: ${MAIL_ABSENDER:Haushaltsbuch <haushaltsbuch@example.org>}
   keycloak:
     # Einrichtung von Realm und Client: siehe docs/betrieb.md, Abschnitt "Keycloak einrichten".
     issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/haushaltsbuch}
@@ -164,9 +187,23 @@ spring:
   docker:
     compose:
       enabled: false
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            # Nur für eine Testinstanz mit Mailpit false, sonst gingen Passwort und Mails im Klartext durchs Netz.
+            required: ${MAIL_STARTTLS_PFLICHT}
 
 haushaltsbuch:
   stage: ${HAUSHALTSBUCH_STAGE}
+  mail:
+    absender: ${MAIL_ABSENDER}
   keycloak:
     issuer-uri: ${KEYCLOAK_ISSUER_URI}
     client-id: ${KEYCLOAK_CLIENT_ID}

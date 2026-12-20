@@ -7,7 +7,7 @@ Zum Starten des Backends siehe [README](../README.md#starten).
 ## Docker Compose
 
 `compose.yaml` enthält die lokale Entwicklungsumgebung: PostgreSQL (App-Datenbank `haushaltsbuch` plus
-separate `keycloak`-Datenbank) und Keycloak mit Realm-Import. Sie startet getrennt vom Backend, über die
+separate `keycloak`-Datenbank), Keycloak mit Realm-Import und Mailpit. Sie startet getrennt vom Backend, über die
 Run Configurations „Umgebung starten“ und „Umgebung stoppen“ oder von Hand:
 
 ```bash
@@ -32,6 +32,9 @@ podman compose exec postgres psql -U haushaltsbuch -d haushaltsbuch \
 podman compose restart keycloak
 ```
 
+Mailpit ist ein SMTP-Server für die Entwicklung: Er nimmt jede Mail des Backends an, egal an wen, und stellt keine zu.
+Zu sehen sind die Mails samt Anhängen unter http://localhost:8025, bis der Container neu erstellt wird.
+
 Variablen für `compose.yaml` (per Umgebung oder `.env`-Datei):
 
 | Variable                  | Default         |
@@ -47,6 +50,8 @@ Variablen für `compose.yaml` (per Umgebung oder `.env`-Datei):
 | `KEYCLOAK_ADMIN`          | `admin`         |
 | `KEYCLOAK_ADMIN_PASSWORD` | `admin`         |
 | `KEYCLOAK_CLIENT_SECRET`  | `dev-secret`    |
+| `MAILPIT_SMTP_PORT`       | `1025`          |
+| `MAILPIT_PORT`            | `8025` (Oberfläche) |
 
 ## Betrieb per Compose
 
@@ -59,9 +64,10 @@ die Session-Cookies gehen unverschlüsselt durchs lokale Netz. TLS, Reverse Prox
 folgen mit v1.0.0 (#7, #17).
 
 1. Paket entpacken und darin `.env` aus `.env.beispiel` anlegen. Alle Werte sind Pflicht, außer
-   `HAUSHALTSBUCH_PORT` (Standard `8080`); fehlt einer, bricht Compose mit einer Meldung ab. Passwörter und
+   `HAUSHALTSBUCH_PORT` (Standard `8080`) und `MAIL_STARTTLS_PFLICHT` (Standard `true`); fehlt einer, bricht Compose mit einer Meldung ab. Passwörter und
    Secret zufällig wählen, z.&nbsp;B. `openssl rand -base64 32`. `HAUSHALTSBUCH_STAGE` ist `PROD` für echte
-   Daten oder `DEV` für eine Testinstanz (die Oberfläche zeigt dann einen Streifen).
+   Daten oder `DEV` für eine Testinstanz (die Oberfläche zeigt dann einen Streifen). Für die Mails braucht es
+   einen SMTP-Zugang, siehe [Mailversand](#mailversand).
 2. `instanz.json` mit den Angaben des Betreibers für Impressum und Datenschutz neben `compose.yaml` legen
    (Format unter
    [Angaben des Betreibers](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers)
@@ -318,6 +324,9 @@ gibt es Defaults für die lokale Entwicklung, im Profil `prod` sind alle Variabl
 | `KEYCLOAK_CLIENT_SECRET` | `dev-secret` (passend zum Realm-Import)          |
 | `KEYCLOAK_ADMIN_URI`     | `http://localhost:8180/admin/realms/haushaltsbuch` |
 | `HAUSHALTSBUCH_STAGE`    | `DEV`                                            |
+| `MAIL_HOST`, `MAIL_PORT` | `localhost`, `1025` (Mailpit)                    |
+| `MAIL_ABSENDER`          | `Haushaltsbuch <haushaltsbuch@example.org>`      |
+| `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_STARTTLS_PFLICHT` | – (nur `prod`)  |
 | `DOCKER_COMPOSE_ENABLED` | `false`                                          |
 
 `KEYCLOAK_ADMIN_URI`
@@ -357,6 +366,35 @@ Umgebungsvariable z.&nbsp;B. `HAUSHALTSBUCH_WECHSELKURSE_URL`:
 | `erneut-versuchen`   | `30m`                                              | Abstand, solange der Kurs des Tages noch fehlt    |
 | `pause-nach-fehler`  | `5m`                                               | Nach einem Fehler so lange nur den Cache nutzen   |
 
+### Mailversand
+
+Das Backend verschickt Mails über einen SMTP-Server ([ADR 0040](entscheidungen/0040-mailversand.md)). Im Profil `prod`
+sind alle Angaben Pflicht, fehlt eine, startet es nicht; ob der Zugang stimmt, prüft der Start nicht.
+
+| Variable                | Bedeutung                                                                        |
+|-------------------------|----------------------------------------------------------------------------------|
+| `MAIL_HOST`, `MAIL_PORT` | SMTP-Server des Anbieters mit STARTTLS, meist Port 587. Port 465 geht nicht      |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Zugang; manche Anbieter verlangen ein eigenes App-Passwort               |
+| `MAIL_ABSENDER`         | Adresse, die der Server für diesen Zugang erlaubt, auch als `Name <adresse>`      |
+| `MAIL_STARTTLS_PFLICHT` | `true` (Standard im Betriebspaket): ohne STARTTLS keine Mail. `false` nur für eine Testinstanz mit Mailpit, sonst gehen Passwort und Mails womöglich unverschlüsselt durchs Netz |
+
+Das Backend braucht ausgehenden Zugriff auf den Server. Scheitert eine Mail, nennt die Meldung *„Mail could not be
+sent: …“* nur die Art des Fehlers und den SMTP-Code, keine Adresse und nicht den Text des Servers:
+`MailConnectException` heißt nicht erreichbar, `AuthenticationFailedException` falscher Zugang, `SMTPSendFailedException`
+oder `SMTPAddressFailedException` abgelehnt. Die Timeouts stehen unter `spring.mail.properties` in `application.yml`
+(5&nbsp;s für die Verbindung, 10&nbsp;s je Antwort und Schreibvorgang). Im [Systemstatus](#systemstatus) kommt der
+Mailserver nicht vor.
+
+Eine **Testinstanz** aus dem Betriebspaket kann statt eines echten Servers Mailpit nutzen: als Dienst in ihrer
+`compose.yaml` ergänzen (Image wie in der `compose.yaml` des Repos, Oberfläche auf Port 8025), `MAIL_HOST=mailpit`,
+`MAIL_PORT=1025`, `MAIL_STARTTLS_PFLICHT=false`, Benutzer und Passwort beliebig.
+
+Lokal von Hand prüfen, mit laufendem Mailpit; die Mail steht danach unter http://localhost:8025:
+
+```bash
+MAIL_HANDTEST_AN=test@example.org ./mvnw test -Dtest=MailversandTests#handtest
+```
+
 ## Personenbezogene Daten
 
 Welche personenbezogenen Daten eine Instanz speichert, wann sie gelöscht werden und wo ihre Secrets stehen. Das ist
@@ -372,6 +410,7 @@ dafür einhält, steht unter [Logs](entwicklung.md#logs).
 | App-Datenbank `spring_session*` | Session: `principal_name` ist die Keycloak-ID; dazu die Anmeldung mit dem ID-Token (Name, E-Mail) und der Refresh Token von Keycloak | bei Abmeldung, bei Ablauf (das Backend löscht abgelaufene Sessions selbst), beim Konto löschen nur die Session, die löscht | [Sitzungsdauer](#sitzungsdauer) |
 | Logs des Backends | keine personenbezogenen Daten, Nutzer nur per Keycloak-ID | Sache des Betreibers (`podman compose logs`) | [Logs](entwicklung.md#logs) |
 | Logs von Frontend (nginx) und Keycloak | u.&nbsp;a. IP-Adressen | noch nicht festgelegt (#83) | – |
+| Mailserver des Betreibers | E-Mail-Adresse des Empfängers und Inhalt der Mail; das Backend speichert verschickte Mails nicht | Sache des Betreibers und seines Anbieters | [Mailversand](#mailversand) |
 | Sicherungen (`pg_dumpall`) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions | Sache des Betreibers | [Update](#update) |
 | Browser | Cookies `SESSION` und `XSRF-TOKEN` | bei Abmeldung bzw. Ablauf | [API](api.md#anmeldung-und-zugriffsschutz) |
 | `instanz.json` | Angaben des Betreibers für Impressum und Datenschutz | – | [Frontend](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers) |
@@ -399,6 +438,7 @@ Die Secrets einer Instanz stehen nur in der `.env` des Betriebspakets ([Betrieb 
 | `KEYCLOAK_DB_PASSWORD`    | Benutzer `keycloak` der Datenbank `keycloak`                                |
 | `KEYCLOAK_ADMIN_PASSWORD` | Bootstrap-Admin `admin` von Keycloak                                         |
 | `KEYCLOAK_CLIENT_SECRET`  | Client `haushaltsbuch-backend`, mit dem das Backend Keycloak aufruft        |
+| `MAIL_PASSWORD`           | SMTP-Zugang des Backends (Benutzer `MAIL_USERNAME`)                         |
 
 - `.env` nur für den Betreiber lesbar machen: `chmod 600 .env`.
 - `KEYCLOAK_CLIENT_SECRET` wirkt in Keycloak nur beim ersten Start (Realm-Import). Danach lässt es sich nur noch in
@@ -428,6 +468,7 @@ zeigt `KEYCLOAK_ISSUER_URI` auf den Realm ([Konfiguration](#konfiguration))? Da 
 verwenden, sonst wird das Backend bei einem Keycloak-Ausfall neu gestartet. Dasselbe gilt für den Indikator `ezb`
 (Stand der Wechselkurse, Gruppe `wechselkurse`, siehe [API](api.md#wechselkurse)): Er ist `DOWN`, wenn der letzte
 Abruf bei der EZB scheiterte, und damit auch `/actuator/health`, obwohl außer der Umrechnung alles funktioniert.
+Der Mailserver geht nirgends ein ([Mailversand](#mailversand)).
 
 ## Fehlerbilder
 
@@ -457,6 +498,7 @@ eine Zeile.
 |---------|---------|-----------|
 | Compose bricht ab: „… in .env setzen“ | Pflichtangabe fehlt in `.env` | [Betrieb per Compose](#betrieb-per-compose) (Schritt 1), [Update](#update) (Schritt 4) |
 | PostgreSQL wird nie `healthy`, „write to /proc/self/oom_score_adj: Permission denied“ | rootless Podman älter als 6.2.1 | [Betrieb per Compose](#betrieb-per-compose) (Schritt 3) |
+| Backend startet nicht, „Could not resolve placeholder 'MAIL_…'“ | Angabe zum Mailserver fehlt | [Mailversand](#mailversand) |
 | Backend startet nach einem Update nicht | meist eine Migration, die bewusst abbricht | [Update](#update) (Schritt 7) |
 | Erste Anmeldungen und Registrierungen nach einem Update mit 500 | PostgreSQL neu gestartet, Keycloak hält tote Verbindungen | [Update](#update) (Schritt 6) |
 | Nach einem Update alle abgemeldet, „Session-Attribut nicht lesbar, Session gilt als abgemeldet: …“ | gespeicherte Sessions nicht mehr lesbar | [Sitzungsdauer](#sitzungsdauer) |
@@ -480,4 +522,5 @@ eine Zeile.
 |---------|---------|-----------|
 | Systemstatus `keycloak` ist `DOWN` | Backend erreicht Keycloak nicht | [Systemstatus](#systemstatus) |
 | Backend-Container wird bei Ausfall von Keycloak oder der EZB neu gestartet | Healthcheck auf `/actuator/health` statt auf die Probes | [Systemstatus](#systemstatus) |
+| „Mail could not be sent: …“ | Mailserver nicht erreichbar, Zugang falsch oder Mail abgelehnt | [Mailversand](#mailversand) |
 | Summen `unvollstaendig`, `ezb` ist `DOWN`, „Wechselkurse der EZB für … nicht abrufbar, …“ | kein Zugriff auf `data-api.ecb.europa.eu` | [Wechselkurse](#wechselkurse) |

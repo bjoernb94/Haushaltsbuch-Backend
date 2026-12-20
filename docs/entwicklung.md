@@ -451,6 +451,18 @@ Beim Speichern ist zu beachten:
   Betriebs (#83). Welche personenbezogenen Daten wo liegen und wann sie gelöscht werden:
   [Personenbezogene Daten](betrieb.md#personenbezogene-daten).
 
+## Mails
+
+- Mails verschickt nur `shared.mail.Mailversand`: eine `Mail` mit Empfänger, Name der Vorlage, Sprache des Kontos als
+  `Locale`, Werten und Anhängen ([ADR 0040](entscheidungen/0040-mailversand.md)).
+- Vorlagen sind reiner Text, je Sprache (`de`, `en`) eine Datei
+  `src/main/resources/mail/<vorlage>_<sprache>.txt`: erste Zeile Betreff, Leerzeile, Text; Platzhalter `{name}`. `MailvorlagenTests` prüft, dass es jede
+  Vorlage in allen Sprachen gibt.
+- Nicht in einer Transaktion senden: Der Aufruf wartet auf den Mailserver. Scheitert er, kommt
+  `MailNichtVersendetException`; ob und wann wiederholt wird, entscheidet der Aufrufer.
+- Empfänger, Werte und Inhalt gehören nicht ins Log ([Logs](#logs)).
+- `MailversandTests` verschickt an Mailpit im Testcontainer, ohne eigenen Kontext der Anwendung.
+
 ## Geldbeträge und Datum im Code
 
 - Die Währung steht einmal am Fachobjekt (Feld `waehrung`, Enum `shared.geld.Waehrung`), nicht an jedem Betrag
@@ -715,9 +727,10 @@ von PostgreSQL sind ausgenommen, weil sie eine Datenmigration brauchen. Keycloak
 Merge zusätzlich zu `@KeycloakTest` von Hand testen: die Migration einer bestehenden Instanz
 (dev-Volume) mit Registrierung und Anmeldung.
 
-Die Versionen von PostgreSQL und Keycloak stehen nur in den beiden Compose-Dateien. Die Tests lesen
+Die Versionen von PostgreSQL und Keycloak stehen nur in den beiden Compose-Dateien, die von Mailpit nur in
+`compose.yaml`. Die Tests lesen
 ihr Image aus `compose.yaml` (`ComposeImages`), es gibt also für dev und Tests eine Version.
-`betrieb/compose.yaml` muss dieselben Images haben; Dependabot ändert beide Dateien im selben PR,
+`betrieb/compose.yaml` muss dieselben Images von PostgreSQL und Keycloak haben; Dependabot ändert beide Dateien im selben PR,
 und `ComposeImagesTests` schlägt fehl, wenn sie abweichen. Die Images von Backend und Frontend im
 Betriebspaket setzt das Release, nicht Dependabot ([Veröffentlichen](../README.md#veröffentlichen)).
 
@@ -860,7 +873,7 @@ Eine Prüfung im Build gibt es bewusst nicht (#244). IntelliJs Kommandozeilen-Fo
 ## IntelliJ Run Configurations
 
 Unter `.run/` liegen gemeinsame Run Configurations (Spring-Boot-Start, „Umgebung starten“ und
-„Umgebung stoppen“ für PostgreSQL und Keycloak aus `compose.yaml` sowie Maven-Aufrufe für Build, Tests,
+„Umgebung stoppen“ für PostgreSQL, Keycloak und Mailpit aus `compose.yaml` sowie Maven-Aufrufe für Build, Tests,
 Dependency-Checks, Image-Build und Flyway). „Run Backend“ startet die Umgebung nicht mit, damit sich das
 Backend neu starten lässt, ohne dass die Datenbank neu startet. Die Konfigurationen enthalten die lokalen
 Dev-Werte (DB `haushaltsbuch` auf `localhost:5432`). Wie Testcontainers und der Image-Build den Podman-Socket finden,

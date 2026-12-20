@@ -114,6 +114,8 @@ another file is named.
 - **Money and dates** ("Geldbeträge und Datum im Code"): never assume one currency; amounts are `BigDecimal` with the
   currency once per object. "Today" only via the `Clock` bean.
 - **Logs** ("Logs"): no personal data, also not in exception messages; name users by Keycloak ID.
+- **Mails** ("Mails", `docs/betrieb.md` "Mailversand"): only via `shared.mail.Mailversand`, never inside a transaction;
+  every template needs all languages (`de`, `en`).
 - **Database** ("Datenbank", "Regeln in der Datenbank"): schema only via Flyway (`ddl-auto: validate`), every entity
   needs a migration, shipped migrations are never changed. Commit `docs/datenmodell.md` with every migration.
 - **Tests** ("Build und Tests", "Aufbau der Tests"): `@IntegrationTest`, `@ModuleTest` or `@FachmodulTest`
