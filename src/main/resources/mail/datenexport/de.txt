@@ -1,0 +1,18 @@
+Dein Datenexport aus dem Haushaltsbuch
+
+Dein Datenexport ist da
+
+Hallo {vorname},
+
+im Anhang findest du die Kopie deiner Daten, die du im Haushaltsbuch angefordert hast.
+
+{dateiname}
+ZIP mit CSV-Dateien
+
+Was in den Dateien steht und wie du sie in einer Tabellenkalkulation öffnest, erklärt die Datei LIESMICH.txt.
+
+Bewahre die Datei sicher auf. Sie enthält persönliche Daten und ist nicht mit einem Passwort geschützt. Leite diese E-Mail nicht weiter.
+
+Du hast keinen Export angefordert? Dann hat vielleicht jemand anderes Zugriff auf dein Konto. Wende dich bitte an den Betreiber deines Haushaltsbuchs.
+
+Diese E-Mail wurde automatisch verschickt, weil in deinem Konto ein Datenexport angefordert wurde.

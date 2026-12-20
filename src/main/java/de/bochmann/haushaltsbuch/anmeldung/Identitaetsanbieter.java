@@ -32,6 +32,15 @@ public interface Identitaetsanbieter {
 	void benutzerLoeschen(UUID id);
 
 	/**
+	 * Liest E-Mail und Name des Kontos, für Code ohne Anmeldung des Nutzers (z.&nbsp;B. Jobs); im Request stehen sie im
+	 * Token.
+	 *
+	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet
+	 * @throws IllegalStateException wenn es das Konto nicht gibt oder eine Angabe fehlt
+	 */
+	Kontoangaben kontoLesen(UUID id);
+
+	/**
 	 * Passwortrichtlinie des Realms, für die SPA vor dem Absenden. Maßgeblich bleibt die Prüfung beim Anlegen
 	 * bzw. Ändern des Passworts (ADR 0026).
 	 *

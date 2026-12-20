@@ -24,6 +24,12 @@ class MailvorlagenTests {
 	}
 
 	@Test
+	void werteWerdenImHtmlMaskiert() {
+		assertThat(vorlagen.fuellen("versandtest", Locale.GERMAN, Map.of("name", "<b>Müller & \"Co\"</b> {name}")).html())
+				.contains("<p>Hallo &lt;b&gt;Müller &amp; &quot;Co&quot;&lt;/b&gt; {name},</p>");
+	}
+
+	@Test
 	void zeilenumbruchImWertBleibtNichtImBetreff() {
 		assertThat(vorlagen.fuellen("versandtest", Locale.GERMAN, Map.of("name", "Erika\r\nBcc: x@example.org")).betreff())
 				.isEqualTo("Testmail für Erika Bcc: x@example.org");
@@ -40,25 +46,35 @@ class MailvorlagenTests {
 	void fehlendeSpracheIstEinFehler() {
 		assertThatThrownBy(() -> vorlagen.fuellen("versandtest", Locale.FRENCH, Map.of("name", "Erika")))
 				.isInstanceOf(IllegalStateException.class)
-				.hasMessageContaining("mail/versandtest_fr.txt");
+				.hasMessageContaining("mail/versandtest/fr.txt");
 	}
 
-	/** Gilt auch für Vorlagen, die erst noch dazukommen; die Anwendung selbst hat anfangs keine. */
+	/** Gilt auch für Vorlagen, die erst noch dazukommen. Text und HTML sagen dasselbe. */
 	@Test
 	void jedeVorlageGibtEsInAllenSprachen() throws IOException {
 		for (String ordner : List.of("src/main/resources/mail", "src/test/resources/mail")) {
-			if (Files.notExists(Path.of(ordner))) {
-				continue;
+			List<Path> vorlagen;
+			try (Stream<Path> inhalt = Files.list(Path.of(ordner))) {
+				vorlagen = inhalt.filter(Files::isDirectory).toList();
 			}
-			try (Stream<Path> dateien = Files.list(Path.of(ordner))) {
-				assertThat(dateien.map(datei -> datei.getFileName().toString()).toList()).allSatisfy(datei -> {
-					assertThat(datei).matches("[a-z-]+_(de|en)\\.txt");
-					String vorlage = datei.substring(0, datei.indexOf('_'));
-					assertThat(Path.of(ordner, vorlage + "_de.txt")).exists();
-					assertThat(Path.of(ordner, vorlage + "_en.txt")).exists();
-				});
+			assertThat(vorlagen).as("Vorlagen in %s", ordner).isNotEmpty();
+			for (Path vorlage : vorlagen) {
+				try (Stream<Path> dateien = Files.list(vorlage)) {
+					assertThat(dateien.map(datei -> datei.getFileName().toString())).as("%s", vorlage)
+							.containsExactlyInAnyOrder("de.txt", "de.html", "en.txt", "en.html");
+				}
+				for (String sprache : List.of("de", "en")) {
+					String html = Files.readString(vorlage.resolve(sprache + ".html"));
+					String text = Files.readString(vorlage.resolve(sprache + ".txt")).split("\n\n", 2)[1];
+					assertThat(woerter(html.replaceAll("<[^>]+>", " "))).as("%s, %s", vorlage, sprache)
+							.isEqualTo(woerter(text));
+				}
 			}
 		}
+	}
+
+	private static List<String> woerter(String text) {
+		return List.of(text.strip().split("\\s+"));
 	}
 
 }

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.anmeldung.keycloak;
 
+import de.bochmann.haushaltsbuch.anmeldung.Kontoangaben;
 import de.bochmann.haushaltsbuch.KeycloakTest;
 import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
@@ -59,6 +60,19 @@ class KeycloakAdminApiTests {
 		// Die E-Mail ist wieder frei, das Konto also wirklich weg.
 		UUID neu = identitaetsanbieter.benutzerAnlegen(email, PASSWORT, "Max", "Muster");
 		identitaetsanbieter.benutzerLoeschen(neu);
+	}
+
+	@Test
+	void liestKonto() {
+		String email = neueEmail();
+		UUID id = identitaetsanbieter.benutzerAnlegen(email, PASSWORT, "Max", "Muster");
+		try {
+			assertThat(identitaetsanbieter.kontoLesen(id)).isEqualTo(new Kontoangaben(email, "Max", "Muster"));
+		}
+		finally {
+			identitaetsanbieter.benutzerLoeschen(id);
+		}
+		assertThatThrownBy(() -> identitaetsanbieter.kontoLesen(id)).isInstanceOf(IllegalStateException.class);
 	}
 
 	/** Konto nur in Keycloak, ohne Nutzer und Haushalt im Backend (#179). */

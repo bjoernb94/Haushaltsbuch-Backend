@@ -288,7 +288,8 @@ aufgeräumt.
 
 Nutzer löschen ihr Konto selbst ([API](api.md#konto-löschen)). Ablauf: Passwort bei Keycloak prüfen (antwortet
 Keycloak nicht, wird nichts gelöscht), dann in einer Transaktion den Nutzer aus seinem Haushalt entfernen, den
-Haushalt mit allen Fachdaten löschen, wenn er das letzte Mitglied war, und den Nutzer löschen. Erst danach wird das
+Haushalt mit allen Fachdaten löschen, wenn er das letzte Mitglied war, und den Nutzer mit einem offenen Datenexport
+löschen. Erst danach wird das
 Konto über die Keycloak Admin API gelöscht, weil sich das nicht zurückrollen lässt: Im schlimmsten Fall bleibt nur das
 Konto in Keycloak übrig (Name, E-Mail, Passwort-Hash), nie Finanzdaten ohne Konto.
 
@@ -395,6 +396,27 @@ Lokal von Hand prüfen, mit laufendem Mailpit; die Mail steht danach unter http:
 MAIL_HANDTEST_AN=test@example.org ./mvnw test -Dtest=MailversandTests#handtest
 ```
 
+### Datenexport
+
+Nutzer fordern eine Kopie ihrer Daten an ([API](api.md#daten-exportieren)); ein Job im Backend sucht alle 10 Sekunden
+offene Aufträge und verschickt sie per [Mail](#mailversand)
+([ADR 0041](entscheidungen/0041-datenexport-im-hintergrund.md)). Die Aufträge stehen in `nutzer_datenexport` und
+überstehen einen Neustart.
+
+- Scheitert ein Versuch, steht im Log *„Datenexport für Konto `<Keycloak-ID>` gescheitert.“* mit der Ursache: Keycloak
+  oder der Mailserver antwortet nicht, oder der Mailserver lehnt die Mail ab, z.&nbsp;B. weil der Anhang zu groß ist. Nach
+  drei Versuchen zeigt die SPA den Fehlschlag, und der Nutzer fordert neu an; zu tun ist nur etwas, wenn die Ursache
+  bleibt.
+- Nach dem Versand ist der nächste Export erst nach 24 Stunden möglich. Kam die Mail nicht an (auch nicht im Spam), gibt
+  der Betreiber ihn mit `DELETE FROM nutzer_datenexport WHERE nutzer_id = '<Keycloak-ID>'` früher frei.
+- Stürzt das Backend direkt nach dem Versand ab, kommt die Mail doppelt an.
+- **Bekanntes Risiko:** Die E-Mail-Adresse ist bis
+  [#52](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/52) nicht bestätigt. Hat sich jemand bei der
+  Registrierung vertippt, gehen seine Daten an ein fremdes Postfach.
+- Meldet sich ein Nutzer, weil er einen Export bekommen, aber nicht angefordert hat (die Mail verweist dafür an den
+  Betreiber), nutzt vielleicht jemand sein Konto: in Keycloak unter *Users* ein neues Passwort setzen und die Sitzungen
+  beenden.
+
 ## Personenbezogene Daten
 
 Welche personenbezogenen Daten eine Instanz speichert, wann sie gelöscht werden und wo ihre Secrets stehen. Das ist
@@ -405,12 +427,13 @@ dafür einhält, steht unter [Logs](entwicklung.md#logs).
 |-----|-------|----------|-----------|
 | Keycloak (Datenbank `keycloak`) | E-Mail, Vorname, Name, Passwort-Hash, Sitzungen. Anmelde- und Admin-Ereignisse nicht: Der Realm-Import schaltet sie nicht ein, Standard ist aus | mit dem Konto (Admin API), sonst nie | [Konto löschen](#konto-löschen) |
 | App-Datenbank `nutzer`, `nutzer_komponente` | nur Keycloak-ID, `angelegt_am`, Sprache und Format und die gewählten Komponenten | mit dem Konto | [Konto löschen](#konto-löschen) |
+| App-Datenbank `nutzer_datenexport` | Keycloak-ID, Stand und Zeitpunkte des letzten [Datenexports](#datenexport), ohne E-Mail-Adresse und ohne die Daten selbst | mit dem Konto | [Datenexport](#datenexport) |
 | App-Datenbank `haushalt_mitglied` | Zuordnung Keycloak-ID ↔ Haushalt | mit dem Konto | [Konto löschen](#konto-löschen) |
 | App-Datenbank, Fachdaten (`haushalt`, `vertrag*`) | gehören dem Haushalt: Name des Haushalts, eigene Kategorien, Verträge mit Anbieter, Bezeichnung, Vertragsnummer, Notiz und Beträgen; Audit-Spalten `angelegt_von`, `geaendert_von` mit Keycloak-ID | mit dem Haushalt, wenn sein letztes Mitglied das Konto löscht | [Datenmodell](datenmodell.md), [API](api.md#konto-löschen) |
 | App-Datenbank `spring_session*` | Session: `principal_name` ist die Keycloak-ID; dazu die Anmeldung mit dem ID-Token (Name, E-Mail) und der Refresh Token von Keycloak | bei Abmeldung, bei Ablauf (das Backend löscht abgelaufene Sessions selbst), beim Konto löschen nur die Session, die löscht | [Sitzungsdauer](#sitzungsdauer) |
 | Logs des Backends | keine personenbezogenen Daten, Nutzer nur per Keycloak-ID | Sache des Betreibers (`podman compose logs`) | [Logs](entwicklung.md#logs) |
 | Logs von Frontend (nginx) und Keycloak | u.&nbsp;a. IP-Adressen | noch nicht festgelegt (#83) | – |
-| Mailserver des Betreibers | E-Mail-Adresse des Empfängers und Inhalt der Mail; das Backend speichert verschickte Mails nicht | Sache des Betreibers und seines Anbieters | [Mailversand](#mailversand) |
+| Mailserver des Betreibers | E-Mail-Adresse des Empfängers und Inhalt der Mail, beim [Datenexport](#datenexport) also alle Daten des Nutzers und seines Haushalts; das Backend speichert verschickte Mails nicht | Sache des Betreibers und seines Anbieters | [Mailversand](#mailversand) |
 | Sicherungen (`pg_dumpall`) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions | Sache des Betreibers | [Update](#update) |
 | Browser | Cookies `SESSION` und `XSRF-TOKEN` | bei Abmeldung bzw. Ablauf | [API](api.md#anmeldung-und-zugriffsschutz) |
 | `instanz.json` | Angaben des Betreibers für Impressum und Datenschutz | – | [Frontend](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers) |
@@ -449,10 +472,9 @@ Die Secrets einer Instanz stehen nur in der `.env` des Betriebspakets ([Betrieb 
 
 ### Offene Punkte
 
-- [#52](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/52): E-Mail-Adresse bei der Registrierung bestätigen
-- [#82](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/82): Daten des Haushalts exportieren
+- [#52](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/52): E-Mail-Adresse bei der Registrierung bestätigen;
+  bis dahin kann ein [Datenexport](#datenexport) an ein fremdes Postfach gehen
 - [#83](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/83): Aufbewahrung der Server-Logs mit IP-Adressen
-- [#86](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/86): alle Daten eines Nutzers herunterladen
 - [#277](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/277): Keycloak-ID gelöschter Mitglieder aus den
   Audit-Spalten entfernen
 
@@ -522,5 +544,6 @@ eine Zeile.
 |---------|---------|-----------|
 | Systemstatus `keycloak` ist `DOWN` | Backend erreicht Keycloak nicht | [Systemstatus](#systemstatus) |
 | Backend-Container wird bei Ausfall von Keycloak oder der EZB neu gestartet | Healthcheck auf `/actuator/health` statt auf die Probes | [Systemstatus](#systemstatus) |
+| „Datenexport für Konto … gescheitert.“ | Keycloak oder Mailserver antwortet nicht, oder die Mail wurde abgelehnt | [Datenexport](#datenexport) |
 | „Mail could not be sent: …“ | Mailserver nicht erreichbar, Zugang falsch oder Mail abgelehnt | [Mailversand](#mailversand) |
 | Summen `unvollstaendig`, `ezb` ist `DOWN`, „Wechselkurse der EZB für … nicht abrufbar, …“ | kein Zugriff auf `data-api.ecb.europa.eu` | [Wechselkurse](#wechselkurse) |

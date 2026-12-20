@@ -115,7 +115,9 @@ another file is named.
   currency once per object. "Today" only via the `Clock` bean.
 - **Logs** ("Logs"): no personal data, also not in exception messages; name users by Keycloak ID.
 - **Mails** ("Mails", `docs/betrieb.md` "Mailversand"): only via `shared.mail.Mailversand`, never inside a transaction;
-  every template needs all languages (`de`, `en`).
+  every template needs all languages (`de`, `en`), each as `.txt` and `.html` with the same wording.
+- **Jobs and data export** ("Jobs", "Datenexport"): work is stored in a table, no `@Async`; tests call the job directly.
+  Every module with household data needs an `Exportquelle`; add new fields of a domain object there too.
 - **Database** ("Datenbank", "Regeln in der Datenbank"): schema only via Flyway (`ddl-auto: validate`), every entity
   needs a migration, shipped migrations are never changed. Commit `docs/datenmodell.md` with every migration.
 - **Tests** ("Build und Tests", "Aufbau der Tests"): `@IntegrationTest`, `@ModuleTest` or `@FachmodulTest`

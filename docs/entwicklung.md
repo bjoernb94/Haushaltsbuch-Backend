@@ -92,16 +92,18 @@ verlinkten Abschnitt.
 5. Ein Listener auf `HaushaltGeloescht` löscht die Daten des Moduls mit dem Haushalt, mit Modultest nach dem Muster
    `HaushaltLoeschungTests`; fehlt er, scheitert `HaushaltstrennungArchitekturTests`
    ([Ereignisse zwischen Modulen](#ereignisse-zwischen-modulen)).
-6. Den Pflicht-Test „fremder Haushalt → 404“ schreiben ([Trennung der Haushalte](#trennung-der-haushalte)).
-7. Vorhandene Fehlercodes wiederverwenden, eigene mit `@Fehlerantwort` am Endpunkt ([Fehler im Code](#fehler-im-code)).
-8. Die Endpunkte in `docs/api/<modul>.md` mit einer Tabelle „Fehlercodes“ beschreiben, das Dokument in die Tabelle
+6. Eine `Exportquelle` liefert die Daten des Moduls für den Datenexport; fehlt sie, scheitert
+   `HaushaltstrennungArchitekturTests` ([Datenexport](#datenexport)).
+7. Den Pflicht-Test „fremder Haushalt → 404“ schreiben ([Trennung der Haushalte](#trennung-der-haushalte)).
+8. Vorhandene Fehlercodes wiederverwenden, eigene mit `@Fehlerantwort` am Endpunkt ([Fehler im Code](#fehler-im-code)).
+9. Die Endpunkte in `docs/api/<modul>.md` mit einer Tabelle „Fehlercodes“ beschreiben, das Dokument in die Tabelle
    der Fachmodule am Anfang von [`api.md`](api.md) und die Endpunkte in die Tabelle [Endpunkte](api.md#endpunkte)
    eintragen ([Fachendpunkte](api.md#fachendpunkte)).
-9. Die erzeugte Doku (Moduldiagramm, `docs/module`, `docs/openapi.json`, `docs/datenmodell.md`) neu erzeugen und
+10. Die erzeugte Doku (Moduldiagramm, `docs/module`, `docs/openapi.json`, `docs/datenmodell.md`) neu erzeugen und
    committen; `scripts/alles-pruefen.sh` prüft das ([Skripte für den Ablauf](#skripte-für-den-ablauf)).
-10. Die Konten in `scripts/testdaten.py` um Daten des Moduls ergänzen, wenn es Fälle gibt, die man von Hand prüfen
+11. Die Konten in `scripts/testdaten.py` um Daten des Moduls ergänzen, wenn es Fälle gibt, die man von Hand prüfen
     will ([Testkonten](#testkonten)).
-11. Für jede Architekturentscheidung einen neuen Eintrag unter [`docs/entscheidungen/`](entscheidungen/README.md)
+12. Für jede Architekturentscheidung einen neuen Eintrag unter [`docs/entscheidungen/`](entscheidungen/README.md)
     anlegen.
 
 ### Ereignisse zwischen Modulen
@@ -200,7 +202,7 @@ schlicht „nicht gefunden“ (404).
   Komponenten des Haushalts nur einmal: `haushalt.HaushaltStandAbfrage` implementiert `HaushaltAbfrage` und
   `KomponentenAbfrage`, liest per JDBC (Hibernate fragt beim Öffnen jeder Session) und merkt sich das Ergebnis je
   Anfrage und Nutzer; ohne Request nicht. Ändert eine Anfrage den Haushalt, verwirft `HaushaltService` das Gemerkte.
-- Für künftige Jobs (bisher gibt es keine): **Ohne Request** gilt `HaushaltKontext.fuer(haushaltId, () -> …)`;
+- **Ohne Request** ([Jobs](#jobs)) gilt `HaushaltKontext.fuer(haushaltId, () -> …)`;
   die Transaktion muss darin beginnen, weil Hibernate den Haushalt beim Öffnen der Session liest. Die
   Einstiegsmethode trägt deshalb kein `@Transactional` (auch kein `@ApplicationModuleListener`, das
   eines mitbringt); die Transaktion startet ein `TransactionTemplate` oder ein `@Transactional`-Service
@@ -236,8 +238,9 @@ schlicht „nicht gefunden“ (404).
   `haushalt_id` oder `@TenantId` deklariert, eine Klasse ohne `@WechseltHaushalt` `HaushaltKontext.fuer` aufruft
   oder eine Tabelle mit `haushalt_id` im Flyway-Schema zu keiner solchen Entity gehört. Ausgenommen sind nur die
   Tabellen, in denen `haushalt_id` den Besitzer meint (`haushalt_mitglied`, `haushalt_komponente`). Außerdem
-  scheitert er, wenn ein Modul mit solchen Entities keinen `@EventListener` für `HaushaltGeloescht` hat
-  ([Ereignisse zwischen Modulen](#ereignisse-zwischen-modulen)).
+  scheitert er, wenn ein Modul mit solchen Entities keinen `@EventListener` für `HaushaltGeloescht`
+  ([Ereignisse zwischen Modulen](#ereignisse-zwischen-modulen)) oder keine `Exportquelle` hat
+  ([Datenexport](#datenexport)).
 - **Pflicht-Test je Fachmodul:** Daten als Haushalt A anlegen, als Haushalt B abrufen, ändern und
   löschen → 404. Testbaustein: `TestHaushalt.anlegen(haushaltService, …)` mit `anmeldung()`.
 
@@ -429,7 +432,7 @@ Beim Speichern ist zu beachten:
 - **Altdaten**, die eine neue Regel verletzen, lassen sich lesen. Beim nächsten Speichern fällt der Verstoß auf,
   auch wenn die Änderung ihn nicht verursacht hat; migriert wird nicht. Ändert ein Speichern nichts, schreibt
   Hibernate nicht und der Hook läuft nicht; der Vertrag prüft trotzdem, siehe vorige Zeile.
-- Für künftige Jobs (bisher gibt es keine): **Jobs ohne Nutzer** überspringen ein ungültiges Aggregat: je Aggregat
+- Für künftige Jobs, die Aggregate ändern (bisher gibt es keine): **Jobs ohne Nutzer** überspringen ein ungültiges Aggregat: je Aggregat
   eine eigene Transaktion (nach einer Exception beim Flush ist die Hibernate-Session unbrauchbar),
   `UngueltigeEingabeException` fangen (beim Commit als Ursache einer `TransactionSystemException`), die ID des
   Aggregats mit den Pfaden und Codes protokollieren (keine Werte, siehe [Logs](#logs)) und nichts korrigieren.
@@ -455,13 +458,47 @@ Beim Speichern ist zu beachten:
 
 - Mails verschickt nur `shared.mail.Mailversand`: eine `Mail` mit Empfänger, Name der Vorlage, Sprache des Kontos als
   `Locale`, Werten und Anhängen ([ADR 0040](entscheidungen/0040-mailversand.md)).
-- Vorlagen sind reiner Text, je Sprache (`de`, `en`) eine Datei
-  `src/main/resources/mail/<vorlage>_<sprache>.txt`: erste Zeile Betreff, Leerzeile, Text; Platzhalter `{name}`. `MailvorlagenTests` prüft, dass es jede
-  Vorlage in allen Sprachen gibt.
+- Jede Mail enthält HTML und dieselbe Nachricht als Text ([ADR 0042](entscheidungen/0042-mails-als-html.md)). Jede
+  Vorlage hat einen Ordner `src/main/resources/mail/<vorlage>/` mit zwei Dateien je Sprache (`de`, `en`):
+  `<sprache>.txt` (erste Zeile Betreff, Leerzeile, Text) und `<sprache>.html` (Inhalt der Karte, nach `<!-- fuss -->`
+  der Satz darunter). Platzhalter heißen `{name}`, Werte werden im HTML maskiert. `MailvorlagenTests` prüft, dass es jede Vorlage
+  in allen Sprachen gibt und Text und HTML denselben Wortlaut haben.
+- Was alle Mails nutzen, liegt direkt in `mail/`: Kopf, Karte und Fuß in `rahmen.html`, das Logo in `logo.png`. Nur Tabellen und Inline-Styles verwenden und
+  nichts von außen laden.
 - Nicht in einer Transaktion senden: Der Aufruf wartet auf den Mailserver. Scheitert er, kommt
   `MailNichtVersendetException`; ob und wann wiederholt wird, entscheidet der Aufrufer.
 - Empfänger, Werte und Inhalt gehören nicht ins Log ([Logs](#logs)).
 - `MailversandTests` verschickt an Mailpit im Testcontainer, ohne eigenen Kontext der Anwendung.
+
+## Jobs
+
+Arbeit im Hintergrund macht ein `@Scheduled`-Job im Modul, dem sie gehört, bisher nur
+`nutzer.export.DatenexportJob` ([ADR 0041](entscheidungen/0041-datenexport-im-hintergrund.md)); eingeschaltet sind Jobs
+in `ZeitConfig`.
+
+- Was zu tun ist, steht in einer Tabelle, nicht im Speicher, damit es einen Neustart übersteht. Den Versuch zählen, bevor
+  die Arbeit beginnt.
+- Ein Job läuft ohne Request: kein angemeldeter Nutzer, der Haushalt nur über `HaushaltKontext.fuer(...)`
+  ([Trennung der Haushalte](#trennung-der-haushalte)).
+- Keycloak und Mailserver außerhalb von Transaktionen aufrufen; jeder Schritt am Auftrag ist eine eigene, kurze
+  Transaktion mit gesperrter Zeile.
+- Der Zeitplan steht in `application.yml`. Die Test-Annotationen schalten ihn mit `-` ab, Tests rufen den Job direkt auf
+  (`DatenexportJobTests`).
+
+## Datenexport
+
+Jedes Modul mit Haushaltsdaten liefert sie über eine `shared.export.Exportquelle` als `Exportdatei`en (z.&nbsp;B.
+`vertraege.vertrag.VertragExport`); das Modul `nutzer` packt sie nur ein und kennt keine fremden Tabellen.
+
+- Die Spalten sind fachlich gewählt und fest, kein Abbild der Tabelle. Neue Felder eines Fachobjekts auch hier ergänzen,
+  neue Spalten hinten anfügen. Werden Spalten oder Dateien umbenannt oder entfernt, steigt die Formatversion in
+  `src/main/resources/export/liesmich_<sprache>.txt`.
+- Nicht in den Export gehören Audit-Spalten mit Keycloak-IDs, andere Mitglieder des Haushalts, berechnete und rein
+  technische Werte.
+- Beträge mit `Geld.fuerAusgabe` und daneben der Währung ausgeben; Teile eines Aggregats bekommen eine eigene Datei mit
+  `<objekt>_id`.
+- Datei- und Spaltennamen sind deutsch und app-weit eindeutig, die Beschreibung für `LIESMICH.txt` gibt es in allen
+  Sprachen.
 
 ## Geldbeträge und Datum im Code
 
@@ -654,6 +691,9 @@ Keycloak-Zugriffe:
   `POST /api/anmeldung` nehmen das Cookie mit `TestSitzung.aus(ergebnis)` und schicken es mit `.with(sitzung)`;
   Inhalt und Bestand der Session prüfen sie über das `SessionRepository` (`sitzung.attribut(...)`,
   `sitzung.beendet(...)`).
+
+`Mailversand` ist in `@IntegrationTest` ein Mock; die Mails selbst prüft `MailversandTests`. [Jobs](#jobs) laufen in
+Tests nicht von allein.
 
 Statt der EZB liefert `FesteKurse` (`@Primary`-`Kursquelle`) die Wechselkurse, in `@IntegrationTest` wie in `@ModuleTest`: an jedem Werktag
 derselbe Kurs je Währung (`FesteKurse.jeEuro`), kein Test geht ins Internet. Feinheiten der Umrechnung (Kurs am

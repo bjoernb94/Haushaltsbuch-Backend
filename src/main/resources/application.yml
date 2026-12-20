@@ -119,6 +119,10 @@ management:
 haushaltsbuch:
   security:
     openapi-public: false
+  # Datenexport per Mail (ADR 0041).
+  export:
+    # So oft sucht der Job offene Aufträge (Cron mit Sekunden); "-" schaltet ihn ab (Tests).
+    zeitplan: "*/10 * * * * *"
   # Euro-Referenzkurse der EZB, nur im Cache (ADR 0031, Wechselkurse). Timeouts aus spring.http.clients.
   wechselkurse:
     url: https://data-api.ecb.europa.eu/service/data/EXR

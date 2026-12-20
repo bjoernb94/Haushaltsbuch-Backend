@@ -1,7 +1,7 @@
 # API für die SPA
 
 Vertrag zwischen Backend und SPA: Anmeldung, Endpunkte, Fehlerantworten und Datenformate. Hier steht, was für alle
-Endpunkte gilt, dazu Anmeldung, Registrierung, Haushalt einrichten und ändern, Komponenten und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
+Endpunkte gilt, dazu Anmeldung, Registrierung, Haushalt einrichten und ändern, Komponenten, Datenexport und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
 Dokument:
 
 | Fachmodul | Komponente           | Dokument                               |
@@ -23,6 +23,8 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `GET /api/nutzer/ich`             | angemeldet      | Profil lesen, siehe [Profil](#profil)           |
 | `PUT /api/nutzer/ich/sprache`     | angemeldet      | Sprache des Kontos ändern, siehe [Profil](#profil) |
 | `PUT /api/nutzer/ich/format`      | angemeldet      | Format des Kontos ändern, siehe [Profil](#profil) |
+| `POST /api/nutzer/ich/export`     | angemeldet      | Datenexport anfordern, siehe [Daten exportieren](#daten-exportieren) |
+| `GET /api/nutzer/ich/export`      | angemeldet      | Stand des Datenexports, siehe [Daten exportieren](#daten-exportieren) |
 | `POST /api/nutzer/ich/loeschung`  | angemeldet      | Konto löschen, siehe [Konto löschen](#konto-löschen) |
 | `POST /api/anmeldung`             | öffentlich      | Anmeldung mit E-Mail und Passwort (Session)     |
 | `POST /api/abmeldung`             | angemeldet      | Abmeldung, auch bei Keycloak                    |
@@ -278,8 +280,8 @@ gezielt prüfen. `INTERNER_FEHLER` (500) steht an jedem Endpunkt; `METHODE_NICHT
 unbekannte Pfade gehören zu keinem Endpunkt und stehen nur hier.
 
 Dazu kommen die Codes der einzelnen Endpunkte: bei der [Anmeldung](#ablauf-für-die-spa),
-[Registrierung](#registrierung), beim [Einrichten des Haushalts](#haushalt-einrichten) und beim
-[Löschen des Kontos](#konto-löschen) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments
+[Registrierung](#registrierung), beim [Einrichten des Haushalts](#haushalt-einrichten), beim
+[Datenexport](#daten-exportieren) und beim [Löschen des Kontos](#konto-löschen) hier, die der Fachmodule in einer Tabelle „Fehlercodes“ am Anfang ihres Dokuments
 (z.&nbsp;B. [Verträge](api/vertraege.md#fehlercodes)).
 
 ## Feldregeln
@@ -649,6 +651,39 @@ nach jedem Speichern die `version` aus der Antwort und lädt bei 409 neu.
 - **409** `KONFLIKT`: `version` veraltet
 
 Ein unbekannter Wert ist ein solcher Feldfehler, kein `ANFRAGE_UNGUELTIG`, auch der Name einer Konstante (`DE_DE`).
+
+## Daten exportieren
+
+Der Nutzer bekommt alle seine Daten als ZIP mit CSV-Dateien per Mail an die Adresse seines Kontos
+([ADR 0041](entscheidungen/0041-datenexport-im-hintergrund.md)). Zusammengestellt und verschickt wird im Hintergrund;
+die SPA fordert nur an und zeigt den Stand. Einen Download gibt es nicht.
+
+`POST /api/nutzer/ich/export` (angemeldet, CSRF-Token nötig, ohne Body und ohne Passwort) fordert den Export an:
+**202** mit dem Stand. Ist schon einer offen, entsteht kein zweiter und die Antwort nennt den offenen.
+
+- **429** `EXPORT_ZU_FRUEH`: Der letzte Export wurde vor weniger als 24 Stunden verschickt. Nach `FEHLGESCHLAGEN` geht
+  es sofort wieder.
+
+`GET /api/nutzer/ich/export` (angemeldet) liefert den Stand des letzten Exports: **200** (Schema `DatenexportAntwort`).
+
+```json
+{ "status": "OFFEN", "angefordertAm": "2026-12-20T09:30:00Z", "erneutMoeglichAb": null }
+```
+
+`erneutMoeglichAb` ist nur bei `VERSENDET` gesetzt: 24 Stunden nach dem Versand, auch wenn der Zeitpunkt schon vorbei
+ist. Die SPA sperrt den Knopf bis dahin und rechnet die Dauer nicht selbst; verbindlich prüft das Backend (429).
+
+| `status`         | Bedeutung                                                                             |
+|------------------|---------------------------------------------------------------------------------------|
+| `KEINER`         | noch nie angefordert, `angefordertAm` ist `null`                                      |
+| `OFFEN`          | angefordert; meist nach Sekunden verschickt, bei Fehlern nach bis zu zwei weiteren Versuchen (1 und 5 Minuten Pause) |
+| `VERSENDET`      | der Mailserver hat die Mail angenommen                                                |
+| `FEHLGESCHLAGEN` | alle drei Versuche sind gescheitert, der Nutzer kann neu anfordern                    |
+
+**Inhalt:** eine Datei mit den Angaben des Kontos und, wenn der Nutzer einen Haushalt hat, dessen Daten:
+der Haushalt selbst und die Dateien der Fachmodule, auch von ausgeschalteten Komponenten. Andere Mitglieder des Haushalts
+kommen nicht vor. `LIESMICH.txt` erklärt Dateien und Format in der Sprache des Kontos; Datei- und Spaltennamen sind
+immer deutsch.
 
 ## Konto löschen
 

@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.anmeldung.keycloak;
 import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
+import de.bochmann.haushaltsbuch.anmeldung.Kontoangaben;
 import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
 import de.bochmann.haushaltsbuch.anmeldung.Passwortregel;
 import de.bochmann.haushaltsbuch.anmeldung.RegistrierungAbgelehntException;
@@ -22,8 +23,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Legt Benutzerkonten über die Keycloak Admin REST API an und liest die Passwortrichtlinie des Realms. Der
- * übergebene {@link RestClient} zeigt auf {@code .../admin/realms/<realm>} und authentifiziert sich als Service
+ * Legt Benutzerkonten über die Keycloak Admin REST API an, liest und löscht sie und liest die Passwortrichtlinie des
+ * Realms. Der übergebene {@link RestClient} zeigt auf {@code .../admin/realms/<realm>} und authentifiziert sich als Service
  * Account (siehe {@link KeycloakConfig}).
  */
 class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
@@ -132,6 +133,28 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 				.onStatus(status -> status.isSameCodeAs(HttpStatus.NOT_FOUND), (request, response) -> {
 				})
 				.toBodilessEntity());
+	}
+
+	@Override
+	public Kontoangaben kontoLesen(UUID id) {
+		Map<?, ?> konto = KeycloakNichtErreichbarException.beiAufruf(() -> restClient.get()
+				.uri("/users/{id}", id)
+				.exchange((request, response) -> {
+					if (!response.getStatusCode().is2xxSuccessful()) {
+						throw new IllegalStateException("Keycloak hat das Lesen des Kontos %s mit Status %s beantwortet."
+								.formatted(id, response.getStatusCode()));
+					}
+					return response.bodyTo(Map.class);
+				}));
+		return new Kontoangaben(angabe(konto, "email", id), angabe(konto, "firstName", id),
+				angabe(konto, "lastName", id));
+	}
+
+	private static String angabe(@Nullable Map<?, ?> konto, String name, UUID id) {
+		if (konto != null && konto.get(name) instanceof String wert && !wert.isBlank()) {
+			return wert;
+		}
+		throw new IllegalStateException("Account %s has no %s in Keycloak.".formatted(id, name));
 	}
 
 	/**

@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.anmeldung.keycloak;
 
 import de.bochmann.haushaltsbuch.anmeldung.EmailBereitsVergebenException;
+import de.bochmann.haushaltsbuch.anmeldung.Kontoangaben;
 import de.bochmann.haushaltsbuch.anmeldung.PasswortAbgelehntException;
 import de.bochmann.haushaltsbuch.anmeldung.Passwortregel;
 import de.bochmann.haushaltsbuch.anmeldung.RegistrierungAbgelehntException;
@@ -212,6 +213,42 @@ class KeycloakIdentitaetsanbieterTests {
 
 		assertThatThrownBy(() -> identitaetsanbieter.benutzerLoeschen(id))
 				.isInstanceOf(HttpClientErrorException.Forbidden.class);
+	}
+
+	@Test
+	void liestKonto() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("""
+						{"email": "max@example.org", "firstName": "Max", "lastName": "Muster", "enabled": true}
+						""", MediaType.APPLICATION_JSON));
+
+		assertThat(identitaetsanbieter.kontoLesen(id)).isEqualTo(new Kontoangaben("max@example.org", "Max", "Muster"));
+		server.verify();
+	}
+
+	@Test
+	void unbekanntesKontoLaesstSichNichtLesen() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id)).andRespond(withStatus(NOT_FOUND));
+
+		assertThatThrownBy(() -> identitaetsanbieter.kontoLesen(id))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining(id.toString());
+	}
+
+	/** Die Meldung landet im Log und nennt deshalb nur das Feld. */
+	@Test
+	void kontoOhneEmailIstEinFehler() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id))
+				.andRespond(withSuccess("{\"firstName\": \"Max\", \"lastName\": \"Muster\"}", MediaType.APPLICATION_JSON));
+
+		assertThatThrownBy(() -> identitaetsanbieter.kontoLesen(id))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("email")
+				.hasMessageNotContaining("Muster");
 	}
 
 	@Test

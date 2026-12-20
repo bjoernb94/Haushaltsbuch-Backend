@@ -1,0 +1,18 @@
+Your data export from Haushaltsbuch
+
+Your data export is here
+
+Hello {vorname},
+
+Attached is the copy of your data that you requested in Haushaltsbuch.
+
+{dateiname}
+ZIP with CSV files
+
+The file LIESMICH.txt explains what the files contain and how to open them in a spreadsheet app. File and column names are in German.
+
+Keep the file in a safe place. It contains personal data and is not protected by a password. Do not forward this email.
+
+Didn’t request an export? Someone else may have access to your account. Please contact the operator of your Haushaltsbuch.
+
+This email was sent automatically because a data export was requested in your account.
