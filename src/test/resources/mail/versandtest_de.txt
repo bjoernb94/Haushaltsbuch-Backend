@@ -1,0 +1,5 @@
+Testmail für {name}
+
+Hallo {name},
+
+diese Mail prüft den Versand: äöüß €.

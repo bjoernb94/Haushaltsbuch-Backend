@@ -10,6 +10,7 @@
 * `d.b.h.s.dezimal.Dezimalzahlen.PositivePruefung`
 * `d.b.h.s.fachdaten.HaushaltKontext`
 * `d.b.h.s.geld.ErlaubteWaehrung.Pruefung`
+* `d.b.h.s.mail.Mailversand`
 * `d.b.h.s.wechselkurse.Wechselkurse`
 * `d.b.h.s.zeit.Datum.Pruefung`
 * `d.b.h.s.zeit.PlausiblesDatum.Pruefung`

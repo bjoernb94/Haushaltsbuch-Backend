@@ -58,6 +58,12 @@ services:
       KEYCLOAK_CLIENT_ID: 'haushaltsbuch-backend'
       KEYCLOAK_CLIENT_SECRET: '${KEYCLOAK_CLIENT_SECRET:?KEYCLOAK_CLIENT_SECRET in .env setzen}'
       KEYCLOAK_ADMIN_URI: 'http://keycloak:8080/admin/realms/haushaltsbuch'
+      MAIL_HOST: '${MAIL_HOST:?MAIL_HOST in .env setzen}'
+      MAIL_PORT: '${MAIL_PORT:?MAIL_PORT in .env setzen}'
+      MAIL_USERNAME: '${MAIL_USERNAME:?MAIL_USERNAME in .env setzen}'
+      MAIL_PASSWORD: '${MAIL_PASSWORD:?MAIL_PASSWORD in .env setzen}'
+      MAIL_ABSENDER: '${MAIL_ABSENDER:?MAIL_ABSENDER in .env setzen}'
+      MAIL_STARTTLS_PFLICHT: '${MAIL_STARTTLS_PFLICHT:-true}'
     depends_on:
       postgres:
         condition: service_healthy

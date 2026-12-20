@@ -11,6 +11,7 @@ Betrieb per Compose (`betrieb/compose.yaml`):
 flowchart LR
     browser([Browser])
     ezb[EZB Data API]
+    smtp[SMTP-Server des Betreibers]
     subgraph compose[Compose-Netz]
         frontend["frontend<br>nginx mit der SPA"]
         backend["backend<br>Profil prod"]
@@ -23,14 +24,16 @@ flowchart LR
     backend -- "Token-Endpunkt (Password Grant), Admin API, Health über Discovery" --> keycloak
     keycloak -- "Datenbank keycloak" --> postgres
     backend -. "HTTPS, nur bei Bedarf" .-> ezb
+    backend -. "SMTP mit STARTTLS, Mails" .-> smtp
 ```
 
 Erreichbar ist nur `frontend`: nginx liefert die SPA aus und leitet `/api` und die öffentlichen
 Actuator-Endpunkte an das Backend weiter, sodass SPA und API auf demselben Origin liegen
 ([ADR 0019](entscheidungen/0019-auslieferung-ueber-nginx.md)). Backend, Keycloak und PostgreSQL bleiben im
-internen Netz; die Wechselkurse holt das Backend selbst bei der EZB.
+internen Netz; die Wechselkurse holt das Backend selbst bei der EZB, Mails schickt es über den SMTP-Server des
+Betreibers ([ADR 0040](entscheidungen/0040-mailversand.md)).
 
-Lokal startet `compose.yaml` nur PostgreSQL und Keycloak. Das Backend läuft direkt auf dem Rechner
+Lokal startet `compose.yaml` nur PostgreSQL, Keycloak und Mailpit (fängt alle Mails ab). Das Backend läuft direkt auf dem Rechner
 (`./mvnw spring-boot:run`, Profil `dev`), die SPA über den Dev-Server von Angular, dessen Proxy dieselben Pfade an das
 Backend weiterleitet wie nginx. Details: [Betrieb per Compose](betrieb.md#betrieb-per-compose) und
 [Docker Compose](betrieb.md#docker-compose).
@@ -51,7 +54,7 @@ de.bochmann.haushaltsbuch
 ├── anmeldung    Anmeldung, Sitzung, Security-Konfiguration, alle Zugriffe auf Keycloak
 └── shared       Angemeldeter Nutzer (security), Fehlerbehandlung, Fach-Entities und Trennung der Haushalte
                  (fachdaten), Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit),
-                 Bereinigung von Texten (eingabe), Stage (systemstatus), OpenAPI-Beschreibung (openapi),
+                 Bereinigung von Texten (eingabe), Mailversand (mail), Stage (systemstatus), OpenAPI-Beschreibung (openapi),
                  gemeinsame Typen (z. B. Komponente)
 ```
 

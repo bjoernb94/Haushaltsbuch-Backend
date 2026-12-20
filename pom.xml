@@ -51,6 +51,16 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-flyway</artifactId>
 		</dependency>
+		<!-- Mailversand über SMTP (ADR 0040) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+		<!-- Kommt mit dem Starter nur zur Laufzeit; der Code liest den SMTP-Code aus den Exceptions von Angus Mail -->
+		<dependency>
+			<groupId>org.eclipse.angus</groupId>
+			<artifactId>jakarta.mail</artifactId>
+		</dependency>
 		<!-- RestClient.Builder und spring.http.clients.* (Timeouts) für die Aufrufe an Keycloak -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
