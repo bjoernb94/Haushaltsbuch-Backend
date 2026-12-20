@@ -458,12 +458,12 @@ Beim Speichern ist zu beachten:
 
 - Mails verschickt nur `shared.mail.Mailversand`: eine `Mail` mit Empfänger, Name der Vorlage, Sprache des Kontos als
   `Locale`, Werten und Anhängen ([ADR 0040](entscheidungen/0040-mailversand.md)).
-- Jede Mail enthält HTML und dieselbe Nachricht als Text ([ADR 0042](entscheidungen/0042-mails-als-html.md)). Je
-  Vorlage und Sprache (`de`, `en`) gibt es zwei Dateien unter `src/main/resources/mail`: `<vorlage>_<sprache>.txt`
-  (erste Zeile Betreff, Leerzeile, Text) und `<vorlage>_<sprache>.html` (Inhalt der Karte, nach `<!-- fuss -->` der Satz
-  darunter). Platzhalter heißen `{name}`, Werte werden im HTML maskiert. `MailvorlagenTests` prüft, dass es jede Vorlage
+- Jede Mail enthält HTML und dieselbe Nachricht als Text ([ADR 0042](entscheidungen/0042-mails-als-html.md)). Jede
+  Vorlage hat einen Ordner `src/main/resources/mail/<vorlage>/` mit zwei Dateien je Sprache (`de`, `en`):
+  `<sprache>.txt` (erste Zeile Betreff, Leerzeile, Text) und `<sprache>.html` (Inhalt der Karte, nach `<!-- fuss -->`
+  der Satz darunter). Platzhalter heißen `{name}`, Werte werden im HTML maskiert. `MailvorlagenTests` prüft, dass es jede Vorlage
   in allen Sprachen gibt und Text und HTML denselben Wortlaut haben.
-- Kopf, Karte und Fuß stehen in `rahmen.html`, das Logo in `logo.png`. Nur Tabellen und Inline-Styles verwenden und
+- Was alle Mails nutzen, liegt direkt in `mail/`: Kopf, Karte und Fuß in `rahmen.html`, das Logo in `logo.png`. Nur Tabellen und Inline-Styles verwenden und
   nichts von außen laden.
 - Nicht in einer Transaktion senden: Der Aufruf wartet auf den Mailserver. Scheitert er, kommt
   `MailNichtVersendetException`; ob und wann wiederholt wird, entscheidet der Aufrufer.

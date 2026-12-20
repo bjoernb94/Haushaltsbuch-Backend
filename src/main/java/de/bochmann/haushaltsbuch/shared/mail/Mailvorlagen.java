@@ -13,13 +13,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Vorlagen unter {@code src/main/resources/mail} (ADR 0042), je Sprache zwei Dateien mit demselben Wortlaut:
+ * Vorlagen unter {@code src/main/resources/mail} (ADR 0042): je Vorlage ein Ordner, darin je Sprache zwei Dateien mit
+ * demselben Wortlaut:
  * <ul>
- *   <li>{@code <vorlage>_<sprache>.txt}: erste Zeile Betreff, dann eine Leerzeile und der Text</li>
- *   <li>{@code <vorlage>_<sprache>.html}: der Inhalt der Karte, nach der Zeile {@value #FUSS} der Satz darunter. Kopf
+ *   <li>{@code <vorlage>/<sprache>.txt}: erste Zeile Betreff, dann eine Leerzeile und der Text</li>
+ *   <li>{@code <vorlage>/<sprache>.html}: der Inhalt der Karte, nach der Zeile {@value #FUSS} der Satz darunter. Kopf
  *   mit Logo und Karte kommen aus {@code rahmen.html}.</li>
  * </ul>
- * Platzhalter heißen {@code {name}}; im HTML werden die Werte maskiert.
+ * Was alle Mails nutzen ({@code rahmen.html}, {@code logo.png}), liegt direkt in {@code mail}. Platzhalter heißen {@code {name}}; im HTML werden die Werte maskiert.
  * <p>
  * Fehlt eine Sprache oder ein Wert, ist das ein Programmierfehler und die Mail geht nicht raus, statt in der falschen
  * Sprache oder mit Lücken.
@@ -36,7 +37,7 @@ class Mailvorlagen {
 	}
 
 	Inhalt fuellen(String vorlage, Locale sprache, Map<String, String> werte) {
-		String name = "mail/" + vorlage + "_" + sprache.getLanguage();
+		String name = "mail/" + vorlage + "/" + sprache.getLanguage();
 		String datei = name + ".txt";
 		String[] teile = lesen(datei).split("\n\n", 2);
 		if (teile.length < 2 || teile[0].isBlank() || teile[0].contains("\n")) {
