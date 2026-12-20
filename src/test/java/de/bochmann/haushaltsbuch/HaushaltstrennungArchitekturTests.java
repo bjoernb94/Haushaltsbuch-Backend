@@ -12,6 +12,8 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
+import de.bochmann.haushaltsbuch.shared.export.Exportdatei;
+import de.bochmann.haushaltsbuch.shared.export.Exportquelle;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fachdaten.OhneHaushaltstrennung;
@@ -26,7 +28,9 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
 
+import java.util.function.Predicate;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -63,8 +67,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *   Haushalt: Es hat eine Methode mit {@code @EventListener} für {@link HaushaltGeloescht}
  *   ({@code docs/entwicklung.md} „Ereignisse zwischen Modulen“). Ob sie alles löscht, prüft der Modultest des
  *   Moduls.</li>
+ *   <li>Jedes dieser Module liefert seine Daten für den Datenexport: Es hat eine {@link Exportquelle} als Bean
+ *   ({@code docs/entwicklung.md} „Datenexport“).</li>
  * </ol>
- * Regeln 1–3 und 5 lesen nur die Klassen aus {@code src/main} (ArchUnit, ohne Spring-Kontext); Tests rufen
+ * Regeln 1–3, 5 und 6 lesen nur die Klassen aus {@code src/main} (ArchUnit, ohne Spring-Kontext); Tests rufen
  * {@code fuer} frei auf. Regel 4 migriert wie {@link DatenmodellExportTests} eine eigene Datenbank mit den
  * Migrationen aus {@code src/main}. Die Beispielklassen unten prüfen, dass die Regeln Verstöße auch finden; sie
  * tragen kein {@code @Entity}, sonst würde Hibernate sie in den Spring-Tests mit einlesen.
@@ -182,6 +188,11 @@ class HaushaltstrennungArchitekturTests {
 	}
 
 	@Test
+	void jedesModulMitHaushaltsdatenLiefertSieFuerDenExport() {
+		pruefeExport(KLASSEN, HaushaltstrennungArchitekturTests::fachmodul);
+	}
+
+	@Test
 	void jedeTabelleMitHaushaltIdGehoertZuEinerGetrenntenEntity() {
 		DataSource datenbank = TestcontainersConfiguration.neueDatenbank("haushaltstrennung");
 		Flyway.configure()
@@ -258,13 +269,43 @@ class HaushaltstrennungArchitekturTests {
 				.doesNotThrowAnyException();
 	}
 
-	/**
-	 * Regel 5: Jedes Modul mit Haushaltsdaten hat einen {@code @EventListener} für {@link HaushaltGeloescht}.
-	 * Klassen, für die {@code modul} {@code null} liefert, gehören zu keinem geprüften Modul.
-	 */
+	@Test
+	void exportregelFindetModuleOhneExportquelle() {
+		assertThatThrownBy(() -> pruefeExport(
+				new ClassFileImporter().importClasses(ModulMitListener.Buchung.class, ModulMitListener.Loeschung.class,
+						ModulMitExportOhneBean.Buchung.class, ModulMitExportOhneBean.Export.class),
+				HaushaltstrennungArchitekturTests::beispielmodul))
+				.hasMessageContaining("Modul ModulMitListener hat Haushaltsdaten (Buchung), aber keine Exportquelle")
+				.hasMessageContaining("Modul ModulMitExportOhneBean hat Haushaltsdaten (Buchung)");
+		assertThatCode(() -> pruefeExport(
+				new ClassFileImporter().importClasses(ModulMitExport.Buchung.class, ModulMitExport.Export.class,
+						ModulOhneHaushaltsdaten.Profil.class),
+				HaushaltstrennungArchitekturTests::beispielmodul))
+				.doesNotThrowAnyException();
+	}
+
+	/** Regel 5: Jedes Modul mit Haushaltsdaten hat einen {@code @EventListener} für {@link HaushaltGeloescht}. */
 	static void pruefeLoeschungMitHaushalt(JavaClasses klassen, Function<JavaClass, @Nullable String> modul) {
+		pruefeModuleMitHaushaltsdaten(klassen, modul,
+				klasse -> klasse.getMethods().stream().anyMatch(HaushaltstrennungArchitekturTests::loeschtMitHaushalt),
+				"keinen @EventListener für HaushaltGeloescht; siehe docs/entwicklung.md, Ereignisse zwischen Modulen");
+	}
+
+	/** Regel 6: Jedes Modul mit Haushaltsdaten hat eine {@link Exportquelle} als Bean. */
+	static void pruefeExport(JavaClasses klassen, Function<JavaClass, @Nullable String> modul) {
+		pruefeModuleMitHaushaltsdaten(klassen, modul,
+				klasse -> klasse.isAssignableTo(Exportquelle.class) && klasse.isMetaAnnotatedWith(Component.class),
+				"keine Exportquelle als Bean; siehe docs/entwicklung.md, Datenexport");
+	}
+
+	/**
+	 * Jedes Modul mit Haushaltsdaten hat eine Klasse, die {@code erfuellt}. Klassen, für die {@code modul}
+	 * {@code null} liefert, gehören zu keinem geprüften Modul.
+	 */
+	private static void pruefeModuleMitHaushaltsdaten(JavaClasses klassen, Function<JavaClass, @Nullable String> modul,
+			Predicate<JavaClass> erfuellt, String fehlt) {
 		Map<String, Set<String>> datenJeModul = new TreeMap<>();
-		Set<String> moduleMitListener = new TreeSet<>();
+		Set<String> erfuellteModule = new TreeSet<>();
 		for (JavaClass klasse : klassen) {
 			String name = modul.apply(klasse);
 			if (name == null) {
@@ -273,16 +314,14 @@ class HaushaltstrennungArchitekturTests {
 			if (hatHaushaltsdaten(klasse)) {
 				datenJeModul.computeIfAbsent(name, n -> new TreeSet<>()).add(klasse.getSimpleName());
 			}
-			if (klasse.getMethods().stream().anyMatch(HaushaltstrennungArchitekturTests::loeschtMitHaushalt)) {
-				moduleMitListener.add(name);
+			if (erfuellt.test(klasse)) {
+				erfuellteModule.add(name);
 			}
 		}
 		List<String> verstoesse = datenJeModul.entrySet().stream()
-				.filter(eintrag -> !moduleMitListener.contains(eintrag.getKey()))
-				.map(eintrag -> "Modul %s hat Haushaltsdaten (%s), aber keinen @EventListener für %s; siehe "
-						.formatted(eintrag.getKey(), String.join(", ", eintrag.getValue()),
-								HaushaltGeloescht.class.getSimpleName())
-						+ "docs/entwicklung.md, Ereignisse zwischen Modulen")
+				.filter(eintrag -> !erfuellteModule.contains(eintrag.getKey()))
+				.map(eintrag -> "Modul %s hat Haushaltsdaten (%s), aber %s"
+						.formatted(eintrag.getKey(), String.join(", ", eintrag.getValue()), fehlt))
 				.toList();
 		if (!verstoesse.isEmpty()) {
 			throw new AssertionError(String.join("\n", verstoesse));
@@ -476,6 +515,37 @@ class HaushaltstrennungArchitekturTests {
 			@EventListener
 			void haushaltGeloescht(HaushaltGeloescht ereignis) {
 			}
+
+		}
+
+	}
+
+	static class ModulMitExportOhneBean {
+
+		static class Buchung extends FachEntity {
+
+		}
+
+		static class Export implements Exportquelle {
+
+			@Override
+			public List<Exportdatei> dateien(UUID haushaltId) {
+				return List.of();
+			}
+
+		}
+
+	}
+
+	/** Abstrakt, damit der Component-Scan der Spring-Tests das Beispiel nicht als Bean anlegt. */
+	static class ModulMitExport {
+
+		static class Buchung extends FachEntity {
+
+		}
+
+		@Component
+		abstract static class Export implements Exportquelle {
 
 		}
 

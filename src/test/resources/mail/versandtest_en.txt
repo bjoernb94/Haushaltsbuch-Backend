@@ -3,3 +3,5 @@ Test mail for {name}
 Hello {name},
 
 this mail checks the delivery.
+
+Footer

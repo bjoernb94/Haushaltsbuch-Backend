@@ -49,7 +49,9 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0037](0037-dezimalwerte-als-string.md)              | Dezimalwerte in der API als String (Backend und Frontend) | angenommen |
 | [0038](0038-datum-als-string-und-strenges-lesen.md)  | Datum in Anfragen als String, Request-Bodys streng lesen (Backend und Frontend) | angenommen |
 | [0039](0039-uebersetzung-zur-laufzeit.md)           | Übersetzung zur Laufzeit mit Transloco (Frontend)       | angenommen |
-| [0040](0040-mailversand.md)                         | Mailversand über SMTP mit eigenen Textvorlagen          | angenommen |
+| [0040](0040-mailversand.md)                         | Mailversand über SMTP mit eigenen Textvorlagen          | angenommen, reiner Text ersetzt durch [0042](0042-mails-als-html.md) |
+| [0041](0041-datenexport-im-hintergrund.md)          | Datenexport im Hintergrund, als Anhang einer Mail       | angenommen |
+| [0042](0042-mails-als-html.md)                      | Mails als HTML mit Textfassung                          | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

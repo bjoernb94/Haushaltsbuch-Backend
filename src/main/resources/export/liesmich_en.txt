@@ -1,0 +1,23 @@
+Data export from Haushaltsbuch
+Format version: 1
+
+This archive contains your data from Haushaltsbuch, including data of components you have switched off.
+File and column names are in German.
+
+Files
+{dateien}
+
+Format
+- CSV separated by commas, encoded in UTF-8, column names in the first row
+- Dates as YYYY-MM-DD, points in time in UTC
+- Numbers with a decimal point, currencies as ISO codes (for example EUR)
+- true and false for yes and no, an empty field means not specified
+- Values in capital letters such as MONATLICH (monthly) are fixed terms
+- Columns ending in _id connect the files: vertrag_id is the id in vertraege.csv
+
+Opening the files in Excel
+If a double-click puts everything into one column or turns numbers into dates, your Excel uses a different regional
+format. In that case, open an empty workbook, choose "Data" > "From Text/CSV" and select the comma as delimiter. Then
+click "Transform Data" and set columns with amounts to "Decimal Number" and "English (United States)" via "Change
+Type" > "Using Locale".
+LibreOffice asks for the separator when you open a file; choose the comma and "English (USA)" as the language.

@@ -1,0 +1,22 @@
+Datenexport aus dem Haushaltsbuch
+Formatversion: 1
+
+Dieses Archiv enthält deine Daten aus dem Haushaltsbuch, auch die ausgeschalteter Komponenten.
+
+Dateien
+{dateien}
+
+Format
+- CSV mit Komma als Trennzeichen, Zeichensatz UTF-8, erste Zeile mit den Spaltennamen
+- Datum als JJJJ-MM-TT, Zeitpunkte in UTC
+- Zahlen mit Dezimalpunkt, Währungen als ISO-Code (zum Beispiel EUR)
+- true heißt ja, false heißt nein, ein leeres Feld heißt keine Angabe
+- Werte in Großbuchstaben wie MONATLICH sind feste Bezeichnungen
+- Spalten mit _id verbinden die Dateien: vertrag_id ist die id in vertraege.csv
+
+In Excel öffnen
+Öffne die Dateien nicht per Doppelklick, sonst landet alles in einer Spalte oder Zahlen werden zu Datumswerten.
+Wähle in einer leeren Mappe "Daten" > "Aus Text/CSV" und als Trennzeichen das Komma. Klicke dann auf "Daten
+transformieren" und stelle Spalten mit Beträgen über "Typ ändern" > "Mit Gebietsschema" auf "Dezimalzahl" und
+"Englisch (USA)".
+LibreOffice fragt beim Öffnen nach dem Trennzeichen; wähle dort das Komma und als Sprache "Englisch (USA)".

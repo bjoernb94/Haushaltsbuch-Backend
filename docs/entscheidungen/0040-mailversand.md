@@ -1,6 +1,7 @@
 # 0040 Mailversand über SMTP mit eigenen Textvorlagen
 
-**Status:** angenommen, 2026-12-20 ([#308](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/308))
+**Status:** angenommen, 2026-12-20 ([#308](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/308)); dass
+Mails nur aus Text bestehen, ersetzt durch [0042](0042-mails-als-html.md)
 
 ## Kontext
 

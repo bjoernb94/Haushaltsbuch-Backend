@@ -5,7 +5,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Eine Mail an einen Empfänger, Betreff und Text aus einer Vorlage.
+ * Eine Mail an einen Empfänger, Betreff und Inhalt aus einer Vorlage.
  *
  * @param vorlage Name der Vorlage, siehe {@link Mailvorlagen}
  * @param sprache Sprache des Kontos (ADR 0036); ein {@link Locale}, weil {@code shared} das Modul {@code nutzer} nicht

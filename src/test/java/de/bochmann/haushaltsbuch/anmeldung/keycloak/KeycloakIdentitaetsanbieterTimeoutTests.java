@@ -71,6 +71,16 @@ class KeycloakIdentitaetsanbieterTimeoutTests {
 	}
 
 	@Test
+	void kontoLesenBrichtAb() {
+		keycloak.antwortet(TOKEN, """
+						{"access_token": "at", "token_type": "Bearer", "expires_in": 300}
+						""")
+				.haengt(ADMIN + "/users");
+
+		brichtAb(() -> identitaetsanbieter().kontoLesen(UUID.randomUUID()));
+	}
+
+	@Test
 	void passwortrichtlinieBrichtAb() {
 		keycloak.antwortet(TOKEN, """
 						{"access_token": "at", "token_type": "Bearer", "expires_in": 300}

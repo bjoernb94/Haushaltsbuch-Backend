@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +22,12 @@ class MailvorlagenTests {
 	void werteWerdenWoertlichEingesetzt() {
 		assertThat(vorlagen.fuellen("versandtest", Locale.GERMAN, Map.of("name", "{name} $1")).text())
 				.startsWith("Hallo {name} $1,");
+	}
+
+	@Test
+	void werteWerdenImHtmlMaskiert() {
+		assertThat(vorlagen.fuellen("versandtest", Locale.GERMAN, Map.of("name", "<b>Müller & \"Co\"</b> {name}")).html())
+				.contains("<p>Hallo &lt;b&gt;Müller &amp; &quot;Co&quot;&lt;/b&gt; {name},</p>");
 	}
 
 	@Test
@@ -43,22 +50,31 @@ class MailvorlagenTests {
 				.hasMessageContaining("mail/versandtest_fr.txt");
 	}
 
-	/** Gilt auch für Vorlagen, die erst noch dazukommen; die Anwendung selbst hat anfangs keine. */
+	/** Gilt auch für Vorlagen, die erst noch dazukommen. Text und HTML sagen dasselbe. */
 	@Test
 	void jedeVorlageGibtEsInAllenSprachen() throws IOException {
 		for (String ordner : List.of("src/main/resources/mail", "src/test/resources/mail")) {
-			if (Files.notExists(Path.of(ordner))) {
-				continue;
-			}
 			try (Stream<Path> dateien = Files.list(Path.of(ordner))) {
-				assertThat(dateien.map(datei -> datei.getFileName().toString()).toList()).allSatisfy(datei -> {
-					assertThat(datei).matches("[a-z-]+_(de|en)\\.txt");
+				List<String> namen = dateien.map(datei -> datei.getFileName().toString())
+						.filter(datei -> !Set.of("rahmen.html", "logo.png").contains(datei))
+						.toList();
+				assertThat(namen).isNotEmpty().allSatisfy(datei -> {
+					assertThat(datei).matches("[a-z-]+_(de|en)\\.(txt|html)");
 					String vorlage = datei.substring(0, datei.indexOf('_'));
-					assertThat(Path.of(ordner, vorlage + "_de.txt")).exists();
-					assertThat(Path.of(ordner, vorlage + "_en.txt")).exists();
+					for (String sprache : List.of("de", "en")) {
+						assertThat(woerter(Files.readString(Path.of(ordner, vorlage + "_" + sprache + ".html"))
+								.replaceAll("<[^>]+>", " ")))
+								.as("%s_%s", vorlage, sprache)
+								.isEqualTo(woerter(Files.readString(Path.of(ordner, vorlage + "_" + sprache + ".txt"))
+										.split("\n\n", 2)[1]));
+					}
 				});
 			}
 		}
+	}
+
+	private static List<String> woerter(String text) {
+		return List.of(text.strip().split("\\s+"));
 	}
 
 }

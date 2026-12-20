@@ -38,6 +38,14 @@ erDiagram
         varchar(40) sprache
         varchar(40) format
     }
+    nutzer_datenexport {
+        uuid nutzer_id PK, FK
+        varchar(40) status
+        timestamptz angefordert_am
+        integer versuche
+        timestamptz naechster_versuch_am
+        timestamptz versendet_am "NULL"
+    }
     spring_session {
         character(36) primary_id PK
         character(36) session_id UK
@@ -115,6 +123,7 @@ erDiagram
     haushalt ||..o{ vertrag : "haushalt_id"
     haushalt |o..o{ vertrag_kategorie : "haushalt_id"
     nutzer ||..o| haushalt_mitglied : "nutzer_id"
+    nutzer ||--o| nutzer_datenexport : "nutzer_id"
     spring_session ||--o{ spring_session_attributes : "session_primary_id"
     vertrag ||--o{ vertrag_einmalkosten : "vertrag_id"
     vertrag ||--o{ vertrag_preis : "vertrag_id"
@@ -128,7 +137,7 @@ erDiagram
 |-------|----------|
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
-| `nutzer` | `nutzer` |
+| `nutzer` | `nutzer`, `nutzer_datenexport` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
 
 ## Regeln in der Datenbank

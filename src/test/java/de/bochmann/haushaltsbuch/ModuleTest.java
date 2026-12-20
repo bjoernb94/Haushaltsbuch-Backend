@@ -39,7 +39,8 @@ import java.lang.annotation.Target;
 @ApplicationModuleTest(extraIncludes = "shared")
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 @ActiveProfiles("dev")
-@TestPropertySource(properties = "management.endpoint.health.validate-group-membership=false")
+@TestPropertySource(properties = {"management.endpoint.health.validate-group-membership=false",
+		"haushaltsbuch.export.zeitplan=-"})
 @Import({TestcontainersConfiguration.class, FesteKurse.class})
 public @interface ModuleTest {
 

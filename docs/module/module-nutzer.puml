@@ -30,7 +30,7 @@ Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, Ha
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Nutzer, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Anmeldung, "uses", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Nutzer, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "uses", $techn="", $tags="", $link="")
-Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Nutzer, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Nutzer, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

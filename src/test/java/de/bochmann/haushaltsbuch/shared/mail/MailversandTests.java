@@ -76,7 +76,7 @@ class MailversandTests {
 		assertThat(nachricht.betreff()).isEqualTo("Testmail für Erika Müller");
 		assertThat(nachricht.text().replace("\r\n", "\n"))
 				.startsWith("Hallo Erika Müller,\n\ndiese Mail prüft den Versand: äöüß €.");
-		assertThat(nachricht.html()).isEmpty();
+		assertThat(nachricht.html()).contains("<p>Hallo Erika Müller,</p>", "äöüß €");
 		assertThat(nachricht.von()).isEqualTo(new Adresse("Haushaltsbuch", "haushaltsbuch@example.org"));
 		assertThat(nachricht.an()).extracting(Adresse::adresse).containsExactly(EMPFAENGER);
 		assertThat(nachricht.anhaenge()).singleElement().satisfies(anhang -> {
@@ -95,6 +95,23 @@ class MailversandTests {
 		assertThat(nachricht.betreff()).isEqualTo("Test mail for Erika");
 		assertThat(nachricht.text()).startsWith("Hello Erika,");
 		assertThat(nachricht.anhaenge()).isEmpty();
+	}
+
+	/** Die Mail mit dem Datenexport, wie sie ankommt: Textfassung, HTML mit eingebettetem Logo und der Anhang. */
+	@Test
+	void datenexportMitLogoUndAnhang() {
+		senden(mailpit(), new Mail(EMPFAENGER, "datenexport", Locale.GERMAN,
+				Map.of("vorname", "Erika", "dateiname", "haushaltsbuch-export-2026-12-20.zip"),
+				List.of(new Anhang("haushaltsbuch-export-2026-12-20.zip", "application/zip", new byte[]{'P', 'K'}))));
+
+		Nachricht nachricht = einzigeNachricht();
+		assertThat(nachricht.betreff()).isEqualTo("Dein Datenexport aus dem Haushaltsbuch");
+		assertThat(nachricht.text()).contains("Hallo Erika,", "haushaltsbuch-export-2026-12-20.zip");
+		assertThat(nachricht.html()).contains("Hallo Erika,", "cid:logo").doesNotContain("http://", "https://");
+		assertThat(nachricht.eingebettet()).singleElement()
+				.satisfies(logo -> assertThat(logo.typ()).isEqualTo("image/png"));
+		assertThat(nachricht.anhaenge()).singleElement()
+				.satisfies(anhang -> assertThat(anhang.typ()).isEqualTo("application/zip"));
 	}
 
 	@Test
@@ -223,7 +240,8 @@ class MailversandTests {
 
 	private record Nachricht(@JsonProperty("ID") String id, @JsonProperty("Subject") String betreff,
 			@JsonProperty("Text") String text, @JsonProperty("HTML") String html, @JsonProperty("From") Adresse von,
-			@JsonProperty("To") List<Adresse> an, @JsonProperty("Attachments") List<Teil> anhaenge) {
+			@JsonProperty("To") List<Adresse> an, @JsonProperty("Attachments") List<Teil> anhaenge,
+			@JsonProperty("Inline") List<Teil> eingebettet) {
 	}
 
 	private record Adresse(@JsonProperty("Name") String name, @JsonProperty("Address") String adresse) {

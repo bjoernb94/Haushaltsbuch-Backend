@@ -50,11 +50,12 @@ de.bochmann.haushaltsbuch
 ├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
 ├── portfolio    Depots, Positionen, Kurse
 ├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
-├── nutzer       Registrierung, Profil, Konto löschen
+├── nutzer       Registrierung, Profil, Datenexport, Konto löschen
 ├── anmeldung    Anmeldung, Sitzung, Security-Konfiguration, alle Zugriffe auf Keycloak
 └── shared       Angemeldeter Nutzer (security), Fehlerbehandlung, Fach-Entities und Trennung der Haushalte
                  (fachdaten), Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit),
-                 Bereinigung von Texten (eingabe), Mailversand (mail), Stage (systemstatus), OpenAPI-Beschreibung (openapi),
+                 Bereinigung von Texten (eingabe), Mailversand (mail), Datenexport (export), Stage (systemstatus),
+                 OpenAPI-Beschreibung (openapi),
                  gemeinsame Typen (z. B. Komponente)
 ```
 
@@ -125,4 +126,5 @@ und [0009](entscheidungen/0009-nur-session-anmeldung.md).
 - [Fehler im Code](entwicklung.md#fehler-im-code) und [Fehlerantworten](api.md#fehlerantworten)
 - [Geldbeträge und Datum im Code](entwicklung.md#geldbeträge-und-datum-im-code)
 - [OpenAPI-Beschreibung](entwicklung.md#openapi-beschreibung)
+- [Jobs](entwicklung.md#jobs) und [Datenexport](entwicklung.md#datenexport)
 - [Logs](entwicklung.md#logs)
