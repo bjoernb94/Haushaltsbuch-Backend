@@ -56,7 +56,8 @@ Variablen für `compose.yaml` (per Umgebung oder `.env`-Datei):
 ## Betrieb per Compose
 
 Jedes Release hat ein Paket `haushaltsbuch-<version>.tar.gz` (erzeugt von `scripts/betrieb-paket.sh`) mit
-`compose.yaml`, `.env.beispiel`, dem Realm-Import und dem Init-Skript der Datenbank. Damit startet die ganze
+`compose.yaml`, `.env.beispiel`, dem Skript `update.sh` für das [Update](#update), dem Realm-Import und dem Init-Skript der
+Datenbank. Damit startet die ganze
 Anwendung aus den veröffentlichten, öffentlichen Images (ohne Anmeldung bei `ghcr.io`): PostgreSQL, Keycloak, Backend (Profil `prod`) und Frontend.
 
 Für die eigene Nutzung im Heimnetz gedacht, nicht für das offene Internet: Keycloak läuft ohne HTTPS,
@@ -88,6 +89,25 @@ liegen im Volume `postgres-data`.
 
 Gilt für jedes Release. Was ein Release darüber hinaus von Hand braucht (z.&nbsp;B. eine Einstellung in Keycloak),
 steht in seinen Release Notes; wer Versionen überspringt, führt die Schritte aller übersprungenen Releases aus.
+
+Die Schritte 2 bis 7 erledigt `update.sh` aus dem Paket (`betrieb/update.sh`), nach den Release Notes und vor dem
+Start:
+
+```bash
+./update.sh --von ../haushaltsbuch-0.3.0 --nur-pruefen   # nur prüfen, nichts ändern
+./update.sh --von ../haushaltsbuch-0.3.0                 # prüfen, sichern, aktualisieren, Version prüfen
+```
+
+Es übernimmt `.env` und `instanz.json` aus dem bisherigen Verzeichnis, wenn sie fehlen, und prüft vor jeder Änderung
+mehr als Compose: Pflichtwerte (alle mit `${…:?}` in `compose.yaml`), das Format von `MAIL_ABSENDER`, `MAIL_PORT`
+und `HAUSHALTSBUCH_STAGE`, den Aufbau der `instanz.json` wie das Frontend und die Version von rootless Podman.
+Die Sicherung legt es mit dem bisherigen Paket an, als `sicherung-vor-<version>-<zeit>.sql` im neuen Verzeichnis,
+nur für den Betreiber lesbar. Ohne `--von` aktualisiert es im eigenen Verzeichnis, wenn dort schon die neue
+`compose.yaml` liegt. Es braucht `python3` und `curl`; Compose ruft es als `podman compose` auf, ohne Podman
+als `docker compose`, anders über `COMPOSE`, z.&nbsp;B. `COMPOSE=docker-compose ./update.sh`. Kommen neue
+Sprachen der Oberfläche dazu, braucht `SPRACHEN` im Skript sie auch.
+
+Von Hand:
 
 1. **Release Notes lesen**, auch die der übersprungenen Releases.
 2. **Datenbank sichern**, im Verzeichnis des bisherigen Pakets:
@@ -376,7 +396,7 @@ sind alle Angaben Pflicht, fehlt eine, startet es nicht; ob der Zugang stimmt, p
 |-------------------------|----------------------------------------------------------------------------------|
 | `MAIL_HOST`, `MAIL_PORT` | SMTP-Server des Anbieters mit STARTTLS, meist Port 587. Port 465 geht nicht      |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | Zugang; manche Anbieter verlangen ein eigenes App-Passwort               |
-| `MAIL_ABSENDER`         | Adresse, die der Server für diesen Zugang erlaubt, auch als `Name <adresse>`      |
+| `MAIL_ABSENDER`         | Adresse, die der Server für diesen Zugang erlaubt, auch als `'Name <adresse>'` (in `.env` in einfachen Anführungszeichen); ohne die spitzen Klammern startet das Backend nicht |
 | `MAIL_STARTTLS_PFLICHT` | `true` (Standard im Betriebspaket): ohne STARTTLS keine Mail. `false` nur für eine Testinstanz mit Mailpit, sonst gehen Passwort und Mails womöglich unverschlüsselt durchs Netz |
 
 Das Backend braucht ausgehenden Zugriff auf den Server. Scheitert eine Mail, nennt die Meldung *„Mail could not be
@@ -521,6 +541,7 @@ eine Zeile.
 | Compose bricht ab: „… in .env setzen“ | Pflichtangabe fehlt in `.env` | [Betrieb per Compose](#betrieb-per-compose) (Schritt 1), [Update](#update) (Schritt 4) |
 | PostgreSQL wird nie `healthy`, „write to /proc/self/oom_score_adj: Permission denied“ | rootless Podman älter als 6.2.1 | [Betrieb per Compose](#betrieb-per-compose) (Schritt 3) |
 | Backend startet nicht, „Could not resolve placeholder 'MAIL_…'“ | Angabe zum Mailserver fehlt | [Mailversand](#mailversand) |
+| Backend startet nicht, „… threw exception with message: Local address contains control or whitespace“ | `MAIL_ABSENDER` als `Name adresse` ohne spitze Klammern | [Mailversand](#mailversand), [Update](#update) (`update.sh` prüft das) |
 | Backend startet nach einem Update nicht | meist eine Migration, die bewusst abbricht | [Update](#update) (Schritt 7) |
 | Erste Anmeldungen und Registrierungen nach einem Update mit 500 | PostgreSQL neu gestartet, Keycloak hält tote Verbindungen | [Update](#update) (Schritt 6) |
 | Nach einem Update alle abgemeldet, „Session-Attribut nicht lesbar, Session gilt als abgemeldet: …“ | gespeicherte Sessions nicht mehr lesbar | [Sitzungsdauer](#sitzungsdauer) |
