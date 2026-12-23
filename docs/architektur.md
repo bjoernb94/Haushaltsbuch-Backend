@@ -45,7 +45,7 @@ Paketiert nach fachlichen Themen, nicht nach technischen Schichten. Jedes direkt
 
 ```
 de.bochmann.haushaltsbuch
-├── finanzen     Geldkonten, Buchungen, Kategorien
+├── finanzen     Bankkonten, Buchungen, Kontoimporte
 ├── vertraege    Verträge, Laufzeiten, Kündigungsfristen
 ├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
 ├── portfolio    Depots, Positionen, Kurse
