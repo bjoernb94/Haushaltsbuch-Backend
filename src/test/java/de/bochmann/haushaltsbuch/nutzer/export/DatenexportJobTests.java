@@ -29,6 +29,8 @@ import org.springframework.web.client.ResourceAccessException;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,6 +93,9 @@ class DatenexportJobTests {
 
 	@Autowired
 	private JdbcClient jdbc;
+
+	@Autowired
+	private Clock clock;
 
 	private UUID nutzerId;
 
@@ -264,9 +269,10 @@ class DatenexportJobTests {
 		return dateien;
 	}
 
+	/** Mit der Uhr der App, nicht mit {@code now()}: Geht die Uhr der Datenbank vor, wäre der Auftrag nicht fällig. */
 	private void pauseUeberspringen() {
-		jdbc.sql("UPDATE nutzer_datenexport SET naechster_versuch_am = now() WHERE nutzer_id = ?").param(nutzerId)
-				.update();
+		jdbc.sql("UPDATE nutzer_datenexport SET naechster_versuch_am = ? WHERE nutzer_id = ?")
+				.params(Timestamp.from(clock.instant()), nutzerId).update();
 	}
 
 	private String exportstatus() {
