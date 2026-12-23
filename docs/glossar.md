@@ -16,7 +16,7 @@ Schemas und Codes, **Tabelle** Tabellen und Spalten ([Datenmodell](datenmodell.m
 | Haushalt | Besitzer aller Fachdaten, gemeinsam geführt von seinen Mitgliedern ([Haushalte](entwicklung.md#haushalte)) | `haushalt.Haushalt`, Modul `haushalt` | `/api/haushalt`, `HaushaltAntwort` | `haushalt`, in Fachtabellen `haushalt_id` | `core/haushalt` (`HaushaltZustand`), „Haushalt einrichten“ unter `/haushalt-einrichten` |
 | Mitglied | Nutzer, der zu einem Haushalt gehört; vorerst genau einer je Haushalt | `Haushalt.mitglieder` | – | `haushalt_mitglied` | – |
 | Haushaltswährung | Währung des Haushalts: Vorbelegung neuer Fachobjekte und Zielwährung der Summen ([Geldbeträge und Datum](api.md#geldbeträge-und-datum)) | `Haushalt.getWaehrung()`, `HaushaltKontext.waehrung()` | `waehrung` am Haushalt, `PUT /api/haushalt/waehrung` | `haushalt.waehrung` | `/einstellungen/waehrung`, `features/einstellungen/waehrung`, „Währung des Haushalts“ |
-| Komponente | Was ein Haushalt bucht: entspricht einem Fachmodul und gibt dessen API-Pfad frei ([Komponenten](api.md#komponenten)) | `shared.Komponente` | `komponenten`, `PUT /api/haushalt/komponenten` | `haushalt_komponente` | `core/komponenten`, `/einstellungen/komponenten`, „Komponenten“; Titel je Komponente unter [Verträge](#verträge) und [Geplante Module](#geplante-module) |
+| Komponente | Was ein Haushalt bucht: entspricht einem Fachmodul und gibt dessen API-Pfad frei ([Komponenten](api.md#komponenten)) | `shared.Komponente` | `komponenten`, `PUT /api/haushalt/komponenten` | `haushalt_komponente` | `core/komponenten`, `/einstellungen/komponenten`, „Komponenten“; Titel je Komponente unter [Verträge](#verträge), [Finanzen](#finanzen) und [Geplante Module](#geplante-module) |
 | Nutzer | Datensatz einer Person im Backend, nur mit ihrer Keycloak-ID; Name und E-Mail stehen im Konto | `nutzer.konto.Nutzer`, `@NutzerId UUID`, `AngemeldeterNutzer` | `/api/nutzer/ich` | `nutzer`, `haushalt_mitglied.nutzer_id` | – |
 | Konto, Nutzerkonto | Zugang in Keycloak mit E-Mail, Name und Passwort ([Konto löschen](api.md#konto-löschen)) | `anmeldung.Identitaetsanbieter`, Paket `nutzer.konto` | `POST /api/nutzer/ich/loeschung`, `kontoGeloescht`, `KONTO_UNVOLLSTAENDIG` | – (Keycloak) | `/einstellungen/profil`, `features/einstellungen/profil`, „Profil“, „Konto löschen“ |
 | Sprache | Sprache des Kontos für Oberfläche und Mails, BCP-47-Tag ([Profil](api.md#profil)) | `nutzer.konto.Sprache`, `ErlaubteSprache` | `sprache`, Schema `Sprache`, `PUT /api/nutzer/ich/sprache` | `nutzer.sprache` | „Sprache und Format“ in den Einstellungen |
@@ -73,6 +73,32 @@ Bedeutung und Regeln: [`api/vertraege.md`](api/vertraege.md).
 Die beiden letzten heißen im Code ähnlich, sind aber verschieden: Mit „Vertragsübersicht“ ist in der Doku immer die
 Komponente gemeint, die Kennzahlen heißen „Übersicht der Verträge“. Codes und Pfade bleiben, wie sie sind.
 
+## Finanzen
+
+Das Modul hat noch keinen Code. Die Namen sind festgelegt und können sich bei der Umsetzung noch ändern; Routen der
+SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen eigenen Begriff.
+
+| Begriff | Bedeutung | Code | API | Tabelle | SPA |
+|---|---|---|---|---|---|
+| Finanzübersicht | Die **Komponente** für die Bankkonten des Haushalts mit ihren Buchungen | `Komponente.FINANZUEBERSICHT`, Modul `finanzen` | `FINANZUEBERSICHT`, `/api/finanzen/**` | `haushalt_komponente.komponente` | `/finanzen`, `features/finanzen`; „Finanzübersicht“ überall in der Oberfläche, kurz „Finanzen“ in der Tab-Leiste |
+| Bankkonto | Konto bei einer Bank mit IBAN, auf dem Geld des Haushalts liegt; nicht das Nutzerkonto | `Bankkonto` im Paket `bankkonto` | `/api/finanzen/bankkonten`, `BankkontoAntwort` | `bankkonto` | `/finanzen/konten/:id`, „Konto“; „Konto anlegen“ unter `/finanzen/konten/neu`, „Konto bearbeiten“ |
+| Kontotyp | Art eines Bankkontos: Girokonto, Tagesgeld, Festgeld oder Sparkonto | `Kontotyp` | `kontotyp` (`GIROKONTO`, `TAGESGELD`, `FESTGELD`, `SPARKONTO`) | `bankkonto.kontotyp` | „Kontotyp“ |
+| Inhaber | Wem ein Bankkonto gehört: einem Mitglied oder dem ganzen Haushalt; bestimmt, wer es bearbeiten darf | `Bankkonto.inhaber` | `inhaberId`, `null` = gemeinsam | `bankkonto.inhaber_nutzer_id` | „Inhaber“, „Gemeinsam“ |
+| Sichtbarkeit | Ob die anderen Mitglieder ein eigenes Bankkonto sehen; neue eigene sind privat, gemeinsame sehen alle | `Bankkonto.sichtbarFuerHaushalt` | `sichtbarFuerHaushalt` | `bankkonto.sichtbar_fuer_haushalt` | „Für den Haushalt sichtbar“, „Nur für dich sichtbar“ |
+| Buchung | Ein- oder Ausgabe auf einem Bankkonto an einem Tag | `Buchung` im Paket `buchung` | `/api/finanzen/bankkonten/{id}/buchungen`, `BuchungAntwort` | `buchung` | „Buchung erfassen“ auf der Seite des Kontos |
+| Herkunft | Woher eine Buchung kommt: aus einem Kontoauszug, von Hand erfasst oder berechnet | `Buchungsherkunft` | `herkunft` (`IMPORT`, `VON_HAND`, `ANFANGSBESTAND`, `AUSGLEICH`) | `buchung.herkunft` (nur `IMPORT`, `VON_HAND`) | „automatisch berechnet“ an Anfangsbestand und Ausgleich |
+| Buchung von Hand | Vom Nutzer erfasste Buchung; zählt sofort im Kontostand mit, auch bevor ein Kontoauszug sie enthält | `Buchungsherkunft.VON_HAND` | `herkunft: "VON_HAND"` | `buchung.herkunft` | „von Hand erfasst“, „noch nicht im Auszug“ |
+| Kontostand | Summe aller Buchungen eines Bankkontos; immer berechnet, nie eingetragen | `Kontostand` | `kontostand` (Schema `Betrag`) | – (berechnet) | „Kontostand“ |
+| Saldo | Betrag, den ein Kontoauszug zu Beginn (Anfangssaldo) oder am Ende (Endsaldo) nennt | `Kontoauszug.anfangssaldo`, `endsaldo` | – | `kontoauszug.anfangssaldo` | – |
+| bekannter Kontostand | Kontostand an einem Tag, aus einem Saldo oder vom Nutzer eingegeben; aus ihm wird der Anfangsbestand zurückgerechnet | `BekannterKontostand` | `bekannterKontostand` | `bankkonto_kontostand` | „Kontostand am …“ |
+| Anfangsbestand | Berechnete Buchung vor der ersten Buchung, die alles davor enthält; keine Ein- oder Ausgabe | `Buchungsherkunft.ANFANGSBESTAND` | `herkunft: "ANFANGSBESTAND"` | – (berechnet) | „Anfangsbestand“ |
+| Ausgleich | Berechnete Buchung, die eine Lücke zwischen zwei Kontoauszügen schließt; keine Ein- oder Ausgabe | `Buchungsherkunft.AUSGLEICH` | `herkunft: "AUSGLEICH"` | – (berechnet) | „Ausgleich“ mit Monat und Jahr |
+| Stand | Tag, bis zu dem der letzte Kontoauszug eines Bankkontos reicht; nicht der Tag des Imports | `stand` (`LocalDate`) | `stand` | – (berechnet) | „Stand: …“ |
+| Kontoauszug | Eine gelesene Datei (PDF, CSV oder XML) eines Bankkontos mit Zeitraum und Salden | `Kontoauszug` im Paket `kontoimport` | – (nur im Kontoimport) | `kontoauszug` | „Kontoauszüge importieren“ |
+| Kontoimport | Kontoauszüge eines Bankkontos hochladen, lesen und nach Bestätigung als Buchungen übernehmen | `Kontoimport` im Paket `kontoimport` | `/api/finanzen/importe`, `KontoimportAntwort` | `kontoimport` | `/finanzen/import`, „Kontoauszüge importieren“, kurz „Importieren“; Liste „Importe“ in „Konto bearbeiten“ |
+| Vorschau | Ergebnis eines gelesenen Kontoimports, das der Nutzer prüft, bevor eine Buchung gespeichert wird | `KontoimportVorschau`, Zustand `WARTET_AUF_PRUEFUNG` | `/api/finanzen/importe/{id}/vorschau` | – (berechnet) | „Import prüfen“ |
+| Dublette | Gelesene Buchung, die wohl schon im Bankkonto steht; der Nutzer führt sie zusammen oder behält beide | `Dublette` | `dubletten` in der Vorschau | – | „Mögliche Dubletten“, „Zusammenführen“, „Beide behalten“ |
+
 ## Geplante Module
 
 Die Module haben noch keinen Code. Ihre Namen sind vorläufig und werden im ersten Issue des Moduls festgelegt;
@@ -80,9 +106,6 @@ bis dahin gibt es nur Modul, Komponente, API-Pfad und Route der SPA.
 
 | Begriff | Bedeutung | Code | API | Tabelle | SPA |
 |---|---|---|---|---|---|
-| Finanzübersicht | Komponente für ein oder mehrere Geldkonten des Haushalts mit ihren Buchungen | `Komponente.FINANZUEBERSICHT`, Modul `finanzen` | `FINANZUEBERSICHT`, `/api/finanzen/**` | – | `/finanzen`, `features/finanzen` (geplant); „Finanzübersicht“ überall in der Oberfläche, kurz „Finanzen“ in der Tab-Leiste |
-| Geldkonto (Arbeitstitel) | Konto, auf dem Geld liegt, auch Bargeld; nicht das Nutzerkonto | – | – | – | – |
-| Buchung | Ein- oder Ausgabe auf einem Geldkonto | – | – | – | – |
 | Versorgung | Komponente für Strom-, Gas- und Wasserverträge | `Komponente.VERSORGUNGSVERTRAEGE`, Modul `versorgung` | `VERSORGUNGSVERTRAEGE`, `/api/versorgung/**` | – | `/versorgung`, `features/versorgung` (geplant); „Versorgungsverträge“ überall in der Oberfläche, kurz „Versorgung“ in der Tab-Leiste |
 | Versorgungsvertrag | Vertrag über Strom, Gas oder Wasser mit Abschlägen und Zählerständen; eigenständig, erscheint nicht unter den Verträgen | – | – | – | – |
 | Abschlag | Regelmäßige Vorauszahlung auf einen Versorgungsvertrag | – | – | – | – |
@@ -112,7 +135,10 @@ Code bleibt es bei `@Component` und den Endungen der SPA (`-seite`, `-dialog`).
 | Nicht | Sondern | Anmerkung |
 |---|---|---|
 | Account, User | Konto, Nutzer | auch nicht in Namen von Methoden und Tests |
-| Konto für ein Bankkonto | Geldkonto | „Konto“ ist immer das Nutzerkonto |
+| Geldkonto | Bankkonto | früherer Arbeitstitel |
+| Konto für ein Bankkonto im Code | Bankkonto | „Konto“ allein ist im Code das Nutzerkonto; in der Oberfläche heißt das Bankkonto „Konto“, wo der Zusammenhang klar ist |
+| Import im Code | Kontoimport | `import` darf in Java kein Paketname sein; in der Oberfläche „Import“ |
+| Auszug im Code | Kontoauszug | in der Oberfläche „Auszug“, wo der Zusammenhang klar ist |
 | Bereich im Code | Fachmodul, Komponente | außer in Namen der SPA für die Navigation, siehe [Bereich](#bereich) |
 | Fachbereich | Fachmodul | auch nicht in der Doku der SPA |
 | Komponente für ein Bauteil von Angular | Angular-Komponente | siehe [Bereich](#bereich) |
