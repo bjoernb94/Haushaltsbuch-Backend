@@ -91,6 +91,11 @@ Durchgezogen: Aufruf oder Typ des anderen Moduls; gestrichelt: nur über Ereigni
 ([Ereignisse zwischen Modulen](entwicklung.md#ereignisse-zwischen-modulen)); gestrichelter Rahmen: Modul ohne
 Code. Regeln für Module und ihren Aufbau: [Module](entwicklung.md#module).
 
+Kontoauszüge liest das Modul `finanzen` mit der eigenen Kotlin-Bibliothek
+[Haushaltsbuch-Kontoauszug-Import](https://github.com/bjoernb94/Haushaltsbuch-Kontoauszug-Import); Dubletten,
+Anfangsbestand, Ausgleich und Speichern bleiben im Backend
+([ADR 0043](entscheidungen/0043-kontoauszuege-in-kotlin-bibliothek.md)).
+
 ## Datenhaltung
 
 - Eine PostgreSQL-Instanz mit zwei Datenbanken: `haushaltsbuch` für die Anwendung und `keycloak` für Keycloak.
