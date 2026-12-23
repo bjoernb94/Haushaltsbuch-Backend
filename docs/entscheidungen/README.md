@@ -52,6 +52,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0040](0040-mailversand.md)                         | Mailversand über SMTP mit eigenen Textvorlagen          | angenommen, reiner Text ersetzt durch [0042](0042-mails-als-html.md) |
 | [0041](0041-datenexport-im-hintergrund.md)          | Datenexport im Hintergrund, als Anhang einer Mail       | angenommen |
 | [0042](0042-mails-als-html.md)                      | Mails als HTML mit Textfassung                          | angenommen |
+| [0043](0043-kontoauszuege-in-kotlin-bibliothek.md) | Kontoauszüge in einer eigenen Kotlin-Bibliothek lesen   | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.
