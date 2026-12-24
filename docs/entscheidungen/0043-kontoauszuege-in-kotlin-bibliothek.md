@@ -1,6 +1,8 @@
 # 0043 Kontoauszüge in einer eigenen Kotlin-Bibliothek lesen
 
-**Status:** angenommen, 2026-12-23 ([#317](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/317))
+**Status:** angenommen, 2026-12-23 ([#317](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/317)); dass nur
+`kontoimport` die Bibliothek aufruft, gilt für den Bankkatalog nicht mehr, ersetzt durch
+[0044](0044-bankkonten-bank-und-sichtbarkeit.md)
 
 ## Kontext
 

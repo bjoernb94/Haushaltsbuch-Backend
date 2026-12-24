@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Legt lokal Testkonten mit Verträgen an, die alle fachlichen Zustände zeigen.
+"""Legt lokal Testkonten mit Verträgen und Bankkonten an, die alle fachlichen Zustände zeigen.
 
 Arbeitet nur über die öffentliche API, die Daten laufen also durch dieselben Prüfungen wie im
-Betrieb. Beliebig oft ausführbar: Vorhandene Konten bleiben, ihre Verträge werden ersetzt. Die Daten
+Betrieb. Beliebig oft ausführbar: Vorhandene Konten bleiben, ihre Verträge werden ersetzt. Bankkonten lassen sich
+noch nicht löschen (#319); das Skript legt nur die an, deren IBAN im Haushalt fehlt. Die Daten
 hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung.
 
 Aufruf und Konten: docs/entwicklung.md, Abschnitt „Testkonten“.
@@ -40,6 +41,11 @@ Fälle im Konto „alles“. Der Fall steht jeweils in `anbieter`, die einzelnen
   Unterbrechung, wieder ab in 30 Tagen mit neuem Betrag (`UNTERBROCHEN`, `WIEDER_AB`), ein nicht kündbarer nach
   einer Trennung; dazu ein beendeter nicht kündbarer, der sich wieder aufnehmen lässt.
 
+Bankkonten im Konto „alles“ (#318): je eins bei ING (Girokonto, Tagesgeld mit Zinssatz und IBAN in Vierergruppen
+und klein, Festgeld mit niederländischer IBAN) und Deutscher Bank, dazu andere Banken (Sparkonto bei einer Sparkasse,
+Girokonto in USD mit britischer IBAN). Das Skript prüft die bereinigte IBAN, den Zinssatz mit zwei Nachkommastellen,
+die leeren berechneten Felder, die Gruppen je Bank alphabetisch mit den Konten nach Name und die Auswahl der Banken.
+
 Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo angegeben
 `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`, `berechnet.einmalkosten`,
 die Prognosepreise (drei, am Vertragsende weniger) samt nächster Preisänderung (wo angegeben mit Terminen und
@@ -53,7 +59,8 @@ vorhandenes Konto andere Komponenten hat. Am Ende gibt es je Konto eine Tabelle 
 es ein echtes Keycloak braucht.
 
 Nicht abgedeckt, weil sich das nicht mit Testdaten herstellen lässt: Datenbank, Keycloak oder Backend nicht
-erreichbar; Komponente zur Laufzeit abbestellt (#3); falsches Passwort, Feldfehler, Konflikt 409; gesperrtes Konto
+erreichbar; Komponente zur Laufzeit abbestellt (#3); falsches Passwort, Feldfehler, Konflikt 409; private Bankkonten anderer Mitglieder (es gibt nur Haushalte mit
+einer Person, #15); gesperrtes Konto
 und Keycloak-Pflichtschritte; EZB nicht erreichbar (`unvollstaendig`); ein Haushalt in einer anderen Währung als
 EUR.
 """
@@ -65,6 +72,7 @@ import argparse
 import calendar
 import json
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -94,6 +102,36 @@ ALLE_RHYTHMEN = {"VIERTELJAEHRLICH", "HALBJAEHRLICH", "JAEHRLICH", "ZWEIJAEHRLIC
 
 # So viele Kündigungsfristen nennt die Übersicht höchstens (Vertragsuebersicht.FRISTEN).
 FRISTEN_IN_UEBERSICHT = 4
+
+# Bekannte Banken des Bankkatalogs in seiner Reihenfolge (GET /api/finanzen/banken).
+BEKANNTE_BANKEN = ["ING", "DEUTSCHE_BANK", "FNZ"]
+
+
+def deutsche_iban(bankleitzahl, kontonummer):
+    """IBAN mit Prüfziffern nach ISO 13616; die Kontonummern sind ausgedacht."""
+    bban = f"{bankleitzahl}{kontonummer:010d}"
+    # BBAN + "DE00" als Zahl (D = 13, E = 14), Prüfziffern 98 minus Rest modulo 97.
+    return f"DE{98 - int(bban + '131400') % 97:02d}{bban}"
+
+
+def eingetippt(iban):
+    """In Vierergruppen und klein, wie ein Nutzer sie eintippen darf."""
+    return " ".join(iban[i:i + 4] for i in range(0, len(iban), 4)).lower()
+
+
+def bankkonto(bank_schluessel, bank_name, name, kontotyp, iban, zinssatz=None, waehrung="EUR"):
+    return {"bankSchluessel": bank_schluessel, "bankName": bank_name, "name": name, "kontotyp": kontotyp,
+            "waehrung": waehrung, "iban": iban, "zinssatz": zinssatz}
+
+
+BANKKONTEN = [
+    bankkonto("ING", None, "Haushaltskonto", "GIROKONTO", deutsche_iban("50010517", 1234567890)),
+    bankkonto("ING", None, "Rücklagen", "TAGESGELD", eingetippt(deutsche_iban("50010517", 1234567891)), "2.25"),
+    bankkonto("ING", None, "Festgeld 2027", "FESTGELD", "NL20INGB0001234567", "3"),
+    bankkonto("DEUTSCHE_BANK", None, "Gehalt", "GIROKONTO", deutsche_iban("10070000", 1234567)),
+    bankkonto(None, "Sparkasse KölnBonn", "Notgroschen", "SPARKONTO", deutsche_iban("37050198", 1234567), "0.5"),
+    bankkonto(None, "Wise", "Reisekasse", "GIROKONTO", "GB82WEST12345698765432", waehrung="USD"),
+]
 
 class Abbruch(Exception):
     """Etwas stimmt nicht; das Skript endet mit dieser Meldung."""
@@ -153,6 +191,8 @@ class Konto:
     faelle: list
     # Anzahl in vertraege/uebersicht; None, wenn das Konto den Vertragsbereich nicht gebucht hat.
     fristen_in_uebersicht: int | None
+    # Anfragen für POST /api/finanzen/bankkonten; nur mit FINANZUEBERSICHT.
+    bankkonten: list = field(default_factory=list)
 
     @property
     def email(self):
@@ -287,6 +327,61 @@ def vertraege_loeschen(sitzung, konto):
         pfad = f"/api/vertraege/{vertrag['id']}?version={vertrag['version']}"
         status, antwort = sitzung.anfrage("DELETE", pfad)
         erwarte(status, 204, f"{konto.email}: Vertrag löschen", antwort)
+
+
+def bereinigt(iban):
+    return iban.replace(" ", "").upper()
+
+
+def ohne_akzente(text):
+    """Wie das Backend sortiert: ohne Groß- und Kleinschreibung und Akzente."""
+    return "".join(zeichen for zeichen in unicodedata.normalize("NFD", text.casefold())
+                   if not unicodedata.combining(zeichen))
+
+
+def bankkonten_anlegen(sitzung, konto):
+    """Legt die Bankkonten an, deren IBAN noch fehlt, und prüft Liste und Bankauswahl."""
+    status, gruppen = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
+    erwarte(status, 200, f"{konto.email}: Bankkonten auflisten", gruppen)
+    vorhanden = {bankkonto["iban"] for gruppe in gruppen for bankkonto in gruppe["bankkonten"]}
+    for anfrage in konto.bankkonten:
+        if bereinigt(anfrage["iban"]) in vorhanden:
+            continue
+        status, antwort = sitzung.anfrage("POST", "/api/finanzen/bankkonten", anfrage)
+        erwarte(status, 201, f"{konto.email}: Bankkonto {anfrage['name']} anlegen", antwort)
+        zinssatz = None if anfrage["zinssatz"] is None else f"{Decimal(anfrage['zinssatz']):.2f}"
+        erwartet = {"iban": bereinigt(anfrage["iban"]), "zinssatz": zinssatz, "kontostand": None, "stand": None,
+                    "buchungenVonHand": 0, "sichtbarFuerHaushalt": False}
+        abweichend = {feld: antwort[feld] for feld, wert in erwartet.items() if antwort[feld] != wert}
+        if abweichend:
+            raise Abbruch(f"{konto.email}: Bankkonto {anfrage['name']}: {abweichend} statt {erwartet}")
+
+    status, gruppen = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
+    erwarte(status, 200, f"{konto.email}: Bankkonten auflisten", gruppen)
+    banken = [gruppe["bank"]["name"] for gruppe in gruppen]
+    if banken != sorted(banken, key=ohne_akzente):
+        raise Abbruch(f"{konto.email}: Banken nicht alphabetisch: {banken}")
+    zeilen = []
+    for gruppe in gruppen:
+        namen = [bankkonto["name"] for bankkonto in gruppe["bankkonten"]]
+        if namen != sorted(namen, key=ohne_akzente):
+            raise Abbruch(f"{konto.email}: Konten bei {gruppe['bank']['name']} nicht nach Name: {namen}")
+        zeilen += [(gruppe["bank"]["name"], bankkonto["name"], bankkonto["kontotyp"], bankkonto["iban"])
+                   for bankkonto in gruppe["bankkonten"]]
+    fehlend = {bereinigt(anfrage["iban"]) for anfrage in konto.bankkonten} - {zeile[3] for zeile in zeilen}
+    if fehlend:
+        raise Abbruch(f"{konto.email}: Bankkonten fehlen in der Liste: {sorted(fehlend)}")
+
+    status, auswahl = sitzung.anfrage("GET", "/api/finanzen/banken")
+    erwarte(status, 200, f"{konto.email}: Banken auflisten", auswahl)
+    if [bank["schluessel"] for bank in auswahl[:len(BEKANNTE_BANKEN)]] != BEKANNTE_BANKEN:
+        raise Abbruch(f"{konto.email}: Bekannte Banken nicht vorne: {auswahl}")
+    andere = [bank["name"] for bank in auswahl[len(BEKANNTE_BANKEN):]]
+    erwartet = sorted({gruppe["bank"]["name"] for gruppe in gruppen if gruppe["bank"]["schluessel"] is None},
+                      key=ohne_akzente)
+    if andere != erwartet:
+        raise Abbruch(f"{konto.email}: andere Banken {andere} statt {erwartet}")
+    return zeilen
 
 
 def vor_einem_jahr(tag):
@@ -538,9 +633,15 @@ def einrichten(url, konto, heute):
         vertraege_loeschen(sitzung, konto)
         zeilen = vertraege_anlegen(sitzung, konto, heute)
         pruefe_uebersicht(sitzung, konto, heute)
+    bankzeilen = []
+    if "FINANZUEBERSICHT" in konto.komponenten:
+        bankzeilen = bankkonten_anlegen(sitzung, konto)
+    else:
+        status, antwort = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
+        erwarte(status, 403, f"{konto.email}: Finanzübersicht ohne Komponente", antwort)
     status, antwort = sitzung.anfrage("POST", "/api/abmeldung")
     erwarte(status, 204, f"{konto.email}: Abmeldung", antwort)
-    return zustand, zeilen
+    return zustand, zeilen, bankzeilen
 
 
 def plus_monate(tag, monate):
@@ -868,7 +969,7 @@ def faelle_nur_euro(heute):
 
 def konten(heute):
     return [
-        Konto("alles", ALLE_KOMPONENTEN, faelle_alles(heute), FRISTEN_IN_UEBERSICHT),
+        Konto("alles", ALLE_KOMPONENTEN, faelle_alles(heute), FRISTEN_IN_UEBERSICHT, BANKKONTEN),
         Konto("leer", {"VERTRAGSUEBERSICHT"}, [], 0),
         Konto("ohne-fristen", {"VERTRAGSUEBERSICHT"}, faelle_ohne_fristen(heute), 0),
         Konto("nur-euro", {"VERTRAGSUEBERSICHT"}, faelle_nur_euro(heute), FRISTEN_IN_UEBERSICHT),
@@ -894,10 +995,12 @@ def pruefe_abdeckung(faelle):
         raise Abbruch(f"Im Konto „alles“ müssen mehr als {FRISTEN_IN_UEBERSICHT} Fristen anstehen.")
 
 
-def ausgeben(konto, zustand, zeilen):
+def ausgeben(konto, zustand, zeilen, bankzeilen):
     print(f"\n{konto.email} ({zustand}; {', '.join(sorted(konto.komponenten))})")
     for anbieter, art, dringend, status in zeilen:
         print(f"  {anbieter:<50}  {art:<18}  {dringend:<2}  {status}")
+    for bank, name, kontotyp, iban in bankzeilen:
+        print(f"  {bank:<20}  {name:<28}  {kontotyp:<18}  {iban}")
 
 
 def main():

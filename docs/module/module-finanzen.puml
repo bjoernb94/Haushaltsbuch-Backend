@@ -18,9 +18,15 @@ top to bottom direction
 System_Boundary("HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBackendApplication", $tags="") {
   Container_Boundary("HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBackendApplication", $tags="") {
     Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, "Finanzen", $techn="Module", $descr="", $tags="", $link="")
+    Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "Haushalt", $techn="Module", $descr="", $tags="", $link="")
+    Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
+
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "listens to", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

@@ -71,7 +71,8 @@ class DatenexportVersand {
 				.orElseThrow(() -> new IllegalStateException("User " + nutzerId + " no longer exists."));
 		List<Exportdatei> dateien = new ArrayList<>();
 		dateien.add(profil(nutzer, konto));
-		haushaltAbfrage.haushaltVon(nutzerId).ifPresent(haushaltId -> dateien.addAll(haushaltsdaten(haushaltId)));
+		haushaltAbfrage.haushaltVon(nutzerId)
+				.ifPresent(haushaltId -> dateien.addAll(haushaltsdaten(haushaltId, nutzerId)));
 
 		Locale sprache = Locale.forLanguageTag(nutzer.getSprache().tag());
 		String dateiname = "haushaltsbuch-export-" + LocalDate.now(clock) + ".zip";
@@ -81,9 +82,9 @@ class DatenexportVersand {
 	}
 
 	/** Die Transaktion beginnt erst im Kontext des Haushalts, sonst fände Hibernate keine Fachdaten. */
-	private List<Exportdatei> haushaltsdaten(UUID haushaltId) {
+	private List<Exportdatei> haushaltsdaten(UUID haushaltId, UUID nutzerId) {
 		return HaushaltKontext.fuer(haushaltId, () -> lesen.execute(status -> exportquellen.stream()
-				.flatMap(quelle -> quelle.dateien(haushaltId).stream())
+				.flatMap(quelle -> quelle.dateien(haushaltId, nutzerId).stream())
 				.toList()));
 	}
 

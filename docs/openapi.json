@@ -228,6 +228,534 @@
         "tags" : [ "Anmeldung" ]
       }
     },
+    "/api/finanzen/banken" : {
+      "get" : {
+        "operationId" : "bankenAuflisten",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BankAntwort"
+                  }
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
+    "/api/finanzen/bankkonten" : {
+      "get" : {
+        "operationId" : "bankkontenAuflisten",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/BankMitBankkontenAntwort"
+                  }
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      },
+      "post" : {
+        "operationId" : "bankkontoAnlegen",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankkontoAnfrage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankkontoAntwort"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
+    "/api/finanzen/bankkonten/{id}" : {
+      "get" : {
+        "operationId" : "bankkontoAbrufen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankkontoAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
     "/api/haushalt" : {
       "get" : {
         "operationId" : "meinHaushalt",
@@ -3551,6 +4079,186 @@
         },
         "required" : [ "anbieter", "betrag", "bezeichnung", "dringend", "id", "kuendigenBis", "zahlweise", "zum" ]
       },
+      "BankAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "lesbareFormate" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Dateiformat"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "schluessel" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "lesbareFormate", "name", "schluessel" ]
+      },
+      "BankMitBankkontenAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "bank" : {
+            "$ref" : "#/components/schemas/BankAntwort"
+          },
+          "bankkonten" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BankkontoAntwort"
+            }
+          }
+        },
+        "required" : [ "bank", "bankkonten" ]
+      },
+      "BankkontoAnfrage" : {
+        "type" : "object",
+        "properties" : {
+          "bankName" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
+          },
+          "bankSchluessel" : {
+            "type" : [ "string", "null" ],
+            "x-bereinigt" : true
+          },
+          "iban" : {
+            "type" : "string",
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "Iban",
+              "parameter" : { }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "kontotyp" : {
+            "$ref" : "#/components/schemas/Kontotyp",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
+          },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung",
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "ErlaubteWaehrung",
+              "parameter" : {
+                "waehrungen" : [ "EUR", "USD", "GBP", "CHF", "DKK", "SEK", "NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY" ]
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "zinssatz" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
+            "x-regeln" : [ {
+              "code" : "DecimalMax",
+              "parameter" : {
+                "value" : "100"
+              }
+            }, {
+              "code" : "DecimalMin",
+              "parameter" : {
+                "value" : "0"
+              }
+            }, {
+              "code" : "Dezimalzahl",
+              "parameter" : {
+                "muster" : "^-?[0-9]+(\\.[0-9]+)?$"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 3
+              }
+            } ]
+          }
+        },
+        "required" : [ "iban", "kontotyp", "name", "waehrung" ]
+      },
+      "BankkontoAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "bank" : {
+            "$ref" : "#/components/schemas/BankAntwort"
+          },
+          "buchungenVonHand" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "iban" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "inhaberId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "kontostand" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Betrag"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kontotyp" : {
+            "$ref" : "#/components/schemas/Kontotyp"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sichtbarFuerHaushalt" : {
+            "type" : "boolean"
+          },
+          "stand" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung"
+          },
+          "zinssatz" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required" : [ "bank", "buchungenVonHand", "iban", "id", "inhaberId", "kontostand", "kontotyp", "name", "sichtbarFuerHaushalt", "stand", "version", "waehrung", "zinssatz" ]
+      },
       "Betrag" : {
         "type" : "object",
         "properties" : {
@@ -3563,6 +4271,10 @@
           }
         },
         "required" : [ "waehrung", "wert" ]
+      },
+      "Dateiformat" : {
+        "type" : "string",
+        "enum" : [ "CSV", "PDF", "CAMT_053" ]
       },
       "DatenexportAntwort" : {
         "type" : "object",
@@ -3742,6 +4454,10 @@
           }
         },
         "required" : [ "kontoGeloescht" ]
+      },
+      "Kontotyp" : {
+        "type" : "string",
+        "enum" : [ "GIROKONTO", "TAGESGELD", "FESTGELD", "SPARKONTO" ]
       },
       "Kuendigung" : {
         "type" : "object",

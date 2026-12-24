@@ -1,0 +1,42 @@
+package de.bochmann.haushaltsbuch.finanzen.bankkonto;
+
+import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Der einzige lesende Zugriff auf Bankkonten: nur die, die der Nutzer sehen darf, also eigene, gemeinsame und für den
+ * Haushalt freigegebene (KA-8, KA-9). Private Konten anderer Mitglieder gibt es für ihn nicht, auch nicht in Summen,
+ * Listen oder im Datenexport. Endpunkte, Export und spätere Themen des Moduls (Buchungen, Kontoimport) lesen nur
+ * hierüber.
+ */
+@Component
+class SichtbareBankkonten {
+
+	private final BankkontoRepository repository;
+
+	SichtbareBankkonten(BankkontoRepository repository) {
+		this.repository = repository;
+	}
+
+	List<Bankkonto> alle(UUID nutzerId) {
+		return repository.findSichtbare(nutzerId);
+	}
+
+	/**
+	 * @throws NichtGefundenException wenn es das Konto nicht gibt, es einem anderen Haushalt gehört oder ein privates
+	 *         Konto eines anderen Mitglieds ist; das ist bewusst nicht zu unterscheiden
+	 */
+	Bankkonto eines(UUID id, UUID nutzerId) {
+		return repository.findSichtbares(id, nutzerId)
+				.orElseThrow(() -> new NichtGefundenException("Bank account %s not found.".formatted(id)));
+	}
+
+	/** Namen der anderen Banken (nicht im Katalog) in den sichtbaren Konten, je Schreibweise einmal. */
+	List<String> andereBanken(UUID nutzerId) {
+		return repository.findSichtbareBanknamen(nutzerId);
+	}
+
+}

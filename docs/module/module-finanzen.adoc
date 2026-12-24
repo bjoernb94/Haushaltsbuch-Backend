@@ -2,4 +2,6 @@
 |===
 |Base package
 |`de.bochmann.haushaltsbuch.finanzen`
+|Events listened to
+|* `d.b.h.h.HaushaltGeloescht` 
 |===

@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.Set;
@@ -26,6 +27,17 @@ public record TestHaushalt(UUID nutzerId, UUID haushaltId) {
 		UUID nutzerId = UUID.randomUUID();
 		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(komponenten));
 		return new TestHaushalt(nutzerId, haushaltId);
+	}
+
+	/**
+	 * Ein weiteres Mitglied desselben Haushalts, z.&nbsp;B. für private Bankkonten. Einladen lässt sich erst mit #15;
+	 * bis dahin direkt in die Tabelle.
+	 */
+	public TestHaushalt weiteresMitglied(JdbcClient jdbc) {
+		UUID weiteres = UUID.randomUUID();
+		jdbc.sql("INSERT INTO haushalt_mitglied (haushalt_id, nutzer_id) VALUES (?, ?)").params(haushaltId, weiteres)
+				.update();
+		return new TestHaushalt(weiteres, haushaltId);
 	}
 
 	/** Anfrage als Mitglied dieses Haushalts (Session-Anmeldung mit {@code sub}). */

@@ -7,6 +7,7 @@ import de.bochmann.haushaltsbuch.TestNutzer;
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.anmeldung.Kontoangaben;
+import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.nutzer.konto.NutzerRepository;
 import de.bochmann.haushaltsbuch.shared.Komponente;
@@ -70,6 +71,11 @@ class DatenexportJobTests {
 			 "notiz": "Zeile eins\\nZeile zwei"}
 			""";
 
+	private static final String BANKKONTO = """
+			{"bankSchluessel": "ING", "bankName": null, "name": "%s", "kontotyp": "TAGESGELD", "waehrung": "EUR",
+			 "iban": "%s", "zinssatz": "2.25"}
+			""";
+
 	@Autowired
 	private DatenexportJob job;
 
@@ -110,8 +116,16 @@ class DatenexportJobTests {
 
 	@Test
 	void verschicktProfilUndHaushaltsdaten() throws Exception {
-		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT));
-		UUID vertragId = vertragAnlegen(new TestHaushalt(nutzerId, haushaltId), VERTRAG.formatted("eigen"));
+		UUID haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR,
+				Set.of(Komponente.VERTRAGSUEBERSICHT, Komponente.FINANZUEBERSICHT));
+		var eigener = new TestHaushalt(nutzerId, haushaltId);
+		UUID vertragId = vertragAnlegen(eigener, VERTRAG.formatted("eigen"));
+		String iban = Testibans.deutsch(Testibans.ING, 1234567890L);
+		UUID bankkontoId = anlegen(eigener, "/api/finanzen/bankkonten", BANKKONTO.formatted("Eigenes", iban));
+		// Ein privates Konto eines anderen Mitglieds gehört nicht in den Export.
+		var anderesMitglied = eigener.weiteresMitglied(jdbc);
+		anlegen(anderesMitglied, "/api/finanzen/bankkonten",
+				BANKKONTO.formatted("Privat anders", Testibans.deutsch(Testibans.ING, 42L)));
 		jdbc.sql("""
 						INSERT INTO vertrag_unterbrechung (id, vertrag_id, von, bis, art)
 						VALUES (?, ?, DATE '2024-02-01', DATE '2024-02-29', 'KUENDIGUNG')""")
@@ -140,7 +154,8 @@ class DatenexportJobTests {
 		});
 		Map<String, String> dateien = dateien(mail);
 		assertThat(dateien).containsOnlyKeys("LIESMICH.txt", "profil.csv", "haushalt.csv", "kategorien.csv",
-				"vertraege.csv", "vertrag_preise.csv", "vertrag_einmalkosten.csv", "vertrag_unterbrechungen.csv");
+				"vertraege.csv", "vertrag_preise.csv", "vertrag_einmalkosten.csv", "vertrag_unterbrechungen.csv",
+				"bankkonten.csv");
 		assertThat(dateien.values()).allSatisfy(inhalt -> assertThat(inhalt).startsWith("\uFEFF"));
 		assertThat(dateien.get("LIESMICH.txt")).contains("Formatversion: 1", "- vertraege.csv: deine Verträge")
 				.doesNotContain("{");
@@ -153,6 +168,8 @@ class DatenexportJobTests {
 				inKronen + ",2024-01-01,1250,ISK,false");
 		assertThat(dateien.get("vertrag_einmalkosten.csv")).contains(vertragId + ",Gerät,2024-01-01,49.99,EUR");
 		assertThat(dateien.get("vertrag_unterbrechungen.csv")).contains(vertragId + ",2024-02-01,2024-02-29,KUENDIGUNG");
+		assertThat(dateien.get("bankkonten.csv")).contains(bankkontoId + ",ING,ING,Eigenes,TAGESGELD,EUR," + iban
+				+ ",2.25,DU,false,").doesNotContain("Privat anders", anderesMitglied.nutzerId().toString());
 		assertThat(dateien.values()).allSatisfy(inhalt -> assertThat(inhalt).doesNotContain(
 				fremder.haushaltId().toString(), fremder.nutzerId().toString(), fremderVertrag.toString(),
 				fremdeKategorie.toString(), "Tarif fremd", "Fremde"));
@@ -243,9 +260,13 @@ class DatenexportJobTests {
 	}
 
 	private UUID vertragAnlegen(TestHaushalt haushalt, String vertrag) throws Exception {
-		String antwort = mockMvc.perform(post("/api/vertraege").with(csrf()).with(haushalt.anmeldung())
+		return anlegen(haushalt, "/api/vertraege", vertrag);
+	}
+
+	private UUID anlegen(TestHaushalt haushalt, String pfad, String body) throws Exception {
+		String antwort = mockMvc.perform(post(pfad).with(csrf()).with(haushalt.anmeldung())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(vertrag))
+						.content(body))
 				.andExpect(status().isCreated())
 				.andReturn().getResponse().getContentAsString();
 		return UUID.fromString(JsonPath.read(antwort, "$.id"));

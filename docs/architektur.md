@@ -41,7 +41,8 @@ Backend weiterleitet wie nginx. Details: [Betrieb per Compose](betrieb.md#betrie
 ## Module
 
 Paketiert nach fachlichen Themen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
-`de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul:
+`de.bochmann.haushaltsbuch` mit `@ApplicationModule` ist ein Spring-Modulith-Modul (das Paket `kontoauszug` gehört
+der Bibliothek, siehe unten):
 
 ```
 de.bochmann.haushaltsbuch
@@ -66,16 +67,18 @@ Abhängigkeiten zwischen den Modulen, erzeugt von `ModularityTests` (nur zwische
 ```mermaid
 flowchart LR
     anmeldung["Anmeldung"]
+    finanzen["Finanzen"]
     haushalt["Haushalt"]
     nutzer["Nutzer"]
     shared["Shared"]
     vertraege["Verträge"]
     subgraph ohneCode["Ohne Code"]
-        finanzen["Finanzen"]:::leer
         portfolio["Portfolio"]:::leer
         versorgung["Versorgung"]:::leer
     end
     anmeldung --> shared
+    finanzen -. "hört auf HaushaltGeloescht" .-> haushalt
+    finanzen --> shared
     haushalt --> anmeldung
     haushalt --> shared
     nutzer --> anmeldung
@@ -94,7 +97,8 @@ Code. Regeln für Module und ihren Aufbau: [Module](entwicklung.md#module).
 Kontoauszüge liest das Modul `finanzen` mit der eigenen Kotlin-Bibliothek
 [Haushaltsbuch-Kontoauszug-Import](https://github.com/bjoernb94/Haushaltsbuch-Kontoauszug-Import); Dubletten,
 Anfangsbestand, Ausgleich und Speichern bleiben im Backend
-([ADR 0043](entscheidungen/0043-kontoauszuege-in-kotlin-bibliothek.md)).
+([ADR 0043](entscheidungen/0043-kontoauszuege-in-kotlin-bibliothek.md)). Den Bankkatalog der Bibliothek nutzt
+`finanzen.bank` schon beim Anlegen eines Bankkontos ([ADR 0044](entscheidungen/0044-bankkonten-bank-und-sichtbarkeit.md)).
 
 ## Datenhaltung
 

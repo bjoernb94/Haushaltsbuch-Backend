@@ -529,7 +529,7 @@ class HaushaltstrennungArchitekturTests {
 		static class Export implements Exportquelle {
 
 			@Override
-			public List<Exportdatei> dateien(UUID haushaltId) {
+			public List<Exportdatei> dateien(UUID haushaltId, UUID nutzerId) {
 				return List.of();
 			}
 
