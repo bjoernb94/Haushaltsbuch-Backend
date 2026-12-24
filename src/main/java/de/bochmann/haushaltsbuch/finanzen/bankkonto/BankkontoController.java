@@ -1,15 +1,22 @@
 package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
+import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
+import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -25,6 +32,8 @@ import java.util.UUID;
 @Tag(name = "Finanzen")
 @RequestMapping("/api/finanzen/bankkonten")
 class BankkontoController {
+
+	static final String NUR_FUER_INHABER = "NUR_FUER_INHABER";
 
 	private final BankkontoService service;
 
@@ -49,10 +58,40 @@ class BankkontoController {
 		return ResponseEntity.created(location).body(bankkonto);
 	}
 
-	/** Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: 404. */
+	/**
+	 * Mit den Angaben für „Konto bearbeiten“. Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines
+	 * anderen Mitglieds: 404.
+	 */
 	@GetMapping("/{id}")
-	BankkontoAntwort bankkontoAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
+	BankkontoDetailsAntwort bankkontoAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
 		return service.abrufen(id, nutzerId);
+	}
+
+	/**
+	 * Ersetzt alle Angaben; veraltete {@code version}: 409, sichtbares eigenes Konto eines anderen Mitglieds: 403
+	 * {@code NUR_FUER_INHABER}, sonst nicht sichtbar: 404.
+	 */
+	@PutMapping("/{id}")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NUR_FUER_INHABER)
+	BankkontoDetailsAntwort bankkontoAendern(@NutzerId UUID nutzerId, @PathVariable UUID id,
+			@Valid @RequestBody BankkontoAenderung aenderung) {
+		return service.aendern(id, aenderung, nutzerId);
+	}
+
+	/**
+	 * Löscht endgültig, mit Buchungen und Importen; {@code version} wie beim Ändern (veraltet: 409). 403 und 404 wie
+	 * beim Ändern.
+	 */
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NUR_FUER_INHABER)
+	void bankkontoLoeschen(@NutzerId UUID nutzerId, @PathVariable UUID id, @RequestParam long version) {
+		service.loeschen(id, version, nutzerId);
+	}
+
+	@ExceptionHandler
+	ProblemDetail nurFuerInhaber(NurFuerInhaberException e) {
+		return Probleme.problem(HttpStatus.FORBIDDEN, NUR_FUER_INHABER, e.getMessage());
 	}
 
 }
