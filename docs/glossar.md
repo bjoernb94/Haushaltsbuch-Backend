@@ -75,14 +75,17 @@ Komponente gemeint, die Kennzahlen heißen „Übersicht der Verträge“. Codes
 
 ## Finanzen
 
-Das Modul hat noch keinen Code. Die Namen sind festgelegt und können sich bei der Umsetzung noch ändern; Routen der
-SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen eigenen Begriff.
+Im Code gibt es bisher Bankkonten und Banken (#318). Die übrigen Namen sind festgelegt und können sich bei der Umsetzung
+noch ändern; Routen der SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen
+eigenen Begriff.
 
 | Begriff | Bedeutung | Code | API | Tabelle | SPA |
 |---|---|---|---|---|---|
 | Finanzübersicht | Die **Komponente** für die Bankkonten des Haushalts mit ihren Buchungen | `Komponente.FINANZUEBERSICHT`, Modul `finanzen` | `FINANZUEBERSICHT`, `/api/finanzen/**` | `haushalt_komponente.komponente` | `/finanzen`, `features/finanzen`; „Finanzübersicht“ überall in der Oberfläche, kurz „Finanzen“ in der Tab-Leiste |
 | Bankkonto | Konto bei einer Bank mit IBAN, auf dem Geld des Haushalts liegt; nicht das Nutzerkonto | `Bankkonto` im Paket `bankkonto` | `/api/finanzen/bankkonten`, `BankkontoAntwort` | `bankkonto` | `/finanzen/konten/:id`, „Konto“; „Konto anlegen“ unter `/finanzen/konten/neu`, „Konto bearbeiten“ |
+| Bank | Bank eines Bankkontos: eine bekannte aus dem Bankkatalog der Bibliothek Kontoauszug-Import oder eine andere mit eingegebenem Namen ([Banken](api/finanzen.md#banken)) | `finanzen.bank.Bank`, Katalog `finanzen.bank.Banken` | `/api/finanzen/banken`, `BankAntwort` (`schluessel`, `name`); beim Anlegen `bankSchluessel` oder `bankName` | `bankkonto.bank_schluessel`, `bankkonto.bank_name` | „Bank“, „Andere Bank …“ |
 | Kontotyp | Art eines Bankkontos: Girokonto, Tagesgeld, Festgeld oder Sparkonto | `Kontotyp` | `kontotyp` (`GIROKONTO`, `TAGESGELD`, `FESTGELD`, `SPARKONTO`) | `bankkonto.kontotyp` | „Kontotyp“ |
+| Zinssatz | Zinsen eines Bankkontos in Prozent pro Jahr, nur zur Dokumentation; nicht beim Girokonto | `Bankkonto.zinssatz` | `zinssatz` | `bankkonto.zinssatz` | „Zinssatz“ |
 | Inhaber | Wem ein Bankkonto gehört: einem Mitglied oder dem ganzen Haushalt; bestimmt, wer es bearbeiten darf | `Bankkonto.inhaber` | `inhaberId`, `null` = gemeinsam | `bankkonto.inhaber_nutzer_id` | „Inhaber“, „Gemeinsam“ |
 | Sichtbarkeit | Ob die anderen Mitglieder ein eigenes Bankkonto sehen; neue eigene sind privat, gemeinsame sehen alle | `Bankkonto.sichtbarFuerHaushalt` | `sichtbarFuerHaushalt` | `bankkonto.sichtbar_fuer_haushalt` | „Für den Haushalt sichtbar“, „Nur für dich sichtbar“ |
 | Buchung | Ein- oder Ausgabe auf einem Bankkonto an einem Tag | `Buchung` im Paket `buchung` | `/api/finanzen/bankkonten/{id}/buchungen`, `BuchungAntwort` | `buchung` | „Buchung erfassen“ auf der Seite des Kontos |

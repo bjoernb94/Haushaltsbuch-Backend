@@ -6,6 +6,7 @@ Dokument:
 
 | Fachmodul | Komponente           | Dokument                               |
 |-----------|----------------------|----------------------------------------|
+| Finanzen  | `FINANZUEBERSICHT`   | [`api/finanzen.md`](api/finanzen.md)   |
 | Verträge  | `VERTRAGSUEBERSICHT` | [`api/vertraege.md`](api/vertraege.md) |
 
 Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
@@ -29,6 +30,10 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `POST /api/anmeldung`             | öffentlich      | Anmeldung mit E-Mail und Passwort (Session)     |
 | `POST /api/abmeldung`             | angemeldet      | Abmeldung, auch bei Keycloak                    |
 | `POST /api/sitzung/verlaengern`   | angemeldet      | Sitzung verlängern, siehe [Sitzung](#sitzung)   |
+| `GET /api/finanzen/banken`        | `FINANZUEBERSICHT` | Auswahl der Banken, siehe [Finanzen](api/finanzen.md#banken) |
+| `POST /api/finanzen/bankkonten`   | `FINANZUEBERSICHT` | Bankkonto anlegen, siehe [Finanzen](api/finanzen.md#bankkonto-anlegen) |
+| `GET /api/finanzen/bankkonten`    | `FINANZUEBERSICHT` | Bankkonten nach Bank, siehe [Finanzen](api/finanzen.md#bankkonten-auflisten) |
+| `GET /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto abrufen, siehe [Finanzen](api/finanzen.md#bankkonto-abrufen) |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |
@@ -682,7 +687,7 @@ ist. Die SPA sperrt den Knopf bis dahin und rechnet die Dauer nicht selbst; verb
 
 **Inhalt:** eine Datei mit den Angaben des Kontos und, wenn der Nutzer einen Haushalt hat, dessen Daten:
 der Haushalt selbst und die Dateien der Fachmodule, auch von ausgeschalteten Komponenten. Andere Mitglieder des Haushalts
-kommen nicht vor. `LIESMICH.txt` erklärt Dateien und Format in der Sprache des Kontos; Datei- und Spaltennamen sind
+kommen nicht vor, ihre privaten Bankkonten auch nicht ([Sichtbarkeit](api/finanzen.md#sichtbarkeit)). `LIESMICH.txt` erklärt Dateien und Format in der Sprache des Kontos; Datei- und Spaltennamen sind
 immer deutsch.
 
 ## Konto löschen

@@ -14,10 +14,13 @@ public interface Exportquelle {
 
 	/**
 	 * Läuft in einer lesenden Transaktion im {@code HaushaltKontext} des Haushalts, ohne Request. Daten
-	 * ausgeschalteter Komponenten gehören dazu.
+	 * ausgeschalteter Komponenten gehören dazu, Daten, die der Nutzer im Haushalt nicht sehen darf (private Bankkonten
+	 * anderer Mitglieder), nicht.
 	 *
+	 * @param haushaltId der Haushalt des Nutzers
+	 * @param nutzerId wer den Export angefordert hat (Keycloak-ID)
 	 * @return die Dateien, auch wenn sie keine Zeilen haben; ihre Namen sind app-weit eindeutig
 	 */
-	List<Exportdatei> dateien(UUID haushaltId);
+	List<Exportdatei> dateien(UUID haushaltId, UUID nutzerId);
 
 }

@@ -7,7 +7,10 @@ Gründe für die wichtigsten Entscheidungen stehen unter [Entscheidungen](entsch
 
 Paketiert nach fachlichen Themen, nicht nach technischen Schichten. Jedes direkte Unterpaket von
 `de.bochmann.haushaltsbuch` ist ein Spring-Modulith-Modul, deklariert in seiner `package-info.java`
-(Übersicht und Diagramm: [Architektur](architektur.md#module)). Regeln, die `ModularityTests` prüft:
+(Übersicht und Diagramm: [Architektur](architektur.md#module)). Ohne `@ApplicationModule` ist ein Paket kein Modul
+(`spring.modulith.detection-strategy` in `application.yml`), weil die Bibliothek Kontoauszug-Import ihr Paket
+`de.bochmann.haushaltsbuch.kontoauszug` mitbringt ([ADR 0044](entscheidungen/0044-bankkonten-bank-und-sichtbarkeit.md)).
+Regeln, die `ModularityTests` prüft:
 
 - Nur das Wurzelpaket eines Moduls ist seine öffentliche API; Unterpakete sind intern.
 - Keine zyklischen Abhängigkeiten zwischen Modulen.
@@ -74,7 +77,7 @@ vertraege
 
 ### Neues Fachmodul anlegen
 
-Schritte für ein neues Fachmodul (als Nächstes `finanzen`, `versorgung`, `portfolio`); die Regeln stehen jeweils im
+Schritte für ein neues Fachmodul (als Nächstes `versorgung`, `portfolio`); die Regeln stehen jeweils im
 verlinkten Abschnitt.
 
 1. Die Begriffe des Moduls ins [Glossar](glossar.md) eintragen und Klassen, Endpunkte und Tabellen danach benennen
@@ -490,6 +493,10 @@ in `ZeitConfig`.
 Jedes Modul mit Haushaltsdaten liefert sie über eine `shared.export.Exportquelle` als `Exportdatei`en (z.&nbsp;B.
 `vertraege.vertrag.VertragExport`); das Modul `nutzer` packt sie nur ein und kennt keine fremden Tabellen.
 
+- Die Quelle bekommt den Haushalt und den Nutzer, der exportiert. Was er im Haushalt nicht sehen darf, fehlt: Private
+  Bankkonten anderer Mitglieder liest `finanzen.bankkonto.BankkontoExport` deshalb nur über
+  `finanzen.bankkonto.SichtbareBankkonten` ([ADR 0044](entscheidungen/0044-bankkonten-bank-und-sichtbarkeit.md)).
+
 - Die Spalten sind fachlich gewählt und fest, kein Abbild der Tabelle. Neue Felder eines Fachobjekts auch hier ergänzen,
   neue Spalten hinten anfügen. Werden Spalten oder Dateien umbenannt oder entfernt, steigt die Formatversion in
   `src/main/resources/export/liesmich_<sprache>.txt`.
@@ -809,7 +816,7 @@ podman run --rm -v /tmp/image.tar:/image.tar:ro -v ./.trivyignore:/.trivyignore:
 
 ## Testkonten
 
-Für Prüfungen von Hand gegen das echte Backend legt ein Skript feste Konten mit passenden Verträgen an.
+Für Prüfungen von Hand gegen das echte Backend legt ein Skript feste Konten mit passenden Verträgen und Bankkonten an.
 Backend und Keycloak müssen laufen, das Backend mit dem aktuellen Stand:
 
 ```bash
@@ -820,17 +827,19 @@ python3 scripts/testdaten.py --url http://localhost:8081  # anderer lokaler Port
 Es braucht nur Python 3.9 oder neuer (das von macOS reicht) ohne Zusatzpakete und arbeitet über die öffentliche API. Beliebig oft ausführbar:
 Neue Konten registriert es in beiden Schritten (Konto, dann Haushalt in EUR). Vorhandene Konten bleiben, fehlt ihnen
 der Haushalt, richtet es ihn ein; ihre Verträge werden ersetzt (die IDs ändern sich also) und ihre Komponenten wieder
-auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Die Daten hängen vom
+auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Bankkonten lassen sich
+noch nicht löschen ([#319](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/319)); das Skript legt nur die an,
+deren IBAN im Haushalt fehlt. Die Daten hängen vom
 heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Die E2E-Tests der SPA nutzen diese
 Konten nicht.
 
-| Konto | Komponenten | Verträge |
-|---|---|---|
-| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt |
-| `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine |
-| `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist |
-| `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann |
-| `testkonto.ohne-vertragsbereich@example.org` | `PORTFOLIO` | keine |
+| Konto | Komponenten | Verträge | Bankkonten |
+|---|---|---|---|
+| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und mit IBANs anderer Länder |
+| `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine | – |
+| `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist | – |
+| `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann | – |
+| `testkonto.ohne-vertragsbereich@example.org` | `PORTFOLIO` | keine | – |
 
 Passwort aller Konten: `Testkonto-1!`. Es gilt nur lokal und darf nirgends sonst verwendet werden. Das Skript
 bricht ab, wenn der Host nicht `localhost`, `127.0.0.1` oder `::1` ist oder `/v3/api-docs` nicht antwortet (nur

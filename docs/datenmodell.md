@@ -13,6 +13,24 @@ aktuell ist. Konventionen für das Schema stehen unter [Entwicklung](entwicklung
 
 ```mermaid
 erDiagram
+    bankkonto {
+        uuid id PK
+        uuid haushalt_id
+        varchar(40) bank_schluessel "NULL"
+        varchar(100) bank_name "NULL"
+        varchar(100) name
+        varchar(40) kontotyp
+        varchar(40) waehrung
+        varchar(34) iban
+        numeric zinssatz "(5,2), NULL"
+        uuid inhaber_nutzer_id "NULL"
+        boolean sichtbar_fuer_haushalt
+        bigint version
+        timestamptz angelegt_am
+        uuid angelegt_von "NULL"
+        timestamptz geaendert_am
+        uuid geaendert_von "NULL"
+    }
     haushalt {
         uuid id PK
         varchar(100) name "NULL"
@@ -118,6 +136,7 @@ erDiagram
         date bis
         varchar(40) art
     }
+    haushalt ||..o{ bankkonto : "haushalt_id"
     haushalt ||--o{ haushalt_komponente : "haushalt_id"
     haushalt ||--o{ haushalt_mitglied : "haushalt_id"
     haushalt ||..o{ vertrag : "haushalt_id"
@@ -136,6 +155,7 @@ erDiagram
 | Modul | Tabellen |
 |-------|----------|
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
+| `finanzen` | `bankkonto` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `nutzer` | `nutzer`, `nutzer_datenexport` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
@@ -148,6 +168,13 @@ jede neue und geänderte Zeile schon.
 
 | Tabelle | Name | Regel |
 |---------|------|-------|
+| `bankkonto` | `bankkonto_bank_name_nicht_leer` | `CHECK ((btrim((bank_name)::text) <> ''::text))` |
+| `bankkonto` | `bankkonto_gemeinsam_sichtbar` | `CHECK (((inhaber_nutzer_id IS NOT NULL) OR sichtbar_fuer_haushalt))` |
+| `bankkonto` | `bankkonto_genau_eine_bank` | `CHECK (((bank_schluessel IS NULL) <> (bank_name IS NULL)))` |
+| `bankkonto` | `bankkonto_iban_bereinigt` | `CHECK (((iban)::text ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$'::text))` |
+| `bankkonto` | `bankkonto_iban_eindeutig` | `UNIQUE (haushalt_id, iban)` |
+| `bankkonto` | `bankkonto_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `bankkonto` | `bankkonto_zinssatz_bereich` | `CHECK (((zinssatz >= (0)::numeric) AND (zinssatz <= (100)::numeric)))` |
 | `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
 | `vertrag` | `vertrag_anbieter_nicht_leer` | `CHECK ((btrim((anbieter)::text) <> ''::text)) NOT VALID` |
 | `vertrag` | `vertrag_anteil_prozent_bereich` | `CHECK (((anteil_prozent > (0)::numeric) AND (anteil_prozent <= (100)::numeric))) NOT VALID` |

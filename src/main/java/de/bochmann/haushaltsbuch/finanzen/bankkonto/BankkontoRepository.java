@@ -1,0 +1,44 @@
+package de.bochmann.haushaltsbuch.finanzen.bankkonto;
+
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Hibernate filtert alle Abfragen auf den aktuellen Haushalt ({@code FachEntity}). Bewusst kein {@code JpaRepository}:
+ * Konten lesen lassen sich nur mit der Bedingung {@link #SICHTBAR}, also nie ein privates Konto eines anderen
+ * Mitglieds. Gelesen wird über {@link SichtbareBankkonten}.
+ */
+interface BankkontoRepository extends Repository<Bankkonto, UUID> {
+
+	/** Eigene, gemeinsame und für den Haushalt freigegebene Konten (KA-8, KA-9). */
+	String SICHTBAR = "(b.inhaber is null or b.inhaber = :nutzerId or b.sichtbarFuerHaushalt = true)";
+
+	Bankkonto save(Bankkonto bankkonto);
+
+	@Query("select b from Bankkonto b where " + SICHTBAR)
+	List<Bankkonto> findSichtbare(UUID nutzerId);
+
+	@Query("select b from Bankkonto b where b.id = :id and " + SICHTBAR)
+	Optional<Bankkonto> findSichtbares(UUID id, UUID nutzerId);
+
+	/** Namen der anderen Banken, die in sichtbaren Konten vorkommen. */
+	@Query("select distinct b.bankName from Bankkonto b where b.bankName is not null and " + SICHTBAR)
+	List<String> findSichtbareBanknamen(UUID nutzerId);
+
+	/** Auch gegen private Konten anderer Mitglieder (KA-10); verrät nur, dass es die IBAN gibt. */
+	boolean existsByIban(String iban);
+
+	/**
+	 * Löscht alle Konten des Haushalts. Der Haushalt steht ausdrücklich in der Bedingung, zusätzlich zum Filter von
+	 * Hibernate.
+	 */
+	@Modifying
+	@Query("delete from Bankkonto b where b.haushaltId = :haushaltId")
+	int deleteAllByHaushalt(UUID haushaltId);
+
+}

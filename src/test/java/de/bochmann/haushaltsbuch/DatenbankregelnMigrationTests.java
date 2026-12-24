@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Migrationen V15 und V16 (#192): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache Regel
- * verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
+ * Migrationen V15, V16 (#192) und V23 (#318): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache
+ * Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
  * Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V14, Altdaten per SQL, dann der Rest. Die
  * Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
  */
@@ -116,6 +116,39 @@ class DatenbankregelnMigrationTests {
 				.hasMessageContaining(regel);
 	}
 
+	/** {@code ?} ist die ID eines gültigen Bankkontos ({@link #bankkonto}). */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+			bankkonto_genau_eine_bank      | UPDATE bankkonto SET bank_name = 'Sparkasse' WHERE id = ?
+			bankkonto_genau_eine_bank      | UPDATE bankkonto SET bank_schluessel = NULL WHERE id = ?
+			bankkonto_bank_name_nicht_leer | UPDATE bankkonto SET bank_schluessel = NULL, bank_name = ' ' WHERE id = ?
+			bankkonto_name_nicht_leer      | UPDATE bankkonto SET name = '' WHERE id = ?
+			bankkonto_iban_bereinigt       | UPDATE bankkonto SET iban = 'de89370400440532013000' WHERE id = ?
+			bankkonto_iban_bereinigt       | UPDATE bankkonto SET iban = 'DE89 3704 0044 0532 0130 00' WHERE id = ?
+			bankkonto_zinssatz_bereich     | UPDATE bankkonto SET zinssatz = -0.01 WHERE id = ?
+			bankkonto_zinssatz_bereich     | UPDATE bankkonto SET zinssatz = 100.01 WHERE id = ?
+			bankkonto_gemeinsam_sichtbar   | UPDATE bankkonto SET inhaber_nutzer_id = NULL WHERE id = ?
+			bankkonto_iban_eindeutig       | INSERT INTO bankkonto (id, haushalt_id, bank_schluessel, name, kontotyp, waehrung, iban, inhaber_nutzer_id, sichtbar_fuer_haushalt, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, 'ING', 'Zweites', 'GIROKONTO', 'EUR', iban, inhaber_nutzer_id, false, 0, now(), now() FROM bankkonto WHERE id = ?
+			""")
+	void lehntVerstossImBankkontoAb(String regel, String sql) {
+		UUID id = UUID.randomUUID();
+		bankkonto(id);
+
+		assertThatThrownBy(() -> jdbc.update(sql, id))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining(regel);
+	}
+
+	@Test
+	void gueltigesBankkontoBesteht() {
+		UUID id = UUID.randomUUID();
+		bankkonto(id);
+		jdbc.update("UPDATE bankkonto SET bank_schluessel = NULL, bank_name = 'Sparkasse', zinssatz = 100,"
+				+ " inhaber_nutzer_id = NULL, sichtbar_fuer_haushalt = true WHERE id = ?", id);
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM bankkonto WHERE id = ?", Long.class, id)).isOne();
+	}
+
 	private static void migrieren(DataSource datenbank, String bis) {
 		Flyway.configure().dataSource(datenbank).locations("classpath:db/migration").target(bis).load().migrate();
 	}
@@ -128,6 +161,15 @@ class DatenbankregelnMigrationTests {
 				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'EUR', 'MONATLICH', true, '2025-01-01',
 				    true)""", id, SONSTIGES);
 		jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag) VALUES (?, '2025-01-01', 9.99)", id);
+	}
+
+	/** Eigenes, privates Girokonto bei der ING mit Zinssatz 0, in einem neuen Haushalt. */
+	private static void bankkonto(UUID id) {
+		jdbc.update("""
+				INSERT INTO bankkonto (id, haushalt_id, bank_schluessel, name, kontotyp, waehrung, iban, zinssatz,
+				    inhaber_nutzer_id, sichtbar_fuer_haushalt, version, angelegt_am, geaendert_am)
+				VALUES (?, gen_random_uuid(), 'ING', 'Konto', 'TAGESGELD', 'EUR', 'DE89370400440532013000', 0,
+				    gen_random_uuid(), false, 0, now(), now())""", id);
 	}
 
 	/** Wie {@link #vertrag}, im Schema von V14 (Altdaten vor den Prüfungen). */

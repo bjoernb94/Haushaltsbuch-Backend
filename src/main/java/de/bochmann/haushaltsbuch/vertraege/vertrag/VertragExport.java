@@ -30,7 +30,7 @@ class VertragExport implements Exportquelle {
 
 	/** {@code findAll} filtert Hibernate auf den Haushalt. */
 	@Override
-	public List<Exportdatei> dateien(UUID haushaltId) {
+	public List<Exportdatei> dateien(UUID haushaltId, UUID nutzerId) {
 		List<Vertrag> vertraege = vertragRepository.findAll().stream()
 				.sorted(Comparator.comparing(Vertrag::getAngelegtAm).thenComparing(Vertrag::getId))
 				.toList();

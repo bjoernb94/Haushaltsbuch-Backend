@@ -24,7 +24,7 @@ class VertragKategorieExport implements Exportquelle {
 	}
 
 	@Override
-	public List<Exportdatei> dateien(UUID haushaltId) {
+	public List<Exportdatei> dateien(UUID haushaltId, UUID nutzerId) {
 		List<List<Object>> zeilen = repository.findVerwendbare(haushaltId).stream()
 				.map(kategorie -> Arrays.<Object>asList(kategorie.getId(), kategorie.getSchluessel(),
 						kategorie.getName()))

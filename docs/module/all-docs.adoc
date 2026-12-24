@@ -1,10 +1,6 @@
 == HaushaltsbuchBackendApplication
 plantuml::components.puml[,,format=svg]
 
-== Finanzen
-plantuml::module-finanzen.puml[,,format=svg]
-include::module-finanzen.adoc[]
-
 == Portfolio
 plantuml::module-portfolio.puml[,,format=svg]
 include::module-portfolio.adoc[]
@@ -24,6 +20,10 @@ include::module-anmeldung.adoc[]
 == Haushalt
 plantuml::module-haushalt.puml[,,format=svg]
 include::module-haushalt.adoc[]
+
+== Finanzen
+plantuml::module-finanzen.puml[,,format=svg]
+include::module-finanzen.adoc[]
 
 == Nutzer
 plantuml::module-nutzer.puml[,,format=svg]

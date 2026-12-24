@@ -33,6 +33,10 @@ spring:
           time_zone: UTC
   flyway:
     locations: classpath:db/migration
+  modulith:
+    # Module sind nur Pakete mit @ApplicationModule: Die Bibliothek Kontoauszug-Import liegt im Paket
+    # de.bochmann.haushaltsbuch.kontoauszug und wäre sonst ein Modul (ADR 0044).
+    detection-strategy: explicitly-annotated
   # Sessions in der Datenbank (#5, ADR 0002), Tabellen aus der Flyway-Migration.
   session:
     jdbc:

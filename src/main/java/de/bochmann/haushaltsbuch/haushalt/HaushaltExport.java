@@ -25,7 +25,7 @@ class HaushaltExport implements Exportquelle {
 	}
 
 	@Override
-	public List<Exportdatei> dateien(UUID haushaltId) {
+	public List<Exportdatei> dateien(UUID haushaltId, UUID nutzerId) {
 		// Arrays.asList statt List.of: Werte dürfen fehlen.
 		List<List<Object>> zeilen = haushaltRepository.findById(haushaltId).stream()
 				.map(haushalt -> Arrays.<Object>asList(haushalt.getId(), haushalt.getName(), haushalt.getWaehrung(),
