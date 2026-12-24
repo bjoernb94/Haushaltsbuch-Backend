@@ -34,6 +34,21 @@ class SichtbareBankkonten {
 				.orElseThrow(() -> new NichtGefundenException("Bank account %s not found.".formatted(id)));
 	}
 
+	/**
+	 * Ein Konto, das der Nutzer ändern und löschen darf: ein eigenes oder ein gemeinsames (HR-1, HR-2).
+	 *
+	 * @throws NichtGefundenException wie bei {@link #eines}
+	 * @throws NurFuerInhaberException bei einem für den Haushalt sichtbaren eigenen Konto eines anderen Mitglieds
+	 *         (HR-3)
+	 */
+	Bankkonto bearbeitbares(UUID id, UUID nutzerId) {
+		Bankkonto bankkonto = eines(id, nutzerId);
+		if (bankkonto.getInhaber() != null && !bankkonto.getInhaber().equals(nutzerId)) {
+			throw new NurFuerInhaberException("Bank account %s belongs to another member.".formatted(id));
+		}
+		return bankkonto;
+	}
+
 	/** Namen der anderen Banken (nicht im Katalog) in den sichtbaren Konten, je Schreibweise einmal. */
 	List<String> andereBanken(UUID nutzerId) {
 		return repository.findSichtbareBanknamen(nutzerId);

@@ -20,6 +20,10 @@ interface BankkontoRepository extends Repository<Bankkonto, UUID> {
 
 	Bankkonto save(Bankkonto bankkonto);
 
+	void delete(Bankkonto bankkonto);
+
+	void flush();
+
 	@Query("select b from Bankkonto b where " + SICHTBAR)
 	List<Bankkonto> findSichtbare(UUID nutzerId);
 
@@ -32,6 +36,9 @@ interface BankkontoRepository extends Repository<Bankkonto, UUID> {
 
 	/** Auch gegen private Konten anderer Mitglieder (KA-10); verrät nur, dass es die IBAN gibt. */
 	boolean existsByIban(String iban);
+
+	/** Wie {@link #existsByIban}, ohne das Konto {@code id} selbst; beim Ändern. */
+	boolean existsByIbanAndIdNot(String iban, UUID id);
 
 	/**
 	 * Löscht alle Konten des Haushalts. Der Haushalt steht ausdrücklich in der Bedingung, zusätzlich zum Filter von

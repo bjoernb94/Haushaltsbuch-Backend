@@ -10,8 +10,13 @@ stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…,
 
 ## Fehlercodes
 
-Es gibt nur die [allgemeinen Codes](../api.md#fehlerantworten). Die Regeln in `felder` bei `VALIDIERUNG` stehen beim
-jeweiligen Endpunkt.
+Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
+
+| `code`             | Status | Bedeutung                                                                                     |
+|--------------------|--------|-----------------------------------------------------------------------------------------------|
+| `NUR_FUER_INHABER` | 403    | eigenes Konto eines anderen Mitglieds, das für den Haushalt sichtbar ist: nur ansehen, siehe [Sichtbarkeit](#sichtbarkeit) |
+
+Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
 ## Sichtbarkeit
 
@@ -20,6 +25,10 @@ Jedes Bankkonto hat einen **Inhaber** (`inhaberId`, die Keycloak-ID eines Mitgli
 Ein privates Konto eines anderen Mitglieds gibt es für ihn nicht: Es fehlt in jeder Liste, in der Auswahl der Banken
 und im [Datenexport](../api.md#daten-exportieren), sein Abruf ergibt **404** `NICHT_GEFUNDEN` wie ein Konto eines
 fremden Haushalts.
+
+Ändern und löschen darf ein Nutzer eigene und gemeinsame Konten (HR-1, HR-2). Ein für den Haushalt sichtbares
+eigenes Konto eines anderen Mitglieds sieht er nur an (HR-3): [Ändern](#bankkonto-ändern) und
+[Löschen](#bankkonto-löschen) ergeben **403** `NUR_FUER_INHABER`.
 
 Vorerst besteht jeder Haushalt aus einer Person (HR-9): Ein neues Konto gehört immer dem, der es anlegt, und ist
 privat. Die Anfrage nimmt Inhaber und Sichtbarkeit noch nicht an; das kommt mit mehreren Mitgliedern
@@ -94,7 +103,8 @@ gleichzeitig dieselbe IBAN an, antwortet das Backend dem zweiten mit **409** `KO
 
 ## Antwort
 
-Ein Bankkonto (Schema `BankkontoAntwort`), so auch in [auflisten](#bankkonten-auflisten) und [abrufen](#bankkonto-abrufen):
+Ein Bankkonto (Schema `BankkontoAntwort`), so auch in [auflisten](#bankkonten-auflisten). Das einzelne Konto hat
+weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 
 ```json
 {
@@ -147,5 +157,69 @@ Jedes Konto wie in der [Antwort](#antwort).
 
 ## Bankkonto abrufen
 
-`GET /api/finanzen/bankkonten/{id}` → das Konto wie in der [Antwort](#antwort). Unbekannte ID, Konto eines anderen
-Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
+`GET /api/finanzen/bankkonten/{id}` → das Konto für Kontoseite und „Konto bearbeiten“ (Schema
+`BankkontoDetailsAntwort`): alle Felder der [Antwort](#antwort) und dazu
+
+```json
+{
+  "id": "3d0f3f0c-7a51-4d77-9a6c-5b2b9e0d6c11",
+  "…": "…",
+  "buchungenVonHand": 0,
+  "waehrungAenderbar": true,
+  "ibanAenderbar": true,
+  "anzahlBuchungen": 0
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `waehrungAenderbar` | `false`, sobald das Konto Buchungen oder einen offenen Import hat (KB-4); die SPA sperrt dann das Feld |
+| `ibanAenderbar` | `false`, solange es einen Import gibt, auch einen offenen (KB-8). Sind alle Importe gelöscht, wieder `true` |
+| `anzahlBuchungen` | Anzahl der Buchungen für die Rückfrage beim [Löschen](#bankkonto-löschen) (KB-6), ohne Anfangsbestand und Ausgleich |
+
+Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss. Bis es Buchungen
+([#320](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/320)) und Importe
+([#322](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/322),
+[#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) gibt, ist nichts gesperrt und
+`anzahlBuchungen` ist `0`.
+
+Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
+
+## Bankkonto ändern
+
+`PUT /api/finanzen/bankkonten/{id}` (CSRF-Token nötig) ersetzt alle Angaben (KB-1) → **200** mit dem Konto wie beim
+[Abrufen](#bankkonto-abrufen). Die Anfrage (Schema `BankkontoAenderung`) hat alle Felder wie beim
+[Anlegen](#bankkonto-anlegen) mit denselben Regeln und dazu `version` (Pflicht, siehe
+[Fachendpunkte](../api.md#fachendpunkte)):
+
+```json
+{
+  "version": 0,
+  "bankSchluessel": "ING",
+  "bankName": null,
+  "name": "Rücklagen",
+  "kontotyp": "TAGESGELD",
+  "waehrung": "EUR",
+  "iban": "DE41500105170123456789",
+  "zinssatz": "2.25"
+}
+```
+
+Die eigene IBAN ist nicht `IbanVergeben`. Inhaber und Sichtbarkeit bleiben, wie sie sind
+([Sichtbarkeit](#sichtbarkeit)). Zusätzlich zu den Regeln beim Anlegen:
+
+| Regel | Feldfehler |
+|---|---|
+| eine gesperrte Angabe (`waehrungAenderbar` bzw. `ibanAenderbar` ist `false`) bleibt, wie sie ist; die IBAN zählt in bereinigter Form | `NichtAenderbar` an `waehrung` bzw. `iban`; dann entfallen die übrigen Prüfungen der IBAN |
+
+Veraltete `version`: **409** `KONFLIKT`. Sichtbares eigenes Konto eines anderen Mitglieds: **403**
+`NUR_FUER_INHABER`. Sonst nicht sichtbar: **404** `NICHT_GEFUNDEN`.
+
+## Bankkonto löschen
+
+`DELETE /api/finanzen/bankkonten/{id}?version=<version>` (CSRF-Token nötig) → **204**. Löscht das Konto endgültig
+mit allen Buchungen, Kontoauszügen und Importen, auch einem offenen (KB-6). Die Rückfrage der SPA nennt
+`anzahlBuchungen` aus dem [Abrufen](#bankkonto-abrufen).
+
+Veraltete `version`: **409** `KONFLIKT`, das Konto bleibt. **403** und **404** wie beim [Ändern](#bankkonto-ändern),
+auch für ein schon gelöschtes Konto.

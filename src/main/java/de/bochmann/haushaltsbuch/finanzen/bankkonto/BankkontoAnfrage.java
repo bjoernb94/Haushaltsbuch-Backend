@@ -18,5 +18,5 @@ record BankkontoAnfrage(
 		@NotNull Kontotyp kontotyp,
 		@NotNull @ErlaubteWaehrung String waehrung,
 		@NotNull @Iban String iban,
-		@Zinssatz @Nullable String zinssatz) {
+		@Zinssatz @Nullable String zinssatz) implements Bankkontoformular {
 }
