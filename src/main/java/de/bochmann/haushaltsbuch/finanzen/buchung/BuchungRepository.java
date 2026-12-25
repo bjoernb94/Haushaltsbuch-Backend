@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.buchung;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +27,29 @@ interface BuchungRepository extends Repository<Buchung, UUID> {
 	@Query("select new de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile(b.id, b.bankkontoId, b.datum,"
 			+ " b.betrag, b.herkunft) from Buchung b where b.bankkontoId in :bankkontoIds")
 	List<Buchungszeile> findZeilen(Collection<UUID> bankkontoIds);
+
+	/** Neueste zuerst, bei gleichem Tag die zuletzt angelegte. */
+	@Query("select b from Buchung b where b.bankkontoId = :bankkontoId and b.datum between :von and :bis"
+			+ " order by b.datum desc, b.angelegtAm desc, b.id desc")
+	List<Buchung> findImZeitraum(UUID bankkontoId, LocalDate von, LocalDate bis);
+
+	/**
+	 * Die Treffer einer {@link Buchungssuche}, sortiert wie {@link #findImZeitraum}. Betrag und Datum werden als Text
+	 * verglichen, wie PostgreSQL sie schreibt: {@code 420.00} und {@code 2026-12-18}.
+	 */
+	@Query("select b from Buchung b where b.bankkontoId = :bankkontoId and ("
+			+ " (:mitText = true and (lower(b.name) like :text escape '!' or lower(b.nameLautBank) like :text escape '!'"
+			+ "   or lower(b.verwendungszweck) like :text escape '!'))"
+			+ " or (:mitBetrag = true and cast(abs(b.betrag) as String) like :betrag)"
+			+ " or (:mitDatum = true and cast(b.datum as String) like :datum))"
+			+ " order by b.datum desc, b.angelegtAm desc, b.id desc")
+	List<Buchung> findTreffer(UUID bankkontoId, boolean mitText, String text, boolean mitBetrag, String betrag,
+			boolean mitDatum, String datum);
+
+	default List<Buchung> findTreffer(UUID bankkontoId, Buchungssuche suche) {
+		return findTreffer(bankkontoId, suche.text() != null, suche.textmuster(), suche.betrag() != null,
+				suche.betragsmuster(), suche.datum() != null, suche.datumsmuster());
+	}
 
 	@Query("select b from Buchung b where b.bankkontoId in :bankkontoIds"
 			+ " order by b.bankkontoId, b.datum, b.angelegtAm, b.id")

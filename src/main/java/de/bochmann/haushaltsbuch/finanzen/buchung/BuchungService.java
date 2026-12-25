@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.NurFuerInhaberException;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
@@ -12,12 +13,14 @@ import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +29,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Buchungen von Hand erfassen, ändern und löschen (BE, BU) und den Namen von Buchungen aus Auszügen ändern (BU-4).
+ * Buchungen auflisten (KO-2 bis KO-5), von Hand erfassen, ändern und löschen (BE, BU) und den Namen von Buchungen aus
+ * Auszügen ändern (BU-4).
  * Zugriff wie beim Ändern des Kontos ({@code finanzen.bankkonto.Bankkonten}); jede Änderung sperrt die Zeile des Kontos
  * und erhöht seinen Buchungsstand.
  * <p>
@@ -171,6 +175,53 @@ class BuchungService {
 		BigDecimal nachher = Buchungsauswertung.werte(danach, bekanntDanach).kontostand();
 		return new BuchungLoeschvorschauAntwort(new Betrag(vorher, konto.waehrung()),
 				nachher == null ? null : new Betrag(nachher, konto.waehrung()));
+	}
+
+	/**
+	 * Die Buchungen eines sichtbaren Kontos nach Monaten (KO-2 bis KO-5), mit Anfangsbestand. Ohne Suche eine Seite ab
+	 * {@code monat} ({@link Buchungsliste#seite}), mit Suche alle Treffer.
+	 *
+	 * @throws NichtGefundenException wenn der Nutzer das Konto nicht sieht
+	 */
+	@Transactional(readOnly = true)
+	BuchungslisteAntwort auflisten(UUID bankkontoId, @Nullable YearMonth monat, Buchungssuche suche, UUID nutzerId) {
+		Kontobezug konto = bankkonten.sichtbares(bankkontoId, nutzerId);
+		List<Buchungszeile> zeilen = repository.findZeilen(List.of(konto.id()));
+		Optional<BekannterKontostand> bekannt = kontostaende.findByBankkontoId(konto.id());
+		Kontowerte werte = Buchungsauswertung.werte(zeilen, bekannt);
+		KontostandAm anfangsbestand = werte.anfangsbestand();
+		List<Buchung> gespeicherte;
+		boolean mitAnfangsbestand;
+		YearMonth naechsterMonat = null;
+		if (suche.aktiv()) {
+			gespeicherte = repository.findTreffer(konto.id(), suche);
+			mitAnfangsbestand = anfangsbestand != null && suche.passt(anfangsbestand);
+		}
+		else {
+			Buchungsliste.Seite seite = Buchungsliste.seite(zeilen.stream().map(Buchungszeile::datum).toList(),
+					anfangsbestand == null ? List.of() : List.of(anfangsbestand.datum()), monat);
+			if (seite == null) {
+				return new BuchungslisteAntwort(konto.waehrung(), List.of(), null);
+			}
+			gespeicherte = repository.findImZeitraum(konto.id(), seite.von(), seite.bis());
+			mitAnfangsbestand = anfangsbestand != null && seite.enthaelt(anfangsbestand.datum());
+			naechsterMonat = seite.naechsterMonat();
+		}
+		List<MonatsbuchungAntwort> buchungen = new ArrayList<>();
+		gespeicherte.forEach(buchung -> buchungen.add(MonatsbuchungAntwort.aus(buchung, werte.abgedeckteZeitraeume(),
+				konto.waehrung())));
+		if (mitAnfangsbestand) {
+			buchungen.add(MonatsbuchungAntwort.anfangsbestand(anfangsbestand, berechnung(bekannt.orElseThrow()),
+					konto.waehrung()));
+		}
+		return new BuchungslisteAntwort(konto.waehrung(), Buchungsliste.monate(buchungen, konto.waehrung()),
+				naechsterMonat);
+	}
+
+	/** Die Datei des ältesten Auszugs kommt mit dem Import (#325). */
+	private static BerechneteBuchungAntwort berechnung(BekannterKontostand bekannt) {
+		return bekannt.isEingegeben() ? BerechneteBuchungAntwort.ausEingegebenemKontostand()
+				: new BerechneteBuchungAntwort(Berechnungsgrund.AELTESTER_AUSZUG, null, null, null, null, null);
 	}
 
 	private Kontowerte werte(Kontobezug konto, Optional<BekannterKontostand> bekannt) {

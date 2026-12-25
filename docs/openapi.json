@@ -587,6 +587,204 @@
       }
     },
     "/api/finanzen/bankkonten/{bankkontoId}/buchungen" : {
+      "get" : {
+        "operationId" : "buchungenAuflisten",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bankkontoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "monat",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "suche",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "betrag",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^([0-9]+(\\.[0-9]{0,2})?)?$"
+          }
+        }, {
+          "in" : "query",
+          "name" : "datum",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuchungslisteAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      },
       "post" : {
         "operationId" : "buchungAnlegen",
         "parameters" : [ {
@@ -5690,6 +5888,38 @@
         },
         "required" : [ "abgedeckteZeitraeume", "anzahlBuchungen", "bank", "buchungenVonHand", "buchungsstand", "eingegebenerKontostand", "ersterBuchungstag", "iban", "ibanAenderbar", "id", "inhaberId", "kontostand", "kontotyp", "name", "sichtbarFuerHaushalt", "stand", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
       },
+      "BerechneteBuchungAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "datei" : {
+            "type" : [ "string", "null" ]
+          },
+          "fehltBis" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "fehltVon" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
+          "grund" : {
+            "$ref" : "#/components/schemas/Berechnungsgrund"
+          },
+          "saldoDanach" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "saldoDavor" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required" : [ "datei", "fehltBis", "fehltVon", "grund", "saldoDanach", "saldoDavor" ]
+      },
+      "Berechnungsgrund" : {
+        "type" : "string",
+        "enum" : [ "EINGEGEBENER_KONTOSTAND", "AELTESTER_AUSZUG", "FEHLENDE_AUSZUEGE", "UNVOLLSTAENDIGER_AUSZUG" ]
+      },
       "Betrag" : {
         "type" : "object",
         "properties" : {
@@ -5955,6 +6185,47 @@
         "type" : "string",
         "enum" : [ "IMPORT", "VON_HAND", "ANFANGSBESTAND", "AUSGLEICH" ]
       },
+      "Buchungskennzeichen" : {
+        "type" : "string",
+        "enum" : [ "VON_HAND_ERFASST", "NOCH_NICHT_IM_AUSZUG", "AUTOMATISCH_BERECHNET" ]
+      },
+      "BuchungslisteAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "monate" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BuchungsmonatAntwort"
+            }
+          },
+          "naechsterMonat" : {
+            "type" : [ "string", "null" ]
+          },
+          "waehrung" : {
+            "$ref" : "#/components/schemas/Waehrung"
+          }
+        },
+        "required" : [ "monate", "naechsterMonat", "waehrung" ]
+      },
+      "BuchungsmonatAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "buchungen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonatsbuchungAntwort"
+            }
+          },
+          "monat" : {
+            "type" : "string"
+          },
+          "summe" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          }
+        },
+        "required" : [ "buchungen", "monat", "summe" ]
+      },
       "Buchungsrichtung" : {
         "type" : "string",
         "enum" : [ "AUSGABE", "EINNAHME" ]
@@ -6187,6 +6458,74 @@
       "Kuendigungsart" : {
         "type" : "string",
         "enum" : [ "KUENDIGEN_BIS", "MONATLICH_KUENDBAR", "ENDET", "KEINE_LAUFZEIT", "NICHT_KUENDBAR", "GEKUENDIGT", "WIEDER_AB", "BEENDET", "STORNIERT" ]
+      },
+      "MonatsbuchungAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "angabenAenderbar" : {
+            "type" : "boolean"
+          },
+          "berechnung" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/BerechneteBuchungAntwort"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "betragMitVorzeichen" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "herkunft" : {
+            "$ref" : "#/components/schemas/Buchungsherkunft"
+          },
+          "id" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "kennzeichen" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Buchungskennzeichen"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "loeschbar" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "nameAenderbar" : {
+            "type" : "boolean"
+          },
+          "nameLautBank" : {
+            "type" : [ "string", "null" ]
+          },
+          "richtung" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Buchungsrichtung"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "version" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "angabenAenderbar", "berechnung", "betrag", "betragMitVorzeichen", "datum", "herkunft", "id", "kennzeichen", "loeschbar", "name", "nameAenderbar", "nameLautBank", "richtung", "version", "verwendungszweck" ]
       },
       "NutzerFormatAenderung" : {
         "type" : "object",

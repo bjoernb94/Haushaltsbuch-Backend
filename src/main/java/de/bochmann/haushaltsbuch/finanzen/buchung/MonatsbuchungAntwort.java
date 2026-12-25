@@ -1,0 +1,60 @@
+package de.bochmann.haushaltsbuch.finanzen.buchung;
+
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import org.jspecify.annotations.Nullable;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Eine Buchung in der Liste des Kontos, gespeichert oder berechnet. Bedeutung der Felder: {@code docs/api/finanzen.md},
+ * Abschnitt „Buchungen auflisten“.
+ */
+record MonatsbuchungAntwort(
+		@Nullable UUID id,
+		@Nullable Long version,
+		Buchungsherkunft herkunft,
+		@Nullable Buchungskennzeichen kennzeichen,
+		@Nullable Buchungsrichtung richtung,
+		BigDecimal betrag,
+		BigDecimal betragMitVorzeichen,
+		LocalDate datum,
+		@Nullable String name,
+		@Nullable String nameLautBank,
+		@Nullable String verwendungszweck,
+		boolean nameAenderbar,
+		boolean angabenAenderbar,
+		boolean loeschbar,
+		@Nullable BerechneteBuchungAntwort berechnung) {
+
+	/** Was sich ändern lässt, folgt aus der Herkunft (BU-1 bis BU-6). */
+	static MonatsbuchungAntwort aus(Buchung buchung, List<Auszugszeitraum> abgedeckt, Waehrung waehrung) {
+		BigDecimal betrag = Geld.fuerAusgabe(buchung.getBetrag(), waehrung.nachkommastellen());
+		boolean vonHand = buchung.getHerkunft() == Buchungsherkunft.VON_HAND;
+		return new MonatsbuchungAntwort(buchung.getId(), buchung.getVersion(), buchung.getHerkunft(),
+				Buchungsliste.kennzeichen(buchung.getHerkunft(), buchung.getDatum(), abgedeckt),
+				buchung.richtung(), betrag.abs(), betrag, buchung.getDatum(), buchung.anzeigename(),
+				buchung.getNameLautBank(), buchung.getVerwendungszweck(), true, vonHand, vonHand, null);
+	}
+
+	/** Weder änder- noch löschbar (BU-6). */
+	static MonatsbuchungAntwort anfangsbestand(KontostandAm anfangsbestand, BerechneteBuchungAntwort berechnung,
+			Waehrung waehrung) {
+		BigDecimal betrag = Geld.fuerAusgabe(anfangsbestand.betrag(), waehrung.nachkommastellen());
+		return new MonatsbuchungAntwort(null, null, Buchungsherkunft.ANFANGSBESTAND,
+				Buchungsliste.kennzeichen(Buchungsherkunft.ANFANGSBESTAND, anfangsbestand.datum(), List.of()), null, betrag.abs(), betrag, anfangsbestand.datum(), null,
+				null, null, false, false, false, berechnung);
+	}
+
+	/** Gespeichert, also Ein- oder Ausgabe; nur diese zählen in der Monatssumme (KO-2). */
+	boolean gespeichert() {
+		return herkunft.gespeichert();
+	}
+
+}

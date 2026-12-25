@@ -75,7 +75,7 @@ Komponente gemeint, die Kennzahlen heißen „Übersicht der Verträge“. Codes
 
 ## Finanzen
 
-Im Code gibt es bisher Bankkonten und Banken (#318), Buchungen und den bekannten Kontostand (#320). Die übrigen Namen
+Im Code gibt es bisher Bankkonten und Banken (#318), Buchungen und den bekannten Kontostand (#320), die Liste der Buchungen (#321). Die übrigen Namen
 sind festgelegt und können sich bei der Umsetzung noch ändern; Routen der SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen
 eigenen Begriff.
 
@@ -88,7 +88,7 @@ eigenen Begriff.
 | Zinssatz | Zinsen eines Bankkontos in Prozent pro Jahr, nur zur Dokumentation; nicht beim Girokonto | `Bankkonto.zinssatz` | `zinssatz` | `bankkonto.zinssatz` | „Zinssatz“ |
 | Inhaber | Wem ein Bankkonto gehört: einem Mitglied oder dem ganzen Haushalt; bestimmt, wer es bearbeiten darf | `Bankkonto.inhaber` | `inhaberId`, `null` = gemeinsam | `bankkonto.inhaber_nutzer_id` | „Inhaber“, „Gemeinsam“ |
 | Sichtbarkeit | Ob die anderen Mitglieder ein eigenes Bankkonto sehen; neue eigene sind privat, gemeinsame sehen alle | `Bankkonto.sichtbarFuerHaushalt` | `sichtbarFuerHaushalt` | `bankkonto.sichtbar_fuer_haushalt` | „Für den Haushalt sichtbar“, „Nur für dich sichtbar“ |
-| Buchung | Ein- oder Ausgabe auf einem Bankkonto an einem Tag; der Betrag hat ein Vorzeichen, Ausgaben sind negativ | `finanzen.buchung.Buchung` | `/api/finanzen/bankkonten/{id}/buchungen`, `BuchungAntwort` | `buchung` | „Buchung erfassen“, „Buchung bearbeiten“ auf der Seite des Kontos |
+| Buchung | Ein- oder Ausgabe auf einem Bankkonto an einem Tag; der Betrag hat ein Vorzeichen, Ausgaben sind negativ | `finanzen.buchung.Buchung` | `/api/finanzen/bankkonten/{id}/buchungen`, `BuchungAntwort`, in der Liste `MonatsbuchungAntwort` | `buchung` | „Buchung erfassen“, „Buchung bearbeiten“ auf der Seite des Kontos |
 | Richtung | Ob eine Buchung Geld bringt oder nimmt; der Betrag wird ohne Vorzeichen eingegeben | `Buchungsrichtung` | `richtung` (`AUSGABE`, `EINNAHME`), `betragMitVorzeichen` | – (Vorzeichen von `buchung.betrag`) | „Ausgabe“, „Einnahme“ |
 | Herkunft | Woher eine Buchung kommt: aus einem Kontoauszug, von Hand erfasst oder berechnet | `finanzen.berechnung.Buchungsherkunft` | `herkunft` (`IMPORT`, `VON_HAND`, `ANFANGSBESTAND`, `AUSGLEICH`) | `buchung.herkunft` (nur `IMPORT`, `VON_HAND`) | „automatisch berechnet“ an Anfangsbestand und Ausgleich |
 | Buchung von Hand | Vom Nutzer erfasste Buchung; zählt sofort im Kontostand mit, auch bevor ein Kontoauszug sie enthält | `Buchungsherkunft.VON_HAND` | `herkunft: "VON_HAND"`, Anzahl `buchungenVonHand` | `buchung.herkunft` | „von Hand erfasst“, „noch nicht im Auszug“, „+ 1 Buchung von Hand“ |
@@ -100,6 +100,9 @@ eigenen Begriff.
 | erster Buchungstag | Frühester Tag einer neuen Buchung: der Tag nach dem Anfangsbestand | `Kontowerte.ersterBuchungstag` | `ersterBuchungstag` | – (berechnet) | „Bitte wähle ein Datum ab dem …“ |
 | Buchungsstand | Zähler am Bankkonto, der mit jeder Änderung an Buchungen, bekanntem Kontostand und Importen steigt; nicht die `version` | `Bankkonto.buchungsstand` | `buchungsstand` | `bankkonto.buchungsstand` | – |
 | Ausgleich | Berechnete Buchung, die eine Lücke zwischen zwei Kontoauszügen schließt; keine Ein- oder Ausgabe | `Buchungsherkunft.AUSGLEICH` | `herkunft: "AUSGLEICH"` | – (berechnet) | „Ausgleich“ mit Monat und Jahr |
+| Monatssumme | Summe der Ein- und Ausgaben eines Monats in der Liste der Buchungen, ab zwei Buchungen; ohne Anfangsbestand und Ausgleich ([Buchungen auflisten](api/finanzen.md#buchungen-auflisten)) | `finanzen.buchung.Buchungsliste`, `BuchungsmonatAntwort` | `monate[].summe` | – (berechnet) | Betrag im Kopf des Monats |
+| Kennzeichen | Label einer Buchung in der Liste: von Hand erfasst, noch nicht im Auszug oder automatisch berechnet | `Buchungskennzeichen` | `kennzeichen` (`VON_HAND_ERFASST`, `NOCH_NICHT_IM_AUSZUG`, `AUTOMATISCH_BERECHNET`) | – (berechnet) | „von Hand erfasst“, „noch nicht im Auszug“, „automatisch berechnet“ |
+| Berechnungsgrund | Woraus ein Anfangsbestand oder Ausgleich berechnet ist, für den Info-Knopf ([Berechnete Buchungen](api/finanzen.md#berechnete-buchungen)) | `Berechnungsgrund`, `BerechneteBuchungAntwort` | `berechnung.grund` | – (berechnet) | Info-Knopf am Label „automatisch berechnet“ |
 | Stand | Tag, bis zu dem der letzte Kontoauszug eines Bankkontos reicht; nicht der Tag des Imports | `Kontowerte.stand` (`LocalDate`) | `stand` | – (berechnet) | „Stand: …“ |
 | Kontoauszug | Eine gelesene Datei (PDF, CSV oder XML) eines Bankkontos mit Zeitraum und Salden | `Kontoauszug` im Paket `kontoimport` | – (nur im Kontoimport) | `kontoauszug` | „Kontoauszüge importieren“ |
 | Kontoimport | Kontoauszüge eines Bankkontos hochladen, lesen und nach Bestätigung als Buchungen übernehmen | `Kontoimport` im Paket `kontoimport` | `/api/finanzen/importe`, `KontoimportAntwort` | `kontoimport` | `/finanzen/import`, „Kontoauszüge importieren“, kurz „Importieren“; Liste „Importe“ in „Konto bearbeiten“ |

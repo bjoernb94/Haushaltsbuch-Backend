@@ -6,6 +6,8 @@ import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,12 +22,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.YearMonth;
 import java.util.UUID;
 
 /**
  * Buchungen eines Bankkontos, das der Nutzer sehen darf (Komponente {@code FINANZUEBERSICHT}). Ändern dürfen sie
  * Inhaber und bei gemeinsamen Konten alle (HR-1 bis HR-3), sonst 403 {@code NUR_FUER_INHABER}; ein Konto, das der
- * Nutzer nicht sieht, und eine Buchung eines anderen Kontos: 404. Gelesen werden die Buchungen mit #321.
+ * Nutzer nicht sieht, und eine Buchung eines anderen Kontos: 404. Lesen darf jeder, der das Konto sieht.
  */
 @RestController
 @Tag(name = "Finanzen")
@@ -36,6 +39,19 @@ class BuchungController {
 
 	BuchungController(BuchungService service) {
 		this.service = service;
+	}
+
+	/**
+	 * Ungültige Suchangaben sind 400 {@code ANFRAGE_UNGUELTIG}: Die SPA übersetzt die Eingabe vorher
+	 * ({@link Buchungssuche}).
+	 */
+	@GetMapping
+	BuchungslisteAntwort buchungenAuflisten(@NutzerId UUID nutzerId, @PathVariable UUID bankkontoId,
+			@RequestParam(required = false) @Nullable YearMonth monat,
+			@RequestParam(required = false) @Nullable String suche,
+			@RequestParam(required = false) @Pattern(regexp = Buchungssuche.BETRAG) @Nullable String betrag,
+			@RequestParam(required = false) @Pattern(regexp = Buchungssuche.DATUM) @Nullable String datum) {
+		return service.auflisten(bankkontoId, monat, new Buchungssuche(suche, betrag, datum), nutzerId);
 	}
 
 	/**
