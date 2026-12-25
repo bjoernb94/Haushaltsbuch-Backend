@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.anmeldung;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -39,6 +40,14 @@ public interface Identitaetsanbieter {
 	 * @throws IllegalStateException wenn es das Konto nicht gibt oder eine Angabe fehlt
 	 */
 	Kontoangaben kontoLesen(UUID id);
+
+	/**
+	 * Liest den Vornamen eines anderen Mitglieds, z.&nbsp;B. für „Konto von Erika“.
+	 *
+	 * @return leer, wenn es das Konto nicht (mehr) gibt oder es keinen Vornamen hat; die Anzeige kommt dann ohne aus
+	 * @throws KeycloakNichtErreichbarException wenn der Identity Provider nicht rechtzeitig antwortet
+	 */
+	Optional<String> vornameLesen(UUID id);
 
 	/**
 	 * Passwortrichtlinie des Realms, für die SPA vor dem Absenden. Maßgeblich bleibt die Prüfung beim Anlegen

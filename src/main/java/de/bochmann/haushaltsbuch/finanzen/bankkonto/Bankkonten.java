@@ -27,12 +27,12 @@ public class Bankkonten {
 
 	/** Alle Konten, die der Nutzer sehen darf, z.&nbsp;B. für den Datenexport. */
 	public List<Kontobezug> sichtbare(UUID nutzerId) {
-		return sichtbare.alle(nutzerId).stream().map(Kontobezug::aus).toList();
+		return sichtbare.alle(nutzerId).stream().map(bankkonto -> Kontobezug.aus(bankkonto, nutzerId)).toList();
 	}
 
 	/** @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines} */
 	public Kontobezug sichtbares(UUID id, UUID nutzerId) {
-		return Kontobezug.aus(sichtbare.eines(id, nutzerId));
+		return Kontobezug.aus(sichtbare.eines(id, nutzerId), nutzerId);
 	}
 
 	/**
@@ -43,7 +43,7 @@ public class Bankkonten {
 	 * @throws NurFuerInhaberException wie bei {@link SichtbareBankkonten#bearbeitbares}
 	 */
 	public Kontobezug bearbeitbares(UUID id, UUID nutzerId) {
-		return Kontobezug.aus(sichtbare.bearbeitbares(id, nutzerId));
+		return Kontobezug.aus(sichtbare.bearbeitbares(id, nutzerId), nutzerId);
 	}
 
 	/**
@@ -51,7 +51,7 @@ public class Bankkonten {
 	 * Kontos laufen nacheinander, damit z.&nbsp;B. zwei erste Buchungen nicht beide einen Kontostand anlegen.
 	 */
 	public Kontobezug zumBuchen(UUID id, UUID nutzerId) {
-		return Kontobezug.aus(sichtbare.bearbeitbaresGesperrt(id, nutzerId));
+		return Kontobezug.aus(sichtbare.bearbeitbaresGesperrt(id, nutzerId), nutzerId);
 	}
 
 	/**

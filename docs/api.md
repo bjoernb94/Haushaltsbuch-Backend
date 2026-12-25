@@ -283,7 +283,7 @@ meint.
 | `METHODE_NICHT_ERLAUBT`| 405    | HTTP-Methode nicht unterstützt                                |
 | `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
-| `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung, Sitzung verlängern) |
+| `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung, Sitzung verlängern, Bankkonten anderer Mitglieder) |
 
 Welche Codes ein Endpunkt je Status liefern kann, steht in [`openapi.json`](openapi.json) an der Antwort: in der
 Beschreibung und als `enum` von `code` (z.&nbsp;B. 403 bei der Anmeldung: `ANMELDUNG_GESPERRT`,

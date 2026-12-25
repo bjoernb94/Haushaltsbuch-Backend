@@ -252,6 +252,44 @@ class KeycloakIdentitaetsanbieterTests {
 	}
 
 	@Test
+	void liestVornamen() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("{\"firstName\": \"Erika\", \"lastName\": \"Muster\"}",
+						MediaType.APPLICATION_JSON));
+
+		assertThat(identitaetsanbieter.vornameLesen(id)).contains("Erika");
+		server.verify();
+	}
+
+	/** Ein gelöschtes Konto oder eines ohne Vornamen ist kein Fehler: Die Anzeige kommt ohne Namen aus. */
+	@ParameterizedTest
+	@ValueSource(strings = {"{\"lastName\": \"Muster\"}", "{\"firstName\": \" \"}"})
+	void kontoOhneVornamen(String konto) {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id)).andRespond(withSuccess(konto, MediaType.APPLICATION_JSON));
+
+		assertThat(identitaetsanbieter.vornameLesen(id)).isEmpty();
+	}
+
+	@Test
+	void unbekanntesKontoOhneVornamen() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id)).andRespond(withStatus(NOT_FOUND));
+
+		assertThat(identitaetsanbieter.vornameLesen(id)).isEmpty();
+	}
+
+	@Test
+	void andererFehlerBeimLesenDesVornamens() {
+		UUID id = UUID.randomUUID();
+		server.expect(requestTo(ADMIN_URI + "/users/" + id)).andRespond(withStatus(FORBIDDEN));
+
+		assertThatThrownBy(() -> identitaetsanbieter.vornameLesen(id)).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
 	void liestPasswortrichtlinieDesRealms() {
 		server.expect(requestTo(ADMIN_URI))
 				.andExpect(method(HttpMethod.GET))

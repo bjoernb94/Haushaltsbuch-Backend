@@ -209,7 +209,7 @@ class BuchungService {
 		}
 		List<MonatsbuchungAntwort> buchungen = new ArrayList<>();
 		gespeicherte.forEach(buchung -> buchungen.add(MonatsbuchungAntwort.aus(buchung, werte.abgedeckteZeitraeume(),
-				konto.waehrung())));
+				konto.waehrung(), konto.bearbeitbar())));
 		if (mitAnfangsbestand) {
 			buchungen.add(MonatsbuchungAntwort.anfangsbestand(anfangsbestand, berechnung(bekannt.orElseThrow()),
 					konto.waehrung()));

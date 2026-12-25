@@ -27,7 +27,9 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -83,6 +85,11 @@ class BuchungenAuflistenTests {
 	/** Eine Buchung von Hand; {@code kontostandDavor} nur bei der ersten. */
 	private String vonHand(String kontoId, String richtung, String betrag, LocalDate datum, String name,
 			String verwendungszweck, String kontostandDavor) throws Exception {
+		return vonHand(haushalt, kontoId, richtung, betrag, datum, name, verwendungszweck, kontostandDavor);
+	}
+
+	private String vonHand(TestHaushalt als, String kontoId, String richtung, String betrag, LocalDate datum,
+			String name, String verwendungszweck, String kontostandDavor) throws Exception {
 		String body = """
 				{"richtung": "%s", "betrag": "%s", "datum": "%s", "name": "%s", "verwendungszweck": %s,
 				 "kontostandDavor": %s}
@@ -90,7 +97,7 @@ class BuchungenAuflistenTests {
 				verwendungszweck == null ? "null" : "\"" + verwendungszweck + "\"",
 				kontostandDavor == null ? "null" : "\"" + kontostandDavor + "\"");
 		String antwort = mockMvc.perform(post("/api/finanzen/bankkonten/{id}/buchungen", kontoId).with(csrf())
-						.with(haushalt.anmeldung()).contentType(MediaType.APPLICATION_JSON).content(body))
+						.with(als.anmeldung()).contentType(MediaType.APPLICATION_JSON).content(body))
 				.andExpect(status().isCreated())
 				.andReturn().getResponse().getContentAsString();
 		return JsonPath.read(antwort, "$.id");
@@ -435,17 +442,29 @@ class BuchungenAuflistenTests {
 		auflisten(fremder, kontoId, "suche", "Kaffee").andExpect(status().isNotFound());
 	}
 
-	/** HR-1 bis HR-3: Ein privates Konto eines anderen Mitglieds gibt es nicht, ein sichtbares liest jeder. */
+	/**
+	 * HR-1 bis HR-3: Ein privates Konto eines anderen Mitglieds gibt es nicht, ein sichtbares liest jeder. Ändern und
+	 * löschen lässt sich darin nichts, auch keine Buchung von Hand.
+	 */
 	@Test
 	void kontoEinesAnderenMitglieds() throws Exception {
 		var anderes = haushalt.weiteresMitglied(jdbc);
 		String kontoId = konto(anderes);
+		vonHand(anderes, kontoId, "AUSGABE", "5.00", HEUTE, "Kino", null, "100.00");
 		importiert(kontoId, "-1", HEUTE, "Kaffee", null);
 
 		auflisten(haushalt, kontoId).andExpect(status().isNotFound());
 		jdbc.sql("UPDATE bankkonto SET sichtbar_fuer_haushalt = TRUE WHERE id = ?").param(UUID.fromString(kontoId))
 				.update();
-		auflisten(kontoId).andExpect(jsonPath("$.monate[0].buchungen", hasSize(1)));
+		auflisten(kontoId)
+				.andExpect(jsonPath("$.monate[0].buchungen[?(@.herkunft != 'ANFANGSBESTAND')]", hasSize(2)))
+				.andExpect(jsonPath("$.monate[*].buchungen[*].nameAenderbar", everyItem(is(false))))
+				.andExpect(jsonPath("$.monate[*].buchungen[*].angabenAenderbar", everyItem(is(false))))
+				.andExpect(jsonPath("$.monate[*].buchungen[*].loeschbar", everyItem(is(false))));
+		// Der Inhaber darf wie immer nach der Herkunft.
+		auflisten(anderes, kontoId)
+				.andExpect(jsonPath("$.monate[0].buchungen[?(@.herkunft == 'VON_HAND')].loeschbar", contains(true)))
+				.andExpect(jsonPath("$.monate[0].buchungen[?(@.herkunft == 'IMPORT')].nameAenderbar", contains(true)));
 	}
 
 	// --- Prüfungen ---

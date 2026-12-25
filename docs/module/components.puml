@@ -28,6 +28,7 @@ System_Boundary("HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBacken
 }
 
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Anmeldung, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Anmeldung, "uses", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "listens to", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Finanzen, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Anmeldung, "depends on", $techn="", $tags="", $link="")

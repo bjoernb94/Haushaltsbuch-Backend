@@ -77,6 +77,7 @@ flowchart LR
         versorgung["Versorgung"]:::leer
     end
     anmeldung --> shared
+    finanzen --> anmeldung
     finanzen -. "hört auf HaushaltGeloescht" .-> haushalt
     finanzen --> shared
     haushalt --> anmeldung

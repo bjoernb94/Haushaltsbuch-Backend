@@ -9,11 +9,13 @@ import java.util.UUID;
  * darf ({@link Bankkonten}); das Konto selbst bleibt in diesem Paket.
  *
  * @param waehrung die Währung aller Beträge des Kontos
+ * @param bearbeitbar ob der Nutzer das Konto und seine Buchungen ändern darf ({@link SichtbareBankkonten#bearbeitbar})
  */
-public record Kontobezug(UUID id, Waehrung waehrung) {
+public record Kontobezug(UUID id, Waehrung waehrung, boolean bearbeitbar) {
 
-	static Kontobezug aus(Bankkonto bankkonto) {
-		return new Kontobezug(bankkonto.getId(), bankkonto.getWaehrung());
+	static Kontobezug aus(Bankkonto bankkonto, UUID nutzerId) {
+		return new Kontobezug(bankkonto.getId(), bankkonto.getWaehrung(),
+				SichtbareBankkonten.bearbeitbar(bankkonto, nutzerId));
 	}
 
 }

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.finanzen.bank.Bank;
 import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
@@ -63,10 +64,14 @@ class BankkontoService {
 
 	private final Buchungsabfrage buchungen;
 
-	BankkontoService(SichtbareBankkonten sichtbare, BankkontoRepository repository, Buchungsabfrage buchungen) {
+	private final Inhabervornamen inhabervornamen;
+
+	BankkontoService(SichtbareBankkonten sichtbare, BankkontoRepository repository, Buchungsabfrage buchungen,
+			Inhabervornamen inhabervornamen) {
 		this.sichtbare = sichtbare;
 		this.repository = repository;
 		this.buchungen = buchungen;
+		this.inhabervornamen = inhabervornamen;
 	}
 
 	/**
@@ -82,13 +87,16 @@ class BankkontoService {
 		var bankkonto = new Bankkonto(angaben, nutzerId);
 		pruefen(bankkonto, ibanVergeben, List.of());
 		repository.save(bankkonto);
-		return BankkontoAntwort.aus(bankkonto, Kontoauswertung.LEER);
+		return BankkontoAntwort.aus(bankkonto, Kontoauswertung.LEER, nutzerId, Map.of());
 	}
 
-	/** @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines} */
+	/**
+	 * @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines}
+	 * @throws KeycloakNichtErreichbarException wie bei {@link Inhabervornamen#anderer}
+	 */
 	@Transactional(readOnly = true)
 	BankkontoDetailsAntwort abrufen(UUID id, UUID nutzerId) {
-		return details(sichtbare.eines(id, nutzerId));
+		return details(sichtbare.eines(id, nutzerId), nutzerId);
 	}
 
 	/**
@@ -133,11 +141,11 @@ class BankkontoService {
 			buchungen.eingegebenenKontostandKorrigieren(id, kontostand);
 			// Schreibt alles, auch die neue Version, und leert den Persistenzkontext: Die Antwort liest neu.
 			repository.buchungsstandErhoehen(id);
-			return details(sichtbare.eines(id, nutzerId));
+			return details(sichtbare.eines(id, nutzerId), nutzerId);
 		}
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		repository.flush();
-		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, inhalt);
+		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, inhalt, nutzerId, Map.of());
 	}
 
 	/**
@@ -171,9 +179,10 @@ class BankkontoService {
 		repository.delete(bankkonto);
 	}
 
-	private BankkontoDetailsAntwort details(Bankkonto bankkonto) {
+	private BankkontoDetailsAntwort details(Bankkonto bankkonto, UUID nutzerId) {
 		Kontoauswertung auswertung = auswertung(bankkonto);
-		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, Kontoinhalt.aus(auswertung));
+		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, Kontoinhalt.aus(auswertung), nutzerId,
+				inhabervornamen.anderer(List.of(bankkonto), nutzerId));
 	}
 
 	private Kontoauswertung auswertung(Bankkonto bankkonto) {
@@ -192,7 +201,11 @@ class BankkontoService {
 		return verstoesse;
 	}
 
-	/** Die sichtbaren Konten je Bank, Banken alphabetisch (FÜ-1), darin die Konten nach Name. */
+	/**
+	 * Die sichtbaren Konten je Bank, Banken alphabetisch (FÜ-1), darin die Konten nach Name.
+	 *
+	 * @throws KeycloakNichtErreichbarException wie bei {@link Inhabervornamen#anderer}
+	 */
 	@Transactional(readOnly = true)
 	List<BankMitBankkontenAntwort> jeBank(UUID nutzerId) {
 		Map<String, List<BankkontoAntwort>> jeBank = new LinkedHashMap<>();
@@ -200,11 +213,12 @@ class BankkontoService {
 		List<Bankkonto> bankkonten = sichtbare.alle(nutzerId);
 		Map<UUID, Kontoauswertung> auswertungen = buchungen.auswerten(bankkonten.stream().map(Bankkonto::getId)
 				.toList());
+		Map<UUID, String> vornamen = inhabervornamen.anderer(bankkonten, nutzerId);
 		for (Bankkonto bankkonto : bankkonten) {
 			Bank bank = bankkonto.bank();
 			banken.putIfAbsent(gruppe(bank), bank);
 			jeBank.computeIfAbsent(gruppe(bank), schluessel -> new ArrayList<>()).add(BankkontoAntwort.aus(bankkonto,
-					auswertungen.getOrDefault(bankkonto.getId(), Kontoauswertung.LEER)));
+					auswertungen.getOrDefault(bankkonto.getId(), Kontoauswertung.LEER), nutzerId, vornamen));
 		}
 		return banken.entrySet().stream()
 				.sorted(Map.Entry.comparingByValue(BANKEN))
