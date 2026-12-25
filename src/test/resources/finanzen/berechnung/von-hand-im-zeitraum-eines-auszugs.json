@@ -1,0 +1,23 @@
+{
+  "beschreibung": "KS-10, BE-5: Eine Buchung von Hand vor dem Stand zählt im Kontostand, nicht im Anfangsbestand und nicht als „+ n Buchungen von Hand“",
+  "bekannterKontostand": { "datum": "2026-12-18", "betrag": "1528.62" },
+  "auszuege": [
+    { "von": "2026-12-01", "bis": "2026-12-18" }
+  ],
+  "buchungen": [
+    { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-03", "betrag": "-1200.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-18", "betrag": "-771.38", "herkunft": "IMPORT" },
+    { "datum": "2026-12-10", "betrag": "-20.00", "herkunft": "VON_HAND" }
+  ],
+  "erwartet": {
+    "kontostand": "1508.62",
+    "stand": "2026-12-18",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2026-11-30", "betrag": "1000.00" },
+    "ersterBuchungstag": "2026-12-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2026-12-01", "bis": "2026-12-18" }
+    ]
+  }
+}

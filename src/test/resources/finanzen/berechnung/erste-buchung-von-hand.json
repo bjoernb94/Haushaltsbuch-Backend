@@ -1,0 +1,16 @@
+{
+  "beschreibung": "BE-6: Der Kontostand vor der ersten Buchung wird zum Anfangsbestand am Tag davor",
+  "bekannterKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
+  "auszuege": [],
+  "buchungen": [
+    { "datum": "2026-12-18", "betrag": "-42.00", "herkunft": "VON_HAND" }
+  ],
+  "erwartet": {
+    "kontostand": "1208.00",
+    "stand": null,
+    "buchungenVonHand": 1,
+    "anfangsbestand": { "datum": "2026-12-17", "betrag": "1250.00" },
+    "ersterBuchungstag": "2026-12-18",
+    "abgedeckteZeitraeume": []
+  }
+}

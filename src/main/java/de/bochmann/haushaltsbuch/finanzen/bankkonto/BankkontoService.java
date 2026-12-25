@@ -2,15 +2,18 @@ package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
 import de.bochmann.haushaltsbuch.finanzen.bank.Bank;
 import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
+import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -58,9 +61,12 @@ class BankkontoService {
 
 	private final BankkontoRepository repository;
 
-	BankkontoService(SichtbareBankkonten sichtbare, BankkontoRepository repository) {
+	private final Buchungsabfrage buchungen;
+
+	BankkontoService(SichtbareBankkonten sichtbare, BankkontoRepository repository, Buchungsabfrage buchungen) {
 		this.sichtbare = sichtbare;
 		this.repository = repository;
+		this.buchungen = buchungen;
 	}
 
 	/**
@@ -76,33 +82,38 @@ class BankkontoService {
 		var bankkonto = new Bankkonto(angaben, nutzerId);
 		pruefen(bankkonto, ibanVergeben, List.of());
 		repository.save(bankkonto);
-		return BankkontoAntwort.aus(bankkonto);
+		return BankkontoAntwort.aus(bankkonto, Kontoauswertung.LEER);
 	}
 
 	/** @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines} */
 	@Transactional(readOnly = true)
 	BankkontoDetailsAntwort abrufen(UUID id, UUID nutzerId) {
-		Bankkonto bankkonto = sichtbare.eines(id, nutzerId);
-		return BankkontoDetailsAntwort.aus(bankkonto, inhalt(bankkonto));
+		return details(sichtbare.eines(id, nutzerId));
 	}
 
 	/**
 	 * Ersetzt alle Angaben mit denselben Prüfungen wie beim Anlegen (KB-1). Eine gesperrte Währung oder IBAN (KB-4,
-	 * KB-8, {@link Kontoinhalt}) darf sich nicht ändern. Inhaber und Sichtbarkeit bleiben (#15).
+	 * KB-8, {@link Kontoinhalt}) darf sich nicht ändern. Inhaber und Sichtbarkeit bleiben (#15). Ein eingegebener
+	 * Kontostand (KB-7) bekommt den neuen Betrag, sein Tag bleibt; das erhöht den Buchungsstand, nicht die Version.
+	 * Die Zeile bleibt gesperrt, damit keine Buchung dazwischen den Kontostand anlegt oder entfernt.
 	 *
 	 * @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines}
 	 * @throws NurFuerInhaberException wie bei {@link SichtbareBankkonten#bearbeitbares}
 	 * @throws KonfliktException wenn {@code version} veraltet ist, also inzwischen jemand anderes geändert hat
-	 * @throws UngueltigeEingabeException wie bei {@link #anlegen} und mit {@value #NICHT_AENDERBAR} an einer gesperrten
-	 *         Angabe, die sich ändern soll
+	 * @throws UngueltigeEingabeException wie bei {@link #anlegen}, mit {@value #NICHT_AENDERBAR} an einer gesperrten
+	 *         Angabe, die sich ändern soll, und an {@code kontostand} ohne eingegebenen Kontostand, mit
+	 *         {@code NotNull} an {@code kontostand}, wenn es einen gibt
 	 */
 	@Transactional
 	BankkontoDetailsAntwort aendern(UUID id, BankkontoAenderung aenderung, UUID nutzerId) {
-		Bankkonto bankkonto = sichtbare.bearbeitbares(id, nutzerId);
+		Bankkonto bankkonto = sichtbare.bearbeitbaresGesperrt(id, nutzerId);
 		bankkonto.versionPruefen(aenderung.version());
-		Kontoinhalt inhalt = inhalt(bankkonto);
+		Kontoauswertung auswertung = auswertung(bankkonto);
+		Kontoinhalt inhalt = Kontoinhalt.aus(auswertung);
 		Bankkontoangaben angaben = angaben(aenderung, nutzerId);
+		BigDecimal kontostand = Dezimalzahlen.wert(aenderung.kontostand());
 		List<Verstoss> gesperrt = gesperrt(bankkonto, angaben, inhalt);
+		gesperrt.addAll(kontostandPruefen(kontostand, auswertung.eingegebenerKontostand(), angaben.waehrung()));
 		// Vor dem Ändern abfragen: Danach schriebe Hibernate die neue IBAN vor der Abfrage, und eine vergebene
 		// verletzte die Eindeutigkeit, statt einen Feldfehler zu ergeben.
 		boolean ibanVergeben = repository.existsByIbanAndIdNot(angaben.iban(), id);
@@ -117,9 +128,33 @@ class BankkontoService {
 					e.getMessage());
 		}
 		pruefen(bankkonto, ibanVergeben, gesperrt);
+		KontostandAm eingegeben = auswertung.eingegebenerKontostand();
+		if (eingegeben != null && kontostand.compareTo(eingegeben.betrag()) != 0) {
+			buchungen.eingegebenenKontostandKorrigieren(id, kontostand);
+			// Schreibt alles, auch die neue Version, und leert den Persistenzkontext: Die Antwort liest neu.
+			repository.buchungsstandErhoehen(id);
+			return details(sichtbare.eines(id, nutzerId));
+		}
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		repository.flush();
-		return BankkontoDetailsAntwort.aus(bankkonto, inhalt);
+		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, inhalt);
+	}
+
+	/**
+	 * {@code kontostand} gibt es genau dann, wenn der Nutzer einen Kontostand eingegeben hat (KB-7); einer aus einem
+	 * Auszug lässt sich nicht korrigieren. Mit höchstens so vielen Nachkommastellen wie die Währung.
+	 */
+	private static List<Verstoss> kontostandPruefen(BigDecimal kontostand, KontostandAm eingegeben,
+			Waehrung waehrung) {
+		List<Verstoss> verstoesse = new ArrayList<>();
+		if (eingegeben == null && kontostand != null) {
+			verstoesse.add(new Verstoss("kontostand", NICHT_AENDERBAR));
+		}
+		else if (eingegeben != null && kontostand == null) {
+			verstoesse.add(new Verstoss("kontostand", "NotNull"));
+		}
+		Nachkommastellen.pruefe("kontostand", kontostand, waehrung, verstoesse);
+		return verstoesse;
 	}
 
 	/**
@@ -136,9 +171,13 @@ class BankkontoService {
 		repository.delete(bankkonto);
 	}
 
-	/** Buchungen und Importe des Kontos; bis es sie gibt, ist jedes leer ({@link Kontoinhalt#LEER}). */
-	private static Kontoinhalt inhalt(Bankkonto bankkonto) {
-		return Kontoinhalt.LEER;
+	private BankkontoDetailsAntwort details(Bankkonto bankkonto) {
+		Kontoauswertung auswertung = auswertung(bankkonto);
+		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, Kontoinhalt.aus(auswertung));
+	}
+
+	private Kontoauswertung auswertung(Bankkonto bankkonto) {
+		return buchungen.auswerten(List.of(bankkonto.getId())).getOrDefault(bankkonto.getId(), Kontoauswertung.LEER);
 	}
 
 	/** Gesperrte Angaben, die sich ändern sollen; die IBAN bereinigt verglichen. */
@@ -158,10 +197,14 @@ class BankkontoService {
 	List<BankMitBankkontenAntwort> jeBank(UUID nutzerId) {
 		Map<String, List<BankkontoAntwort>> jeBank = new LinkedHashMap<>();
 		Map<String, Bank> banken = new LinkedHashMap<>();
-		for (Bankkonto bankkonto : sichtbare.alle(nutzerId)) {
+		List<Bankkonto> bankkonten = sichtbare.alle(nutzerId);
+		Map<UUID, Kontoauswertung> auswertungen = buchungen.auswerten(bankkonten.stream().map(Bankkonto::getId)
+				.toList());
+		for (Bankkonto bankkonto : bankkonten) {
 			Bank bank = bankkonto.bank();
 			banken.putIfAbsent(gruppe(bank), bank);
-			jeBank.computeIfAbsent(gruppe(bank), schluessel -> new ArrayList<>()).add(BankkontoAntwort.aus(bankkonto));
+			jeBank.computeIfAbsent(gruppe(bank), schluessel -> new ArrayList<>()).add(BankkontoAntwort.aus(bankkonto,
+					auswertungen.getOrDefault(bankkonto.getId(), Kontoauswertung.LEER)));
 		}
 		return banken.entrySet().stream()
 				.sorted(Map.Entry.comparingByValue(BANKEN))

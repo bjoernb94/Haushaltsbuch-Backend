@@ -33,7 +33,7 @@ import java.util.UUID;
 @RequestMapping("/api/finanzen/bankkonten")
 class BankkontoController {
 
-	static final String NUR_FUER_INHABER = "NUR_FUER_INHABER";
+	static final String NUR_FUER_INHABER = NurFuerInhaberException.CODE;
 
 	private final BankkontoService service;
 

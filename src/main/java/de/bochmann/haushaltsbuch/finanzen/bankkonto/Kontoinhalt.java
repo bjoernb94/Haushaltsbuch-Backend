@@ -11,11 +11,12 @@ package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 record Kontoinhalt(long anzahlBuchungen, boolean offenerImport, long importe) {
 
 	/**
-	 * Solange es Buchungen und Importe noch nicht gibt, ist jedes Konto leer. Gezählt wird mit
-	 * <a href="https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/320">#320</a> (Buchungen) und
-	 * <a href="https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/322">#322</a> (Importe).
+	 * Solange es Importe noch nicht gibt, zählen nur die Buchungen. Importe zählen mit
+	 * <a href="https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/322">#322</a>.
 	 */
-	static final Kontoinhalt LEER = new Kontoinhalt(0, false, 0);
+	static Kontoinhalt aus(Kontoauswertung auswertung) {
+		return new Kontoinhalt(auswertung.anzahlBuchungen(), false, 0);
+	}
 
 	boolean waehrungAenderbar() {
 		return anzahlBuchungen == 0 && !offenerImport;

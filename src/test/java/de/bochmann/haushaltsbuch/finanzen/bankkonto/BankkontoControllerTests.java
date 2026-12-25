@@ -113,7 +113,9 @@ class BankkontoControllerTests {
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
 				.andExpect(content().json(angelegt.replaceFirst("}$",
-						", \"waehrungAenderbar\": true, \"ibanAenderbar\": true, \"anzahlBuchungen\": 0}"),
+						", \"waehrungAenderbar\": true, \"ibanAenderbar\": true, \"anzahlBuchungen\": 0,"
+								+ " \"buchungsstand\": 0, \"ersterBuchungstag\": null, \"abgedeckteZeitraeume\": [],"
+								+ " \"eingegebenerKontostand\": null}"),
 						JsonCompareMode.STRICT));
 	}
 

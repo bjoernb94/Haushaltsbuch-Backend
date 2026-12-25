@@ -155,7 +155,7 @@ class DatenexportJobTests {
 		Map<String, String> dateien = dateien(mail);
 		assertThat(dateien).containsOnlyKeys("LIESMICH.txt", "profil.csv", "haushalt.csv", "kategorien.csv",
 				"vertraege.csv", "vertrag_preise.csv", "vertrag_einmalkosten.csv", "vertrag_unterbrechungen.csv",
-				"bankkonten.csv");
+				"bankkonten.csv", "buchungen.csv", "bekannte_kontostaende.csv");
 		assertThat(dateien.values()).allSatisfy(inhalt -> assertThat(inhalt).startsWith("\uFEFF"));
 		assertThat(dateien.get("LIESMICH.txt")).contains("Formatversion: 1", "- vertraege.csv: deine Verträge")
 				.doesNotContain("{");

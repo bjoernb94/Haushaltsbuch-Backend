@@ -1,0 +1,21 @@
+{
+  "beschreibung": "Ohne bekannten Kontostand gibt es keinen Anfangsbestand und keine Grenze; der Kontostand ist die Summe",
+  "bekannterKontostand": null,
+  "auszuege": [
+    { "von": "2026-12-01", "bis": "2026-12-18" }
+  ],
+  "buchungen": [
+    { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-19", "betrag": "-0.50", "herkunft": "VON_HAND" }
+  ],
+  "erwartet": {
+    "kontostand": "2499.50",
+    "stand": "2026-12-18",
+    "buchungenVonHand": 1,
+    "anfangsbestand": null,
+    "ersterBuchungstag": null,
+    "abgedeckteZeitraeume": [
+      { "von": "2026-12-01", "bis": "2026-12-18" }
+    ]
+  }
+}

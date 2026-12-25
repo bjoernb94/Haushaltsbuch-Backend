@@ -1,0 +1,14 @@
+{
+  "beschreibung": "Neues Konto: kein Kontostand, kein Stand, keine Grenze für die erste Buchung",
+  "bekannterKontostand": null,
+  "auszuege": [],
+  "buchungen": [],
+  "erwartet": {
+    "kontostand": null,
+    "stand": null,
+    "buchungenVonHand": 0,
+    "anfangsbestand": null,
+    "ersterBuchungstag": null,
+    "abgedeckteZeitraeume": []
+  }
+}

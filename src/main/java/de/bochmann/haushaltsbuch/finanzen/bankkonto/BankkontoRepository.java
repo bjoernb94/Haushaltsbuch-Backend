@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -29,6 +31,19 @@ interface BankkontoRepository extends Repository<Bankkonto, UUID> {
 
 	@Query("select b from Bankkonto b where b.id = :id and " + SICHTBAR)
 	Optional<Bankkonto> findSichtbares(UUID id, UUID nutzerId);
+
+	/** Wie {@link #findSichtbares}, die Zeile gesperrt bis zum Ende der Transaktion. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Bankkonto b where b.id = :id and " + SICHTBAR)
+	Optional<Bankkonto> findSichtbaresGesperrt(UUID id, UUID nutzerId);
+
+	/**
+	 * Ohne die {@code version}, die nur Angaben des Kontos zählt. Schreibt vorher alle Änderungen und leert danach den
+	 * Persistenzkontext: Das geladene Konto hätte sonst den alten Stand.
+	 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update Bankkonto b set b.buchungsstand = b.buchungsstand + 1 where b.id = :id")
+	int buchungsstandErhoehen(UUID id);
 
 	/** Namen der anderen Banken, die in sichtbaren Konten vorkommen. */
 	@Query("select distinct b.bankName from Bankkonto b where b.bankName is not null and " + SICHTBAR)

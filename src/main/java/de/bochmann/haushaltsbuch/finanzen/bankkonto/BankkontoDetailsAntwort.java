@@ -1,19 +1,21 @@
 package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
+import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Ein einzelnes Bankkonto für Kontoseite und „Konto bearbeiten“: alle Felder der {@link BankkontoAntwort}, dazu was
- * nur hier gebraucht wird ({@code waehrungAenderbar}, {@code ibanAenderbar}, {@code anzahlBuchungen}). Ein eigenes
- * Schema, damit die Liste diese Zählungen nicht je Konto braucht; die Feldliste muss am Anfang mit
- * {@link BankkontoAntwort} übereinstimmen. Bedeutung der Felder: {@code docs/api/finanzen.md}, Abschnitt „Bankkonto
- * abrufen“.
+ * Ein einzelnes Bankkonto für Kontoseite, „Buchung erfassen“ und „Konto bearbeiten“: alle Felder der
+ * {@link BankkontoAntwort}, dazu was nur hier gebraucht wird. Ein eigenes Schema, damit die Liste diese Angaben nicht
+ * je Konto braucht; die Feldliste muss am Anfang mit {@link BankkontoAntwort} übereinstimmen. Bedeutung der Felder:
+ * {@code docs/api/finanzen.md}, Abschnitt „Bankkonto abrufen“.
  */
 record BankkontoDetailsAntwort(
 		UUID id,
@@ -31,14 +33,24 @@ record BankkontoDetailsAntwort(
 		int buchungenVonHand,
 		boolean waehrungAenderbar,
 		boolean ibanAenderbar,
-		long anzahlBuchungen) {
+		long anzahlBuchungen,
+		long buchungsstand,
+		@Nullable LocalDate ersterBuchungstag,
+		List<AbgedeckterZeitraumAntwort> abgedeckteZeitraeume,
+		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand) {
 
-	static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoinhalt inhalt) {
-		var konto = BankkontoAntwort.aus(bankkonto);
+	static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Kontoinhalt inhalt) {
+		var konto = BankkontoAntwort.aus(bankkonto, auswertung);
+		KontostandAm eingegeben = auswertung.eingegebenerKontostand();
+		var eingegebenerKontostand = eingegeben == null ? null : new EingegebenerKontostandAntwort(eingegeben.datum(),
+				Geld.fuerAusgabe(eingegeben.betrag(), bankkonto.getWaehrung().nachkommastellen()));
 		return new BankkontoDetailsAntwort(konto.id(), konto.version(), konto.bank(), konto.name(), konto.kontotyp(),
 				konto.waehrung(), konto.iban(), konto.zinssatz(), konto.inhaberId(), konto.sichtbarFuerHaushalt(),
 				konto.kontostand(), konto.stand(), konto.buchungenVonHand(), inhalt.waehrungAenderbar(),
-				inhalt.ibanAenderbar(), inhalt.anzahlBuchungen());
+				inhalt.ibanAenderbar(), inhalt.anzahlBuchungen(), bankkonto.getBuchungsstand(),
+				auswertung.werte().ersterBuchungstag(),
+				auswertung.werte().abgedeckteZeitraeume().stream().map(AbgedeckterZeitraumAntwort::aus).toList(),
+				eingegebenerKontostand);
 	}
 
 }

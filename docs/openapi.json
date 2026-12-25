@@ -586,6 +586,816 @@
         "tags" : [ "Finanzen" ]
       }
     },
+    "/api/finanzen/bankkonten/{bankkontoId}/buchungen" : {
+      "post" : {
+        "operationId" : "buchungAnlegen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bankkontoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuchungAnfrage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuchungAntwort"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
+    "/api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}" : {
+      "delete" : {
+        "operationId" : "buchungLoeschen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bankkontoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "AUS_KONTOAUSZUG", "KONFLIKT" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: AUS_KONTOAUSZUG, KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      },
+      "put" : {
+        "operationId" : "buchungAendern",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bankkontoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BuchungAenderung"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuchungAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KONFLIKT" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
+    "/api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}/loeschvorschau" : {
+      "get" : {
+        "operationId" : "buchungLoeschvorschau",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bankkontoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BuchungLoeschvorschauAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "AUS_KONTOAUSZUG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: AUS_KONTOAUSZUG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
     "/api/finanzen/bankkonten/{id}" : {
       "delete" : {
         "operationId" : "bankkontoLoeschen",
@@ -4428,6 +5238,20 @@
       }
     },
     "schemas" : {
+      "AbgedeckterZeitraumAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "bis" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "von" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "bis", "von" ]
+      },
       "AnmeldungAnfrage" : {
         "type" : "object",
         "properties" : {
@@ -4544,6 +5368,22 @@
             }, {
               "code" : "NotNull",
               "parameter" : { }
+            } ]
+          },
+          "kontostand" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
+            "x-regeln" : [ {
+              "code" : "Dezimalzahl",
+              "parameter" : {
+                "muster" : "^-?[0-9]+(\\.[0-9]+)?$"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
             } ]
           },
           "kontotyp" : {
@@ -4767,6 +5607,12 @@
       "BankkontoDetailsAntwort" : {
         "type" : "object",
         "properties" : {
+          "abgedeckteZeitraeume" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AbgedeckterZeitraumAntwort"
+            }
+          },
           "anzahlBuchungen" : {
             "type" : "integer",
             "format" : "int64"
@@ -4777,6 +5623,21 @@
           "buchungenVonHand" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "buchungsstand" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "eingegebenerKontostand" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/EingegebenerKontostandAntwort"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "ersterBuchungstag" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
           },
           "iban" : {
             "type" : "string"
@@ -4827,7 +5688,7 @@
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           }
         },
-        "required" : [ "anzahlBuchungen", "bank", "buchungenVonHand", "iban", "ibanAenderbar", "id", "inhaberId", "kontostand", "kontotyp", "name", "sichtbarFuerHaushalt", "stand", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
+        "required" : [ "abgedeckteZeitraeume", "anzahlBuchungen", "bank", "buchungenVonHand", "buchungsstand", "eingegebenerKontostand", "ersterBuchungstag", "iban", "ibanAenderbar", "id", "inhaberId", "kontostand", "kontotyp", "name", "sichtbarFuerHaushalt", "stand", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
       },
       "Betrag" : {
         "type" : "object",
@@ -4841,6 +5702,262 @@
           }
         },
         "required" : [ "waehrung", "wert" ]
+      },
+      "BuchungAenderung" : {
+        "type" : "object",
+        "properties" : {
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
+            "x-regeln" : [ {
+              "code" : "Dezimalzahl",
+              "parameter" : {
+                "muster" : "^-?[0-9]+(\\.[0-9]+)?$"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "OhneVorzeichen",
+              "parameter" : { }
+            }, {
+              "code" : "Positive",
+              "parameter" : { }
+            } ]
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 200,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
+          },
+          "richtung" : {
+            "$ref" : "#/components/schemas/Buchungsrichtung",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 500
+              }
+            } ]
+          }
+        },
+        "required" : [ "betrag", "datum", "richtung", "version" ]
+      },
+      "BuchungAnfrage" : {
+        "type" : "object",
+        "properties" : {
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
+            "x-regeln" : [ {
+              "code" : "Dezimalzahl",
+              "parameter" : {
+                "muster" : "^-?[0-9]+(\\.[0-9]+)?$"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "OhneVorzeichen",
+              "parameter" : { }
+            }, {
+              "code" : "Positive",
+              "parameter" : { }
+            } ]
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date",
+            "pattern" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "x-regeln" : [ {
+              "code" : "Datum",
+              "parameter" : {
+                "muster" : "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              }
+            }, {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PlausiblesDatum",
+              "parameter" : {
+                "bis" : "2199-12-31",
+                "von" : "1900-01-01"
+              }
+            } ]
+          },
+          "kontostandDavor" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
+            "x-regeln" : [ {
+              "code" : "Dezimalzahl",
+              "parameter" : {
+                "muster" : "^-?[0-9]+(\\.[0-9]+)?$"
+              }
+            }, {
+              "code" : "Digits",
+              "parameter" : {
+                "fraction" : 2,
+                "integer" : 17
+              }
+            } ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 200
+              }
+            } ]
+          },
+          "richtung" : {
+            "$ref" : "#/components/schemas/Buchungsrichtung",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 500
+              }
+            } ]
+          }
+        },
+        "required" : [ "betrag", "datum", "name", "richtung" ]
+      },
+      "BuchungAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "bankkontoId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "betragMitVorzeichen" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "herkunft" : {
+            "$ref" : "#/components/schemas/Buchungsherkunft"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nameLautBank" : {
+            "type" : [ "string", "null" ]
+          },
+          "richtung" : {
+            "$ref" : "#/components/schemas/Buchungsrichtung"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "bankkontoId", "betrag", "betragMitVorzeichen", "datum", "herkunft", "id", "name", "nameLautBank", "richtung", "version", "verwendungszweck" ]
+      },
+      "BuchungLoeschvorschauAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "kontostandNachher" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Betrag"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kontostandVorher" : {
+            "$ref" : "#/components/schemas/Betrag"
+          }
+        },
+        "required" : [ "kontostandNachher", "kontostandVorher" ]
+      },
+      "Buchungsherkunft" : {
+        "type" : "string",
+        "enum" : [ "IMPORT", "VON_HAND", "ANFANGSBESTAND", "AUSGLEICH" ]
+      },
+      "Buchungsrichtung" : {
+        "type" : "string",
+        "enum" : [ "AUSGABE", "EINNAHME" ]
       },
       "Dateiformat" : {
         "type" : "string",
@@ -4862,6 +5979,20 @@
           }
         },
         "required" : [ "angefordertAm", "erneutMoeglichAb", "status" ]
+      },
+      "EingegebenerKontostandAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "betrag", "datum" ]
       },
       "Erhoehungsrhythmus" : {
         "type" : "string",

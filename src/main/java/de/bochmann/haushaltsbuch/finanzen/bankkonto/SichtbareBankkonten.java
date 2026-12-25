@@ -30,8 +30,7 @@ class SichtbareBankkonten {
 	 *         Konto eines anderen Mitglieds ist; das ist bewusst nicht zu unterscheiden
 	 */
 	Bankkonto eines(UUID id, UUID nutzerId) {
-		return repository.findSichtbares(id, nutzerId)
-				.orElseThrow(() -> new NichtGefundenException("Bank account %s not found.".formatted(id)));
+		return repository.findSichtbares(id, nutzerId).orElseThrow(() -> nichtGefunden(id));
 	}
 
 	/**
@@ -42,11 +41,27 @@ class SichtbareBankkonten {
 	 *         (HR-3)
 	 */
 	Bankkonto bearbeitbares(UUID id, UUID nutzerId) {
-		Bankkonto bankkonto = eines(id, nutzerId);
+		return nurFuerInhaber(eines(id, nutzerId), nutzerId);
+	}
+
+	/**
+	 * Wie {@link #bearbeitbares}, die Zeile gesperrt bis zum Ende der Transaktion: Wer Buchungen oder den bekannten
+	 * Kontostand ändert, wartet auf den anderen.
+	 */
+	Bankkonto bearbeitbaresGesperrt(UUID id, UUID nutzerId) {
+		return nurFuerInhaber(repository.findSichtbaresGesperrt(id, nutzerId).orElseThrow(() -> nichtGefunden(id)),
+				nutzerId);
+	}
+
+	private static Bankkonto nurFuerInhaber(Bankkonto bankkonto, UUID nutzerId) {
 		if (bankkonto.getInhaber() != null && !bankkonto.getInhaber().equals(nutzerId)) {
-			throw new NurFuerInhaberException("Bank account %s belongs to another member.".formatted(id));
+			throw new NurFuerInhaberException("Bank account %s belongs to another member.".formatted(bankkonto.getId()));
 		}
 		return bankkonto;
+	}
+
+	private static NichtGefundenException nichtGefunden(UUID id) {
+		return new NichtGefundenException("Bank account %s not found.".formatted(id));
 	}
 
 	/** Namen der anderen Banken (nicht im Katalog) in den sichtbaren Konten, je Schreibweise einmal. */

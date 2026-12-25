@@ -1,0 +1,17 @@
+{
+  "beschreibung": "KB-7: Wird die erste Buchung später datiert, bleibt der Tag des eingegebenen Kontostands",
+  "bekannterKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
+  "auszuege": [],
+  "buchungen": [
+    { "datum": "2026-12-20", "betrag": "-42.00", "herkunft": "VON_HAND" },
+    { "datum": "2026-12-19", "betrag": "100.00", "herkunft": "VON_HAND" }
+  ],
+  "erwartet": {
+    "kontostand": "1308.00",
+    "stand": null,
+    "buchungenVonHand": 2,
+    "anfangsbestand": { "datum": "2026-12-17", "betrag": "1250.00" },
+    "ersterBuchungstag": "2026-12-18",
+    "abgedeckteZeitraeume": []
+  }
+}

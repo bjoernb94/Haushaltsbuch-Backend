@@ -835,7 +835,7 @@ Konten nicht.
 
 | Konto | Komponenten | Verträge | Bankkonten |
 |---|---|---|---|
-| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und mit IBANs anderer Länder |
+| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und mit IBANs anderer Länder; im ING-Haushaltskonto drei Buchungen von Hand, die übrigen ohne Buchungen |
 | `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine | – |
 | `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist | – |
 | `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann | – |
