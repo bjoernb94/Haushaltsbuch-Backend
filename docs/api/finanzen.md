@@ -5,7 +5,7 @@ Datenformate, Methoden und `version`), steht in der [API](../api.md).
 
 Komponente `FINANZUEBERSICHT`. Datumsangaben und Beträge im Format aus
 [Geldbeträge und Datum](../api.md#geldbeträge-und-datum). Die Fachbegriffe und ihre Namen in Code, API und Datenbank
-stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, BE-…, BU-…, KB-…) stammen aus
+stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, KO-…, BE-…, BU-…, KB-…) stammen aus
 der [Spec der Finanzübersicht](https://claude.ai/artifact/LfNRm15WWtE31wg5cuLRfj).
 
 ## Fehlercodes
@@ -271,9 +271,8 @@ Kontostand bleibt (KS-4). Ausgleiche zwischen Auszügen kommen mit der Import-Vo
 ## Buchungen
 
 Unter `/api/finanzen/bankkonten/{id}/buchungen` eines Kontos, das der Nutzer sieht; ändern darf er sie wie das Konto
-selbst ([Sichtbarkeit](#sichtbarkeit)). Jede Änderung erhöht den `buchungsstand` des Kontos, nicht seine `version`.
-Gelesen werden die Buchungen mit [#321](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/321). Konto
-unbekannt, in einem anderen Haushalt oder privat eines anderen Mitglieds, ebenso eine Buchung eines anderen Kontos:
+selbst ([Sichtbarkeit](#sichtbarkeit)), lesen jeder, der das Konto sieht. Jede Änderung erhöht den `buchungsstand`
+des Kontos, nicht seine `version`. Konto unbekannt, in einem anderen Haushalt oder privat eines anderen Mitglieds, ebenso eine Buchung eines anderen Kontos:
 **404** `NICHT_GEFUNDEN`.
 
 Was sich an einer Buchung ändern lässt (BU-1 bis BU-6):
@@ -283,7 +282,115 @@ Was sich an einer Buchung ändern lässt (BU-1 bis BU-6):
 | `VON_HAND` | ja | ja | ja |
 | `IMPORT` (aus einem Kontoauszug) | ja | nein | nein |
 
-Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich ansprechen lassen.
+Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich ansprechen lassen; sie stehen nur in der
+[Liste](#buchungen-auflisten).
+
+### Buchungen auflisten
+
+`GET /api/finanzen/bankkonten/{id}/buchungen` liefert die Buchungen nach Monaten, neueste zuerst (KO-2), mit
+Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
+
+```json
+{
+  "waehrung": "EUR",
+  "monate": [
+    {
+      "monat": "2026-12",
+      "summe": "-62.00",
+      "buchungen": [
+        {
+          "id": "6c3e2a51-0f0e-4d6b-9b6e-1d2c3b4a5f60",
+          "version": 0,
+          "herkunft": "VON_HAND",
+          "kennzeichen": "VON_HAND_ERFASST",
+          "richtung": "AUSGABE",
+          "betrag": "42.00",
+          "betragMitVorzeichen": "-42.00",
+          "datum": "2026-12-18",
+          "name": "Konzertkarten",
+          "nameLautBank": null,
+          "verwendungszweck": null,
+          "nameAenderbar": true,
+          "angabenAenderbar": true,
+          "loeschbar": true,
+          "berechnung": null
+        }
+      ]
+    }
+  ],
+  "naechsterMonat": "2026-09"
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `waehrung` | Währung des Kontos, gilt für alle Beträge der Liste |
+| `monate[].monat` | `JJJJ-MM`; Monate ohne Buchung fehlen |
+| `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7) |
+| `monate[].buchungen` | neueste zuerst, bei gleichem Tag die zuletzt angelegte; Anfangsbestand und Ausgleich nach den gespeicherten ihres Tages |
+| `naechsterMonat` | `monat` für die nächste Seite; `null` auf der letzten und bei einer Suche |
+
+Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
+
+| Feld | Bedeutung |
+|---|---|
+| `id`, `version` | `null` bei Anfangsbestand und Ausgleich |
+| `herkunft` | `VON_HAND`, `IMPORT`, `ANFANGSBESTAND` oder `AUSGLEICH` |
+| `kennzeichen` | Label an der Buchung (KO-4): `VON_HAND_ERFASST` (von Hand, an einem Tag ohne Kontoauszug, z.&nbsp;B. nach dem letzten), `NOCH_NICHT_IM_AUSZUG` (von Hand, an einem Tag, den ein Auszug abdeckt, ohne darin zu stehen), `AUTOMATISCH_BERECHNET` (Anfangsbestand und Ausgleich); `null` bei `IMPORT` |
+| `richtung` | `null` bei Anfangsbestand und Ausgleich: Sie sind keine Ein- oder Ausgabe, die SPA zeigt den Betrag ohne deren Farbe |
+| `name` | `null` bei Anfangsbestand und Ausgleich; den Namen setzt die SPA („Anfangsbestand“, „Ausgleich Februar 2023“) |
+| `nameAenderbar`, `angabenAenderbar`, `loeschbar` | was sich ändern lässt (Tabelle oben, BU-6): `angabenAenderbar` sind Richtung, Betrag, Datum und Verwendungszweck |
+| `berechnung` | nur bei Anfangsbestand und Ausgleich: die Werte für den Info-Knopf, siehe [Berechnete Buchungen](#berechnete-buchungen); sonst `null` |
+
+**Blättern** ([ADR 0047](../entscheidungen/0047-buchungen-nach-monaten-blaettern.md)): Eine Seite besteht aus ganzen
+Monaten. Sie sammelt Monate, bis mindestens 50 Buchungen zusammen sind (Anfangsbestand und Ausgleich zählen nicht),
+damit jede Summe den ganzen Monat enthält; ein Monat mit mehr kommt ganz. Ohne Parameter beginnt sie mit dem neuesten
+Monat, mit `?monat=2026-09` (`naechsterMonat` der vorigen Seite) mit diesem; hat er keine Buchung, mit dem nächstälteren.
+Ohne Buchungen ist `monate` leer. Die SPA zeigt „Ältere Buchungen anzeigen“, solange `naechsterMonat` nicht `null` ist.
+
+**Suche** (KO-5) mit den Parametern `suche`, `betrag` und `datum`; eine Buchung ist ein Treffer, wenn eine davon
+passt. Die SPA übersetzt die Eingabe des Nutzers in diese Formen, das Backend wertet das Format des Nutzers nicht aus
+([ADR 0036](../entscheidungen/0036-sprache-und-format-am-nutzer.md)); aus „42“ macht sie z.&nbsp;B.
+`?suche=42&betrag=42`, aus „18.12.2026“ `?suche=18.12.2026&datum=2026-12-18`.
+
+| Parameter | Treffer |
+|---|---|
+| `suche` | der Text irgendwo in `name`, `nameLautBank` oder `verwendungszweck` (BU-5), Groß- und Kleinschreibung egal |
+| `betrag` | Anfang des Betrags ohne Vorzeichen, geschrieben mit Punkt und zwei Nachkommastellen (`420.00`): `42` findet 42,00, 42,50, 420,00 und 4.250,00, `42.` und `42.5` nur Beträge mit 42 vor dem Komma. Form: Ziffern, danach höchstens ein Punkt mit bis zu zwei Ziffern; kein Vorzeichen, kein Tausenderpunkt |
+| `datum` | Anfang des Datums `JJJJ-MM-TT`: `2026` das Jahr, `2026-12` den Monat, `2026-1` Oktober bis Dezember, `2026-12-18` den Tag. Form: das Jahr, danach Teile von Monat und Tag |
+
+Anfangsbestand und Ausgleich haben keinen Text und werden nur über `betrag` und `datum` gefunden. Bei einer Suche
+kommen alle Treffer auf einmal, `monat` gilt nicht, und die Summen beziehen sich nur auf die Treffer. Leere Parameter
+zählen nicht; ohne jeden wird geblättert. Ein Wert in anderer Form, auch `monat`: **400** `ANFRAGE_UNGUELTIG`.
+
+### Berechnete Buchungen
+
+`berechnung` an Anfangsbestand und Ausgleich (Schema `BerechneteBuchungAntwort`) liefert die Werte für den Info-Knopf am
+Label „automatisch berechnet“ (BU-6), keine fertigen Texte; Datum und Betrag stehen an der Buchung selbst.
+
+```json
+{
+  "grund": "FEHLENDE_AUSZUEGE",
+  "fehltVon": "2026-11-01",
+  "fehltBis": "2026-11-30",
+  "saldoDavor": "770.00",
+  "saldoDanach": "650.00",
+  "datei": null
+}
+```
+
+| `grund` | bei | gesetzte Felder |
+|---|---|---|
+| `EINGEGEBENER_KONTOSTAND` | Anfangsbestand: aus dem Kontostand, den der Nutzer eingegeben hat (KS-3) | – |
+| `EINGEGEBENER_KONTOSTAND` | Ausgleich: Unterschied zum eingegebenen Kontostand (KS-13) | `fehltVon`, `fehltBis` |
+| `AELTESTER_AUSZUG` | Anfangsbestand: aus dem Anfangssaldo des ältesten Auszugs (KS-2) | `datei` |
+| `FEHLENDE_AUSZUEGE` | Ausgleich: Lücke zwischen zwei Auszügen (KS-5) | `fehltVon`, `fehltBis`, `saldoDavor` (Endsaldo davor), `saldoDanach` (Anfangssaldo danach) |
+| `UNVOLLSTAENDIGER_AUSZUG` | Ausgleich: Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16) | `datei` |
+
+Nicht gesetzte Felder sind `null`; Beträge in der Währung des Kontos. Ausgleiche berechnet das Backend ab
+[#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323), Dateien gibt es mit dem Import
+([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis dahin kommt nur der Anfangsbestand mit
+`EINGEGEBENER_KONTOSTAND` vor.
 
 ### Buchung
 
@@ -307,7 +414,7 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
 
 | Feld | Bedeutung |
 |---|---|
-| `herkunft` | `VON_HAND` oder `IMPORT` (aus einem Kontoauszug); `ANFANGSBESTAND` und `AUSGLEICH` kommen nur in der Liste vor ([#321](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/321)) |
+| `herkunft` | `VON_HAND` oder `IMPORT` (aus einem Kontoauszug); `ANFANGSBESTAND` und `AUSGLEICH` kommen nur in der [Liste](#buchungen-auflisten) vor |
 | `richtung` | `AUSGABE` oder `EINNAHME` |
 | `betrag` | ohne Vorzeichen, in der Währung des Kontos mit ihren Nachkommastellen |
 | `betragMitVorzeichen` | wie er im Kontostand zählt: Ausgaben negativ |

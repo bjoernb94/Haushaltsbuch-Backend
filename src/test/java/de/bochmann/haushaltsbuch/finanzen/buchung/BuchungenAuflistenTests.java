@@ -1,0 +1,475 @@
+package de.bochmann.haushaltsbuch.finanzen.buchung;
+
+import com.jayway.jsonpath.JsonPath;
+import de.bochmann.haushaltsbuch.IntegrationTest;
+import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.finanzen.Testibans;
+import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.shared.Komponente;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Buchungen eines Kontos nach Monaten lesen und durchsuchen (KO-2 bis KO-5). */
+@IntegrationTest
+class BuchungenAuflistenTests {
+
+	private static final AtomicLong KONTONUMMERN = new AtomicLong(1_000);
+
+	/** Wie das {@code Clock}-Bean, das in Tests die echte Zeit hat. */
+	private static final LocalDate HEUTE = LocalDate.now(ZoneId.of("Europe/Berlin"));
+
+	private static final YearMonth DIESER_MONAT = YearMonth.from(HEUTE);
+
+	@Autowired
+	private MockMvc mockMvc;
+
+	@Autowired
+	private HaushaltService haushaltService;
+
+	@Autowired
+	private JdbcClient jdbc;
+
+	private TestHaushalt haushalt;
+
+	@BeforeEach
+	void haushalt() {
+		haushalt = TestHaushalt.anlegen(haushaltService, Komponente.FINANZUEBERSICHT);
+	}
+
+	// --- Hilfen ---
+
+	private String konto(TestHaushalt als) throws Exception {
+		String body = """
+				{"bankSchluessel": "ING", "bankName": null, "name": "Haushaltskonto", "kontotyp": "GIROKONTO",
+				 "waehrung": "EUR", "iban": "%s", "zinssatz": null}
+				""".formatted(Testibans.deutsch(Testibans.ING, KONTONUMMERN.getAndIncrement()));
+		String antwort = mockMvc.perform(post("/api/finanzen/bankkonten").with(csrf()).with(als.anmeldung())
+						.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.read(antwort, "$.id");
+	}
+
+	private String konto() throws Exception {
+		return konto(haushalt);
+	}
+
+	/** Eine Buchung von Hand; {@code kontostandDavor} nur bei der ersten. */
+	private String vonHand(String kontoId, String richtung, String betrag, LocalDate datum, String name,
+			String verwendungszweck, String kontostandDavor) throws Exception {
+		String body = """
+				{"richtung": "%s", "betrag": "%s", "datum": "%s", "name": "%s", "verwendungszweck": %s,
+				 "kontostandDavor": %s}
+				""".formatted(richtung, betrag, datum, name,
+				verwendungszweck == null ? "null" : "\"" + verwendungszweck + "\"",
+				kontostandDavor == null ? "null" : "\"" + kontostandDavor + "\"");
+		String antwort = mockMvc.perform(post("/api/finanzen/bankkonten/{id}/buchungen", kontoId).with(csrf())
+						.with(haushalt.anmeldung()).contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.read(antwort, "$.id");
+	}
+
+	/** Wie der Import (#325) sie anlegen wird: aus einem Kontoauszug, mit dem Namen laut Bank. */
+	private String importiert(String kontoId, String betrag, LocalDate datum, String nameLautBank,
+			String verwendungszweck) {
+		UUID id = UUID.randomUUID();
+		jdbc.sql("""
+				INSERT INTO buchung (id, haushalt_id, bankkonto_id, datum, betrag, name_laut_bank, verwendungszweck,
+				    herkunft, version, angelegt_am, geaendert_am)
+				VALUES (?, ?, ?, ?, ?, ?, ?, 'IMPORT', 0, now(), now())""")
+				.params(id, haushalt.haushaltId(), UUID.fromString(kontoId), datum, new BigDecimal(betrag),
+						nameLautBank, verwendungszweck)
+				.update();
+		return id.toString();
+	}
+
+	/** {@code anzahl} importierte Buchungen über je −1,00 im Monat. */
+	private void importiert(String kontoId, YearMonth monat, int anzahl) {
+		for (int i = 0; i < anzahl; i++) {
+			importiert(kontoId, "-1", monat.atDay(1 + i % monat.lengthOfMonth()), "Bäckerei", null);
+		}
+	}
+
+	private ResultActions auflisten(TestHaushalt als, String kontoId, String... parameter) throws Exception {
+		MockHttpServletRequestBuilder anfrage = get("/api/finanzen/bankkonten/{id}/buchungen", kontoId)
+				.with(als.anmeldung());
+		for (int i = 0; i < parameter.length; i += 2) {
+			anfrage.param(parameter[i], parameter[i + 1]);
+		}
+		return mockMvc.perform(anfrage);
+	}
+
+	private ResultActions auflisten(String kontoId, String... parameter) throws Exception {
+		return auflisten(haushalt, kontoId, parameter).andExpect(status().isOk());
+	}
+
+	/** Die Namen aller Buchungen der Antwort in ihrer Reihenfolge, Anfangsbestand als {@code null}. */
+	private List<String> namen(ResultActions antwort) throws Exception {
+		return JsonPath.read(antwort.andReturn().getResponse().getContentAsString(), "$.monate[*].buchungen[*].name");
+	}
+
+	// --- Liste ---
+
+	@Test
+	void ohneBuchungenLeer() throws Exception {
+		auflisten(konto())
+				.andExpect(jsonPath("$.waehrung").value("EUR"))
+				.andExpect(jsonPath("$.monate", hasSize(0)))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+	}
+
+	/**
+	 * KO-2 bis KO-4: nach Monaten, neueste zuerst, mit Summe ab zwei Buchungen; der Anfangsbestand ist gekennzeichnet,
+	 * nicht änderbar und zählt nicht in der Summe.
+	 */
+	@Test
+	void nachMonatenMitSummeUndAnfangsbestand() throws Exception {
+		String kontoId = konto();
+		YearMonth vorvorigerMonat = DIESER_MONAT.minusMonths(2);
+		YearMonth vorigerMonat = DIESER_MONAT.minusMonths(1);
+		LocalDate erster = vorvorigerMonat.atDay(10);
+		String id = vonHand(kontoId, "AUSGABE", "42", erster, "Konzertkarten", "Reihe 3", "1250");
+		vonHand(kontoId, "EINNAHME", "100.5", vorigerMonat.atDay(3), "Erstattung", null, null);
+		vonHand(kontoId, "AUSGABE", "20", vorigerMonat.atDay(20), "Tanken", null, null);
+
+		ResultActions antwort = auflisten(kontoId)
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty())
+				.andExpect(jsonPath("$.monate", hasSize(2)))
+				.andExpect(jsonPath("$.monate[0].monat").value(vorigerMonat.toString()))
+				.andExpect(jsonPath("$.monate[0].summe").value("80.50"))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].name").value("Tanken"))
+				.andExpect(jsonPath("$.monate[0].buchungen[1].name").value("Erstattung"))
+				.andExpect(jsonPath("$.monate[0].buchungen[1].richtung").value("EINNAHME"))
+				.andExpect(jsonPath("$.monate[0].buchungen[1].betragMitVorzeichen").value("100.50"))
+				// Eine Buchung und der Anfangsbestand: keine Summe.
+				.andExpect(jsonPath("$.monate[1].monat").value(vorvorigerMonat.toString()))
+				.andExpect(jsonPath("$.monate[1].summe").isEmpty())
+				.andExpect(jsonPath("$.monate[1].buchungen", hasSize(2)))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].id").value(id))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].version").value(0))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].herkunft").value("VON_HAND"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].kennzeichen").value("VON_HAND_ERFASST"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].richtung").value("AUSGABE"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].betrag").value("42.00"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].betragMitVorzeichen").value("-42.00"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].datum").value(erster.toString()))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].name").value("Konzertkarten"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].nameLautBank").isEmpty())
+				.andExpect(jsonPath("$.monate[1].buchungen[0].verwendungszweck").value("Reihe 3"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].nameAenderbar").value(true))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].angabenAenderbar").value(true))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].loeschbar").value(true))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].berechnung").isEmpty());
+		String anfangsbestand = "$.monate[1].buchungen[1].";
+		antwort.andExpect(jsonPath(anfangsbestand + "id").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "version").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "herkunft").value("ANFANGSBESTAND"))
+				.andExpect(jsonPath(anfangsbestand + "kennzeichen").value("AUTOMATISCH_BERECHNET"))
+				.andExpect(jsonPath(anfangsbestand + "richtung").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "betrag").value("1250.00"))
+				.andExpect(jsonPath(anfangsbestand + "betragMitVorzeichen").value("1250.00"))
+				.andExpect(jsonPath(anfangsbestand + "datum").value(erster.minusDays(1).toString()))
+				.andExpect(jsonPath(anfangsbestand + "name").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "nameAenderbar").value(false))
+				.andExpect(jsonPath(anfangsbestand + "angabenAenderbar").value(false))
+				.andExpect(jsonPath(anfangsbestand + "loeschbar").value(false))
+				.andExpect(jsonPath(anfangsbestand + "berechnung.grund").value("EINGEGEBENER_KONTOSTAND"))
+				.andExpect(jsonPath(anfangsbestand + "berechnung.fehltVon").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "berechnung.fehltBis").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "berechnung.saldoDavor").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "berechnung.saldoDanach").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "berechnung.datei").isEmpty());
+	}
+
+	/** Liegt die erste Buchung am Monatsersten, steht der Anfangsbestand allein im Vormonat. */
+	@Test
+	void anfangsbestandAllein() throws Exception {
+		String kontoId = konto();
+		YearMonth monat = DIESER_MONAT.minusMonths(1);
+		vonHand(kontoId, "AUSGABE", "42", monat.atDay(1), "Konzertkarten", null, "-82.80");
+
+		auflisten(kontoId)
+				.andExpect(jsonPath("$.monate", hasSize(2)))
+				.andExpect(jsonPath("$.monate[1].monat").value(monat.minusMonths(1).toString()))
+				.andExpect(jsonPath("$.monate[1].summe").isEmpty())
+				.andExpect(jsonPath("$.monate[1].buchungen[0].herkunft").value("ANFANGSBESTAND"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].betrag").value("82.80"))
+				.andExpect(jsonPath("$.monate[1].buchungen[0].betragMitVorzeichen").value("-82.80"));
+	}
+
+	/** BU-4, BU-5: Aus einem Auszug ist nur der Name änderbar, ohne Kennzeichen; ohne Saldo kein Anfangsbestand. */
+	@Test
+	void importierteBuchung() throws Exception {
+		String kontoId = konto();
+		String id = importiert(kontoId, "-12.5", HEUTE, "REWE SAGT DANKE", "Karte 1234");
+
+		auflisten(kontoId)
+				.andExpect(jsonPath("$.monate", hasSize(1)))
+				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(1)))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].id").value(id))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].herkunft").value("IMPORT"))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].kennzeichen").isEmpty())
+				.andExpect(jsonPath("$.monate[0].buchungen[0].name").value("REWE SAGT DANKE"))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].nameLautBank").value("REWE SAGT DANKE"))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].nameAenderbar").value(true))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].angabenAenderbar").value(false))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].loeschbar").value(false));
+	}
+
+	/** Bei gleichem Tag kommt die zuletzt angelegte zuerst. */
+	@Test
+	void gleicherTagZuletztAngelegteZuerst() throws Exception {
+		String kontoId = konto();
+		vonHand(kontoId, "AUSGABE", "1", HEUTE, "Erste", null, "0");
+		vonHand(kontoId, "AUSGABE", "2", HEUTE, "Zweite", null, null);
+		vonHand(kontoId, "AUSGABE", "3", HEUTE, "Dritte", null, null);
+
+		assertNamen(auflisten(kontoId), "Dritte", "Zweite", "Erste", null);
+	}
+
+	// --- Blättern ---
+
+	/**
+	 * Eine Seite sammelt ganze Monate, bis 50 Buchungen zusammen sind, und überspringt Monate ohne Buchungen; die
+	 * Summen gelten für den ganzen Monat.
+	 */
+	@Test
+	void blaettertNachGanzenMonaten() throws Exception {
+		String kontoId = konto();
+		YearMonth neuester = DIESER_MONAT.minusMonths(1);
+		importiert(kontoId, neuester, 30);
+		importiert(kontoId, neuester.minusMonths(2), 30);
+		importiert(kontoId, neuester.minusMonths(3), 1);
+		importiert(kontoId, neuester.minusMonths(6), 5);
+
+		auflisten(kontoId)
+				.andExpect(jsonPath("$.monate[*].monat", contains(neuester.toString(),
+						neuester.minusMonths(2).toString())))
+				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(30)))
+				.andExpect(jsonPath("$.monate[0].summe").value("-30.00"))
+				.andExpect(jsonPath("$.monate[1].buchungen", hasSize(30)))
+				.andExpect(jsonPath("$.naechsterMonat").value(neuester.minusMonths(3).toString()));
+		auflisten(kontoId, "monat", neuester.minusMonths(3).toString())
+				.andExpect(jsonPath("$.monate[*].monat", contains(neuester.minusMonths(3).toString(),
+						neuester.minusMonths(6).toString())))
+				.andExpect(jsonPath("$.monate[0].summe").isEmpty())
+				.andExpect(jsonPath("$.monate[1].summe").value("-5.00"))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+		// Ein Monat ohne Buchungen: Die Seite beginnt mit dem nächstälteren.
+		auflisten(kontoId, "monat", neuester.minusMonths(4).toString())
+				.andExpect(jsonPath("$.monate[*].monat", contains(neuester.minusMonths(6).toString())))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+		auflisten(kontoId, "monat", neuester.minusMonths(7).toString())
+				.andExpect(jsonPath("$.monate", hasSize(0)))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+	}
+
+	/** Ein Monat mit mehr als 50 Buchungen kommt ganz. */
+	@Test
+	void grosserMonatGanz() throws Exception {
+		String kontoId = konto();
+		YearMonth monat = DIESER_MONAT.minusMonths(1);
+		importiert(kontoId, monat, 60);
+		importiert(kontoId, monat.minusMonths(1), 1);
+
+		auflisten(kontoId)
+				.andExpect(jsonPath("$.monate", hasSize(1)))
+				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(60)))
+				.andExpect(jsonPath("$.monate[0].summe").value("-60.00"))
+				.andExpect(jsonPath("$.naechsterMonat").value(monat.minusMonths(1).toString()));
+	}
+
+	// --- Suche ---
+
+	/** KO-5, BU-5: Text irgendwo in Name, Name laut Bank oder Verwendungszweck, Groß- und Kleinschreibung egal. */
+	@Test
+	void suchtText() throws Exception {
+		String kontoId = konto();
+		LocalDate tag = DIESER_MONAT.minusMonths(1).atDay(5);
+		vonHand(kontoId, "AUSGABE", "10", tag, "Stromabschlag", null, "0");
+		vonHand(kontoId, "AUSGABE", "11", tag, "Miete", "Abschlag Strom Dezember", null);
+		String id = importiert(kontoId, "-12", tag, "STADTWERKE STROM", null);
+		vonHand(kontoId, "AUSGABE", "13", tag, "Bäckerei", null, null);
+		aendernName(kontoId, id, "Licht");
+
+		assertNamen(auflisten(kontoId, "suche", "strom"), "Licht", "Miete", "Stromabschlag");
+		assertNamen(auflisten(kontoId, "suche", "BÄCK"), "Bäckerei");
+		assertNamen(auflisten(kontoId, "suche", "Kino"));
+	}
+
+	/** {@code %} und {@code _} sind im Suchtext gewöhnliche Zeichen. */
+	@Test
+	void suchtextOhnePlatzhalter() throws Exception {
+		String kontoId = konto();
+		vonHand(kontoId, "AUSGABE", "10", HEUTE, "10% Rabatt", null, "0");
+		vonHand(kontoId, "AUSGABE", "11", HEUTE, "Gutschein", null, null);
+
+		assertNamen(auflisten(kontoId, "suche", "%"), "10% Rabatt");
+		assertNamen(auflisten(kontoId, "suche", "_"));
+	}
+
+	/** Der Betrag gilt als Anfang, ohne Vorzeichen: {@code 42} findet 42,00, 42,50 und 420,00, aber nicht 4,20. */
+	@Test
+	void suchtBetragAlsAnfang() throws Exception {
+		String kontoId = konto();
+		LocalDate tag = DIESER_MONAT.minusMonths(1).atDay(5);
+		vonHand(kontoId, "AUSGABE", "42", tag, "Zweiundvierzig", null, "1000");
+		vonHand(kontoId, "EINNAHME", "42.5", tag, "Einnahme", null, null);
+		vonHand(kontoId, "AUSGABE", "420", tag, "Vierhundertzwanzig", null, null);
+		vonHand(kontoId, "AUSGABE", "425", tag, "Vierhundertfünfundzwanzig", null, null);
+		vonHand(kontoId, "AUSGABE", "4.2", tag, "Vier", null, null);
+
+		assertNamenInBeliebigerReihenfolge(auflisten(kontoId, "betrag", "42"), "Zweiundvierzig", "Einnahme",
+				"Vierhundertzwanzig", "Vierhundertfünfundzwanzig");
+		assertNamenInBeliebigerReihenfolge(auflisten(kontoId, "betrag", "42."), "Zweiundvierzig", "Einnahme");
+		assertNamenInBeliebigerReihenfolge(auflisten(kontoId, "betrag", "42.5"), "Einnahme");
+		assertNamenInBeliebigerReihenfolge(auflisten(kontoId, "betrag", "42.00"), "Zweiundvierzig");
+		// Der Anfangsbestand über 1000,00 findet sich über den Betrag, aber nicht über den Text.
+		assertNamen(auflisten(kontoId, "betrag", "100"), (String) null);
+		assertNamen(auflisten(kontoId, "suche", "Anfangsbestand"));
+	}
+
+	/** Das Datum gilt als Anfang: ein Tag, ein Monat, mehrere Monate oder ein Jahr. */
+	@Test
+	void suchtDatumAlsAnfang() throws Exception {
+		String kontoId = konto();
+		importiert(kontoId, "-1", LocalDate.of(2025, 10, 5), "Oktober", null);
+		importiert(kontoId, "-1", LocalDate.of(2025, 12, 18), "Dezember", null);
+		importiert(kontoId, "-1", LocalDate.of(2025, 12, 1), "Erster", null);
+		importiert(kontoId, "-1", LocalDate.of(2025, 2, 18), "Februar", null);
+		importiert(kontoId, "-1", LocalDate.of(2024, 12, 18), "Vorjahr", null);
+
+		assertNamen(auflisten(kontoId, "datum", "2025-12-18"), "Dezember");
+		assertNamen(auflisten(kontoId, "datum", "2025-12"), "Dezember", "Erster");
+		assertNamen(auflisten(kontoId, "datum", "2025-1"), "Dezember", "Erster", "Oktober");
+		assertNamen(auflisten(kontoId, "datum", "2025"), "Dezember", "Erster", "Oktober", "Februar");
+		assertNamen(auflisten(kontoId, "datum", "2025-12-1"), "Dezember");
+	}
+
+	/**
+	 * Ein Treffer in einer Angabe genügt; die Summen gelten nur für die Treffer, und alle kommen auf einmal, auch über
+	 * mehr als eine Seite.
+	 */
+	@Test
+	void sucheLiefertAlleTrefferMitIhrenSummen() throws Exception {
+		String kontoId = konto();
+		YearMonth neuester = DIESER_MONAT.minusMonths(1);
+		importiert(kontoId, neuester, 60);
+		importiert(kontoId, "-42", neuester.minusMonths(3).atDay(2), "Kino", null);
+		importiert(kontoId, "-7", neuester.minusMonths(3).atDay(3), "Kiosk", null);
+		importiert(kontoId, "-8", neuester.minusMonths(3).atDay(4), "Zeitung", null);
+		importiert(kontoId, "-9", neuester.minusMonths(5).atDay(4), "Theater", "42 Plätze");
+
+		auflisten(kontoId, "suche", "42", "betrag", "42", "monat", neuester.minusMonths(5).toString())
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty())
+				.andExpect(jsonPath("$.monate[*].monat", contains(neuester.minusMonths(3).toString(),
+						neuester.minusMonths(5).toString())))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].name").value("Kino"))
+				.andExpect(jsonPath("$.monate[0].summe").isEmpty())
+				.andExpect(jsonPath("$.monate[1].buchungen[0].name").value("Theater"));
+		auflisten(kontoId, "suche", "Ki")
+				.andExpect(jsonPath("$.monate[0].summe").value("-49.00"));
+		auflisten(kontoId, "suche", "Bäckerei")
+				.andExpect(jsonPath("$.monate", hasSize(1)))
+				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(60)))
+				.andExpect(jsonPath("$.monate[0].summe").value("-60.00"))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+		// Leere Angaben suchen nicht.
+		auflisten(kontoId, "suche", " ", "betrag", "")
+				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(60)))
+				.andExpect(jsonPath("$.naechsterMonat").value(neuester.minusMonths(3).toString()));
+	}
+
+	/** Die SPA übersetzt die Eingabe; was nicht passt, ist eine ungültige Anfrage. */
+	@Test
+	void ungueltigeAngaben() throws Exception {
+		String kontoId = konto();
+
+		for (String[] parameter : new String[][] {{"betrag", "-42"}, {"betrag", "1.234,50"}, {"betrag", "42.505"},
+				{"datum", "18.12.2026"}, {"datum", "2026-123"}, {"monat", "2026-13"}, {"monat", "12.2026"}}) {
+			auflisten(haushalt, kontoId, parameter)
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
+		}
+	}
+
+	// --- Zugriff ---
+
+	/** Pflicht-Test zur Trennung der Haushalte: Die Buchungen eines anderen Haushalts sind „nicht gefunden“. */
+	@Test
+	void kontoEinesAnderenHaushaltsNichtGefunden() throws Exception {
+		String kontoId = konto();
+		vonHand(kontoId, "AUSGABE", "1", HEUTE, "Kaffee", null, "0");
+		var fremder = TestHaushalt.anlegen(haushaltService, Komponente.FINANZUEBERSICHT);
+
+		auflisten(fremder, kontoId)
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		auflisten(fremder, kontoId, "suche", "Kaffee").andExpect(status().isNotFound());
+	}
+
+	/** HR-1 bis HR-3: Ein privates Konto eines anderen Mitglieds gibt es nicht, ein sichtbares liest jeder. */
+	@Test
+	void kontoEinesAnderenMitglieds() throws Exception {
+		var anderes = haushalt.weiteresMitglied(jdbc);
+		String kontoId = konto(anderes);
+		importiert(kontoId, "-1", HEUTE, "Kaffee", null);
+
+		auflisten(haushalt, kontoId).andExpect(status().isNotFound());
+		jdbc.sql("UPDATE bankkonto SET sichtbar_fuer_haushalt = TRUE WHERE id = ?").param(UUID.fromString(kontoId))
+				.update();
+		auflisten(kontoId).andExpect(jsonPath("$.monate[0].buchungen", hasSize(1)));
+	}
+
+	// --- Prüfungen ---
+
+	/** BU-4: Bei einer Buchung aus einem Auszug ändert sich nur der Name, die übrigen Angaben bleiben. */
+	private void aendernName(String kontoId, String id, String name) throws Exception {
+		String antwort = auflisten(kontoId).andReturn().getResponse().getContentAsString();
+		Map<String, Object> buchung = JsonPath.<List<Map<String, Object>>>read(antwort,
+				"$.monate[*].buchungen[?(@.id == '" + id + "')]").getFirst();
+		String aenderung = """
+				{"version": %s, "richtung": "%s", "betrag": "%s", "datum": "%s", "name": "%s", "verwendungszweck": null}
+				""".formatted(buchung.get("version"), buchung.get("richtung"), buchung.get("betrag"),
+				buchung.get("datum"), name);
+		mockMvc.perform(put("/api/finanzen/bankkonten/{konto}/buchungen/{id}", kontoId, id).with(csrf())
+						.with(haushalt.anmeldung()).contentType(MediaType.APPLICATION_JSON).content(aenderung))
+				.andExpect(status().isOk());
+	}
+
+	private void assertNamen(ResultActions antwort, String... erwartet) throws Exception {
+		assertThat(namen(antwort)).containsExactly(erwartet);
+	}
+
+	private void assertNamenInBeliebigerReihenfolge(ResultActions antwort, String... erwartet) throws Exception {
+		antwort.andExpect(jsonPath("$.monate[*].buchungen[*].name", containsInAnyOrder((Object[]) erwartet)));
+	}
+
+}

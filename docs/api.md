@@ -36,6 +36,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `GET /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto abrufen, siehe [Finanzen](api/finanzen.md#bankkonto-abrufen) |
 | `PUT /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto ändern, siehe [Finanzen](api/finanzen.md#bankkonto-ändern) |
 | `DELETE /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto löschen, siehe [Finanzen](api/finanzen.md#bankkonto-löschen) |
+| `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchungen nach Monaten, mit Suche, siehe [Finanzen](api/finanzen.md#buchungen-auflisten) |
 | `POST /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchung erfassen, siehe [Finanzen](api/finanzen.md#buchung-erfassen) |
 | `PUT /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung ändern, siehe [Finanzen](api/finanzen.md#buchung-ändern) |
 | `DELETE /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
@@ -459,7 +460,9 @@ Moduls (siehe oben).
   `id`, berechnete Werte), ignoriert das Backend.
 - **Paging** nur, wo Listen groß werden können. Dann `Pageable` als Parameter (`?page=0&size=20&sort=…`)
   und `Page` als Antwort; ausgeliefert als `{"content": [...], "page": {"size", "number",
-  "totalElements", "totalPages"}}`.
+  "totalElements", "totalPages"}}`. Ausnahme: Listen mit Summen je Monat blättern nach ganzen Monaten
+  ([Buchungen auflisten](api/finanzen.md#buchungen-auflisten),
+  [ADR 0047](entscheidungen/0047-buchungen-nach-monaten-blaettern.md)).
 
 ## Registrierung
 

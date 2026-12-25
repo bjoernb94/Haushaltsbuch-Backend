@@ -302,7 +302,9 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   Fehlerbehandlung ebenfalls auf 409 ab. Hibernate erhöht die Version erst beim Schreiben, daher
   vor dem Bauen der Antwort `repository.flush()`, sonst liefert sie die alte Version und das nächste
   `PUT` ergibt 409 ([ADR 0012](entscheidungen/0012-konflikterkennung-per-version.md)).
-- **Paging** über `Pageable` und `Page`; die Serialisierung als stabiles DTO stellt `FachdatenConfig` ein.
+- **Paging** über `Pageable` und `Page`; die Serialisierung als stabiles DTO stellt `FachdatenConfig` ein. Listen mit
+  Summen je Monat blättern stattdessen nach ganzen Monaten (`finanzen.buchung.Buchungsliste`,
+  [ADR 0047](entscheidungen/0047-buchungen-nach-monaten-blaettern.md)).
 
 ### OpenAPI-Beschreibung
 
