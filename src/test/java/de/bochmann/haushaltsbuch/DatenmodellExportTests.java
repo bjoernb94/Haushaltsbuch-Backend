@@ -40,6 +40,7 @@ class DatenmodellExportTests {
 	 */
 	private static final Map<String, String> MODUL_JE_PRAEFIX = Map.of(
 			"bankkonto", "finanzen",
+			"buchung", "finanzen",
 			"haushalt", "haushalt",
 			"nutzer", "nutzer",
 			"spring", "anmeldung",

@@ -8,6 +8,7 @@
 * `d.b.h.s.dezimal.Dezimalzahlen.DecimalMinPruefung`
 * `d.b.h.s.dezimal.Dezimalzahlen.DigitsPruefung`
 * `d.b.h.s.dezimal.Dezimalzahlen.PositivePruefung`
+* `d.b.h.s.dezimal.OhneVorzeichen.Pruefung`
 * `d.b.h.s.fachdaten.HaushaltKontext`
 * `d.b.h.s.geld.ErlaubteWaehrung.Pruefung`
 * `d.b.h.s.mail.Mailversand`

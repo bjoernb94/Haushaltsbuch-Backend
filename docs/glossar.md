@@ -75,8 +75,8 @@ Komponente gemeint, die Kennzahlen heißen „Übersicht der Verträge“. Codes
 
 ## Finanzen
 
-Im Code gibt es bisher Bankkonten und Banken (#318). Die übrigen Namen sind festgelegt und können sich bei der Umsetzung
-noch ändern; Routen der SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen
+Im Code gibt es bisher Bankkonten und Banken (#318), Buchungen und den bekannten Kontostand (#320). Die übrigen Namen
+sind festgelegt und können sich bei der Umsetzung noch ändern; Routen der SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen
 eigenen Begriff.
 
 | Begriff | Bedeutung | Code | API | Tabelle | SPA |
@@ -88,15 +88,19 @@ eigenen Begriff.
 | Zinssatz | Zinsen eines Bankkontos in Prozent pro Jahr, nur zur Dokumentation; nicht beim Girokonto | `Bankkonto.zinssatz` | `zinssatz` | `bankkonto.zinssatz` | „Zinssatz“ |
 | Inhaber | Wem ein Bankkonto gehört: einem Mitglied oder dem ganzen Haushalt; bestimmt, wer es bearbeiten darf | `Bankkonto.inhaber` | `inhaberId`, `null` = gemeinsam | `bankkonto.inhaber_nutzer_id` | „Inhaber“, „Gemeinsam“ |
 | Sichtbarkeit | Ob die anderen Mitglieder ein eigenes Bankkonto sehen; neue eigene sind privat, gemeinsame sehen alle | `Bankkonto.sichtbarFuerHaushalt` | `sichtbarFuerHaushalt` | `bankkonto.sichtbar_fuer_haushalt` | „Für den Haushalt sichtbar“, „Nur für dich sichtbar“ |
-| Buchung | Ein- oder Ausgabe auf einem Bankkonto an einem Tag | `Buchung` im Paket `buchung` | `/api/finanzen/bankkonten/{id}/buchungen`, `BuchungAntwort` | `buchung` | „Buchung erfassen“ auf der Seite des Kontos |
-| Herkunft | Woher eine Buchung kommt: aus einem Kontoauszug, von Hand erfasst oder berechnet | `Buchungsherkunft` | `herkunft` (`IMPORT`, `VON_HAND`, `ANFANGSBESTAND`, `AUSGLEICH`) | `buchung.herkunft` (nur `IMPORT`, `VON_HAND`) | „automatisch berechnet“ an Anfangsbestand und Ausgleich |
-| Buchung von Hand | Vom Nutzer erfasste Buchung; zählt sofort im Kontostand mit, auch bevor ein Kontoauszug sie enthält | `Buchungsherkunft.VON_HAND` | `herkunft: "VON_HAND"` | `buchung.herkunft` | „von Hand erfasst“, „noch nicht im Auszug“ |
-| Kontostand | Summe aller Buchungen eines Bankkontos; immer berechnet, nie eingetragen | `Kontostand` | `kontostand` (Schema `Betrag`) | – (berechnet) | „Kontostand“ |
+| Buchung | Ein- oder Ausgabe auf einem Bankkonto an einem Tag; der Betrag hat ein Vorzeichen, Ausgaben sind negativ | `finanzen.buchung.Buchung` | `/api/finanzen/bankkonten/{id}/buchungen`, `BuchungAntwort` | `buchung` | „Buchung erfassen“, „Buchung bearbeiten“ auf der Seite des Kontos |
+| Richtung | Ob eine Buchung Geld bringt oder nimmt; der Betrag wird ohne Vorzeichen eingegeben | `Buchungsrichtung` | `richtung` (`AUSGABE`, `EINNAHME`), `betragMitVorzeichen` | – (Vorzeichen von `buchung.betrag`) | „Ausgabe“, „Einnahme“ |
+| Herkunft | Woher eine Buchung kommt: aus einem Kontoauszug, von Hand erfasst oder berechnet | `finanzen.berechnung.Buchungsherkunft` | `herkunft` (`IMPORT`, `VON_HAND`, `ANFANGSBESTAND`, `AUSGLEICH`) | `buchung.herkunft` (nur `IMPORT`, `VON_HAND`) | „automatisch berechnet“ an Anfangsbestand und Ausgleich |
+| Buchung von Hand | Vom Nutzer erfasste Buchung; zählt sofort im Kontostand mit, auch bevor ein Kontoauszug sie enthält | `Buchungsherkunft.VON_HAND` | `herkunft: "VON_HAND"`, Anzahl `buchungenVonHand` | `buchung.herkunft` | „von Hand erfasst“, „noch nicht im Auszug“, „+ 1 Buchung von Hand“ |
+| Name laut Bank | Name einer Buchung aus dem Kontoauszug; bleibt, wenn der Nutzer einen eigenen vergibt | `Buchung.nameLautBank` | `nameLautBank` | `buchung.name_laut_bank` | „Name laut Bank“ |
+| Kontostand | Anfangsbestand plus alle Buchungen eines Bankkontos; immer berechnet, nie eingetragen | `Kontowerte.kontostand` aus `finanzen.berechnung.Kontoberechnung` | `kontostand` (Schema `Betrag`) | – (berechnet) | „Kontostand“ |
 | Saldo | Betrag, den ein Kontoauszug zu Beginn (Anfangssaldo) oder am Ende (Endsaldo) nennt | `Kontoauszug.anfangssaldo`, `endsaldo` | – | `kontoauszug.anfangssaldo` | – |
-| bekannter Kontostand | Kontostand an einem Tag, aus einem Saldo oder vom Nutzer eingegeben; aus ihm wird der Anfangsbestand zurückgerechnet | `BekannterKontostand` | `bekannterKontostand` | `bankkonto_kontostand` | „Kontostand am …“ |
-| Anfangsbestand | Berechnete Buchung vor der ersten Buchung, die alles davor enthält; keine Ein- oder Ausgabe | `Buchungsherkunft.ANFANGSBESTAND` | `herkunft: "ANFANGSBESTAND"` | – (berechnet) | „Anfangsbestand“ |
+| bekannter Kontostand | Kontostand am Ende eines Tags, aus einem Saldo (`AUSZUG`) oder vom Nutzer eingegeben (`EINGABE`), höchstens einer je Konto; aus ihm wird der Anfangsbestand zurückgerechnet | `finanzen.buchung.BekannterKontostand`, in der Berechnung `KontostandAm` | beim Erfassen `kontostandDavor`, am Konto `eingegebenerKontostand`, beim Ändern `kontostand` | `bankkonto_kontostand` | „Kontostand vor dieser Buchung“, „Kontostand am …“ |
+| Anfangsbestand | Berechnete Buchung vor der ersten Buchung, die alles davor enthält; keine Ein- oder Ausgabe | `Buchungsherkunft.ANFANGSBESTAND`, `Kontowerte.anfangsbestand` | `herkunft: "ANFANGSBESTAND"` | – (berechnet) | „Anfangsbestand“ |
+| erster Buchungstag | Frühester Tag einer neuen Buchung: der Tag nach dem Anfangsbestand | `Kontowerte.ersterBuchungstag` | `ersterBuchungstag` | – (berechnet) | „Bitte wähle ein Datum ab dem …“ |
+| Buchungsstand | Zähler am Bankkonto, der mit jeder Änderung an Buchungen, bekanntem Kontostand und Importen steigt; nicht die `version` | `Bankkonto.buchungsstand` | `buchungsstand` | `bankkonto.buchungsstand` | – |
 | Ausgleich | Berechnete Buchung, die eine Lücke zwischen zwei Kontoauszügen schließt; keine Ein- oder Ausgabe | `Buchungsherkunft.AUSGLEICH` | `herkunft: "AUSGLEICH"` | – (berechnet) | „Ausgleich“ mit Monat und Jahr |
-| Stand | Tag, bis zu dem der letzte Kontoauszug eines Bankkontos reicht; nicht der Tag des Imports | `stand` (`LocalDate`) | `stand` | – (berechnet) | „Stand: …“ |
+| Stand | Tag, bis zu dem der letzte Kontoauszug eines Bankkontos reicht; nicht der Tag des Imports | `Kontowerte.stand` (`LocalDate`) | `stand` | – (berechnet) | „Stand: …“ |
 | Kontoauszug | Eine gelesene Datei (PDF, CSV oder XML) eines Bankkontos mit Zeitraum und Salden | `Kontoauszug` im Paket `kontoimport` | – (nur im Kontoimport) | `kontoauszug` | „Kontoauszüge importieren“ |
 | Kontoimport | Kontoauszüge eines Bankkontos hochladen, lesen und nach Bestätigung als Buchungen übernehmen | `Kontoimport` im Paket `kontoimport` | `/api/finanzen/importe`, `KontoimportAntwort` | `kontoimport` | `/finanzen/import`, „Kontoauszüge importieren“, kurz „Importieren“; Liste „Importe“ in „Konto bearbeiten“ |
 | Vorschau | Ergebnis eines gelesenen Kontoimports, das der Nutzer prüft, bevor eine Buchung gespeichert wird | `KontoimportVorschau`, Zustand `WARTET_AUF_PRUEFUNG` | `/api/finanzen/importe/{id}/vorschau` | – (berechnet) | „Import prüfen“ |

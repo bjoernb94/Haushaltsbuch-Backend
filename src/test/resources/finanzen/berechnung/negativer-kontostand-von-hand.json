@@ -1,0 +1,16 @@
+{
+  "beschreibung": "BU-3: Kontostand im Minus wie im Beispiel der Rückfrage beim Löschen: ohne die Ausgabe −82,80, mit ihr −124,80",
+  "bekannterKontostand": { "datum": "2026-12-01", "betrag": "-82.80" },
+  "auszuege": [],
+  "buchungen": [
+    { "datum": "2026-12-02", "betrag": "-42.00", "herkunft": "VON_HAND" }
+  ],
+  "erwartet": {
+    "kontostand": "-124.80",
+    "stand": null,
+    "buchungenVonHand": 1,
+    "anfangsbestand": { "datum": "2026-12-01", "betrag": "-82.80" },
+    "ersterBuchungstag": "2026-12-02",
+    "abgedeckteZeitraeume": []
+  }
+}

@@ -36,6 +36,10 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `GET /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto abrufen, siehe [Finanzen](api/finanzen.md#bankkonto-abrufen) |
 | `PUT /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto ändern, siehe [Finanzen](api/finanzen.md#bankkonto-ändern) |
 | `DELETE /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto löschen, siehe [Finanzen](api/finanzen.md#bankkonto-löschen) |
+| `POST /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchung erfassen, siehe [Finanzen](api/finanzen.md#buchung-erfassen) |
+| `PUT /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung ändern, siehe [Finanzen](api/finanzen.md#buchung-ändern) |
+| `DELETE /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
+| `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}/loeschvorschau` | `FINANZUEBERSICHT` | Kontostand vor und nach dem Löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |

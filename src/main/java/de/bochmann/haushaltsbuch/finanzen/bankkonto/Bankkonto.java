@@ -25,7 +25,8 @@ import java.util.UUID;
  * (<a href="https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/15">#15</a>). Wer welches Konto sieht, regelt
  * {@link SichtbareBankkonten}.
  * <p>
- * Kontostand, Stand und Buchungen von Hand werden berechnet, nicht gespeichert (ADR 0014).
+ * Kontostand, Stand und Buchungen von Hand werden berechnet, nicht gespeichert (ADR 0014). Gespeichert ist nur der
+ * {@code buchungsstand}, der mit jeder Änderung an den Buchungen steigt ({@link Bankkonten#buchungsstandErhoehen}).
  */
 @Entity
 @Table(name = "bankkonto")
@@ -64,6 +65,13 @@ class Bankkonto extends FachEntity {
 
 	@Column(name = "sichtbar_fuer_haushalt", nullable = false)
 	private boolean sichtbarFuerHaushalt;
+
+	/**
+	 * Erhöht nur {@link BankkontoRepository#buchungsstandErhoehen}, ohne die {@code version}; Hibernate schreibt die
+	 * Spalte deshalb nie, sonst überschriebe es den neuen Wert mit dem geladenen.
+	 */
+	@Column(name = "buchungsstand", nullable = false, updatable = false)
+	private long buchungsstand;
 
 	protected Bankkonto() {
 	}
@@ -131,6 +139,10 @@ class Bankkonto extends FachEntity {
 
 	boolean isSichtbarFuerHaushalt() {
 		return sichtbarFuerHaushalt;
+	}
+
+	long getBuchungsstand() {
+		return buchungsstand;
 	}
 
 	/**

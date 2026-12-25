@@ -1,6 +1,7 @@
 # 0041 Datenexport im Hintergrund, als Anhang einer Mail
 
-**Status:** angenommen, 2026-12-20 ([#82](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/82))
+**Status:** angenommen, 2026-12-20 ([#82](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/82)); Frage nach großen
+Beständen beantwortet in [0046](0046-datenexport-mit-buchungen-als-anhang.md)
 
 ## Kontext
 

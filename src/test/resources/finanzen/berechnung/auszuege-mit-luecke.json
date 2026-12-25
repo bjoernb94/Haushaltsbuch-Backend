@@ -1,0 +1,25 @@
+{
+  "beschreibung": "Überlappende und aneinandergrenzende Auszüge werden ein Zeitraum, eine Lücke trennt zwei; der Stand ist das Ende des letzten",
+  "bekannterKontostand": { "datum": "2023-03-31", "betrag": "1527.60" },
+  "auszuege": [
+    { "von": "2023-03-01", "bis": "2023-03-31" },
+    { "von": "2023-01-01", "bis": "2023-01-20" },
+    { "von": "2023-01-15", "bis": "2023-01-25" },
+    { "von": "2023-01-26", "bis": "2023-01-31" }
+  ],
+  "buchungen": [
+    { "datum": "2023-01-02", "betrag": "40.00", "herkunft": "IMPORT" },
+    { "datum": "2023-03-15", "betrag": "-12.40", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "1527.60",
+    "stand": "2023-03-31",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2022-12-31", "betrag": "1500.00" },
+    "ersterBuchungstag": "2023-01-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2023-01-01", "bis": "2023-01-31" },
+      { "von": "2023-03-01", "bis": "2023-03-31" }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "beschreibung": "Beispiel der Spec, November kommt dazu (KS-4): Buchungen +350,00, Anfangsbestand 650,00 am 31.10., der Kontostand bleibt",
+  "bekannterKontostand": { "datum": "2026-12-18", "betrag": "1528.62" },
+  "auszuege": [
+    { "von": "2026-12-01", "bis": "2026-12-18" },
+    { "von": "2026-11-01", "bis": "2026-11-30" }
+  ],
+  "buchungen": [
+    { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-03", "betrag": "-1200.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-18", "betrag": "-771.38", "herkunft": "IMPORT" },
+    { "datum": "2026-11-02", "betrag": "400.00", "herkunft": "IMPORT" },
+    { "datum": "2026-11-28", "betrag": "-50.00", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "1528.62",
+    "stand": "2026-12-18",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2026-10-31", "betrag": "650.00" },
+    "ersterBuchungstag": "2026-11-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2026-11-01", "bis": "2026-12-18" }
+    ]
+  }
+}

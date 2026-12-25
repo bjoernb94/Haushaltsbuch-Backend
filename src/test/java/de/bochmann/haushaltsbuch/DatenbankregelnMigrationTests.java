@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Migrationen V15, V16 (#192) und V23 (#318): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache
+ * Migrationen V15, V16 (#192), V23 (#318) und V24 (#320): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache
  * Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
  * Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V14, Altdaten per SQL, dann der Rest. Die
  * Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
@@ -139,6 +139,43 @@ class DatenbankregelnMigrationTests {
 				.hasMessageContaining(regel);
 	}
 
+	/** {@code ?} ist die ID einer gültigen Buchung von Hand ({@link #buchung}). */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+			buchung_name_nicht_leer                   | UPDATE buchung SET name = ' ' WHERE id = ?
+			buchung_name_laut_bank_nicht_leer         | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = '' WHERE id = ?
+			buchung_verwendungszweck_nicht_leer       | UPDATE buchung SET verwendungszweck = ' ' WHERE id = ?
+			buchung_mit_name                          | UPDATE buchung SET herkunft = 'IMPORT', name = NULL WHERE id = ?
+			buchung_von_hand_ohne_name_laut_bank      | UPDATE buchung SET name_laut_bank = 'REWE' WHERE id = ?
+			buchung_von_hand_betrag_nicht_null        | UPDATE buchung SET betrag = 0 WHERE id = ?
+			bankkonto_kontostand_einer_je_konto       | INSERT INTO bankkonto_kontostand (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
+			buchung_bankkonto_id_fkey                 | UPDATE buchung SET bankkonto_id = gen_random_uuid() WHERE id = ?
+			""")
+	void lehntVerstossInBuchungAb(String regel, String sql) {
+		UUID id = UUID.randomUUID();
+		buchung(id);
+
+		assertThatThrownBy(() -> jdbc.update(sql, id))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining(regel);
+	}
+
+	/** Aus einem Auszug: ohne eigenen Namen, auch mit Betrag 0; Konto löschen nimmt Buchung und Kontostand mit. */
+	@Test
+	void gueltigeBuchungenBestehenUndGehenMitDemKonto() {
+		UUID id = UUID.randomUUID();
+		buchung(id);
+		jdbc.update("UPDATE buchung SET herkunft = 'IMPORT', name = NULL, name_laut_bank = 'REWE', betrag = 0"
+				+ " WHERE id = ?", id);
+		UUID bankkonto = jdbc.queryForObject("SELECT bankkonto_id FROM buchung WHERE id = ?", UUID.class, id);
+
+		jdbc.update("DELETE FROM bankkonto WHERE id = ?", bankkonto);
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM buchung WHERE id = ?", Long.class, id)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM bankkonto_kontostand WHERE bankkonto_id = ?", Long.class,
+				bankkonto)).isZero();
+	}
+
 	@Test
 	void gueltigesBankkontoBesteht() {
 		UUID id = UUID.randomUUID();
@@ -170,6 +207,22 @@ class DatenbankregelnMigrationTests {
 				    inhaber_nutzer_id, sichtbar_fuer_haushalt, version, angelegt_am, geaendert_am)
 				VALUES (?, gen_random_uuid(), 'ING', 'Konto', 'TAGESGELD', 'EUR', 'DE89370400440532013000', 0,
 				    gen_random_uuid(), false, 0, now(), now())""", id);
+	}
+
+	/** Ausgabe von Hand mit Verwendungszweck in einem neuen Konto ({@link #bankkonto}), mit bekanntem Kontostand. */
+	private static void buchung(UUID id) {
+		UUID bankkonto = UUID.randomUUID();
+		bankkonto(bankkonto);
+		jdbc.update("""
+				INSERT INTO buchung (id, haushalt_id, bankkonto_id, datum, betrag, name, verwendungszweck, herkunft,
+				    version, angelegt_am, geaendert_am)
+				SELECT ?, haushalt_id, id, '2026-12-18', -42, 'Konzertkarten', 'Reihe 3', 'VON_HAND', 0, now(), now()
+				FROM bankkonto WHERE id = ?""", id, bankkonto);
+		jdbc.update("""
+				INSERT INTO bankkonto_kontostand (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
+				    angelegt_am, geaendert_am)
+				SELECT gen_random_uuid(), haushalt_id, id, '2026-12-17', 1250, 'EINGABE', 0, now(), now()
+				FROM bankkonto WHERE id = ?""", bankkonto);
 	}
 
 	/** Wie {@link #vertrag}, im Schema von V14 (Altdaten vor den Prüfungen). */

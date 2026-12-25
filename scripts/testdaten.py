@@ -45,6 +45,9 @@ Bankkonten im Konto „alles“ (#318): je eins bei ING (Girokonto, Tagesgeld mi
 und klein, Festgeld mit niederländischer IBAN) und Deutscher Bank, dazu andere Banken (Sparkonto bei einer Sparkasse,
 Girokonto in USD mit britischer IBAN). Das Skript prüft die bereinigte IBAN, den Zinssatz mit zwei Nachkommastellen,
 die leeren berechneten Felder, die Gruppen je Bank alphabetisch mit den Konten nach Name und die Auswahl der Banken.
+Im ING-Haushaltskonto erfasst es drei Buchungen von Hand (#320), die erste mit dem Kontostand davor, und prüft den
+Kontostand; die anderen Konten bleiben ohne Buchungen („Noch keine Buchungen“). Hat das Konto schon Buchungen, prüft es
+nur.
 
 Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo angegeben
 `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`, `berechnet.einmalkosten`,
@@ -132,6 +135,17 @@ BANKKONTEN = [
     bankkonto(None, "Sparkasse KölnBonn", "Notgroschen", "SPARKONTO", deutsche_iban("37050198", 1234567), "0.5"),
     bankkonto(None, "Wise", "Reisekasse", "GIROKONTO", "GB82WEST12345698765432", waehrung="USD"),
 ]
+
+# Buchungen von Hand im ING-Haushaltskonto: (Tage vor heute, Richtung, Betrag, Name, Verwendungszweck). Die erste fragt
+# nach dem Kontostand davor (BE-6).
+MIT_BUCHUNGEN = BANKKONTEN[0]
+KONTOSTAND_DAVOR = "1250.00"
+BUCHUNGEN_VON_HAND = [
+    (10, "AUSGABE", "42.00", "Konzertkarten", "Reihe 3, Platz 12"),
+    (5, "EINNAHME", "100.50", "Erstattung Nebenkosten", None),
+    (1, "AUSGABE", "23.45", "Wocheneinkauf", None),
+]
+
 
 class Abbruch(Exception):
     """Etwas stimmt nicht; das Skript endet mit dieser Meldung."""
@@ -382,6 +396,36 @@ def bankkonten_anlegen(sitzung, konto):
     if andere != erwartet:
         raise Abbruch(f"{konto.email}: andere Banken {andere} statt {erwartet}")
     return zeilen
+
+
+def buchungen_erfassen(sitzung, konto, heute):
+    """Erfasst im Konto MIT_BUCHUNGEN die Buchungen von Hand, wenn es noch keine hat, und prüft den Kontostand."""
+    status, gruppen = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
+    erwarte(status, 200, f"{konto.email}: Bankkonten auflisten", gruppen)
+    ids = [bankkonto["id"] for gruppe in gruppen for bankkonto in gruppe["bankkonten"]
+           if bankkonto["iban"] == bereinigt(MIT_BUCHUNGEN["iban"])]
+    if not ids:
+        raise Abbruch(f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']} fehlt")
+    pfad = f"/api/finanzen/bankkonten/{ids[0]}"
+    status, details = sitzung.anfrage("GET", pfad)
+    erwarte(status, 200, f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']} abrufen", details)
+    if details["anzahlBuchungen"] == 0:
+        for nummer, (tage, richtung, betrag, name, verwendungszweck) in enumerate(BUCHUNGEN_VON_HAND):
+            anfrage = {"richtung": richtung, "betrag": betrag, "datum": (heute - timedelta(days=tage)).isoformat(),
+                       "name": name, "verwendungszweck": verwendungszweck,
+                       "kontostandDavor": KONTOSTAND_DAVOR if nummer == 0 else None}
+            status, antwort = sitzung.anfrage("POST", f"{pfad}/buchungen", anfrage)
+            erwarte(status, 201, f"{konto.email}: Buchung {name} erfassen", antwort)
+        status, details = sitzung.anfrage("GET", pfad)
+        erwarte(status, 200, f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']} abrufen", details)
+    summe = sum((Decimal(betrag) if richtung == "EINNAHME" else -Decimal(betrag)
+                 for _, richtung, betrag, _, _ in BUCHUNGEN_VON_HAND), Decimal(KONTOSTAND_DAVOR))
+    erwartet = {"kontostand": {"wert": f"{summe:.2f}", "waehrung": "EUR"}, "stand": None,
+                "buchungenVonHand": len(BUCHUNGEN_VON_HAND), "anzahlBuchungen": len(BUCHUNGEN_VON_HAND),
+                "waehrungAenderbar": False}
+    abweichend = {feld: details[feld] for feld, wert in erwartet.items() if details[feld] != wert}
+    if abweichend:
+        raise Abbruch(f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']}: {abweichend} statt {erwartet}")
 
 
 def vor_einem_jahr(tag):
@@ -636,6 +680,8 @@ def einrichten(url, konto, heute):
     bankzeilen = []
     if "FINANZUEBERSICHT" in konto.komponenten:
         bankzeilen = bankkonten_anlegen(sitzung, konto)
+        if MIT_BUCHUNGEN in konto.bankkonten:
+            buchungen_erfassen(sitzung, konto, heute)
     else:
         status, antwort = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
         erwarte(status, 403, f"{konto.email}: Finanzübersicht ohne Komponente", antwort)

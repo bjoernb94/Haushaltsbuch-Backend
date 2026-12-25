@@ -30,6 +30,36 @@ erDiagram
         uuid angelegt_von "NULL"
         timestamptz geaendert_am
         uuid geaendert_von "NULL"
+        bigint buchungsstand
+    }
+    bankkonto_kontostand {
+        uuid id PK
+        uuid haushalt_id
+        uuid bankkonto_id FK
+        date datum
+        numeric betrag "(19,2)"
+        varchar(40) quelle
+        bigint version
+        timestamptz angelegt_am
+        uuid angelegt_von "NULL"
+        timestamptz geaendert_am
+        uuid geaendert_von "NULL"
+    }
+    buchung {
+        uuid id PK
+        uuid haushalt_id
+        uuid bankkonto_id FK
+        date datum
+        numeric betrag "(19,2)"
+        varchar(200) name "NULL"
+        varchar(200) name_laut_bank "NULL"
+        varchar(500) verwendungszweck "NULL"
+        varchar(40) herkunft
+        bigint version
+        timestamptz angelegt_am
+        uuid angelegt_von "NULL"
+        timestamptz geaendert_am
+        uuid geaendert_von "NULL"
     }
     haushalt {
         uuid id PK
@@ -136,7 +166,11 @@ erDiagram
         date bis
         varchar(40) art
     }
+    bankkonto ||--o{ bankkonto_kontostand : "bankkonto_id"
+    bankkonto ||--o{ buchung : "bankkonto_id"
     haushalt ||..o{ bankkonto : "haushalt_id"
+    haushalt ||..o{ bankkonto_kontostand : "haushalt_id"
+    haushalt ||..o{ buchung : "haushalt_id"
     haushalt ||--o{ haushalt_komponente : "haushalt_id"
     haushalt ||--o{ haushalt_mitglied : "haushalt_id"
     haushalt ||..o{ vertrag : "haushalt_id"
@@ -155,7 +189,7 @@ erDiagram
 | Modul | Tabellen |
 |-------|----------|
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
-| `finanzen` | `bankkonto` |
+| `finanzen` | `bankkonto`, `bankkonto_kontostand`, `buchung` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `nutzer` | `nutzer`, `nutzer_datenexport` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
@@ -175,6 +209,13 @@ jede neue und geänderte Zeile schon.
 | `bankkonto` | `bankkonto_iban_eindeutig` | `UNIQUE (haushalt_id, iban)` |
 | `bankkonto` | `bankkonto_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `bankkonto` | `bankkonto_zinssatz_bereich` | `CHECK (((zinssatz >= (0)::numeric) AND (zinssatz <= (100)::numeric)))` |
+| `bankkonto_kontostand` | `bankkonto_kontostand_einer_je_konto` | `UNIQUE (haushalt_id, bankkonto_id)` |
+| `buchung` | `buchung_mit_name` | `CHECK (((name IS NOT NULL) OR (name_laut_bank IS NOT NULL)))` |
+| `buchung` | `buchung_name_laut_bank_nicht_leer` | `CHECK ((btrim((name_laut_bank)::text) <> ''::text))` |
+| `buchung` | `buchung_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `buchung` | `buchung_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
+| `buchung` | `buchung_von_hand_betrag_nicht_null` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (betrag <> (0)::numeric)))` |
+| `buchung` | `buchung_von_hand_ohne_name_laut_bank` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name_laut_bank IS NULL)))` |
 | `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
 | `vertrag` | `vertrag_anbieter_nicht_leer` | `CHECK ((btrim((anbieter)::text) <> ''::text)) NOT VALID` |
 | `vertrag` | `vertrag_anteil_prozent_bereich` | `CHECK (((anteil_prozent > (0)::numeric) AND (anteil_prozent <= (100)::numeric))) NOT VALID` |

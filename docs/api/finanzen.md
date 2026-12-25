@@ -5,8 +5,8 @@ Datenformate, Methoden und `version`), steht in der [API](../api.md).
 
 Komponente `FINANZUEBERSICHT`. Datumsangaben und Beträge im Format aus
 [Geldbeträge und Datum](../api.md#geldbeträge-und-datum). Die Fachbegriffe und ihre Namen in Code, API und Datenbank
-stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…) stammen aus der
-[Spec der Finanzübersicht](https://claude.ai/artifact/LfNRm15WWtE31wg5cuLRfj).
+stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, BE-…, BU-…, KB-…) stammen aus
+der [Spec der Finanzübersicht](https://claude.ai/artifact/LfNRm15WWtE31wg5cuLRfj).
 
 ## Fehlercodes
 
@@ -14,7 +14,8 @@ Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
 
 | `code`             | Status | Bedeutung                                                                                     |
 |--------------------|--------|-----------------------------------------------------------------------------------------------|
-| `NUR_FUER_INHABER` | 403    | eigenes Konto eines anderen Mitglieds, das für den Haushalt sichtbar ist: nur ansehen, siehe [Sichtbarkeit](#sichtbarkeit) |
+| `NUR_FUER_INHABER` | 403    | eigenes Konto eines anderen Mitglieds, das für den Haushalt sichtbar ist: nur ansehen, auch seine Buchungen, siehe [Sichtbarkeit](#sichtbarkeit) |
+| `AUS_KONTOAUSZUG`  | 409    | Buchung aus einem Kontoauszug: lässt sich nicht löschen, siehe [Buchung löschen](#buchung-löschen) |
 
 Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
@@ -26,9 +27,9 @@ Ein privates Konto eines anderen Mitglieds gibt es für ihn nicht: Es fehlt in j
 und im [Datenexport](../api.md#daten-exportieren), sein Abruf ergibt **404** `NICHT_GEFUNDEN` wie ein Konto eines
 fremden Haushalts.
 
-Ändern und löschen darf ein Nutzer eigene und gemeinsame Konten (HR-1, HR-2). Ein für den Haushalt sichtbares
-eigenes Konto eines anderen Mitglieds sieht er nur an (HR-3): [Ändern](#bankkonto-ändern) und
-[Löschen](#bankkonto-löschen) ergeben **403** `NUR_FUER_INHABER`.
+Ändern und löschen darf ein Nutzer eigene und gemeinsame Konten (HR-1, HR-2), ebenso deren Buchungen. Ein für den
+Haushalt sichtbares eigenes Konto eines anderen Mitglieds sieht er nur an (HR-3): [Ändern](#bankkonto-ändern),
+[Löschen](#bankkonto-löschen) und jede Änderung an seinen [Buchungen](#buchungen) ergeben **403** `NUR_FUER_INHABER`.
 
 Vorerst besteht jeder Haushalt aus einer Person (HR-9): Ein neues Konto gehört immer dem, der es anlegt, und ist
 privat. Die Anfrage nimmt Inhaber und Sichtbarkeit noch nicht an; das kommt mit mehreren Mitgliedern
@@ -130,13 +131,12 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 | `name`, `kontotyp`, `waehrung`, `zinssatz` | wie beim [Anlegen](#bankkonto-anlegen); die IBAN bereinigt |
 | `inhaberId` | Keycloak-ID des Inhabers, `null` = gemeinsames Konto ([Sichtbarkeit](#sichtbarkeit)) |
 | `sichtbarFuerHaushalt` | ob andere Mitglieder ein eigenes Konto sehen; gemeinsame sind immer `true` |
-| `kontostand` | Summe aller Buchungen (Schema `Betrag`, in der Währung des Kontos); `null` ohne Buchungen, dann zeigt die SPA „–“ und „Noch keine Buchungen“ (FÜ-8) |
-| `stand` | Tag, bis zu dem der letzte Kontoauszug reicht; `null` ohne Kontoauszug |
-| `buchungenVonHand` | Anzahl der Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“) |
+| `kontostand` | Anfangsbestand plus alle Buchungen, siehe [Kontostand](#kontostand) (Schema `Betrag`, in der Währung des Kontos); `null` ohne Buchungen, dann zeigt die SPA „–“ und „Noch keine Buchungen“ (FÜ-8) |
+| `stand` | Tag, bis zu dem der letzte Kontoauszug reicht (KS-9); `null` ohne Kontoauszug, die SPA zeigt dann „–“ (BE-6) |
+| `buchungenVonHand` | Anzahl der Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“); ohne Kontoauszug alle Buchungen von Hand |
 
-Buchungen gibt es erst mit [#320](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/320); bis dahin sind
-`kontostand` und `stand` immer `null` und `buchungenVonHand` ist `0`. Die Felder stehen schon in der Antwort, damit
-sich ihre Form nicht ändert.
+Kontoauszüge gibt es erst mit dem Import ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis
+dahin ist `stand` immer `null`.
 
 ## Bankkonten auflisten
 
@@ -164,10 +164,14 @@ Jedes Konto wie in der [Antwort](#antwort).
 {
   "id": "3d0f3f0c-7a51-4d77-9a6c-5b2b9e0d6c11",
   "…": "…",
-  "buchungenVonHand": 0,
-  "waehrungAenderbar": true,
+  "buchungenVonHand": 1,
+  "waehrungAenderbar": false,
   "ibanAenderbar": true,
-  "anzahlBuchungen": 0
+  "anzahlBuchungen": 1,
+  "buchungsstand": 1,
+  "ersterBuchungstag": "2026-12-18",
+  "abgedeckteZeitraeume": [],
+  "eingegebenerKontostand": { "datum": "2026-12-17", "betrag": "1250.00" }
 }
 ```
 
@@ -176,12 +180,15 @@ Jedes Konto wie in der [Antwort](#antwort).
 | `waehrungAenderbar` | `false`, sobald das Konto Buchungen oder einen offenen Import hat (KB-4); die SPA sperrt dann das Feld |
 | `ibanAenderbar` | `false`, solange es einen Import gibt, auch einen offenen (KB-8). Sind alle Importe gelöscht, wieder `true` |
 | `anzahlBuchungen` | Anzahl der Buchungen für die Rückfrage beim [Löschen](#bankkonto-löschen) (KB-6), ohne Anfangsbestand und Ausgleich |
+| `buchungsstand` | steigt mit jeder Änderung an Buchungen, am eingegebenen Kontostand und an Importen, nicht aber `version`: Eine neue Buchung gibt beim Bearbeiten des Kontos keinen Konflikt. Daran erkennt die Übernahme eines Imports eine veraltete Vorschau ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) |
+| `ersterBuchungstag` | frühester Tag einer neuen Buchung: der Tag nach dem Anfangsbestand, alles davor steckt schon in ihm (Feldfehler `VorErstemBuchungstag`, BE). `null`, solange es keinen bekannten Kontostand gibt, also vor der ersten Buchung |
+| `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Bis zum Import ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) leer |
+| `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat (BE-6, KS-3), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). `null` ohne oder mit einem Kontostand aus einem Kontoauszug, dann fehlt das Feld |
 
-Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss. Bis es Buchungen
-([#320](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/320)) und Importe
+Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss. Bis es Importe
 ([#322](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/322),
-[#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) gibt, ist nichts gesperrt und
-`anzahlBuchungen` ist `0`.
+[#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) gibt, sperren nur Buchungen die Währung, und
+die IBAN ist nie gesperrt.
 
 Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
 
@@ -201,9 +208,15 @@ Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen M
   "kontotyp": "TAGESGELD",
   "waehrung": "EUR",
   "iban": "DE41500105170123456789",
-  "zinssatz": "2.25"
+  "zinssatz": "2.25",
+  "kontostand": "1250.00"
 }
 ```
+
+`kontostand` korrigiert den [eingegebenen Kontostand](#bankkonto-abrufen) (KB-7): Pflicht, wenn es ihn gibt
+(`eingegebenerKontostand` ist nicht `null`), sonst `null`. Dezimal-String, darf negativ sein (`Dezimalzahl`, `Digits`).
+Der Tag bleibt, der Anfangsbestand und damit der Kontostand werden neu berechnet; `buchungsstand` steigt, `version`
+nur, wenn sich auch andere Angaben ändern.
 
 Die eigene IBAN ist nicht `IbanVergeben`. Inhaber und Sichtbarkeit bleiben, wie sie sind
 ([Sichtbarkeit](#sichtbarkeit)). Zusätzlich zu den Regeln beim Anlegen:
@@ -211,6 +224,9 @@ Die eigene IBAN ist nicht `IbanVergeben`. Inhaber und Sichtbarkeit bleiben, wie 
 | Regel | Feldfehler |
 |---|---|
 | eine gesperrte Angabe (`waehrungAenderbar` bzw. `ibanAenderbar` ist `false`) bleibt, wie sie ist; die IBAN zählt in bereinigter Form | `NichtAenderbar` an `waehrung` bzw. `iban`; dann entfallen die übrigen Prüfungen der IBAN |
+| `kontostand` nur mit eingegebenem Kontostand | `NichtAenderbar` an `kontostand` |
+| `kontostand` mit eingegebenem Kontostand | `NotNull` an `kontostand` |
+| `kontostand` mit höchstens so vielen Nachkommastellen wie die `waehrung` | `Nachkommastellen` an `kontostand`, `parameter.stellen` |
 
 Veraltete `version`: **409** `KONFLIKT`. Sichtbares eigenes Konto eines anderen Mitglieds: **403**
 `NUR_FUER_INHABER`. Sonst nicht sichtbar: **404** `NICHT_GEFUNDEN`.
@@ -223,3 +239,164 @@ mit allen Buchungen, Kontoauszügen und Importen, auch einem offenen (KB-6). Die
 
 Veraltete `version`: **409** `KONFLIKT`, das Konto bleibt. **403** und **404** wie beim [Ändern](#bankkonto-ändern),
 auch für ein schon gelöschtes Konto.
+
+## Kontostand
+
+Der Kontostand wird immer berechnet, niemand trägt ihn direkt ein (KS-1, ADR
+[0045](../entscheidungen/0045-kontostand-aus-bekanntem-kontostand.md)). Gespeichert sind nur die Buchungen und ein
+**bekannter Kontostand** je Konto: ein Betrag am Ende eines Tags, aus dem Saldo eines Kontoauszugs oder vom Nutzer
+eingegeben. Daraus folgt beim Lesen:
+
+- **Anfangsbestand** (KS-1, KS-3): bekannter Kontostand minus alle Buchungen bis zu seinem Tag, die in einem
+  Kontoauszug stehen. Buchungen von Hand zählen dabei nicht, sonst hätten sie keine Wirkung (KS-10). Er steht am Tag
+  vor der ersten Buchung, höchstens am Tag des bekannten Kontostands, und zählt weder als Einnahme noch als Ausgabe
+  (KS-7).
+- **Kontostand:** Anfangsbestand plus alle Buchungen, von Hand erfasste sofort, auch ohne Kontoauszug (KS-10).
+- **Erster Buchungstag:** der Tag nach dem Anfangsbestand. Vorher lässt sich nichts buchen, alles davor steckt schon
+  im Anfangsbestand.
+
+Beispiel ohne Kontoauszug: Die erste Buchung am 18.12.2026 über −42,00&nbsp;€ fragt nach dem Kontostand davor
+(`kontostandDavor`, BE-6), z.&nbsp;B. 1.250,00&nbsp;€. Er wird zum bekannten Kontostand am 17.12.2026, der Anfangsbestand
+ist 1.250,00&nbsp;€ am 17.12., der Kontostand 1.208,00&nbsp;€. Dieser Tag bleibt, auch wenn die Buchung später auf einen
+anderen Tag gelegt wird; korrigieren lässt sich nur der Betrag ([Bankkonto ändern](#bankkonto-ändern), KB-7). Wird
+die letzte Buchung eines Kontos ohne Kontoauszug gelöscht, entfällt auch der eingegebene Kontostand, und die nächste
+Buchung fragt neu.
+
+Mit Kontoauszügen (ab [#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)), Beispiel der Spec: Ist
+der bekannte Kontostand 1.528,62&nbsp;€ am 18.12.2026 und enthalten die Auszüge im Dezember +528,62&nbsp;€, ist der
+Anfangsbestand 1.000,00&nbsp;€ am 30.11. Kommt der November mit +350,00&nbsp;€ dazu, sind es 650,00&nbsp;€ am 31.10.; der
+Kontostand bleibt (KS-4). Ausgleiche zwischen Auszügen kommen mit der Import-Vorschau
+([#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323)).
+
+## Buchungen
+
+Unter `/api/finanzen/bankkonten/{id}/buchungen` eines Kontos, das der Nutzer sieht; ändern darf er sie wie das Konto
+selbst ([Sichtbarkeit](#sichtbarkeit)). Jede Änderung erhöht den `buchungsstand` des Kontos, nicht seine `version`.
+Gelesen werden die Buchungen mit [#321](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/321). Konto
+unbekannt, in einem anderen Haushalt oder privat eines anderen Mitglieds, ebenso eine Buchung eines anderen Kontos:
+**404** `NICHT_GEFUNDEN`.
+
+Was sich an einer Buchung ändern lässt (BU-1 bis BU-6):
+
+| `herkunft` | Name | Richtung, Betrag, Datum, Verwendungszweck | Löschen |
+|---|---|---|---|
+| `VON_HAND` | ja | ja | ja |
+| `IMPORT` (aus einem Kontoauszug) | ja | nein | nein |
+
+Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich ansprechen lassen.
+
+### Buchung
+
+Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
+
+```json
+{
+  "id": "6c3e2a51-0f0e-4d6b-9b6e-1d2c3b4a5f60",
+  "version": 0,
+  "bankkontoId": "3d0f3f0c-7a51-4d77-9a6c-5b2b9e0d6c11",
+  "herkunft": "VON_HAND",
+  "richtung": "AUSGABE",
+  "betrag": "42.00",
+  "betragMitVorzeichen": "-42.00",
+  "datum": "2026-12-18",
+  "name": "Konzertkarten",
+  "nameLautBank": null,
+  "verwendungszweck": null
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `herkunft` | `VON_HAND` oder `IMPORT` (aus einem Kontoauszug); `ANFANGSBESTAND` und `AUSGLEICH` kommen nur in der Liste vor ([#321](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/321)) |
+| `richtung` | `AUSGABE` oder `EINNAHME` |
+| `betrag` | ohne Vorzeichen, in der Währung des Kontos mit ihren Nachkommastellen |
+| `betragMitVorzeichen` | wie er im Kontostand zählt: Ausgaben negativ |
+| `name` | der Name, den die SPA zeigt: bei `IMPORT` der eigene, sonst der laut Bank |
+| `nameLautBank` | nur bei `IMPORT`: der Name aus dem Kontoauszug, bleibt gespeichert und steht im Dialog (BU-5); sonst `null` |
+| `verwendungszweck` | freiwillig, `null` ohne |
+
+### Buchung erfassen
+
+`POST /api/finanzen/bankkonten/{id}/buchungen` (CSRF-Token nötig) → **201** mit der [Buchung](#buchung), ohne
+`Location` (es gibt keinen Abruf einer einzelnen Buchung):
+
+```json
+{
+  "richtung": "AUSGABE",
+  "betrag": "42.00",
+  "datum": "2026-12-18",
+  "name": "Konzertkarten",
+  "verwendungszweck": null,
+  "kontostandDavor": "1250.00"
+}
+```
+
+| Feld | Pflicht | Werte und Regeln |
+|---|---|---|
+| `richtung` | ja | `AUSGABE` oder `EINNAHME`; bestimmt allein das Vorzeichen (BE-4) |
+| `betrag` | ja | Dezimal-String größer 0 ohne Vorzeichen mit höchstens 2 Nachkommastellen (`Dezimalzahl`, `OhneVorzeichen`, `Positive`, `Digits`). Bei `"-42"` kommen `OhneVorzeichen` und `Positive`, die SPA zeigt den Text von `OhneVorzeichen` („Bitte ohne Vorzeichen eingeben.“); `"+42"` ist keine `Dezimalzahl` |
+| `datum` | ja | Schema `Datum` (`Datum`, `PlausiblesDatum`); die SPA belegt heute vor, die Grenzen prüft das Backend (siehe unten) |
+| `name` | ja | höchstens 200 Zeichen |
+| `verwendungszweck` | nein | höchstens 500 Zeichen |
+| `kontostandDavor` | siehe unten | Kontostand vor dieser Buchung (BE-6), Dezimal-String, darf negativ sein (`Dezimalzahl`, `Digits`) |
+
+Leere Texte werden `null` (siehe [Texte](../api.md#texte)). Prüfungen gegen Konto und heute, alle als Feldfehler bei
+`VALIDIERUNG`:
+
+| Regel | Feldfehler |
+|---|---|
+| `datum` nicht nach heute (Europe/Berlin) | `DatumInZukunft` an `datum` |
+| `datum` nicht vor `ersterBuchungstag` des Kontos ([Bankkonto abrufen](#bankkonto-abrufen)): Alles davor steckt schon im Anfangsbestand | `VorErstemBuchungstag` an `datum`, `parameter.ab` ist der erste erlaubte Tag („Bitte wähle ein Datum ab dem 01.11.2022.“) |
+| ohne bekannten Kontostand (erste Buchung, `ersterBuchungstag` ist `null`) ist `kontostandDavor` Pflicht; er wird zum bekannten Kontostand am Tag vor `datum` ([Kontostand](#kontostand)) | `NotNull` an `kontostandDavor` |
+| mit bekanntem Kontostand gibt es kein `kontostandDavor`; korrigiert wird er unter [Bankkonto ändern](#bankkonto-ändern) | `NichtAenderbar` an `kontostandDavor` |
+| `betrag` und `kontostandDavor` mit höchstens so vielen Nachkommastellen wie die Währung des Kontos (2, bei `ISK` 0) | `Nachkommastellen`, `parameter.stellen` |
+
+Ob das Datum in einem Zeitraum mit Kontoauszug liegt (Hinweis aus BE-5), prüft die SPA mit `abgedeckteZeitraeume`;
+speichern geht trotzdem. Sichtbares eigenes Konto eines anderen Mitglieds: **403** `NUR_FUER_INHABER`.
+
+### Buchung ändern
+
+`PUT /api/finanzen/bankkonten/{id}/buchungen/{buchungId}` (CSRF-Token nötig) → **200** mit der [Buchung](#buchung).
+Die Anfrage (Schema `BuchungAenderung`) hat die Felder wie beim [Erfassen](#buchung-erfassen) ohne
+`kontostandDavor`, dazu `version` (Pflicht):
+
+```json
+{
+  "version": 0,
+  "richtung": "AUSGABE",
+  "betrag": "42.00",
+  "datum": "2026-12-18",
+  "name": "Konzertkarten",
+  "verwendungszweck": null
+}
+```
+
+- **`VON_HAND`** (BU-2): Alle Angaben ändern sich, mit denselben Regeln wie beim Erfassen; `name` ist Pflicht
+  (`NotNull` an `name`). Der Kontostand wird neu berechnet.
+- **`IMPORT`** (BU-4): Nur der Name ändert sich. Die SPA schickt die übrigen Angaben wie geliefert; weicht eine ab,
+  Feldfehler `NichtAenderbar` an `richtung`, `betrag`, `datum` bzw. `verwendungszweck`. Ein leerer `name` stellt den
+  Namen der Bank wieder her (`name` ist dann wieder `nameLautBank`).
+
+Veraltete `version`: **409** `KONFLIKT`. **403** und **404** wie beim [Erfassen](#buchung-erfassen).
+
+### Buchung löschen
+
+`DELETE /api/finanzen/bankkonten/{id}/buchungen/{buchungId}?version=<version>` (CSRF-Token nötig) → **204**. Nur
+Buchungen von Hand (BU-3); eine aus einem Kontoauszug ergibt **409** `AUS_KONTOAUSZUG`. War es die letzte Buchung
+eines Kontos ohne Kontoauszug, entfällt auch der eingegebene Kontostand: `kontostand`, `ersterBuchungstag` und
+`eingegebenerKontostand` sind danach `null`, und die nächste Buchung fragt wieder nach `kontostandDavor`.
+
+Die Rückfrage („Dein Kontostand ändert sich dadurch von −124,80&nbsp;€ auf −82,80&nbsp;€.“) holt die SPA vorher mit
+`GET /api/finanzen/bankkonten/{id}/buchungen/{buchungId}/loeschvorschau`, das nichts ändert:
+
+```json
+{
+  "kontostandVorher": { "wert": "-124.80", "waehrung": "EUR" },
+  "kontostandNachher": { "wert": "-82.80", "waehrung": "EUR" }
+}
+```
+
+`kontostandNachher` ist `null`, wenn es die letzte Buchung ist: Danach hat das Konto keinen Kontostand mehr.
+
+Veraltete `version`: **409** `KONFLIKT`, die Buchung bleibt. **403**, **404** und **409** `AUS_KONTOAUSZUG` gelten
+für beide Endpunkte.
