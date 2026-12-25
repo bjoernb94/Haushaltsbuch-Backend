@@ -162,7 +162,7 @@ von Hand nachziehen.
     -v ./docker/keycloak/import:/opt/keycloak/data/import:ro,Z \
     -e KEYCLOAK_CLIENT_SECRET=dev-secret \
     -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
-    quay.io/keycloak/keycloak:26.8.3 start-dev --import-realm
+    quay.io/keycloak/keycloak:26.8.4 start-dev --import-realm
   ```
 
   (`:Z` setzt das SELinux-Label, z.&nbsp;B. unter Fedora; ohne Angabe von `KC_DB*` speichert
