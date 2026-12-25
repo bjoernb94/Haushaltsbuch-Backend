@@ -829,15 +829,13 @@ python3 scripts/testdaten.py --url http://localhost:8081  # anderer lokaler Port
 Es braucht nur Python 3.9 oder neuer (das von macOS reicht) ohne Zusatzpakete und arbeitet über die öffentliche API. Beliebig oft ausführbar:
 Neue Konten registriert es in beiden Schritten (Konto, dann Haushalt in EUR). Vorhandene Konten bleiben, fehlt ihnen
 der Haushalt, richtet es ihn ein; ihre Verträge werden ersetzt (die IDs ändern sich also) und ihre Komponenten wieder
-auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Bankkonten lassen sich
-noch nicht löschen ([#319](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/319)); das Skript legt nur die an,
-deren IBAN im Haushalt fehlt. Die Daten hängen vom
-heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Die E2E-Tests der SPA nutzen diese
+auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Ebenso ersetzt es die
+Bankkonten samt Buchungen, auch von Hand angelegte. Die Daten hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Die E2E-Tests der SPA nutzen diese
 Konten nicht.
 
 | Konto | Komponenten | Verträge | Bankkonten |
 |---|---|---|---|
-| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und mit IBANs anderer Länder; im ING-Haushaltskonto drei Buchungen von Hand, die übrigen ohne Buchungen |
+| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und ISK und mit IBANs anderer Länder; im ING-Haushaltskonto gut 200 Buchungen von Hand über gut ein Jahr (mehrere Seiten, alle Fälle der Liste und der Suche, siehe Kopf des Skripts), im Gehaltskonto eine, in USD und ISK wenige, die übrigen ohne Buchungen |
 | `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine | – |
 | `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist | – |
 | `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann | – |

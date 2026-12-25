@@ -2,9 +2,8 @@
 """Legt lokal Testkonten mit Verträgen und Bankkonten an, die alle fachlichen Zustände zeigen.
 
 Arbeitet nur über die öffentliche API, die Daten laufen also durch dieselben Prüfungen wie im
-Betrieb. Beliebig oft ausführbar: Vorhandene Konten bleiben, ihre Verträge werden ersetzt. Bankkonten lassen sich
-noch nicht löschen (#319); das Skript legt nur die an, deren IBAN im Haushalt fehlt. Die Daten
-hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung.
+Betrieb. Beliebig oft ausführbar: Vorhandene Konten bleiben, ihre Verträge und Bankkonten samt Buchungen werden
+ersetzt. Die Daten hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung.
 
 Aufruf und Konten: docs/entwicklung.md, Abschnitt „Testkonten“.
 
@@ -43,11 +42,26 @@ Fälle im Konto „alles“. Der Fall steht jeweils in `anbieter`, die einzelnen
 
 Bankkonten im Konto „alles“ (#318): je eins bei ING (Girokonto, Tagesgeld mit Zinssatz und IBAN in Vierergruppen
 und klein, Festgeld mit niederländischer IBAN) und Deutscher Bank, dazu andere Banken (Sparkonto bei einer Sparkasse,
-Girokonto in USD mit britischer IBAN). Das Skript prüft die bereinigte IBAN, den Zinssatz mit zwei Nachkommastellen,
-die leeren berechneten Felder, die Gruppen je Bank alphabetisch mit den Konten nach Name und die Auswahl der Banken.
-Im ING-Haushaltskonto erfasst es drei Buchungen von Hand (#320), die erste mit dem Kontostand davor, und prüft den
-Kontostand; die anderen Konten bleiben ohne Buchungen („Noch keine Buchungen“). Hat das Konto schon Buchungen, prüft es
-nur.
+Girokonto in USD mit britischer IBAN, Girokonto in ISK mit isländischer IBAN). Das Skript prüft die bereinigte IBAN,
+den Zinssatz mit zwei Nachkommastellen, die leeren berechneten Felder, die Gruppen je Bank alphabetisch mit den Konten
+nach Name und die Auswahl der Banken.
+
+Buchungen von Hand (#320, #321), jeweils die erste mit dem Kontostand davor:
+
+- ING-Haushaltskonto: gut ein Jahr Alltag über den Jahreswechsel, gut 200 Buchungen auf mindestens vier Seiten
+  („Ältere Buchungen anzeigen“); der Anfangsbestand allein im Monat vor der ersten Buchung, ein Monat ohne Buchung
+  (fehlt in der Liste, `?monat=` mit ihm beginnt beim nächstälteren), einer mit nur einer Buchung (`summe` `null`),
+  einer mit negativer Summe, einer mit mehr als 50 Buchungen (kommt ganz), mehrere Buchungen an einem Tag (heute
+  drei); Beträge von 0,01 bis 12.345,67, für die Suche 42,00, 42,50, 420,00, 4.250,00 sowie 0,42 und 142,00 (keine
+  Treffer für `42`); Texte mit Umlauten, in Großbuchstaben, mit `%` und `_`, Name und Verwendungszweck in Höchstlänge,
+  mit und ohne Verwendungszweck.
+- Gehalt (Deutsche Bank): eine einzige Buchung, Kontostand negativ; die Löschvorschau hat keinen Kontostand danach.
+- Reisekasse (USD) und Island (ISK, ohne Nachkommastellen): wenige Buchungen in einem Monat.
+- Die übrigen Konten bleiben ohne Buchungen („Noch keine Buchungen“).
+
+Das Skript prüft Kontostand, `anzahlBuchungen`, `ersterBuchungstag` und `eingegebenerKontostand`, die ganze Liste
+über alle Seiten (Monate, Summen, Reihenfolge, Felder, Anfangsbestand, mindestens 50 Buchungen je Seite außer der
+letzten) und im Haushaltskonto die Suche nach Text, Betrag und Datum gegen die Regeln der API.
 
 Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo angegeben
 `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`, `berechnet.einmalkosten`,
@@ -62,8 +76,9 @@ vorhandenes Konto andere Komponenten hat. Am Ende gibt es je Konto eine Tabelle 
 es ein echtes Keycloak braucht.
 
 Nicht abgedeckt, weil sich das nicht mit Testdaten herstellen lässt: Datenbank, Keycloak oder Backend nicht
-erreichbar; Komponente zur Laufzeit abbestellt (#3); falsches Passwort, Feldfehler, Konflikt 409; private Bankkonten anderer Mitglieder (es gibt nur Haushalte mit
-einer Person, #15); gesperrtes Konto
+erreichbar; Komponente zur Laufzeit abbestellt (#3); falsches Passwort, Feldfehler, Konflikt 409; private Bankkonten
+anderer Mitglieder und Konten, die der Nutzer nur ansieht (es gibt nur Haushalte mit einer Person, #15); Buchungen aus
+Kontoauszügen, Ausgleiche und `NOCH_NICHT_IM_AUSZUG` (kommen mit dem Import, #323, #325); gesperrtes Konto
 und Keycloak-Pflichtschritte; EZB nicht erreichbar (`unvollstaendig`); ein Haushalt in einer anderen Währung als
 EUR.
 """
@@ -110,11 +125,15 @@ FRISTEN_IN_UEBERSICHT = 4
 BEKANNTE_BANKEN = ["ING", "DEUTSCHE_BANK", "FNZ"]
 
 
-def deutsche_iban(bankleitzahl, kontonummer):
+def iban(land, bban):
     """IBAN mit Prüfziffern nach ISO 13616; die Kontonummern sind ausgedacht."""
-    bban = f"{bankleitzahl}{kontonummer:010d}"
-    # BBAN + "DE00" als Zahl (D = 13, E = 14), Prüfziffern 98 minus Rest modulo 97.
-    return f"DE{98 - int(bban + '131400') % 97:02d}{bban}"
+    # BBAN + Land + "00" als Zahl (A = 10 … Z = 35), Prüfziffern 98 minus Rest modulo 97.
+    zahl = "".join(str(int(zeichen, 36)) for zeichen in bban + land + "00")
+    return f"{land}{98 - int(zahl) % 97:02d}{bban}"
+
+
+def deutsche_iban(bankleitzahl, kontonummer):
+    return iban("DE", f"{bankleitzahl}{kontonummer:010d}")
 
 
 def eingetippt(iban):
@@ -127,24 +146,137 @@ def bankkonto(bank_schluessel, bank_name, name, kontotyp, iban, zinssatz=None, w
             "waehrung": waehrung, "iban": iban, "zinssatz": zinssatz}
 
 
+HAUSHALTSKONTO = bankkonto("ING", None, "Haushaltskonto", "GIROKONTO", deutsche_iban("50010517", 1234567890))
+GEHALTSKONTO = bankkonto("DEUTSCHE_BANK", None, "Gehalt", "GIROKONTO", deutsche_iban("10070000", 1234567))
+REISEKASSE = bankkonto(None, "Wise", "Reisekasse", "GIROKONTO", "GB82WEST12345698765432", waehrung="USD")
+ISLANDKONTO = bankkonto(None, "Landsbankinn", "Island", "GIROKONTO", iban("IS", "0159260076545510730339"),
+                        waehrung="ISK")
+
 BANKKONTEN = [
-    bankkonto("ING", None, "Haushaltskonto", "GIROKONTO", deutsche_iban("50010517", 1234567890)),
+    HAUSHALTSKONTO,
     bankkonto("ING", None, "Rücklagen", "TAGESGELD", eingetippt(deutsche_iban("50010517", 1234567891)), "2.25"),
     bankkonto("ING", None, "Festgeld 2027", "FESTGELD", "NL20INGB0001234567", "3"),
-    bankkonto("DEUTSCHE_BANK", None, "Gehalt", "GIROKONTO", deutsche_iban("10070000", 1234567)),
+    GEHALTSKONTO,
     bankkonto(None, "Sparkasse KölnBonn", "Notgroschen", "SPARKONTO", deutsche_iban("37050198", 1234567), "0.5"),
-    bankkonto(None, "Wise", "Reisekasse", "GIROKONTO", "GB82WEST12345698765432", waehrung="USD"),
+    REISEKASSE,
+    ISLANDKONTO,
 ]
 
-# Buchungen von Hand im ING-Haushaltskonto: (Tage vor heute, Richtung, Betrag, Name, Verwendungszweck). Die erste fragt
-# nach dem Kontostand davor (BE-6).
-MIT_BUCHUNGEN = BANKKONTEN[0]
-KONTOSTAND_DAVOR = "1250.00"
-BUCHUNGEN_VON_HAND = [
-    (10, "AUSGABE", "42.00", "Konzertkarten", "Reihe 3, Platz 12"),
-    (5, "EINNAHME", "100.50", "Erstattung Nebenkosten", None),
-    (1, "AUSGABE", "23.45", "Wocheneinkauf", None),
-]
+
+@dataclass
+class Buchung:
+    """Eine Buchung von Hand, wie sie das Skript erfasst."""
+
+    tag: date
+    richtung: str
+    betrag: str
+    name: str
+    verwendungszweck: str | None = None
+
+    @property
+    def mit_vorzeichen(self):
+        return Decimal(self.betrag) if self.richtung == "EINNAHME" else -Decimal(self.betrag)
+
+
+@dataclass
+class Buchungsplan:
+    """Die Buchungen eines Bankkontos in der Reihenfolge des Erfassens; die erste nennt den Kontostand davor."""
+
+    bankkonto: dict
+    kontostand_davor: str
+    buchungen: list
+    # Fälle der Liste, die das Skript in diesem Konto prüft (siehe pruefe_buchungsliste).
+    luecke: date | None = None
+    mindestens_seiten: int = 1
+
+
+def monatsanfang(heute, zurueck):
+    """Erster Tag des Monats `zurueck` Monate vor dem von heute."""
+    jahr, monat = divmod(heute.year * 12 + heute.month - 1 - zurueck, 12)
+    return date(jahr, monat + 1, 1)
+
+
+def haushaltskonto_buchungen(heute):
+    """Gut ein Jahr Alltag im ING-Haushaltskonto (Fälle im Kopf des Skripts), älteste zuerst.
+
+    Monate rückwärts ab heute: 14 der erste (seine erste Buchung am 1., der Anfangsbestand also allein im Monat davor),
+    10 mit negativer Summe, 8 mit nur einer Buchung, 7 ohne Buchung, 4 mit mehr als 50 Buchungen. Im laufenden Monat
+    nur Tage bis heute, darunter drei Buchungen heute.
+    """
+    buchungen = []
+
+    def buchen(tag, richtung, betrag, name, verwendungszweck=None):
+        if tag <= heute:
+            buchungen.append(Buchung(tag, richtung, betrag, name, verwendungszweck))
+
+    for zurueck in range(14, -1, -1):
+        anfang = monatsanfang(heute, zurueck)
+        am = anfang.replace
+        if zurueck == 7:
+            continue
+        if zurueck == 8:
+            buchen(am(day=12), "AUSGABE", "389.40", "Kfz-Versicherung", "Jahresbeitrag")
+            continue
+        buchen(am(day=1), "EINNAHME", "3250.00", "Gehalt", f"Lohn/Gehalt {anfang:%m/%Y}")
+        buchen(am(day=1), "AUSGABE", "1180.00", "Miete", "Miete Wohnung Lindenstraße 12")
+        buchen(am(day=3), "AUSGABE", "85.00", "Stadtwerke", "Abschlag Strom und Gas")
+        buchen(am(day=5), "AUSGABE", "19.99", "Mobilfunk")
+        buchen(am(day=8), "AUSGABE", "13.99", "Streaming")
+        for woche, tag_im_monat in enumerate((4, 11, 18, 25)):
+            cent = (zurueck * 7 + woche * 13) % 60 * 100 + (zurueck * 37 + woche * 11) % 100
+            buchen(am(day=tag_im_monat), "AUSGABE", f"{Decimal(4000 + cent) / 100:.2f}", "REWE Markt",
+                   "Wocheneinkauf")
+        buchen(am(day=15), "AUSGABE", f"{55 + zurueck % 4 * 3}.30", "Tankstelle")
+        buchen(am(day=20), "AUSGABE", "6.80", "Bäckerei Müller")
+        buchen(am(day=27), "AUSGABE", f"{38 + zurueck % 5 * 4}.50", "Restaurant")
+        if zurueck == 10:
+            buchen(am(day=16), "AUSGABE", "2480.00", "Autowerkstatt", "Reparatur Kupplung")
+            buchen(am(day=17), "AUSGABE", "1650.00", "Zahnarzt", "Eigenanteil Krone")
+        if zurueck == 4:
+            for nummer in range(48):
+                buchen(am(day=6 + nummer % 14), "AUSGABE", f"{4 + nummer % 9}.{nummer * 7 % 100:02d}",
+                       ("Eisdiele", "Fähre", "Supermercato", "Parkplatz")[nummer % 4], "Urlaub Gardasee")
+        if zurueck == 5:
+            buchen(am(day=28), "EINNAHME", "12345.67", "Bonuszahlung", "Jahresbonus")
+        if zurueck == 3:
+            buchen(am(day=9), "AUSGABE", "4250.00", "Gebrauchtwagen", "Anzahlung")
+            buchen(am(day=10), "AUSGABE", "0.42", "Parkuhr")
+        if zurueck == 2:
+            buchen(am(day=12), "AUSGABE", "1.23", "N" * 200, "V" * 500)
+            buchen(am(day=13), "EINNAHME", "0.01", "Zinsen")
+            buchen(am(day=14), "AUSGABE", "142.00", "Wintermantel")
+        if zurueck == 1:
+            buchen(am(day=6), "AUSGABE", "42.50", "Fahrradschloss")
+            buchen(am(day=7), "AUSGABE", "420.00", "Waschmaschine", "Rabatt 10% auf_alles")
+        if zurueck == 0:
+            buchen(heute - timedelta(days=10), "AUSGABE", "42.00", "Konzertkarten", "Reihe 3, Platz 12")
+            buchen(heute - timedelta(days=5), "EINNAHME", "100.50", "Erstattung Nebenkosten")
+            for name, betrag in (("Kiosk", "3.50"), ("Apotheke", "12.95"), ("Wocheneinkauf", "23.45")):
+                buchen(heute, "AUSGABE", betrag, name)
+    return sorted(buchungen, key=lambda buchung: buchung.tag)
+
+
+def buchungsplaene(heute):
+    """Buchungen der Bankkonten im Konto „alles“; die übrigen Bankkonten bleiben ohne."""
+    vormonat = monatsanfang(heute, 1)
+    return [
+        Buchungsplan(HAUSHALTSKONTO, "1250.00", haushaltskonto_buchungen(heute), luecke=monatsanfang(heute, 7),
+                     mindestens_seiten=4),
+        # Eine einzige Buchung, Kontostand negativ: Die Löschvorschau hat keinen Kontostand danach.
+        Buchungsplan(GEHALTSKONTO, "-82.80", [Buchung(vormonat.replace(day=3), "AUSGABE", "42.00",
+                                                      "Kontoführungsgebühr")]),
+        Buchungsplan(REISEKASSE, "300.00", [
+            Buchung(vormonat.replace(day=10), "AUSGABE", "189.00", "Hotel New York"),
+            Buchung(vormonat.replace(day=11), "AUSGABE", "34.00", "Subway", "MetroCard"),
+            Buchung(vormonat.replace(day=11), "AUSGABE", "27.50", "Diner"),
+            Buchung(vormonat.replace(day=12), "EINNAHME", "50.00", "Erstattung Tom", "Anteil Hotel"),
+        ]),
+        # Ohne Nachkommastellen.
+        Buchungsplan(ISLANDKONTO, "50000", [
+            Buchung(vormonat.replace(day=20), "AUSGABE", "9900", "Blaue Lagune"),
+            Buchung(vormonat.replace(day=21), "AUSGABE", "690", "Hot Dog"),
+        ]),
+    ]
 
 
 class Abbruch(Exception):
@@ -353,22 +485,28 @@ def ohne_akzente(text):
                    if not unicodedata.combining(zeichen))
 
 
-def bankkonten_anlegen(sitzung, konto):
-    """Legt die Bankkonten an, deren IBAN noch fehlt, und prüft Liste und Bankauswahl."""
+def bankkonten_ersetzen(sitzung, konto):
+    """Löscht die Bankkonten samt Buchungen, legt sie neu an und prüft Liste und Bankauswahl.
+
+    Liefert die Zeilen der Ausgabe und die IDs der neuen Konten nach bereinigter IBAN.
+    """
     status, gruppen = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
     erwarte(status, 200, f"{konto.email}: Bankkonten auflisten", gruppen)
-    vorhanden = {bankkonto["iban"] for gruppe in gruppen for bankkonto in gruppe["bankkonten"]}
+    for bankkonto in (bankkonto for gruppe in gruppen for bankkonto in gruppe["bankkonten"]):
+        pfad = f"/api/finanzen/bankkonten/{bankkonto['id']}?version={bankkonto['version']}"
+        status, antwort = sitzung.anfrage("DELETE", pfad)
+        erwarte(status, 204, f"{konto.email}: Bankkonto {bankkonto['name']} löschen", antwort)
+    ids = {}
     for anfrage in konto.bankkonten:
-        if bereinigt(anfrage["iban"]) in vorhanden:
-            continue
         status, antwort = sitzung.anfrage("POST", "/api/finanzen/bankkonten", anfrage)
         erwarte(status, 201, f"{konto.email}: Bankkonto {anfrage['name']} anlegen", antwort)
         zinssatz = None if anfrage["zinssatz"] is None else f"{Decimal(anfrage['zinssatz']):.2f}"
         erwartet = {"iban": bereinigt(anfrage["iban"]), "zinssatz": zinssatz, "kontostand": None, "stand": None,
-                    "buchungenVonHand": 0, "sichtbarFuerHaushalt": False}
+                    "buchungenVonHand": 0, "sichtbarFuerHaushalt": False, "bearbeitbar": True}
         abweichend = {feld: antwort[feld] for feld, wert in erwartet.items() if antwort[feld] != wert}
         if abweichend:
             raise Abbruch(f"{konto.email}: Bankkonto {anfrage['name']}: {abweichend} statt {erwartet}")
+        ids[antwort["iban"]] = antwort["id"]
 
     status, gruppen = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
     erwarte(status, 200, f"{konto.email}: Bankkonten auflisten", gruppen)
@@ -382,9 +520,8 @@ def bankkonten_anlegen(sitzung, konto):
             raise Abbruch(f"{konto.email}: Konten bei {gruppe['bank']['name']} nicht nach Name: {namen}")
         zeilen += [(gruppe["bank"]["name"], bankkonto["name"], bankkonto["kontotyp"], bankkonto["iban"])
                    for bankkonto in gruppe["bankkonten"]]
-    fehlend = {bereinigt(anfrage["iban"]) for anfrage in konto.bankkonten} - {zeile[3] for zeile in zeilen}
-    if fehlend:
-        raise Abbruch(f"{konto.email}: Bankkonten fehlen in der Liste: {sorted(fehlend)}")
+    if sorted(zeile[3] for zeile in zeilen) != sorted(ids):
+        raise Abbruch(f"{konto.email}: Bankkonten {sorted(zeile[3] for zeile in zeilen)} statt {sorted(ids)}")
 
     status, auswahl = sitzung.anfrage("GET", "/api/finanzen/banken")
     erwarte(status, 200, f"{konto.email}: Banken auflisten", auswahl)
@@ -395,37 +532,179 @@ def bankkonten_anlegen(sitzung, konto):
                       key=ohne_akzente)
     if andere != erwartet:
         raise Abbruch(f"{konto.email}: andere Banken {andere} statt {erwartet}")
-    return zeilen
+    return zeilen, ids
 
 
-def buchungen_erfassen(sitzung, konto, heute):
-    """Erfasst im Konto MIT_BUCHUNGEN die Buchungen von Hand, wenn es noch keine hat, und prüft den Kontostand."""
-    status, gruppen = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
-    erwarte(status, 200, f"{konto.email}: Bankkonten auflisten", gruppen)
-    ids = [bankkonto["id"] for gruppe in gruppen for bankkonto in gruppe["bankkonten"]
-           if bankkonto["iban"] == bereinigt(MIT_BUCHUNGEN["iban"])]
-    if not ids:
-        raise Abbruch(f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']} fehlt")
-    pfad = f"/api/finanzen/bankkonten/{ids[0]}"
-    status, details = sitzung.anfrage("GET", pfad)
-    erwarte(status, 200, f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']} abrufen", details)
-    if details["anzahlBuchungen"] == 0:
-        for nummer, (tage, richtung, betrag, name, verwendungszweck) in enumerate(BUCHUNGEN_VON_HAND):
-            anfrage = {"richtung": richtung, "betrag": betrag, "datum": (heute - timedelta(days=tage)).isoformat(),
-                       "name": name, "verwendungszweck": verwendungszweck,
-                       "kontostandDavor": KONTOSTAND_DAVOR if nummer == 0 else None}
+def geld(betrag, stellen):
+    """Wie das Backend Beträge ausgibt: mit den Nachkommastellen der Währung."""
+    return f"{Decimal(betrag):.{stellen}f}"
+
+
+def nachkommastellen(bankkonto):
+    return 0 if bankkonto["waehrung"] == "ISK" else 2
+
+
+def erwartete_monate(plan, passt=lambda eintrag: True):
+    """Die Liste, wie das Backend sie liefern muss: Monate neueste zuerst mit Summe und Einträgen.
+
+    Ein Eintrag ist (herkunft, datum, richtung, betragMitVorzeichen, name, verwendungszweck); `passt` filtert für die
+    Suche.
+    """
+    stellen = nachkommastellen(plan.bankkonto)
+    anfangsbestand = ("ANFANGSBESTAND", (plan.buchungen[0].tag - timedelta(days=1)).isoformat(), None,
+                      geld(plan.kontostand_davor, stellen), None, None)
+    # Neueste zuerst, am selben Tag die zuletzt erfasste; der Anfangsbestand nach den gespeicherten seines Tags.
+    gespeicherte = sorted(enumerate(plan.buchungen), key=lambda paar: (paar[1].tag, paar[0]), reverse=True)
+    eintraege = [("VON_HAND", buchung.tag.isoformat(), buchung.richtung, geld(buchung.mit_vorzeichen, stellen),
+                  buchung.name, buchung.verwendungszweck) for _, buchung in gespeicherte]
+    eintraege = [eintrag for eintrag in eintraege + [anfangsbestand] if passt(eintrag)]
+    eintraege.sort(key=lambda eintrag: eintrag[1], reverse=True)
+    monate = []
+    for eintrag in eintraege:
+        if not monate or monate[-1][0] != eintrag[1][:7]:
+            monate.append((eintrag[1][:7], []))
+        monate[-1][1].append(eintrag)
+    ergebnis = []
+    for monat, im_monat in monate:
+        betraege = [Decimal(eintrag[3]) for eintrag in im_monat if eintrag[0] == "VON_HAND"]
+        ergebnis.append((monat, geld(sum(betraege), stellen) if len(betraege) >= 2 else None, im_monat))
+    return ergebnis
+
+
+def gelieferte_monate(antwort):
+    return [(monat["monat"], monat["summe"],
+             [(buchung["herkunft"], buchung["datum"], buchung["richtung"], buchung["betragMitVorzeichen"],
+               buchung["name"], buchung["verwendungszweck"]) for buchung in monat["buchungen"]])
+            for monat in antwort["monate"]]
+
+
+def vergleiche_monate(was, geliefert, erwartet):
+    if geliefert == erwartet:
+        return
+    for (monat, summe, eintraege), soll in zip(geliefert, erwartet):
+        if (monat, summe, eintraege) != soll:
+            raise Abbruch(f"{was}: Monat {monat} mit Summe {summe} und {eintraege}\nstatt {soll}")
+    raise Abbruch(f"{was}: Monate {[monat[0] for monat in geliefert]} statt {[monat[0] for monat in erwartet]}")
+
+
+def pruefe_buchungsliste(sitzung, pfad, plan, was):
+    """Blättert durch die Liste und prüft Monate, Summen, Reihenfolge, Felder und die Seiten (ADR 0047)."""
+    seiten = []
+    monat = None
+    while True:
+        status, antwort = sitzung.anfrage("GET", f"{pfad}/buchungen" + (f"?monat={monat}" if monat else ""))
+        erwarte(status, 200, f"{was}: Buchungen auflisten", antwort)
+        seiten.append(antwort)
+        monat = antwort["naechsterMonat"]
+        if monat is None:
+            break
+        if len(seiten) > 50:
+            raise Abbruch(f"{was}: Liste endet nicht")
+    for seite in seiten:
+        if seite["waehrung"] != plan.bankkonto["waehrung"]:
+            raise Abbruch(f"{was}: Liste in {seite['waehrung']}")
+        for buchung in (buchung for monat in seite["monate"] for buchung in monat["buchungen"]):
+            von_hand = buchung["herkunft"] == "VON_HAND"
+            erwartet = {"kennzeichen": "VON_HAND_ERFASST" if von_hand else "AUTOMATISCH_BERECHNET",
+                        "nameLautBank": None, "nameAenderbar": von_hand, "angabenAenderbar": von_hand,
+                        "loeschbar": von_hand}
+            if not von_hand:
+                erwartet.update({"id": None, "version": None,
+                                 "berechnung": {"grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": None, "fehltBis": None,
+                                                "saldoDavor": None, "saldoDanach": None, "datei": None}})
+            abweichend = {feld: buchung[feld] for feld, wert in erwartet.items() if buchung[feld] != wert}
+            if abweichend:
+                raise Abbruch(f"{was}: Buchung {buchung['name']} am {buchung['datum']}: {abweichend} statt {erwartet}")
+    anzahl = [sum(buchung["herkunft"] == "VON_HAND" for monat in seite["monate"] for buchung in monat["buchungen"])
+              for seite in seiten]
+    if len(seiten) < plan.mindestens_seiten or any(n < 50 for n in anzahl[:-1]):
+        raise Abbruch(f"{was}: Seiten mit {anzahl} Buchungen, erwartet mindestens {plan.mindestens_seiten} Seiten "
+                      "mit je 50 außer der letzten")
+    vergleiche_monate(was, [monat for seite in seiten for monat in gelieferte_monate(seite)], erwartete_monate(plan))
+
+    if plan.luecke:
+        luecke = plan.luecke.isoformat()[:7]
+        status, antwort = sitzung.anfrage("GET", f"{pfad}/buchungen?monat={luecke}")
+        erwarte(status, 200, f"{was}: Buchungen ab {luecke}", antwort)
+        aelter = [monat for monat, _, _ in erwartete_monate(plan) if monat < luecke]
+        if [monat["monat"] for monat in antwort["monate"]][:1] != aelter[:1]:
+            raise Abbruch(f"{was}: ab {luecke} beginnt die Seite mit {antwort['monate'][:1]} statt {aelter[:1]}")
+    return len(seiten)
+
+
+def pruefe_suche(sitzung, pfad, plan, heute, was):
+    """Sucht nach Text, Betrag und Datum wie die SPA (KO-5) und vergleicht mit den Regeln der API."""
+    vormonat = monatsanfang(heute, 1).isoformat()[:7]
+    suchen = [
+        ({"suche": "10%"}, None),
+        ({"suche": "rewe"}, None),
+        ({"suche": "MÜLLER"}, None),
+        ({"suche": "42", "betrag": "42"}, None),
+        ({"betrag": "42."}, None),
+        ({"betrag": "1250"}, None),
+        ({"datum": vormonat}, None),
+        ({"suche": "gibt es nicht"}, 0),
+    ]
+    for parameter, anzahl in suchen:
+        text = (parameter.get("suche") or "").lower()
+        betrag = parameter.get("betrag")
+        datum = parameter.get("datum")
+
+        def passt(eintrag):
+            texte = [wert.lower() for wert in (eintrag[4], eintrag[5]) if wert]
+            return (bool(text) and any(text in wert for wert in texte)
+                    or betrag is not None and f"{abs(Decimal(eintrag[3])):.2f}".startswith(betrag)
+                    or datum is not None and eintrag[1].startswith(datum))
+
+        anfrage = urllib.parse.urlencode(parameter)
+        status, antwort = sitzung.anfrage("GET", f"{pfad}/buchungen?{anfrage}")
+        erwarte(status, 200, f"{was}: Suche {anfrage}", antwort)
+        erwartet = erwartete_monate(plan, passt)
+        if antwort["naechsterMonat"] is not None or anzahl is not None and len(erwartet) != anzahl \
+                or anzahl is None and not erwartet:
+            raise Abbruch(f"{was}: Suche {anfrage} liefert {antwort}")
+        vergleiche_monate(f"{was}: Suche {anfrage}", gelieferte_monate(antwort), erwartet)
+
+
+def buchungen_erfassen(sitzung, konto, heute, ids):
+    """Erfasst die Buchungen von Hand der Buchungspläne, die erste mit dem Kontostand davor, und prüft Konto und Liste."""
+    zeilen = []
+    for plan in buchungsplaene(heute):
+        name = plan.bankkonto["name"]
+        was = f"{konto.email}: Bankkonto {name}"
+        pfad = f"/api/finanzen/bankkonten/{ids[bereinigt(plan.bankkonto['iban'])]}"
+        for nummer, buchung in enumerate(plan.buchungen):
+            anfrage = {"richtung": buchung.richtung, "betrag": buchung.betrag, "datum": buchung.tag.isoformat(),
+                       "name": buchung.name, "verwendungszweck": buchung.verwendungszweck,
+                       "kontostandDavor": plan.kontostand_davor if nummer == 0 else None}
             status, antwort = sitzung.anfrage("POST", f"{pfad}/buchungen", anfrage)
-            erwarte(status, 201, f"{konto.email}: Buchung {name} erfassen", antwort)
+            erwarte(status, 201, f"{was}: Buchung {buchung.name[:40]} am {buchung.tag} erfassen", antwort)
         status, details = sitzung.anfrage("GET", pfad)
-        erwarte(status, 200, f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']} abrufen", details)
-    summe = sum((Decimal(betrag) if richtung == "EINNAHME" else -Decimal(betrag)
-                 for _, richtung, betrag, _, _ in BUCHUNGEN_VON_HAND), Decimal(KONTOSTAND_DAVOR))
-    erwartet = {"kontostand": {"wert": f"{summe:.2f}", "waehrung": "EUR"}, "stand": None,
-                "buchungenVonHand": len(BUCHUNGEN_VON_HAND), "anzahlBuchungen": len(BUCHUNGEN_VON_HAND),
-                "waehrungAenderbar": False}
-    abweichend = {feld: details[feld] for feld, wert in erwartet.items() if details[feld] != wert}
-    if abweichend:
-        raise Abbruch(f"{konto.email}: Bankkonto {MIT_BUCHUNGEN['name']}: {abweichend} statt {erwartet}")
+        erwarte(status, 200, f"{was} abrufen", details)
+        stellen = nachkommastellen(plan.bankkonto)
+        kontostand = sum((buchung.mit_vorzeichen for buchung in plan.buchungen), Decimal(plan.kontostand_davor))
+        erster = plan.buchungen[0].tag
+        erwartet = {"kontostand": {"wert": geld(kontostand, stellen), "waehrung": plan.bankkonto["waehrung"]},
+                    "stand": None, "buchungenVonHand": len(plan.buchungen), "anzahlBuchungen": len(plan.buchungen),
+                    "waehrungAenderbar": False, "ersterBuchungstag": erster.isoformat(),
+                    "eingegebenerKontostand": {"datum": (erster - timedelta(days=1)).isoformat(),
+                                               "betrag": geld(plan.kontostand_davor, stellen)}}
+        abweichend = {feld: details[feld] for feld, wert in erwartet.items() if details[feld] != wert}
+        if abweichend:
+            raise Abbruch(f"{was}: {abweichend} statt {erwartet}")
+        seiten = pruefe_buchungsliste(sitzung, pfad, plan, was)
+        if len(plan.buchungen) == 1:
+            status, details = sitzung.anfrage("GET", f"{pfad}/buchungen")
+            buchung_id = details["monate"][0]["buchungen"][0]["id"]
+            status, vorschau = sitzung.anfrage("GET", f"{pfad}/buchungen/{buchung_id}/loeschvorschau")
+            erwarte(status, 200, f"{was}: Löschvorschau", vorschau)
+            if vorschau["kontostandNachher"] is not None:
+                raise Abbruch(f"{was}: Löschvorschau der letzten Buchung {vorschau}")
+        if plan.luecke:
+            pruefe_suche(sitzung, pfad, plan, heute, was)
+        monate = {buchung.tag.isoformat()[:7] for buchung in plan.buchungen}
+        zeilen.append((name, len(plan.buchungen), len(monate), seiten, erwartet["kontostand"]["wert"]))
+    return zeilen
 
 
 def vor_einem_jahr(tag):
@@ -678,16 +957,17 @@ def einrichten(url, konto, heute):
         zeilen = vertraege_anlegen(sitzung, konto, heute)
         pruefe_uebersicht(sitzung, konto, heute)
     bankzeilen = []
+    buchungszeilen = []
     if "FINANZUEBERSICHT" in konto.komponenten:
-        bankzeilen = bankkonten_anlegen(sitzung, konto)
-        if MIT_BUCHUNGEN in konto.bankkonten:
-            buchungen_erfassen(sitzung, konto, heute)
+        bankzeilen, ids = bankkonten_ersetzen(sitzung, konto)
+        if konto.bankkonten:
+            buchungszeilen = buchungen_erfassen(sitzung, konto, heute, ids)
     else:
         status, antwort = sitzung.anfrage("GET", "/api/finanzen/bankkonten")
         erwarte(status, 403, f"{konto.email}: Finanzübersicht ohne Komponente", antwort)
     status, antwort = sitzung.anfrage("POST", "/api/abmeldung")
     erwarte(status, 204, f"{konto.email}: Abmeldung", antwort)
-    return zustand, zeilen, bankzeilen
+    return zustand, zeilen, bankzeilen, buchungszeilen
 
 
 def plus_monate(tag, monate):
@@ -1041,12 +1321,14 @@ def pruefe_abdeckung(faelle):
         raise Abbruch(f"Im Konto „alles“ müssen mehr als {FRISTEN_IN_UEBERSICHT} Fristen anstehen.")
 
 
-def ausgeben(konto, zustand, zeilen, bankzeilen):
+def ausgeben(konto, zustand, zeilen, bankzeilen, buchungszeilen):
     print(f"\n{konto.email} ({zustand}; {', '.join(sorted(konto.komponenten))})")
     for anbieter, art, dringend, status in zeilen:
         print(f"  {anbieter:<50}  {art:<18}  {dringend:<2}  {status}")
     for bank, name, kontotyp, iban in bankzeilen:
         print(f"  {bank:<20}  {name:<28}  {kontotyp:<18}  {iban}")
+    for name, buchungen, monate, seiten, kontostand in buchungszeilen:
+        print(f"  {name:<28}  {buchungen:>3} Buchung(en) in {monate:>2} Monat(en), {seiten} Seiten, Kontostand {kontostand}")
 
 
 def main():
