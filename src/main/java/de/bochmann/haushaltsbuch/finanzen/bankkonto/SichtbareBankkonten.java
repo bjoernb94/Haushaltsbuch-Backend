@@ -53,8 +53,16 @@ class SichtbareBankkonten {
 				nutzerId);
 	}
 
+	/**
+	 * Ob der Nutzer das Konto ändern und löschen darf, ebenso seine Buchungen: ein eigenes oder ein gemeinsames (HR-1
+	 * bis HR-3). Die Antworten liefern es aus, damit die SPA die Regel nicht nachbaut.
+	 */
+	static boolean bearbeitbar(Bankkonto bankkonto, UUID nutzerId) {
+		return bankkonto.getInhaber() == null || bankkonto.getInhaber().equals(nutzerId);
+	}
+
 	private static Bankkonto nurFuerInhaber(Bankkonto bankkonto, UUID nutzerId) {
-		if (bankkonto.getInhaber() != null && !bankkonto.getInhaber().equals(nutzerId)) {
+		if (!bearbeitbar(bankkonto, nutzerId)) {
 			throw new NurFuerInhaberException("Bank account %s belongs to another member.".formatted(bankkonto.getId()));
 		}
 		return bankkonto;

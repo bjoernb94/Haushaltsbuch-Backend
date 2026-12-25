@@ -33,14 +33,19 @@ record MonatsbuchungAntwort(
 		boolean loeschbar,
 		@Nullable BerechneteBuchungAntwort berechnung) {
 
-	/** Was sich ändern lässt, folgt aus der Herkunft (BU-1 bis BU-6). */
-	static MonatsbuchungAntwort aus(Buchung buchung, List<Auszugszeitraum> abgedeckt, Waehrung waehrung) {
+	/**
+	 * Was sich ändern lässt, folgt aus der Herkunft (BU-1 bis BU-6), bei einem Konto, das der Nutzer nur ansieht,
+	 * nichts (HR-3).
+	 */
+	static MonatsbuchungAntwort aus(Buchung buchung, List<Auszugszeitraum> abgedeckt, Waehrung waehrung,
+			boolean kontoBearbeitbar) {
 		BigDecimal betrag = Geld.fuerAusgabe(buchung.getBetrag(), waehrung.nachkommastellen());
-		boolean vonHand = buchung.getHerkunft() == Buchungsherkunft.VON_HAND;
+		boolean angabenAenderbar = kontoBearbeitbar && buchung.getHerkunft() == Buchungsherkunft.VON_HAND;
 		return new MonatsbuchungAntwort(buchung.getId(), buchung.getVersion(), buchung.getHerkunft(),
 				Buchungsliste.kennzeichen(buchung.getHerkunft(), buchung.getDatum(), abgedeckt),
 				buchung.richtung(), betrag.abs(), betrag, buchung.getDatum(), buchung.anzeigename(),
-				buchung.getNameLautBank(), buchung.getVerwendungszweck(), true, vonHand, vonHand, null);
+				buchung.getNameLautBank(), buchung.getVerwendungszweck(), kontoBearbeitbar, angabenAenderbar,
+				angabenAenderbar, null);
 	}
 
 	/** Weder änder- noch löschbar (BU-6). */

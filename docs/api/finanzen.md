@@ -30,6 +30,11 @@ fremden Haushalts.
 Ändern und löschen darf ein Nutzer eigene und gemeinsame Konten (HR-1, HR-2), ebenso deren Buchungen. Ein für den
 Haushalt sichtbares eigenes Konto eines anderen Mitglieds sieht er nur an (HR-3): [Ändern](#bankkonto-ändern),
 [Löschen](#bankkonto-löschen) und jede Änderung an seinen [Buchungen](#buchungen) ergeben **403** `NUR_FUER_INHABER`.
+Die SPA leitet das nicht selbst aus `inhaberId` ab: Jedes Konto sagt mit `bearbeitbar`, ob der Nutzer es ändern darf,
+und nennt dann mit `inhaberVorname` den Inhaber („Konto von Erika“); in der [Liste der Buchungen](#buchungen-auflisten)
+sind dann alle Flags `false`. Den Vornamen liest das Backend bei jeder Anfrage aus Keycloak und speichert ihn nicht.
+Antwortet Keycloak nicht rechtzeitig, liefern [Auflisten](#bankkonten-auflisten) und [Abrufen](#bankkonto-abrufen)
+mit einem solchen Konto **503** `KEYCLOAK_NICHT_ERREICHBAR`.
 
 Vorerst besteht jeder Haushalt aus einer Person (HR-9): Ein neues Konto gehört immer dem, der es anlegt, und ist
 privat. Die Anfrage nimmt Inhaber und Sichtbarkeit noch nicht an; das kommt mit mehreren Mitgliedern
@@ -118,7 +123,9 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
   "iban": "DE41500105170123456789",
   "zinssatz": "2.25",
   "inhaberId": "0b7e5e8c-2a4f-4f39-9a51-6f0d2c7c1e2a",
+  "inhaberVorname": null,
   "sichtbarFuerHaushalt": false,
+  "bearbeitbar": true,
   "kontostand": null,
   "stand": null,
   "buchungenVonHand": 0
@@ -130,7 +137,9 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 | `bank` | die [Bank](#banken) wie in der Auswahl |
 | `name`, `kontotyp`, `waehrung`, `zinssatz` | wie beim [Anlegen](#bankkonto-anlegen); die IBAN bereinigt |
 | `inhaberId` | Keycloak-ID des Inhabers, `null` = gemeinsames Konto ([Sichtbarkeit](#sichtbarkeit)) |
+| `inhaberVorname` | Vorname des Inhabers für „Konto von Erika“, nur wenn `bearbeitbar` `false` ist; sonst `null`, ebenso wenn der Inhaber keinen Vornamen hat oder nicht mehr in Keycloak steht |
 | `sichtbarFuerHaushalt` | ob andere Mitglieder ein eigenes Konto sehen; gemeinsame sind immer `true` |
+| `bearbeitbar` | ob der Nutzer das Konto und seine Buchungen ändern und löschen darf: eigene und gemeinsame Konten (HR-1, HR-2). `false` beim sichtbaren Konto eines anderen Mitglieds (HR-3); die SPA zeigt es nur zum Ansehen, ohne „Buchung erfassen“, „Importieren“ und „Konto bearbeiten“ |
 | `kontostand` | Anfangsbestand plus alle Buchungen, siehe [Kontostand](#kontostand) (Schema `Betrag`, in der Währung des Kontos); `null` ohne Buchungen, dann zeigt die SPA „–“ und „Noch keine Buchungen“ (FÜ-8) |
 | `stand` | Tag, bis zu dem der letzte Kontoauszug reicht (KS-9); `null` ohne Kontoauszug, die SPA zeigt dann „–“ (BE-6) |
 | `buchungenVonHand` | Anzahl der Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“); ohne Kontoauszug alle Buchungen von Hand |
@@ -153,7 +162,8 @@ Liste. Die Banken stehen alphabetisch nach `name` (ohne Groß- und Kleinschreibu
 ]
 ```
 
-Jedes Konto wie in der [Antwort](#antwort).
+Jedes Konto wie in der [Antwort](#antwort). Keycloak nicht erreichbar, während ein Konto eines anderen Mitglieds den
+Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbarkeit)).
 
 ## Bankkonto abrufen
 
@@ -191,6 +201,7 @@ Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss. Bis es 
 die IBAN ist nie gesperrt.
 
 Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
+Keycloak nicht erreichbar beim Konto eines anderen Mitglieds: **503** `KEYCLOAK_NICHT_ERREICHBAR`.
 
 ## Bankkonto ändern
 
@@ -339,7 +350,7 @@ Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
 | `kennzeichen` | Label an der Buchung (KO-4): `VON_HAND_ERFASST` (von Hand, an einem Tag ohne Kontoauszug, z.&nbsp;B. nach dem letzten), `NOCH_NICHT_IM_AUSZUG` (von Hand, an einem Tag, den ein Auszug abdeckt, ohne darin zu stehen), `AUTOMATISCH_BERECHNET` (Anfangsbestand und Ausgleich); `null` bei `IMPORT` |
 | `richtung` | `null` bei Anfangsbestand und Ausgleich: Sie sind keine Ein- oder Ausgabe, die SPA zeigt den Betrag ohne deren Farbe |
 | `name` | `null` bei Anfangsbestand und Ausgleich; den Namen setzt die SPA („Anfangsbestand“, „Ausgleich Februar 2023“) |
-| `nameAenderbar`, `angabenAenderbar`, `loeschbar` | was sich ändern lässt (Tabelle oben, BU-6): `angabenAenderbar` sind Richtung, Betrag, Datum und Verwendungszweck |
+| `nameAenderbar`, `angabenAenderbar`, `loeschbar` | was sich ändern lässt (Tabelle oben, BU-6): `angabenAenderbar` sind Richtung, Betrag, Datum und Verwendungszweck. Alle `false`, wenn das Konto nicht `bearbeitbar` ist ([Sichtbarkeit](#sichtbarkeit)) |
 | `berechnung` | nur bei Anfangsbestand und Ausgleich: die Werte für den Info-Knopf, siehe [Berechnete Buchungen](#berechnete-buchungen); sonst `null` |
 
 **Blättern** ([ADR 0047](../entscheidungen/0047-buchungen-nach-monaten-blaettern.md)): Eine Seite besteht aus ganzen

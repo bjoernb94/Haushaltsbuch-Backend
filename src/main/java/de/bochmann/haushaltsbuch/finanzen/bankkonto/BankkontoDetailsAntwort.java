@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -27,7 +28,9 @@ record BankkontoDetailsAntwort(
 		String iban,
 		@Nullable BigDecimal zinssatz,
 		@Nullable UUID inhaberId,
+		@Nullable String inhaberVorname,
 		boolean sichtbarFuerHaushalt,
+		boolean bearbeitbar,
 		@Nullable Betrag kontostand,
 		@Nullable LocalDate stand,
 		int buchungenVonHand,
@@ -39,16 +42,18 @@ record BankkontoDetailsAntwort(
 		List<AbgedeckterZeitraumAntwort> abgedeckteZeitraeume,
 		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand) {
 
-	static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Kontoinhalt inhalt) {
-		var konto = BankkontoAntwort.aus(bankkonto, auswertung);
+	/** @param vornamen wie bei {@link BankkontoAntwort#aus} */
+	static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Kontoinhalt inhalt,
+			UUID nutzerId, Map<UUID, String> vornamen) {
+		var konto = BankkontoAntwort.aus(bankkonto, auswertung, nutzerId, vornamen);
 		KontostandAm eingegeben = auswertung.eingegebenerKontostand();
 		var eingegebenerKontostand = eingegeben == null ? null : new EingegebenerKontostandAntwort(eingegeben.datum(),
 				Geld.fuerAusgabe(eingegeben.betrag(), bankkonto.getWaehrung().nachkommastellen()));
 		return new BankkontoDetailsAntwort(konto.id(), konto.version(), konto.bank(), konto.name(), konto.kontotyp(),
-				konto.waehrung(), konto.iban(), konto.zinssatz(), konto.inhaberId(), konto.sichtbarFuerHaushalt(),
-				konto.kontostand(), konto.stand(), konto.buchungenVonHand(), inhalt.waehrungAenderbar(),
-				inhalt.ibanAenderbar(), inhalt.anzahlBuchungen(), bankkonto.getBuchungsstand(),
-				auswertung.werte().ersterBuchungstag(),
+				konto.waehrung(), konto.iban(), konto.zinssatz(), konto.inhaberId(), konto.inhaberVorname(),
+				konto.sichtbarFuerHaushalt(), konto.bearbeitbar(), konto.kontostand(), konto.stand(),
+				konto.buchungenVonHand(), inhalt.waehrungAenderbar(), inhalt.ibanAenderbar(), inhalt.anzahlBuchungen(),
+				bankkonto.getBuchungsstand(), auswertung.werte().ersterBuchungstag(),
 				auswertung.werte().abgedeckteZeitraeume().stream().map(AbgedeckterZeitraumAntwort::aus).toList(),
 				eingegebenerKontostand);
 	}

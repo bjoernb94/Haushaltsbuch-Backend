@@ -3,6 +3,8 @@ package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
@@ -14,11 +16,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.client.ResourceAccessException;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -41,6 +48,9 @@ class BankkontoControllerTests {
 
 	@Autowired
 	private JdbcClient jdbc;
+
+	@Autowired
+	private Identitaetsanbieter identitaetsanbieter;
 
 	private TestHaushalt haushalt;
 
@@ -91,7 +101,9 @@ class BankkontoControllerTests {
 				.andExpect(jsonPath("$.iban").value(ING_IBAN))
 				.andExpect(jsonPath("$.zinssatz").value("2.50"))
 				.andExpect(jsonPath("$.inhaberId").value(haushalt.nutzerId().toString()))
+				.andExpect(jsonPath("$.inhaberVorname").isEmpty())
 				.andExpect(jsonPath("$.sichtbarFuerHaushalt").value(false))
+				.andExpect(jsonPath("$.bearbeitbar").value(true))
 				.andExpect(jsonPath("$.kontostand").isEmpty())
 				.andExpect(jsonPath("$.stand").isEmpty())
 				.andExpect(jsonPath("$.buchungenVonHand").value(0))
@@ -533,15 +545,31 @@ class BankkontoControllerTests {
 		assertThat(vorhanden(id)).isTrue();
 	}
 
-	/** HR-2, HR-3: Ein für den Haushalt sichtbares eigenes Konto eines anderen sehen die anderen nur an. */
+	/**
+	 * HR-2, HR-3: Ein für den Haushalt sichtbares eigenes Konto eines anderen sehen die anderen nur an, mit dem
+	 * Vornamen des Inhabers für „Konto von Erika“.
+	 */
 	@Test
 	void sichtbaresKontoEinesAnderenMitgliedsNurFuerInhaber() throws Exception {
 		var anderes = haushalt.weiteresMitglied(jdbc);
+		when(identitaetsanbieter.vornameLesen(anderes.nutzerId())).thenReturn(Optional.of("Erika"));
 		String id = JsonPath.read(angelegt(anderes, girokonto(ING_IBAN)), "$.id");
 		freigeben(id, false);
 
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
-				.andExpect(status().isOk());
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.inhaberId").value(anderes.nutzerId().toString()))
+				.andExpect(jsonPath("$.inhaberVorname").value("Erika"))
+				.andExpect(jsonPath("$.bearbeitbar").value(false));
+		mockMvc.perform(get("/api/finanzen/bankkonten").with(haushalt.anmeldung()))
+				.andExpect(jsonPath("$[0].bankkonten[0].inhaberVorname").value("Erika"))
+				.andExpect(jsonPath("$[0].bankkonten[0].bearbeitbar").value(false));
+		// Der Inhaber sieht sein eigenes Konto ohne Namen, Keycloak wird dafür nicht gefragt.
+		clearInvocations(identitaetsanbieter);
+		mockMvc.perform(get("/api/finanzen/bankkonten").with(anderes.anmeldung()))
+				.andExpect(jsonPath("$[0].bankkonten[0].inhaberVorname").isEmpty())
+				.andExpect(jsonPath("$[0].bankkonten[0].bearbeitbar").value(true));
+		verifyNoInteractions(identitaetsanbieter);
 		aendern(haushalt, id, aenderung(0, girokonto(ING_IBAN)))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("NUR_FUER_INHABER"));
@@ -559,6 +587,10 @@ class BankkontoControllerTests {
 		String id = JsonPath.read(angelegt(haushalt.weiteresMitglied(jdbc), girokonto(ING_IBAN)), "$.id");
 		freigeben(id, true);
 
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
+				.andExpect(jsonPath("$.inhaberVorname").isEmpty())
+				.andExpect(jsonPath("$.bearbeitbar").value(true));
+
 		aendern(haushalt, id, aenderung(0, konto("ING", null, "Gemeinsam", "GIROKONTO", ING_IBAN, null)))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.name").value("Gemeinsam"))
@@ -566,6 +598,35 @@ class BankkontoControllerTests {
 				.andExpect(jsonPath("$.sichtbarFuerHaushalt").value(true));
 		loeschen(haushalt, id, 1).andExpect(status().isNoContent());
 		assertThat(vorhanden(id)).isFalse();
+	}
+
+	/** Steht der Inhaber nicht (mehr) in Keycloak, fehlt nur der Name; das Konto bleibt lesbar. */
+	@Test
+	void inhaberOhneVornamen() throws Exception {
+		String id = JsonPath.read(angelegt(haushalt.weiteresMitglied(jdbc), girokonto(ING_IBAN)), "$.id");
+		freigeben(id, false);
+
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.inhaberVorname").isEmpty())
+				.andExpect(jsonPath("$.bearbeitbar").value(false));
+	}
+
+	/** Den Vornamen kennt nur Keycloak: Antwortet es nicht, liefern Liste und Kontoseite 503. */
+	@Test
+	void keycloakNichtErreichbar() throws Exception {
+		var anderes = haushalt.weiteresMitglied(jdbc);
+		when(identitaetsanbieter.vornameLesen(anderes.nutzerId()))
+				.thenThrow(new KeycloakNichtErreichbarException(new ResourceAccessException("Read timed out")));
+		String id = JsonPath.read(angelegt(anderes, girokonto(ING_IBAN)), "$.id");
+		freigeben(id, false);
+
+		mockMvc.perform(get("/api/finanzen/bankkonten").with(haushalt.anmeldung()))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
 	}
 
 	@Test

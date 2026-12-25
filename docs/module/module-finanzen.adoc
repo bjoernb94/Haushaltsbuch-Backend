@@ -2,6 +2,8 @@
 |===
 |Base package
 |`de.bochmann.haushaltsbuch.finanzen`
+|Bean references
+|* `d.b.h.a.Identitaetsanbieter` (in Anmeldung)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
 |===

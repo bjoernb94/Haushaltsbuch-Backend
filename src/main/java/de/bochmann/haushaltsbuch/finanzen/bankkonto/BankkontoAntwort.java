@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -24,13 +25,22 @@ record BankkontoAntwort(
 		String iban,
 		@Nullable BigDecimal zinssatz,
 		@Nullable UUID inhaberId,
+		@Nullable String inhaberVorname,
 		boolean sichtbarFuerHaushalt,
+		boolean bearbeitbar,
 		@Nullable Betrag kontostand,
 		@Nullable LocalDate stand,
 		int buchungenVonHand) {
 
-	/** Zinssatz immer mit zwei Nachkommastellen wie in der Datenbank, {@code 2.5} also als {@code "2.50"}. */
-	static BankkontoAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung) {
+	/**
+	 * Zinssatz immer mit zwei Nachkommastellen wie in der Datenbank, {@code 2.5} also als {@code "2.50"}.
+	 *
+	 * @param vornamen Vornamen der Inhaber, die der Nutzer nicht ist ({@link Inhabervornamen}); nur für Konten, die er
+	 *        nicht bearbeiten darf, gefragt
+	 */
+	static BankkontoAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, UUID nutzerId,
+			Map<UUID, String> vornamen) {
+		boolean bearbeitbar = SichtbareBankkonten.bearbeitbar(bankkonto, nutzerId);
 		BigDecimal zinssatz = bankkonto.getZinssatz() == null ? null
 				: bankkonto.getZinssatz().setScale(2, RoundingMode.UNNECESSARY);
 		Kontowerte werte = auswertung.werte();
@@ -38,7 +48,8 @@ record BankkontoAntwort(
 				: new Betrag(werte.kontostand(), bankkonto.getWaehrung());
 		return new BankkontoAntwort(bankkonto.getId(), bankkonto.getVersion(), BankAntwort.aus(bankkonto.bank()),
 				bankkonto.getName(), bankkonto.getKontotyp(), bankkonto.getWaehrung(), bankkonto.getIban(), zinssatz,
-				bankkonto.getInhaber(), bankkonto.isSichtbarFuerHaushalt(), kontostand, werte.stand(),
+				bankkonto.getInhaber(), bearbeitbar ? null : vornamen.get(bankkonto.getInhaber()),
+				bankkonto.isSichtbarFuerHaushalt(), bearbeitbar, kontostand, werte.stand(),
 				werte.buchungenVonHand());
 	}
 

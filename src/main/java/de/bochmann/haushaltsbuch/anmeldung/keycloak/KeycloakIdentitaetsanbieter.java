@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -137,17 +138,37 @@ class KeycloakIdentitaetsanbieter implements Identitaetsanbieter {
 
 	@Override
 	public Kontoangaben kontoLesen(UUID id) {
-		Map<?, ?> konto = KeycloakNichtErreichbarException.beiAufruf(() -> restClient.get()
+		Map<?, ?> konto = kontoAbrufen(id);
+		if (konto == null) {
+			throw new IllegalStateException("Account %s does not exist in Keycloak.".formatted(id));
+		}
+		return new Kontoangaben(angabe(konto, "email", id), angabe(konto, "firstName", id),
+				angabe(konto, "lastName", id));
+	}
+
+	@Override
+	public Optional<String> vornameLesen(UUID id) {
+		Map<?, ?> konto = kontoAbrufen(id);
+		if (konto != null && konto.get("firstName") instanceof String vorname && !vorname.isBlank()) {
+			return Optional.of(vorname);
+		}
+		return Optional.empty();
+	}
+
+	/** @return {@code null}, wenn es das Konto nicht gibt (404), z.&nbsp;B. weil es gerade gelöscht wird */
+	private @Nullable Map<?, ?> kontoAbrufen(UUID id) {
+		return KeycloakNichtErreichbarException.beiAufruf(() -> restClient.get()
 				.uri("/users/{id}", id)
 				.exchange((request, response) -> {
+					if (response.getStatusCode().isSameCodeAs(HttpStatus.NOT_FOUND)) {
+						return null;
+					}
 					if (!response.getStatusCode().is2xxSuccessful()) {
 						throw new IllegalStateException("Keycloak hat das Lesen des Kontos %s mit Status %s beantwortet."
 								.formatted(id, response.getStatusCode()));
 					}
 					return response.bodyTo(Map.class);
 				}));
-		return new Kontoangaben(angabe(konto, "email", id), angabe(konto, "firstName", id),
-				angabe(konto, "lastName", id));
 	}
 
 	private static String angabe(@Nullable Map<?, ?> konto, String name, UUID id) {

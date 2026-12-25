@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
+import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;
@@ -41,8 +42,12 @@ class BankkontoController {
 		this.service = service;
 	}
 
-	/** Nach Bank gruppiert, siehe {@code docs/api/finanzen.md}. */
+	/**
+	 * Nach Bank gruppiert, siehe {@code docs/api/finanzen.md}. 503, wenn Keycloak den Vornamen eines Inhabers nicht
+	 * liefert.
+	 */
 	@GetMapping
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = KeycloakNichtErreichbarException.CODE)
 	List<BankMitBankkontenAntwort> bankkontenAuflisten(@NutzerId UUID nutzerId) {
 		return service.jeBank(nutzerId);
 	}
@@ -60,9 +65,10 @@ class BankkontoController {
 
 	/**
 	 * Mit den Angaben für „Konto bearbeiten“. Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines
-	 * anderen Mitglieds: 404.
+	 * anderen Mitglieds: 404. 503 wie beim Auflisten.
 	 */
 	@GetMapping("/{id}")
+	@Fehlerantwort(status = HttpStatus.SERVICE_UNAVAILABLE, code = KeycloakNichtErreichbarException.CODE)
 	BankkontoDetailsAntwort bankkontoAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
 		return service.abrufen(id, nutzerId);
 	}
