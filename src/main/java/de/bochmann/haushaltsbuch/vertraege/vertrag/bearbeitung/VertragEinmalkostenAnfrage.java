@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
@@ -17,9 +17,4 @@ record VertragEinmalkostenAnfrage(
 		@NotNull @Size(max = Feldlaengen.BEZEICHNUNG) String bezeichnung,
 		@NotNull @Preisbetrag String betrag,
 		@NotNull @PlausiblesDatum String faelligAm) implements Einmalkostenangabe {
-
-	VertragEinmalkosten einmalkosten() {
-		return new VertragEinmalkosten(bezeichnung, betragAlsZahl(), faelligAmAlsDatum());
-	}
-
 }

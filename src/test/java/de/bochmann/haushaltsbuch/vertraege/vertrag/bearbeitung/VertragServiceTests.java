@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
@@ -24,6 +24,14 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieSchluessel;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRepository;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.Zahlungsweg;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAnsicht;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragEinmalkostenAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragPreisAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragPreissteigerungAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragsuebersichtAntwort;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauAnfrage;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauAntwort;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauEinmalkosten;
@@ -61,6 +69,9 @@ class VertragServiceTests {
 
 	@Autowired
 	private VertragService service;
+
+	@Autowired
+	private VertragAnsicht ansicht;
 
 	@Autowired
 	private VertragVorschauService vorschauService;
@@ -168,7 +179,7 @@ class VertragServiceTests {
 			return null;
 		});
 
-		var liste = HaushaltKontext.fuer(haushalt, service::auflisten);
+		var liste = HaushaltKontext.fuer(haushalt, ansicht::auflisten);
 
 		assertThat(liste).extracting(v -> v.bezeichnung() != null ? v.bezeichnung() : v.anbieter()).containsExactly(
 				"Kfz-Versicherung", "Handyvertrag", "Hausratversicherung", "Streamingdienst", "Ärzteverband", "verein b",
@@ -182,7 +193,7 @@ class VertragServiceTests {
 
 	@Test
 	void listeOhneVertraegeLeer() {
-		assertThat(HaushaltKontext.fuer(haushalt, service::auflisten)).isEmpty();
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::auflisten)).isEmpty();
 	}
 
 	@Test
@@ -190,7 +201,7 @@ class VertragServiceTests {
 		var eigener = HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage(VERSICHERUNG)));
 		HaushaltKontext.fuer(UUID.randomUUID(), () -> service.anlegen(anfrage(VERSICHERUNG)));
 
-		assertThat(HaushaltKontext.fuer(haushalt, service::auflisten)).extracting(VertragAntwort::id)
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::auflisten)).extracting(VertragAntwort::id)
 				.containsExactly(eigener.id());
 	}
 
@@ -216,7 +227,7 @@ class VertragServiceTests {
 			return null;
 		});
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		// Der beendete zählt nicht, der gekündigte bis zu seinem Ende schon.
 		assertThat(uebersicht.laufendeVertraege()).isEqualTo(3);
@@ -244,7 +255,7 @@ class VertragServiceTests {
 			return null;
 		});
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		assertThat(uebersicht.kostenImJahr()).isEqualTo(euro("220.00"));
 		assertThat(uebersicht.jahr()).isEqualTo(jahr);
@@ -273,7 +284,7 @@ class VertragServiceTests {
 		var spaeterGekuendigt = vertraege.get(2);
 		var storniert = vertraege.get(3);
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		assertThat(spaeter.berechnet().status()).isEqualTo(Vertragsstatus.NICHT_BEGONNEN);
 		assertThat(spaeter.berechnet().kuendigung().art()).isEqualTo(Kuendigungsart.KUENDIGEN_BIS);
@@ -293,7 +304,7 @@ class VertragServiceTests {
 				.extracting(VertragsuebersichtAntwort.AnstehendeKuendigung::anbieter)
 				.containsExactlyInAnyOrder("Laufend", "Später");
 		// Der schon gekündigte steht bei den gekündigten (nach den Fristen), stornierte wie beendete am Ende.
-		assertThat(HaushaltKontext.fuer(haushalt, service::auflisten)).extracting(VertragAntwort::anbieter)
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::auflisten)).extracting(VertragAntwort::anbieter)
 				.endsWith("Später gekündigt", "Storniert");
 	}
 
@@ -315,7 +326,7 @@ class VertragServiceTests {
 		assertThat(vertrag.berechnet().kostenProMonat()).isEqualTo(geld("11.00"));
 		assertThat(vertrag.berechnet().naechstePreisaenderung())
 				.isEqualTo(new Preisaenderung(heute.plusDays(30), geld("12.00"), Preisaenderungsart.ANGEKUENDIGT));
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
 	@Test
@@ -422,7 +433,7 @@ class VertragServiceTests {
 		assertThat(drittel.betrag()).isEqualTo(geld("10.00"));
 		assertThat(drittel.berechnet().kostenProMonat()).isEqualTo(geld("10.00"));
 		assertThat(drittel.berechnet().kostenImJahr()).isEqualTo(geld("120.00"));
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(drittel.id()))).isEqualTo(drittel);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(drittel.id()))).isEqualTo(drittel);
 	}
 
 	/**
@@ -453,7 +464,7 @@ class VertragServiceTests {
 		assertThat(ohne.berechnet().eigenerAnteil()).isNull();
 		assertThat(ganz.anteilProzent()).isEqualTo(new BigDecimal("100.0"));
 		assertThat(ganz.berechnet().eigenerAnteil()).isNull();
-		assertThat(HaushaltKontext.fuer(haushalt, service::uebersicht).hatAnteile()).isFalse();
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::uebersicht).hatAnteile()).isFalse();
 	}
 
 	@Test
@@ -494,9 +505,9 @@ class VertragServiceTests {
 			return null;
 		});
 
-		var nurGeteilte = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var nurGeteilte = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 		HaushaltKontext.fuer(haushalt, () -> service.anlegen(monatlichImJahr("12.00")));
-		var mitVollem = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var mitVollem = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		assertThat(nurGeteilte.kostenImJahr()).isEqualTo(euro("10.01"));
 		assertThat(nurGeteilte.kostenProMonat()).isEqualTo(euro("0.83"));
@@ -513,7 +524,7 @@ class VertragServiceTests {
 		HaushaltKontext.fuer(haushalt, () -> service.anlegen(mitAnteil(mit(anfrage(VERSICHERUNG),
 				preis(januar.minusMonths(1), "10.00"), Zahlweise.MONATLICH, januar.minusMonths(1), januar.minusDays(1)), "50")));
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		assertThat(uebersicht.kostenImJahr()).isEqualTo(euro("0.00"));
 		assertThat(uebersicht.hatAnteile()).isFalse();
@@ -550,7 +561,7 @@ class VertragServiceTests {
 		assertThat(vertrag.berechnet().kostenImJahr()).isEqualTo(geld("120.00"));
 		assertThat(vertrag.berechnet().eigenerAnteil())
 				.isEqualTo(new VertragAntwort.VertragEigenerAnteil(geld("5.00"), geld("5.00"), geld("60.00")));
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
 	@Test
@@ -602,7 +613,7 @@ class VertragServiceTests {
 			return null;
 		});
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		assertThat(uebersicht.einmalkostenImJahr()).isEqualTo(euro("10.01"));
 		// Laufende Kosten ohne Einmalkosten: zweimal 120 € zur Hälfte.
@@ -618,7 +629,7 @@ class VertragServiceTests {
 						"33.3"),
 				einmal("Rücksendung Router", "30.00", januar.plusDays(10)))));
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
 
 		assertThat(uebersicht.laufendeVertraege()).isZero();
 		assertThat(uebersicht.kostenImJahr()).isEqualTo(euro("0.00"));
@@ -671,8 +682,9 @@ class VertragServiceTests {
 		assertThat(vertrag.berechnet().kostenImJahrMitPrognose()).isEqualTo(prognoseImJahr);
 		assertThat(vertrag.berechnet().preisverlauf()).extracting(Preispunkt::art).containsExactly(Preispunktart.GEZAHLT,
 				Preispunktart.GEZAHLT, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE);
-		assertThat(HaushaltKontext.fuer(haushalt, service::uebersicht).kostenImJahrMitPrognose()).isEqualTo(prognoseImJahr);
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::uebersicht).kostenImJahrMitPrognose())
+				.isEqualTo(prognoseImJahr);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
 	/** Seit fünf Jahren und zehn Tagen, jährlich +2&nbsp;% ab einem Jahr nach Beginn: fünf fällige Stufen (#159). */
@@ -831,7 +843,7 @@ class VertragServiceTests {
 		jdbc.sql("DELETE FROM vertrag_preis WHERE vertrag_id = ? AND automatisch").param(vertrag.id()).update();
 		jdbc.sql("UPDATE vertrag SET preissteigerung_betrachtet_bis = NULL WHERE id = ?").param(vertrag.id()).update();
 
-		var gelesen = HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()));
+		var gelesen = HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(vertrag.id()));
 
 		assertThat(gelesen.betrag()).isEqualTo(geld("110.40"));
 		assertThat(gelesen.betragErrechnet()).isTrue();
@@ -873,7 +885,7 @@ class VertragServiceTests {
 		assertThat(fallC.preise()).singleElement().extracting(VertragPreisAntwort::automatisch).isEqualTo(false);
 		assertThat(fallC.betrag()).isEqualTo(geld("100.00"));
 		assertThat(fallC.betragErrechnet()).isFalse();
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(vertrag.id()))).isEqualTo(fallC);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(vertrag.id()))).isEqualTo(fallC);
 	}
 
 	/** Mit {@code preissteigerungBetrachtetBis} aus der Antwort zeigt die Vorschau gelöschte Stufen nicht als neu. */
@@ -957,7 +969,7 @@ class VertragServiceTests {
 		assertThat(vertrag.erinnerungSonderkuendigung()).isTrue();
 		assertThat(vertrag.berechnet().prognose()).isEmpty();
 		assertThat(vertrag.berechnet().kostenImJahrMitPrognose()).isFalse();
-		assertThat(HaushaltKontext.fuer(haushalt, service::uebersicht).kostenImJahrMitPrognose()).isFalse();
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::uebersicht).kostenImJahrMitPrognose()).isFalse();
 	}
 
 	/** Gleiche Regel (2.5 wie 2.50) behält die Version; Garantie und Erinnerung werden gespeichert. */
@@ -1001,8 +1013,8 @@ class VertragServiceTests {
 			return null;
 		});
 
-		var uebersicht = HaushaltKontext.fuer(haushalt, service::uebersicht);
-		var liste = HaushaltKontext.fuer(haushalt, service::auflisten);
+		var uebersicht = HaushaltKontext.fuer(haushalt, ansicht::uebersicht);
+		var liste = HaushaltKontext.fuer(haushalt, ansicht::auflisten);
 
 		assertThat(uebersicht.laufendeVertraege()).isEqualTo(9);
 		assertThat(uebersicht.naechsteKuendigungsfristen())
@@ -1017,7 +1029,7 @@ class VertragServiceTests {
 
 	@Test
 	void uebersichtOhneVertraegeNull() {
-		assertThat(HaushaltKontext.fuer(haushalt, service::uebersicht))
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::uebersicht))
 				.isEqualTo(new VertragsuebersichtAntwort(0, euro("0.00"), euro("0.00"), false, euro("0.00"), false, false,
 						null, LocalDate.now(clock).getYear(), false, false, List.of()));
 	}
@@ -1117,7 +1129,7 @@ class VertragServiceTests {
 		assertThat(geaendert.zahlweise()).isEqualTo(Zahlweise.MONATLICH);
 		// Zwölf Abbuchungen im Jahr am 1. (Beginn 01.01.2023).
 		assertThat(geaendert.berechnet().kostenImJahr()).isEqualTo(geld("600.00"));
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(angelegt.id()))).isEqualTo(geaendert);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(angelegt.id()))).isEqualTo(geaendert);
 	}
 
 	@Test
@@ -1128,7 +1140,7 @@ class VertragServiceTests {
 		assertThatThrownBy(() -> HaushaltKontext.fuer(haushalt,
 				() -> service.aendern(angelegt.id(), aenderung(0, anfrage(VERSICHERUNG)))))
 				.isInstanceOf(KonfliktException.class);
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(angelegt.id())).zahlweise())
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(angelegt.id())).zahlweise())
 				.isEqualTo(Zahlweise.MONATLICH);
 	}
 
@@ -1176,7 +1188,7 @@ class VertragServiceTests {
 			return null;
 		});
 
-		assertThat(HaushaltKontext.fuer(haushalt, service::auflisten)).isEmpty();
+		assertThat(HaushaltKontext.fuer(haushalt, ansicht::auflisten)).isEmpty();
 		assertThatThrownBy(() -> HaushaltKontext.fuer(haushalt, () -> {
 			service.loeschen(angelegt.id(), angelegt.version());
 			return null;
@@ -1192,7 +1204,7 @@ class VertragServiceTests {
 			service.loeschen(angelegt.id(), 0);
 			return null;
 		})).isInstanceOf(KonfliktException.class);
-		assertThat(HaushaltKontext.fuer(haushalt, () -> service.abrufen(angelegt.id())).version()).isEqualTo(1);
+		assertThat(HaushaltKontext.fuer(haushalt, () -> ansicht.abrufen(angelegt.id())).version()).isEqualTo(1);
 	}
 
 	private void anlegen(String anbieter, String bezeichnung, Zahlweise zahlweise, boolean kuendbar,

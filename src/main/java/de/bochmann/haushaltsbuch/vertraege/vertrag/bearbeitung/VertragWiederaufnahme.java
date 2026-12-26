@@ -1,9 +1,10 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.Wiederaufnahme;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Kuendigungsfrist;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeangabe;

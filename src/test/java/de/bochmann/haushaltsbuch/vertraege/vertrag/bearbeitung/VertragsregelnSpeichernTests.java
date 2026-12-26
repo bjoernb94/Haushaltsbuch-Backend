@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
@@ -8,6 +8,8 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAnsicht;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragPreisAntwort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-import static de.bochmann.haushaltsbuch.vertraege.vertrag.VertragServiceTests.iso;
+import static de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung.VertragServiceTests.iso;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -35,6 +37,9 @@ class VertragsregelnSpeichernTests {
 
 	@Autowired
 	private VertragService service;
+
+	@Autowired
+	private VertragAnsicht ansicht;
 
 	@Autowired
 	private JdbcClient jdbcClient;
@@ -100,7 +105,7 @@ class VertragsregelnSpeichernTests {
 				new Verstoss("laufzeitende", "LaufzeitendeNachBeginn", Map.of("beginn", beginn)),
 				new Verstoss("preise[1].gueltigAb", "PreisNichtVorBeginn", Map.of("beginn", beginn)),
 				new Verstoss("preise[2].gueltigAb", "GueltigAbEindeutig"));
-		assertThat(imHaushalt(service::auflisten)).isEmpty();
+		assertThat(imHaushalt(ansicht::auflisten)).isEmpty();
 	}
 
 	/** Die Preise sortiert der Vertrag nach Datum; der Verstoß hängt trotzdem an der Zeile der Anfrage. */
@@ -114,7 +119,7 @@ class VertragsregelnSpeichernTests {
 		assertThat(verstoesse(() -> imHaushalt(() -> service.aendern(vertrag.id(), aenderung(vertrag.version(),
 				abo(preise, List.of(), null, null, null), List.of())))))
 				.containsExactly(new Verstoss("preise[1].gueltigAb", "GueltigAbEindeutig"));
-		assertThat(imHaushalt(() -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
+		assertThat(imHaushalt(() -> ansicht.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
 	/** Die Angaben müssen zu den Unterbrechungen passen, die die Änderung behält. */
@@ -149,7 +154,7 @@ class VertragsregelnSpeichernTests {
 		assertThat(verstoesse(() -> imHaushalt(() -> service.wiederaufnehmen(beendet.id(), new VertragWiederaufnahme(
 				beendet.version(), iso(ende.plusDays(1)), null, Verlaengerung.ZAHLUNGSINTERVALL, 0, null)))))
 				.containsExactly(new Verstoss(null, "PreisNichtVorBeginn", Map.of("beginn", beginn)));
-		assertThat(imHaushalt(() -> service.abrufen(beendet.id())).gekuendigtZum()).isEqualTo(ende);
+		assertThat(imHaushalt(() -> ansicht.abrufen(beendet.id())).gekuendigtZum()).isEqualTo(ende);
 	}
 
 	/**
@@ -181,7 +186,7 @@ class VertragsregelnSpeichernTests {
 				abo(VertragServiceTests.preis(spaeter, "10.00"), List.of(), faellig, null, null),
 				List.of()))))).containsExactly(
 				new Verstoss("preise[0].gueltigAb", "ErsterPreisAbBeginn", Map.of("beginn", beginn)));
-		var unveraendert = imHaushalt(() -> service.abrufen(vertrag.id()));
+		var unveraendert = imHaushalt(() -> ansicht.abrufen(vertrag.id()));
 		assertThat(unveraendert.version()).isEqualTo(vertrag.version());
 		assertThat(unveraendert.preise()).hasSize(1);
 

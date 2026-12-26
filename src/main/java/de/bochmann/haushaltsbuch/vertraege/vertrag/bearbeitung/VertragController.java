@@ -1,7 +1,8 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAntwort;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -9,7 +10,6 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,10 +20,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.util.List;
 import java.util.UUID;
 
-/** Verträge des eigenen Haushalts (Komponente {@code VERTRAGSUEBERSICHT}, siehe {@code SecurityConfig}). */
+/**
+ * Verträge des eigenen Haushalts anlegen, ändern, wiederaufnehmen und löschen (Komponente {@code VERTRAGSUEBERSICHT},
+ * siehe {@code SecurityConfig}). Ansehen: {@code ansicht.VertragAnsichtController}.
+ */
 @RestController
 @Tag(name = "Verträge")
 @RequestMapping("/api/vertraege")
@@ -37,18 +39,6 @@ class VertragController {
 		this.service = service;
 	}
 
-	/** Sortiert nach Dringlichkeit der Kündigung, siehe {@code docs/api/vertraege.md}. */
-	@GetMapping
-	List<VertragAntwort> vertraegeAuflisten() {
-		return service.auflisten();
-	}
-
-	/** Laufende Verträge, Kosten je Währung und die nächsten Kündigungsfristen, siehe {@code docs/api/vertraege.md}. */
-	@GetMapping("/uebersicht")
-	VertragsuebersichtAntwort vertragsuebersichtAbrufen() {
-		return service.uebersicht();
-	}
-
 	@PostMapping
 	// für die OpenAPI-Beschreibung; den Status setzt ResponseEntity
 	@ResponseStatus(HttpStatus.CREATED)
@@ -56,12 +46,6 @@ class VertragController {
 		VertragAntwort vertrag = service.anlegen(anfrage);
 		var location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(vertrag.id()).toUri();
 		return ResponseEntity.created(location).body(vertrag);
-	}
-
-	/** Unbekannte ID oder Vertrag eines anderen Haushalts: 404. */
-	@GetMapping("/{id}")
-	VertragAntwort vertragAbrufen(@PathVariable UUID id) {
-		return service.abrufen(id);
 	}
 
 	/** Ersetzt alle Angaben; veraltete {@code version}: 409, unbekannte ID oder fremder Vertrag: 404. */

@@ -18,7 +18,7 @@ import java.util.UUID;
  * @param id für {@code unterbrechungIds} beim Ändern
  */
 @Embeddable
-record VertragUnterbrechung(
+public record VertragUnterbrechung(
 		@Column(name = "id")
 		UUID id,
 		@Column(name = "von")

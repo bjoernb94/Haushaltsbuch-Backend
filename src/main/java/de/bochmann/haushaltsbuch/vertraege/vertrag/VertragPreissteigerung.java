@@ -16,10 +16,11 @@ import java.time.LocalDate;
 
 /**
  * Die Regel der regelmäßigen Preissteigerung, als Spalten {@code preissteigerung_*} am Vertrag gespeichert; alle
- * leer ohne Regel. In der API {@link VertragPreissteigerungAnfrage} bzw. {@link VertragPreissteigerungAntwort}.
+ * leer ohne Regel. In der API {@code bearbeitung.VertragPreissteigerungAnfrage} bzw.
+ * {@code ansicht.VertragPreissteigerungAntwort}.
  */
 @Embeddable
-record VertragPreissteigerung(
+public record VertragPreissteigerung(
 		@Enumerated(EnumType.STRING) @Column(length = 40)
 		Steigerungsart art,
 		@Column(precision = 5, scale = 2)
@@ -31,8 +32,15 @@ record VertragPreissteigerung(
 		LocalDate naechsteAm) implements Steigerungsangabe {
 
 	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit die Antwort beim Anlegen dieselbe ist wie danach. */
-	VertragPreissteigerung {
+	public VertragPreissteigerung {
 		betrag = Geld.normiert(betrag);
+	}
+
+	/** Mit fester Nachkommastelle wie aus der Datenbank (2.5 → 2.50), damit die Antwort beim Anlegen dieselbe ist. */
+	static VertragPreissteigerung aus(Steigerungsangabe angabe) {
+		var prozent = angabe.prozentAlsZahl();
+		return new VertragPreissteigerung(angabe.art(), prozent != null ? prozent.setScale(2) : null,
+				angabe.betragAlsZahl(), angabe.rhythmus(), angabe.naechsteAmAlsDatum());
 	}
 
 	@Override

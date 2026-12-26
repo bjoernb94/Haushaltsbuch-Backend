@@ -4,15 +4,17 @@ import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrungswechsel;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisherkunft;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 /**
  * Ein Eintrag der Preisliste, als Zeile in {@code vertrag_preis} gespeichert. In der API
- * {@link VertragPreisAnfrage} bzw. {@link VertragPreisAntwort}.
+ * {@code bearbeitung.VertragPreisAnfrage} bzw. {@code ansicht.VertragPreisAntwort}.
  *
  * @param gueltigAb ab diesem Tag gilt der Preis; beim ersten Eintrag der Vertragsbeginn
  * @param automatisch eine beim Speichern angelegte Stufe der Preissteigerung (ADR 0022)
@@ -29,6 +31,18 @@ record VertragPreis(
 	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit derselbe Preis aus Anfrage und Datenbank gleich ist. */
 	VertragPreis {
 		betrag = Geld.normiert(betrag);
+	}
+
+	/**
+	 * Der zu speichernde Eintrag. Automatisch bleibt er nur, wenn es ihn mit gleichem Datum und Betrag schon als
+	 * automatischen gibt; hat der Nutzer ihn geändert (oder kennt das Backend ihn nicht), ist er eingetragen.
+	 *
+	 * @param bisher die gespeicherten Preise des Vertrags; beim Anlegen leer
+	 */
+	static VertragPreis aus(Preisangabe angabe, List<VertragPreis> bisher) {
+		var preis = new VertragPreis(angabe.gueltigAbAlsDatum(), angabe.betragAlsZahl(), true);
+		boolean bestaetigt = Boolean.TRUE.equals(angabe.automatisch()) && bisher.contains(preis);
+		return new VertragPreis(angabe.gueltigAbAlsDatum(), angabe.betragAlsZahl(), bestaetigt);
 	}
 
 	/** Eine fällige Stufe, die das Speichern anlegt. */

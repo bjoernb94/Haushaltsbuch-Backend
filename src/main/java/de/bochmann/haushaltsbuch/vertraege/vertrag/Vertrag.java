@@ -59,7 +59,7 @@ import java.util.stream.Stream;
  */
 @Entity
 @Table(name = "vertrag")
-class Vertrag extends FachEntity {
+public class Vertrag extends FachEntity {
 
 	@Column(name = "anbieter", nullable = false, length = 200)
 	private String anbieter;
@@ -176,7 +176,7 @@ class Vertrag extends FachEntity {
 			.thenComparing(VertragEinmalkosten::betrag);
 
 	/** Leer; beim Anlegen füllt ihn {@link #setzen}. */
-	Vertrag() {
+	public Vertrag() {
 	}
 
 	/**
@@ -187,7 +187,7 @@ class Vertrag extends FachEntity {
 	 *
 	 * @throws UngueltigeEingabeException wenn die Angaben eine der {@link Vertragsregeln} verletzen
 	 */
-	void setzen(Vertragsangaben anfrage, VertragKategorie kategorie, Vertragsberechnung berechnung) {
+	public void setzen(Vertragsangaben anfrage, VertragKategorie kategorie, Vertragsberechnung berechnung) {
 		this.anbieter = anfrage.anbieter();
 		this.bezeichnung = anfrage.bezeichnung();
 		this.kategorie = kategorie;
@@ -196,14 +196,14 @@ class Vertrag extends FachEntity {
 		var wechsel = new Waehrungswechsel(this.waehrung, Waehrung.aus(anfrage.waehrung()));
 		this.waehrung = wechsel.neu();
 		this.preissteigerung = anfrage.preissteigerung() != null
-				? anfrage.preissteigerung().preissteigerung().angepasst(wechsel) : null;
+				? VertragPreissteigerung.aus(anfrage.preissteigerung()).angepasst(wechsel) : null;
 		this.preisgarantieBis = anfrage.preisgarantieBisAlsDatum();
 		this.erinnerungSonderkuendigung = anfrage.erinnerungSonderkuendigung();
 		this.zahlweise = anfrage.zahlweise();
 		this.zahlungsweg = anfrage.zahlungsweg();
 		// Mit fester Nachkommastelle wie aus der Datenbank, damit die Antwort beim Anlegen dieselbe ist (50 → 50.0).
 		this.anteilProzent = anfrage.anteilProzent() != null ? anfrage.anteilProzentAlsZahl().setScale(1) : null;
-		var einmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
+		var einmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkosten::aus)
 				.map(eintrag -> eintrag.angepasst(wechsel)).sorted(EINMALKOSTEN_REIHENFOLGE).toList();
 		// Wie bei den Preisen nur bei einer Änderung ersetzen.
 		if (!getEinmalkosten().equals(einmalkosten)) {
@@ -221,8 +221,8 @@ class Vertrag extends FachEntity {
 		this.notiz = anfrage.notiz();
 		// Zuletzt, weil die fälligen Stufen von Regel, Garantie und Vertragsende abhängen.
 		var bisher = getPreise();
-		preiseSpeichern(anfrage.preise().stream().map(preis -> preis.vertragPreis(bisher).angepasst(wechsel)).toList(),
-				berechnung);
+		preiseSpeichern(anfrage.preise().stream().map(preis -> VertragPreis.aus(preis, bisher).angepasst(wechsel))
+				.toList(), berechnung);
 	}
 
 	/**
@@ -231,7 +231,7 @@ class Vertrag extends FachEntity {
 	 *
 	 * @return die IDs, die der Vertrag nicht hat (unbekannt oder von einem anderen Vertrag)
 	 */
-	List<UUID> unterbrechungenBehalten(Collection<UUID> ids) {
+	public List<UUID> unterbrechungenBehalten(Collection<UUID> ids) {
 		var unbekannt = ids.stream()
 				.filter(id -> unterbrechungen.stream().noneMatch(unterbrechung -> unterbrechung.id().equals(id)))
 				.toList();
@@ -251,7 +251,7 @@ class Vertrag extends FachEntity {
 	 *
 	 * @param vertragsende der letzte Tag vor der Wiederaufnahme, siehe {@link Vertragsberechnung#vertragsende}
 	 */
-	void wiederaufnehmen(Wiederaufnahme wiederaufnahme, LocalDate vertragsende, Vertragsberechnung berechnung) {
+	public void wiederaufnehmen(Wiederaufnahme wiederaufnahme, LocalDate vertragsende, Vertragsberechnung berechnung) {
 		var datum = wiederaufnahme.datum();
 		// Die bis zum Vertragsende fälligen Stufen zuerst, damit der neue Betrag sie nicht überdeckt.
 		var preise = new ArrayList<>(mitFaelligenStufen(getPreise(), berechnung));
@@ -314,34 +314,34 @@ class Vertrag extends FachEntity {
 	}
 
 	/** Die Angaben für die Berechnung. */
-	Vertragsdaten daten() {
+	public Vertragsdaten daten() {
 		return new Vertragsdaten(zahlweise, kuendbar, beginn, laufzeitende, verlaengerung,
 				kuendigungsfristMonate, gekuendigtZum,
 				unterbrechungen.stream().map(VertragUnterbrechung::unterbrechung).toList());
 	}
 
 	/** Sortiert nach {@code von}. */
-	List<VertragUnterbrechung> getUnterbrechungen() {
+	public List<VertragUnterbrechung> getUnterbrechungen() {
 		return unterbrechungen.stream().sorted(UNTERBRECHUNG_REIHENFOLGE).toList();
 	}
 
-	String getAnbieter() {
+	public String getAnbieter() {
 		return anbieter;
 	}
 
-	String getBezeichnung() {
+	public String getBezeichnung() {
 		return bezeichnung;
 	}
 
-	VertragKategorie getKategorie() {
+	public VertragKategorie getKategorie() {
 		return kategorie;
 	}
 
-	String getVertragsnummer() {
+	public String getVertragsnummer() {
 		return vertragsnummer;
 	}
 
-	Waehrung getWaehrung() {
+	public Waehrung getWaehrung() {
 		return waehrung;
 	}
 
@@ -355,24 +355,24 @@ class Vertrag extends FachEntity {
 		return new Preisliste(preise.stream().map(VertragPreis::preis).toList());
 	}
 
-	VertragPreissteigerung getPreissteigerung() {
+	public VertragPreissteigerung getPreissteigerung() {
 		return preissteigerung;
 	}
 
-	LocalDate getPreisgarantieBis() {
+	public LocalDate getPreisgarantieBis() {
 		return preisgarantieBis;
 	}
 
-	LocalDate getPreissteigerungBetrachtetBis() {
+	public LocalDate getPreissteigerungBetrachtetBis() {
 		return preissteigerungBetrachtetBis;
 	}
 
-	boolean isErinnerungSonderkuendigung() {
+	public boolean isErinnerungSonderkuendigung() {
 		return erinnerungSonderkuendigung;
 	}
 
 	/** Alle Angaben für die Berechnung, siehe {@code Vertragsberechnung#werte}. */
-	Berechnungsgrundlage grundlage() {
+	public Berechnungsgrundlage grundlage() {
 		return new Berechnungsgrundlage(daten(), preisliste(), preisprognose(), anteil(),
 				einmalkosten.stream().map(VertragEinmalkosten::einmalkosten).toList());
 	}
@@ -383,20 +383,20 @@ class Vertrag extends FachEntity {
 				preissteigerungBetrachtetBis, waehrung.nachkommastellen());
 	}
 
-	Zahlweise getZahlweise() {
+	public Zahlweise getZahlweise() {
 		return zahlweise;
 	}
 
-	Zahlungsweg getZahlungsweg() {
+	public Zahlungsweg getZahlungsweg() {
 		return zahlungsweg;
 	}
 
 	/** Sortiert nach Fälligkeit, dann Bezeichnung. */
-	List<VertragEinmalkosten> getEinmalkosten() {
+	public List<VertragEinmalkosten> getEinmalkosten() {
 		return einmalkosten.stream().sorted(EINMALKOSTEN_REIHENFOLGE).toList();
 	}
 
-	BigDecimal getAnteilProzent() {
+	public BigDecimal getAnteilProzent() {
 		return anteilProzent;
 	}
 
@@ -405,31 +405,31 @@ class Vertrag extends FachEntity {
 		return Anteil.aus(anteilProzent);
 	}
 
-	boolean isKuendbar() {
+	public boolean isKuendbar() {
 		return kuendbar;
 	}
 
-	LocalDate getBeginn() {
+	public LocalDate getBeginn() {
 		return beginn;
 	}
 
-	LocalDate getLaufzeitende() {
+	public LocalDate getLaufzeitende() {
 		return laufzeitende;
 	}
 
-	Verlaengerung getVerlaengerung() {
+	public Verlaengerung getVerlaengerung() {
 		return verlaengerung;
 	}
 
-	Integer getKuendigungsfristMonate() {
+	public Integer getKuendigungsfristMonate() {
 		return kuendigungsfristMonate;
 	}
 
-	LocalDate getGekuendigtZum() {
+	public LocalDate getGekuendigtZum() {
 		return gekuendigtZum;
 	}
 
-	String getNotiz() {
+	public String getNotiz() {
 		return notiz;
 	}
 

@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
@@ -13,8 +13,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import static de.bochmann.haushaltsbuch.vertraege.vertrag.VertragServiceTests.VERSICHERUNG;
-import static de.bochmann.haushaltsbuch.vertraege.vertrag.VertragServiceTests.iso;
+import static de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung.VertragServiceTests.VERSICHERUNG;
+import static de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung.VertragServiceTests.iso;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Daten eines gelöschten Haushalts löschen (#16), Fremdschlüssel der Kindtabellen mit Kaskade. */

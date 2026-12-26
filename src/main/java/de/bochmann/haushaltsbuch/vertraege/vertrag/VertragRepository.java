@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Hibernate filtert alle Abfragen auf den aktuellen Haushalt ({@code FachEntity}). */
-interface VertragRepository extends JpaRepository<Vertrag, UUID> {
+public interface VertragRepository extends JpaRepository<Vertrag, UUID> {
 
 	/** Mit Kategorie und Preisen, damit die Liste nicht je Vertrag nachlädt. */
 	@Override

@@ -1,12 +1,10 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
-
-import java.util.List;
 
 /**
  * Ein Eintrag der Preisliste beim Anlegen und Ändern; Felder siehe {@code docs/api/vertraege.md}, Abschnitt „Preise“.
@@ -17,17 +15,4 @@ record VertragPreisAnfrage(
 		@NotNull @PlausiblesDatum String gueltigAb,
 		@NotNull @Preisbetrag String betrag,
 		@Nullable Boolean automatisch) implements Preisangabe {
-
-	/**
-	 * Der zu speichernde Eintrag. Automatisch bleibt er nur, wenn es ihn mit gleichem Datum und Betrag schon als
-	 * automatischen gibt; hat der Nutzer ihn geändert (oder kennt das Backend ihn nicht), ist er eingetragen.
-	 *
-	 * @param bisher die gespeicherten Preise des Vertrags; beim Anlegen leer
-	 */
-	VertragPreis vertragPreis(List<VertragPreis> bisher) {
-		var preis = new VertragPreis(gueltigAbAlsDatum(), betragAlsZahl(), true);
-		boolean bestaetigt = Boolean.TRUE.equals(automatisch) && bisher.contains(preis);
-		return new VertragPreis(gueltigAbAlsDatum(), betragAlsZahl(), bestaetigt);
-	}
-
 }
