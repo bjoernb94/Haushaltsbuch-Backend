@@ -26,7 +26,8 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
-@TestPropertySource(properties = "haushaltsbuch.export.zeitplan=-")
+@TestPropertySource(properties = {"haushaltsbuch.export.zeitplan=-", "haushaltsbuch.kontoimport.zeitplan=-",
+		"haushaltsbuch.kontoimport.verfall-zeitplan=-"})
 @Import({TestcontainersConfiguration.class, KeycloakTestcontainer.class})
 public @interface KeycloakTest {
 

@@ -437,6 +437,23 @@ offene Aufträge und verschickt sie per [Mail](#mailversand)
   Betreiber), nutzt vielleicht jemand sein Konto: in Keycloak unter *Users* ein neues Passwort setzen und die Sitzungen
   beenden.
 
+### Kontoimport
+
+Nutzer laden Kontoauszüge hoch ([API](api/finanzen.md#kontoimport)); ein Job liest sie alle 2 Sekunden im Hintergrund
+([ADR 0048](entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md)), ein zweiter löscht stündlich Importe, die
+7 Tage niemand geändert und nicht übernommen hat. Die Dateien liegen in der App-Datenbank (`kontoimport_dateiinhalt`),
+nicht im Dateisystem.
+
+- **Größe:** höchstens 10&nbsp;MB je Datei und 100&nbsp;MB je Import; das Backend nimmt Anfragen bis 11&nbsp;MB an
+  (`spring.servlet.multipart`). Ein Reverse Proxy davor muss das auch: nginx nimmt ohne `client_max_body_size` nur
+  1&nbsp;MB an und antwortet sonst selbst mit 413.
+- Scheitert ein Versuch nicht an einer Datei, steht im Log *„Lesen im Kontoimport `<ID>` gescheitert.“* mit der
+  Ursache; nach drei Versuchen zeigt die SPA den Fehlschlag, und der Nutzer versucht es erneut.
+- Eine Datei, an der das Backend abstürzt (z.&nbsp;B. zu wenig Speicher bei einem großen PDF), liest es nach dem
+  zweiten Versuch nicht mehr; sie gilt als zu umfangreich (`ZU_UMFANGREICH`), und der Import läuft weiter. Geht beim
+  Lesen der Speicher aus, ohne dass das Backend abstürzt, gilt sie sofort so. Häuft sich das bei normalen
+  Kontoauszügen, braucht das Backend mehr Speicher.
+
 ## Personenbezogene Daten
 
 Welche personenbezogenen Daten eine Instanz speichert, wann sie gelöscht werden und wo ihre Secrets stehen. Das ist
@@ -451,11 +468,12 @@ dafür einhält, steht unter [Logs](entwicklung.md#logs).
 | App-Datenbank `haushalt_mitglied` | Zuordnung Keycloak-ID ↔ Haushalt | mit dem Konto | [Konto löschen](#konto-löschen) |
 | App-Datenbank, Fachdaten (`haushalt`, `vertrag*`) | gehören dem Haushalt: Name des Haushalts, eigene Kategorien, Verträge mit Anbieter, Bezeichnung, Vertragsnummer, Notiz und Beträgen; Audit-Spalten `angelegt_von`, `geaendert_von` mit Keycloak-ID | mit dem Haushalt, wenn sein letztes Mitglied das Konto löscht | [Datenmodell](datenmodell.md), [API](api.md#konto-löschen) |
 | App-Datenbank, Bankkonten (`bankkonto`, `bankkonto_kontostand`, `buchung`) | gehören dem Haushalt: IBAN, Bank, Kontoname, Kontotyp, Währung und Zinssatz; der Inhaber als Keycloak-ID (`inhaber_nutzer_id`; seinen Vornamen für die anderen Mitglieder liest das Backend je Anfrage aus Keycloak und speichert ihn nicht), ob das Konto privat ist; der bekannte Kontostand; je Buchung Datum, Betrag, Name, Name laut Bank und Verwendungszweck (daraus lässt sich ablesen, wo jemand einkauft, was er verdient und wem er Geld schickt); Audit-Spalten wie oben. Private Konten und ihre Buchungen sieht nur der Inhaber, auch im Datenexport | mit dem Konto, sonst mit dem Haushalt, wenn sein letztes Mitglied das Konto löscht | [Finanzen](api/finanzen.md#sichtbarkeit) |
+| App-Datenbank, Kontoimporte (`kontoimport*`, `kontoauszug*`) | gehören dem Haushalt: die hochgeladenen Dateien (Kontoauszüge mit IBAN, Name des Kontoinhabers, Buchungen), ihr Dateiname und daraus gelesen IBAN, Salden und Buchungen wie bei `buchung`; wer das Lesen gestartet hat (Keycloak-ID). Nicht im Datenexport, weil es ein Zwischenstand ist | Dateien und Gelesenes beim Verwerfen, 7 Tage nach der letzten Änderung eines unbestätigten Imports, mit dem Konto oder dem Haushalt. Nach der Übernahme ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) bleibt der Import als Buchungen und Kontoauszug | [Kontoimport](#kontoimport) |
 | App-Datenbank `spring_session*` | Session: `principal_name` ist die Keycloak-ID; dazu die Anmeldung mit dem ID-Token (Name, E-Mail) und der Refresh Token von Keycloak | bei Abmeldung, bei Ablauf (das Backend löscht abgelaufene Sessions selbst), beim Konto löschen nur die Session, die löscht | [Sitzungsdauer](#sitzungsdauer) |
 | Logs des Backends | keine personenbezogenen Daten, Nutzer nur per Keycloak-ID | Sache des Betreibers (`podman compose logs`) | [Logs](entwicklung.md#logs) |
 | Logs von Frontend (nginx) und Keycloak | u.&nbsp;a. IP-Adressen | noch nicht festgelegt (#83) | – |
 | Mailserver des Betreibers | E-Mail-Adresse des Empfängers und Inhalt der Mail, beim [Datenexport](#datenexport) also alle Daten des Nutzers und seines Haushalts; das Backend speichert verschickte Mails nicht | Sache des Betreibers und seines Anbieters | [Mailversand](#mailversand) |
-| Sicherungen (`pg_dumpall`) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions | Sache des Betreibers | [Update](#update) |
+| Sicherungen (`pg_dumpall`) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions, auch hochgeladene Kontoauszüge, die in der App schon verfallen sind | Sache des Betreibers | [Update](#update) |
 | Browser | Cookies `SESSION` und `XSRF-TOKEN` | bei Abmeldung bzw. Ablauf | [API](api.md#anmeldung-und-zugriffsschutz) |
 | `instanz.json` | Angaben des Betreibers für Impressum und Datenschutz | – | [Frontend](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers) |
 | EZB | keine: Die Abrufe der Wechselkurse enthalten keine Nutzerdaten, die EZB sieht nur den Server | – | [Wechselkurse](#wechselkurse) |

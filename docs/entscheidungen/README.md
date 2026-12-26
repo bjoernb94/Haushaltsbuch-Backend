@@ -57,6 +57,8 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0045](0045-kontostand-aus-bekanntem-kontostand.md) | Kontostand aus einem bekannten Kontostand berechnen   | angenommen |
 | [0046](0046-datenexport-mit-buchungen-als-anhang.md) | Datenexport mit Buchungen bleibt ein Anhang           | angenommen |
 | [0047](0047-buchungen-nach-monaten-blaettern.md)    | Buchungen nach ganzen Monaten blättern                | angenommen |
+| [0048](0048-fortschritt-des-kontoimports-abfragen.md) | Fortschritt des Kontoimports abfragen               | angenommen |
+| [0049](0049-themen-nach-lesen-und-aendern.md)       | Große Themen nach Lesen und Ändern teilen           | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

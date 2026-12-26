@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Wie {@link BuchungRepository}: nur über das Konto, dessen Zugriff der Aufrufer geprüft hat. */
-interface BekannterKontostandRepository extends Repository<BekannterKontostand, UUID> {
+public interface BekannterKontostandRepository extends Repository<BekannterKontostand, UUID> {
 
 	BekannterKontostand save(BekannterKontostand kontostand);
 

@@ -69,8 +69,46 @@ vertraege
   `berechnung`, `vorschau` → `regeln`/`berechnung`, in `berechnung` `uebersicht` → Wurzel →
   `kosten` → `preis` → `laufzeit`.
   Das gilt auch für Javadoc: Gegen die Richtung `{@code …}` statt `{@link …}`, sonst braucht es einen Import.
+- **Lesen und Ändern getrennt** ([ADR 0049](entscheidungen/0049-themen-nach-lesen-und-aendern.md)): Hat ein Thema
+  eine eigene Entity, lesende und ändernde Endpunkte und mehr als etwa 15 Klassen, teilt es sich in drei Stufen.
+  - **Kern im Paket des Themas:** Entity mit ihren Teilen, Repository, Aggregatregeln, die Angaben, die die Entity
+    übernimmt (`Bankkontoangaben`), und was andere Themen brauchen (Fassade, Schnittstellen, Jobs, Export).
+  - **`ansicht`:** alles, was liest: Service, Controller für `GET`, Antworten.
+  - **`bearbeitung`:** alles, was ändert: Service, Controller für `POST`, `PUT`, `DELETE`, Anfragen, Feldregeln der
+    Anfragen.
+
+  Richtung `bearbeitung` → `ansicht` → Kern; `bearbeitung` nutzt Antworten und Lesen aus `ansicht`. Andere Themen
+  greifen nur auf den Kern zu. Anfragen bauen keine Teile der Entity, sondern liefern Angaben, aus denen die Entity
+  sie baut; so bleiben deren Konstruktoren im Kern. Das prüft `PaketaufbauArchitekturTests`. Kleinere Themen
+  (`vertraege.kategorie`) bleiben flach. Ein Unterpaket je Anwendungsfall mit eigenem Controller ist kein Schnitt nach
+  Schicht. Beispiel `finanzen`:
+
+  ```
+  finanzen
+  ├── bank                Bankkatalog (Bank, Banken, Dateiformat), BankAntwort
+  ├── bankkonto           Bankkonto, Repository, Bankkontoregeln, SichtbareBankkonten, Fassade Bankkonten
+  │   ├── ansicht         GET Liste und Konto: BankkontoAnsicht, Controller, Antworten, Vornamen der Inhaber
+  │   ├── bearbeitung     POST, PUT, DELETE und Bankauswahl: BankkontoService, Controller, Anfragen
+  │   ├── inhalt          was Buchungen und Importe am Konto ändern (Kontoinhalt), Schnittstellen dafür
+  │   └── iban            Iban (Feldregel), Ibans
+  ├── buchung             Buchung, bekannter Kontostand, Repositories, Auswertung für das Konto, Export
+  │   ├── ansicht         GET Liste nach Monaten mit Summen und Suche (Buchungsliste)
+  │   └── bearbeitung     erfassen, ändern, löschen, Löschvorschau
+  ├── kontoimport         Kontoimport mit Dateien, Repositories, Verfall, Leseauftraege für den Job
+  │   ├── ansicht         GET Import mit Fortschritt
+  │   ├── bearbeitung     anlegen, Dateien hochladen und entfernen, lesen, verwerfen
+  │   ├── auszug          gelesene Auszüge
+  │   └── lesen           Job und Anbindung der Bibliothek
+  └── berechnung          Kontostand und Zeiträume ohne Spring
+  ```
+
+  Weitere Richtungen: `finanzen.bankkonto.ansicht` und `finanzen.bankkonto.bearbeitung` → `inhalt`/`iban`;
+  `buchung` und `kontoimport` nutzen `bankkonto` über `Bankkonten` und setzen die Schnittstellen in `inhalt` um;
+  `finanzen.kontoimport.lesen` → `kontoimport` und `finanzen.kontoimport.auszug`, die beiden kennen sich nicht
+  (gelöscht wird per Kaskade in der Datenbank).
 - Teile eines Aggregats (z.&nbsp;B. `VertragPreis` in `vertrag_preis`) bleiben im Paket der Entity, weil
-  sie nur über sie geladen und geändert werden; eigene Pakete hießen, ihre Felder `public` zu machen.
+  sie nur über sie geladen und geändert werden; eigene Pakete hießen, ihre Felder `public` zu machen. Getter, die
+  `ansicht` für Antworten braucht, und ändernde Methoden, die `bearbeitung` aufruft, sind `public`.
 - Braucht ein anderes Modul etwas, liegt es im Wurzelpaket (Service-Fassade, Ereignisse). Ist das
   nicht sinnvoll, ein Unterpaket mit `@NamedInterface` freigeben.
 - Kleine Module ohne Themen (wie `haushalt`) liegen flach im Wurzelpaket.
@@ -303,7 +341,7 @@ Das Format der Endpunkte für die SPA steht in der [API](api.md#fachendpunkte). 
   vor dem Bauen der Antwort `repository.flush()`, sonst liefert sie die alte Version und das nächste
   `PUT` ergibt 409 ([ADR 0012](entscheidungen/0012-konflikterkennung-per-version.md)).
 - **Paging** über `Pageable` und `Page`; die Serialisierung als stabiles DTO stellt `FachdatenConfig` ein. Listen mit
-  Summen je Monat blättern stattdessen nach ganzen Monaten (`finanzen.buchung.Buchungsliste`,
+  Summen je Monat blättern stattdessen nach ganzen Monaten (`finanzen.buchung.ansicht.Buchungsliste`,
   [ADR 0047](entscheidungen/0047-buchungen-nach-monaten-blaettern.md)).
 
 ### OpenAPI-Beschreibung
@@ -477,18 +515,23 @@ Beim Speichern ist zu beachten:
 
 ## Jobs
 
-Arbeit im Hintergrund macht ein `@Scheduled`-Job im Modul, dem sie gehört, bisher nur
-`nutzer.export.DatenexportJob` ([ADR 0041](entscheidungen/0041-datenexport-im-hintergrund.md)); eingeschaltet sind Jobs
-in `ZeitConfig`.
+Arbeit im Hintergrund macht ein `@Scheduled`-Job im Modul, dem sie gehört
+([ADR 0041](entscheidungen/0041-datenexport-im-hintergrund.md)): `nutzer.export.DatenexportJob`,
+`finanzen.kontoimport.lesen.Lesejob` (liest Kontoauszüge, [ADR 0048](entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md))
+und `finanzen.kontoimport.KontoimportVerfall` (löscht unbestätigte Importe nach 7 Tagen); eingeschaltet sind Jobs in
+`ZeitConfig`.
 
 - Was zu tun ist, steht in einer Tabelle, nicht im Speicher, damit es einen Neustart übersteht. Den Versuch zählen, bevor
   die Arbeit beginnt.
 - Ein Job läuft ohne Request: kein angemeldeter Nutzer, der Haushalt nur über `HaushaltKontext.fuer(...)`
   ([Trennung der Haushalte](#trennung-der-haushalte)).
-- Keycloak und Mailserver außerhalb von Transaktionen aufrufen; jeder Schritt am Auftrag ist eine eigene, kurze
-  Transaktion mit gesperrter Zeile.
+- Keycloak, Mailserver und lange Rechnungen (Kontoauszüge lesen) außerhalb von Transaktionen aufrufen; jeder Schritt
+  am Auftrag ist eine eigene, kurze Transaktion mit gesperrter Zeile.
+- Was an einer Eingabe scheitert, ist ein Ergebnis, kein Fehlversuch: Eine kaputte Datei bekommt ihren Grund, der
+  Import läuft weiter. Auch Eingaben, an denen das Backend abstürzt, zählen je Eingabe (`KontoimportDatei.leseversuche`),
+  damit eine einzelne den Auftrag nicht endlos aufhält.
 - Der Zeitplan steht in `application.yml`. Die Test-Annotationen schalten ihn mit `-` ab, Tests rufen den Job direkt auf
-  (`DatenexportJobTests`).
+  (`DatenexportJobTests`, `LesejobTests`).
 
 ## Datenexport
 
@@ -503,7 +546,7 @@ Jedes Modul mit Haushaltsdaten liefert sie über eine `shared.export.Exportquell
   neue Spalten hinten anfügen. Werden Spalten oder Dateien umbenannt oder entfernt, steigt die Formatversion in
   `src/main/resources/export/liesmich_<sprache>.txt`.
 - Nicht in den Export gehören Audit-Spalten mit Keycloak-IDs, andere Mitglieder des Haushalts, berechnete und rein
-  technische Werte.
+  technische Werte, und Zwischenstände, die nach Tagen verfallen (offene Kontoimporte mit ihren Dateien).
 - Beträge mit `Geld.fuerAusgabe` und daneben der Währung ausgeben; Teile eines Aggregats bekommen eine eigene Datei mit
   `<objekt>_id`.
 - Datei- und Spaltennamen sind deutsch und app-weit eindeutig, die Beschreibung für `LIESMICH.txt` gibt es in allen

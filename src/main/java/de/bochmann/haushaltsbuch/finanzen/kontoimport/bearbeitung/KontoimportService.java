@@ -1,0 +1,175 @@
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.bearbeitung;
+
+import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiinhalt;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.DateiinhaltRepository;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoimport;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDateiRepository;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportRepository;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportDateiAntwort;
+import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten und den Import verwerfen (IM, LE); abrufen:
+ * {@code ansicht.KontoimportAnsicht}. Zugriff
+ * wie beim Buchen ({@code finanzen.bankkonto.Bankkonten#bearbeitbares}): nur wer das Konto bearbeiten darf, sonst 403
+ * {@code NUR_FUER_INHABER}; ein Konto, das der Nutzer nicht sieht, ergibt wie ein fremder Import 404. Jede Änderung
+ * sperrt die Zeile des Imports, damit Nutzer und Job nacheinander ändern. Gelesen wird im Hintergrund
+ * ({@code finanzen.kontoimport.lesen}).
+ */
+@Service
+class KontoimportService {
+
+	private final Bankkonten bankkonten;
+
+	private final KontoimportRepository repository;
+
+	private final KontoimportDateiRepository dateien;
+
+	private final DateiinhaltRepository inhalte;
+
+	private final Clock clock;
+
+	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
+			DateiinhaltRepository inhalte, Clock clock) {
+		this.bankkonten = bankkonten;
+		this.repository = repository;
+		this.dateien = dateien;
+		this.inhalte = inhalte;
+		this.clock = clock;
+	}
+
+	/**
+	 * Legt einen leeren Import an. Die Zeile des Kontos bleibt gesperrt, damit zwei gleichzeitige Anfragen nicht zwei
+	 * offene Importe anlegen (LE-5).
+	 *
+	 * @throws NichtGefundenException wenn der Nutzer das Konto nicht sieht
+	 * @throws NurFuerInhaberException bei einem sichtbaren eigenen Konto eines anderen Mitglieds
+	 * @throws KontoimportException {@code BANK_NICHT_LESBAR} (IM-11) oder {@code IMPORT_OFFEN} (LE-5)
+	 */
+	@Transactional
+	KontoimportAntwort anlegen(UUID bankkontoId, UUID nutzerId) {
+		Kontobezug konto = bankkonten.zumBuchen(bankkontoId, nutzerId);
+		if (Banken.lesbareFormate(konto.bank()).isEmpty()) {
+			throw KontoimportException.bankNichtLesbar(konto.id());
+		}
+		if (repository.existsOffenen(konto.id())) {
+			throw KontoimportException.importOffen(konto.id());
+		}
+		Kontoimport kontoimport = repository.save(new Kontoimport(konto.id(), clock.instant()));
+		return KontoimportAntwort.aus(kontoimport, List.of());
+	}
+
+	/**
+	 * Fügt eine Datei hinzu; nach dem Lesen oder einem Fehler geht der Import zurück zu {@code HOCHLADEN}
+	 * ({@link Kontoimport#dateienAendern}). Den Inhalt prüft erst der Job.
+	 *
+	 * @param name wie vom Browser geschickt, bereinigt mit {@link Dateinamen}
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR}, Fehler aus {@link Dateigrenzen#pruefen} oder
+	 *         {@code ANFRAGE_UNGUELTIG} ohne Dateinamen
+	 */
+	@Transactional
+	KontoimportDateiAntwort dateiHinzufuegen(UUID id, String name, long groesse, Inhalt inhalt, UUID nutzerId) {
+		Kontoimport kontoimport = gesperrt(id, nutzerId);
+		kontoimport.dateienAendern(clock.instant());
+		Dateigrenzen.pruefen(id, groesse, dateien.sumGroesse(id));
+		String bereinigt = Dateinamen.bereinigt(name);
+		if (bereinigt == null) {
+			throw KontoimportException.ohneDateinamen(id);
+		}
+		byte[] bytes = inhalt.lesen();
+		// Die Größe kommt vom Client; maßgeblich ist, was angekommen ist.
+		Dateigrenzen.pruefen(id, bytes.length, dateien.sumGroesse(id));
+		KontoimportDatei datei = dateien.save(new KontoimportDatei(id, bereinigt, bytes.length, pruefsumme(bytes)));
+		inhalte.save(new Dateiinhalt(datei.getId(), bytes));
+		return KontoimportDateiAntwort.aus(datei);
+	}
+
+	/** Der Inhalt einer hochgeladenen Datei, erst gelesen, wenn der Zustand passt. */
+	@FunctionalInterface
+	interface Inhalt {
+
+		byte[] lesen();
+
+	}
+
+	/**
+	 * Entfernt eine Datei mit Inhalt und Auszug, wie {@link #dateiHinzufuegen} auch nach dem Lesen.
+	 *
+	 * @throws NichtGefundenException auch für eine Datei eines anderen Imports
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR}
+	 */
+	@Transactional
+	void dateiEntfernen(UUID id, UUID dateiId, UUID nutzerId) {
+		Kontoimport kontoimport = gesperrt(id, nutzerId);
+		KontoimportDatei datei = dateien.findByIdAndKontoimportId(dateiId, id)
+				.orElseThrow(() -> new NichtGefundenException("File %s not found.".formatted(dateiId)));
+		kontoimport.dateienAendern(clock.instant());
+		dateien.delete(datei);
+	}
+
+	/**
+	 * Startet das Lesen im Hintergrund, auch erneut nach einem Fehler; Dateien mit Ergebnis werden nicht noch einmal
+	 * gelesen. Läuft es schon, ändert sich nichts.
+	 *
+	 * @throws KontoimportException {@code IMPORT_OHNE_DATEIEN} oder {@code IMPORT_NICHT_AENDERBAR}
+	 */
+	@Transactional
+	KontoimportAntwort lesen(UUID id, UUID nutzerId) {
+		Kontoimport kontoimport = gesperrt(id, nutzerId);
+		var vorhandene = dateien.findByKontoimport(id);
+		if (vorhandene.isEmpty()) {
+			throw KontoimportException.ohneDateien(id);
+		}
+		kontoimport.lesenStarten(nutzerId, clock.instant());
+		repository.flush();
+		return KontoimportAntwort.aus(kontoimport, vorhandene);
+	}
+
+	/**
+	 * Verwirft den Import mit allen Dateien und Auszügen (LE-3), in jedem Zustand außer nach der Übernahme, auch
+	 * während gelesen wird: Der Job findet ihn dann nicht mehr.
+	 *
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} nach der Übernahme
+	 */
+	@Transactional
+	void verwerfen(UUID id, UUID nutzerId) {
+		Kontoimport kontoimport = gesperrt(id, nutzerId);
+		kontoimport.verwerfenPruefen();
+		repository.delete(kontoimport);
+	}
+
+	private Kontoimport gesperrt(UUID id, UUID nutzerId) {
+		Kontoimport kontoimport = repository.findGesperrt(id).orElseThrow(() -> nichtGefunden(id));
+		bankkonten.bearbeitbares(kontoimport.getBankkontoId(), nutzerId);
+		return kontoimport;
+	}
+
+	private static NichtGefundenException nichtGefunden(UUID id) {
+		return new NichtGefundenException("Import %s not found.".formatted(id));
+	}
+
+	private static String pruefsumme(byte[] inhalt) {
+		try {
+			return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(inhalt));
+		}
+		catch (NoSuchAlgorithmException e) {
+			throw new IllegalStateException("SHA-256 is missing in this JVM.", e);
+		}
+	}
+
+}

@@ -42,6 +42,8 @@ class DatenmodellExportTests {
 			"bankkonto", "finanzen",
 			"buchung", "finanzen",
 			"haushalt", "haushalt",
+			"kontoauszug", "finanzen",
+			"kontoimport", "finanzen",
 			"nutzer", "nutzer",
 			"spring", "anmeldung",
 			"vertrag", "vertraege");

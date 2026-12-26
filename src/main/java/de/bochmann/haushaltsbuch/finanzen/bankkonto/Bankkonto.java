@@ -30,11 +30,11 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "bankkonto")
-class Bankkonto extends FachEntity {
+public class Bankkonto extends FachEntity {
 
-	static final int NAME = 100;
+	public static final int NAME = 100;
 
-	static final int BANK_NAME = 100;
+	public static final int BANK_NAME = 100;
 
 	@Column(name = "bank_schluessel", length = 40)
 	private String bankSchluessel;
@@ -77,7 +77,7 @@ class Bankkonto extends FachEntity {
 	}
 
 	/** Ein neues eigenes Konto des Inhabers, privat (KA-7). */
-	Bankkonto(Bankkontoangaben angaben, UUID inhaber) {
+	public Bankkonto(Bankkontoangaben angaben, UUID inhaber) {
 		this.inhaber = inhaber;
 		this.sichtbarFuerHaushalt = false;
 		setzen(angaben);
@@ -89,7 +89,7 @@ class Bankkonto extends FachEntity {
 	 *
 	 * @throws UngueltigeEingabeException bei Verstößen
 	 */
-	void setzen(Bankkontoangaben angaben) {
+	public void setzen(Bankkontoangaben angaben) {
 		this.bankSchluessel = angaben.bankSchluessel();
 		this.bankName = angaben.bankName();
 		this.name = angaben.name();
@@ -105,43 +105,43 @@ class Bankkonto extends FachEntity {
 		return Bankkontoregeln.pruefe(bankSchluessel, bankName, kontotyp, zinssatz);
 	}
 
-	String getBankSchluessel() {
+	public String getBankSchluessel() {
 		return bankSchluessel;
 	}
 
-	String getBankName() {
+	public String getBankName() {
 		return bankName;
 	}
 
-	String getName() {
+	public String getName() {
 		return name;
 	}
 
-	Kontotyp getKontotyp() {
+	public Kontotyp getKontotyp() {
 		return kontotyp;
 	}
 
-	Waehrung getWaehrung() {
+	public Waehrung getWaehrung() {
 		return waehrung;
 	}
 
-	String getIban() {
+	public String getIban() {
 		return iban;
 	}
 
-	BigDecimal getZinssatz() {
+	public BigDecimal getZinssatz() {
 		return zinssatz;
 	}
 
-	UUID getInhaber() {
+	public UUID getInhaber() {
 		return inhaber;
 	}
 
-	boolean isSichtbarFuerHaushalt() {
+	public boolean isSichtbarFuerHaushalt() {
 		return sichtbarFuerHaushalt;
 	}
 
-	long getBuchungsstand() {
+	public long getBuchungsstand() {
 		return buchungsstand;
 	}
 
@@ -149,7 +149,7 @@ class Bankkonto extends FachEntity {
 	 * Die Bank mit Anzeigenamen. Ein Schlüssel ändert sich in der Bibliothek nie; fehlte er trotzdem im Katalog, steht
 	 * er selbst als Name da.
 	 */
-	Bank bank() {
+	public Bank bank() {
 		if (bankSchluessel == null) {
 			return Bank.andere(bankName);
 		}

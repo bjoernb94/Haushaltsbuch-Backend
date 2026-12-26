@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -94,7 +95,7 @@ class BankkontoControllerTests {
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.bank.schluessel").value("ING"))
 				.andExpect(jsonPath("$.bank.name").value("ING"))
-				.andExpect(jsonPath("$.bank.lesbareFormate", hasSize(0)))
+				.andExpect(jsonPath("$.bank.lesbareFormate", contains("CSV", "PDF")))
 				.andExpect(jsonPath("$.name").value("Rücklagen"))
 				.andExpect(jsonPath("$.kontotyp").value("TAGESGELD"))
 				.andExpect(jsonPath("$.waehrung").value("EUR"))
@@ -179,7 +180,7 @@ class BankkontoControllerTests {
 		mockMvc.perform(get("/api/finanzen/banken").with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
 				.andExpect(content().json("""
-						[{"schluessel": "ING", "name": "ING", "lesbareFormate": []},
+						[{"schluessel": "ING", "name": "ING", "lesbareFormate": ["CSV", "PDF"]},
 						 {"schluessel": "DEUTSCHE_BANK", "name": "Deutsche Bank", "lesbareFormate": []},
 						 {"schluessel": "FNZ", "name": "FNZ Bank", "lesbareFormate": []},
 						 {"schluessel": null, "name": "Commerzbank", "lesbareFormate": []},

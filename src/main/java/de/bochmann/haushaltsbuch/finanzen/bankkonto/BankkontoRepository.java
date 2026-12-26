@@ -15,7 +15,7 @@ import java.util.UUID;
  * Konten lesen lassen sich nur mit der Bedingung {@link #SICHTBAR}, also nie ein privates Konto eines anderen
  * Mitglieds. Gelesen wird über {@link SichtbareBankkonten}.
  */
-interface BankkontoRepository extends Repository<Bankkonto, UUID> {
+public interface BankkontoRepository extends Repository<Bankkonto, UUID> {
 
 	/** Eigene, gemeinsame und für den Haushalt freigegebene Konten (KA-8, KA-9). */
 	String SICHTBAR = "(b.inhaber is null or b.inhaber = :nutzerId or b.sichtbarFuerHaushalt = true)";

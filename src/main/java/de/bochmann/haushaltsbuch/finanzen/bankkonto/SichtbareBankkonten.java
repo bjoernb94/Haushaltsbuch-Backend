@@ -13,7 +13,7 @@ import java.util.UUID;
  * hierüber.
  */
 @Component
-class SichtbareBankkonten {
+public class SichtbareBankkonten {
 
 	private final BankkontoRepository repository;
 
@@ -21,7 +21,7 @@ class SichtbareBankkonten {
 		this.repository = repository;
 	}
 
-	List<Bankkonto> alle(UUID nutzerId) {
+	public List<Bankkonto> alle(UUID nutzerId) {
 		return repository.findSichtbare(nutzerId);
 	}
 
@@ -29,7 +29,7 @@ class SichtbareBankkonten {
 	 * @throws NichtGefundenException wenn es das Konto nicht gibt, es einem anderen Haushalt gehört oder ein privates
 	 *         Konto eines anderen Mitglieds ist; das ist bewusst nicht zu unterscheiden
 	 */
-	Bankkonto eines(UUID id, UUID nutzerId) {
+	public Bankkonto eines(UUID id, UUID nutzerId) {
 		return repository.findSichtbares(id, nutzerId).orElseThrow(() -> nichtGefunden(id));
 	}
 
@@ -40,7 +40,7 @@ class SichtbareBankkonten {
 	 * @throws NurFuerInhaberException bei einem für den Haushalt sichtbaren eigenen Konto eines anderen Mitglieds
 	 *         (HR-3)
 	 */
-	Bankkonto bearbeitbares(UUID id, UUID nutzerId) {
+	public Bankkonto bearbeitbares(UUID id, UUID nutzerId) {
 		return nurFuerInhaber(eines(id, nutzerId), nutzerId);
 	}
 
@@ -48,7 +48,7 @@ class SichtbareBankkonten {
 	 * Wie {@link #bearbeitbares}, die Zeile gesperrt bis zum Ende der Transaktion: Wer Buchungen oder den bekannten
 	 * Kontostand ändert, wartet auf den anderen.
 	 */
-	Bankkonto bearbeitbaresGesperrt(UUID id, UUID nutzerId) {
+	public Bankkonto bearbeitbaresGesperrt(UUID id, UUID nutzerId) {
 		return nurFuerInhaber(repository.findSichtbaresGesperrt(id, nutzerId).orElseThrow(() -> nichtGefunden(id)),
 				nutzerId);
 	}
@@ -57,7 +57,7 @@ class SichtbareBankkonten {
 	 * Ob der Nutzer das Konto ändern und löschen darf, ebenso seine Buchungen: ein eigenes oder ein gemeinsames (HR-1
 	 * bis HR-3). Die Antworten liefern es aus, damit die SPA die Regel nicht nachbaut.
 	 */
-	static boolean bearbeitbar(Bankkonto bankkonto, UUID nutzerId) {
+	public static boolean bearbeitbar(Bankkonto bankkonto, UUID nutzerId) {
 		return bankkonto.getInhaber() == null || bankkonto.getInhaber().equals(nutzerId);
 	}
 
@@ -73,7 +73,7 @@ class SichtbareBankkonten {
 	}
 
 	/** Namen der anderen Banken (nicht im Katalog) in den sichtbaren Konten, je Schreibweise einmal. */
-	List<String> andereBanken(UUID nutzerId) {
+	public List<String> andereBanken(UUID nutzerId) {
 		return repository.findSichtbareBanknamen(nutzerId);
 	}
 

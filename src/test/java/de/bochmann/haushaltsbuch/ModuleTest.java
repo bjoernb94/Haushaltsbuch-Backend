@@ -40,7 +40,8 @@ import java.lang.annotation.Target;
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 @ActiveProfiles("dev")
 @TestPropertySource(properties = {"management.endpoint.health.validate-group-membership=false",
-		"haushaltsbuch.export.zeitplan=-"})
+		"haushaltsbuch.export.zeitplan=-", "haushaltsbuch.kontoimport.zeitplan=-",
+		"haushaltsbuch.kontoimport.verfall-zeitplan=-"})
 @Import({TestcontainersConfiguration.class, FesteKurse.class})
 public @interface ModuleTest {
 

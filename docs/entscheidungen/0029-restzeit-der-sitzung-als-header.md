@@ -1,7 +1,8 @@
 # 0029 Restzeit der Sitzung als Header, `/actuator` ohne Session
 
 **Status:** angenommen, 2026-12-06 ([#217](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/217),
-Frontend [#207](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/207))
+Frontend [#207](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/207)); Ausnahme für den Fortschritt des
+Kontoimports in [0048](0048-fortschritt-des-kontoimports-abfragen.md)
 
 ## Kontext
 

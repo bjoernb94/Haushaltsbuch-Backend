@@ -1,7 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung;
 
-import de.bochmann.haushaltsbuch.finanzen.bankkonto.Buchungsabfrage;
-import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontoauswertung;
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Buchungsabfrage;
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Kontoauswertung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
 import org.springframework.stereotype.Component;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
-class Buchungsauswertung implements Buchungsabfrage {
+public class Buchungsauswertung implements Buchungsabfrage {
 
 	private final BuchungRepository buchungen;
 
@@ -66,7 +66,7 @@ class Buchungsauswertung implements Buchungsabfrage {
 	}
 
 	/** Die Werte eines Kontos; dieselbe Rechnung für Antworten, Prüfungen und die Vorschau beim Löschen. */
-	static Kontowerte werte(List<Buchungszeile> zeilen, Optional<BekannterKontostand> bekannt) {
+	public static Kontowerte werte(List<Buchungszeile> zeilen, Optional<BekannterKontostand> bekannt) {
 		return Kontoberechnung.werte(zeilen.stream().map(Buchungszeile::kontobuchung).toList(), List.of(),
 				bekannt.map(BekannterKontostand::stand).orElse(null));
 	}

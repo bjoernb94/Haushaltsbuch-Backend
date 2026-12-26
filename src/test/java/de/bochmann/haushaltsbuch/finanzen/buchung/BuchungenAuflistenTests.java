@@ -16,6 +16,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -107,12 +109,15 @@ class BuchungenAuflistenTests {
 	private String importiert(String kontoId, String betrag, LocalDate datum, String nameLautBank,
 			String verwendungszweck) {
 		UUID id = UUID.randomUUID();
+		// Zeitpunkt aus der JVM wie bei den Buchungen über die API, nicht now() der Datenbank: Deren Uhr kann um
+		// Millisekunden abweichen, und die Reihenfolge am selben Tag hängt an angelegt_am.
+		Timestamp jetzt = Timestamp.from(Instant.now());
 		jdbc.sql("""
 				INSERT INTO buchung (id, haushalt_id, bankkonto_id, datum, betrag, name_laut_bank, verwendungszweck,
 				    herkunft, version, angelegt_am, geaendert_am)
-				VALUES (?, ?, ?, ?, ?, ?, ?, 'IMPORT', 0, now(), now())""")
+				VALUES (?, ?, ?, ?, ?, ?, ?, 'IMPORT', 0, ?, ?)""")
 				.params(id, haushalt.haushaltId(), UUID.fromString(kontoId), datum, new BigDecimal(betrag),
-						nameLautBank, verwendungszweck)
+						nameLautBank, verwendungszweck, jetzt, jetzt)
 				.update();
 		return id.toString();
 	}

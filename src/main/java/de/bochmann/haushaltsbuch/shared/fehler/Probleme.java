@@ -41,6 +41,12 @@ public final class Probleme {
 
 	public static final String METHODE_NICHT_ERLAUBT = "METHODE_NICHT_ERLAUBT";
 
+	/**
+	 * Eine hochgeladene Datei ist größer als erlaubt; Spring meldet so auch eine, die schon über der Grenze in
+	 * {@code spring.servlet.multipart} liegt.
+	 */
+	public static final String DATEI_ZU_GROSS = "DATEI_ZU_GROSS";
+
 	/** Gleichzeitige Änderung: Version veraltet, siehe {@link KonfliktException}. */
 	public static final String KONFLIKT = "KONFLIKT";
 
@@ -67,6 +73,7 @@ public final class Probleme {
 			case NOT_FOUND -> NICHT_GEFUNDEN;
 			case METHOD_NOT_ALLOWED -> METHODE_NICHT_ERLAUBT;
 			case CONFLICT -> KONFLIKT;
+			case CONTENT_TOO_LARGE -> DATEI_ZU_GROSS;
 			default -> ANFRAGE_UNGUELTIG;
 		};
 	}

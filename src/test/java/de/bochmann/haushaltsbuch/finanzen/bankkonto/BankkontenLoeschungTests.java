@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BankkontenLoeschungTests {
 
 	@Autowired
-	private BankkontoService service;
+	private BankkontoRepository repository;
 
 	@Autowired
 	private ApplicationEventPublisher ereignisse;
@@ -78,9 +79,10 @@ class BankkontenLoeschungTests {
 	}
 
 	private UUID bankkonto(UUID haushaltId, UUID nutzerId, long kontonummer) {
-		var anfrage = new BankkontoAnfrage("ING", null, "Konto", Kontotyp.GIROKONTO, "EUR",
+		var angaben = new Bankkontoangaben("ING", null, "Konto", Kontotyp.GIROKONTO, Waehrung.EUR,
 				Testibans.deutsch(Testibans.ING, kontonummer), null);
-		return HaushaltKontext.fuer(haushaltId, () -> service.anlegen(anfrage, nutzerId)).id();
+		return HaushaltKontext.fuer(haushaltId, () -> transaktion.execute(status ->
+				repository.save(new Bankkonto(angaben, nutzerId)))).getId();
 	}
 
 	private int anzahl(String bedingung, UUID wert) {

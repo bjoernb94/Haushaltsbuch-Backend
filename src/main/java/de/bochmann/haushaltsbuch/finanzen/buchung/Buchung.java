@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsrichtung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import jakarta.persistence.Column;
@@ -27,11 +28,11 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "buchung")
-class Buchung extends FachEntity {
+public class Buchung extends FachEntity {
 
-	static final int NAME = 200;
+	public static final int NAME = 200;
 
-	static final int VERWENDUNGSZWECK = 500;
+	public static final int VERWENDUNGSZWECK = 500;
 
 	@Column(name = "bankkonto_id", nullable = false, updatable = false)
 	private UUID bankkontoId;
@@ -59,14 +60,14 @@ class Buchung extends FachEntity {
 	}
 
 	/** Eine Buchung von Hand (BE). */
-	Buchung(UUID bankkontoId, Buchungsangaben angaben) {
+	public Buchung(UUID bankkontoId, Buchungsangaben angaben) {
 		this.bankkontoId = bankkontoId;
 		this.herkunft = Buchungsherkunft.VON_HAND;
 		setzen(angaben);
 	}
 
 	/** Ersetzt alle Angaben einer Buchung von Hand (BU-2). */
-	void setzen(Buchungsangaben angaben) {
+	public void setzen(Buchungsangaben angaben) {
 		if (herkunft != Buchungsherkunft.VON_HAND) {
 			throw new IllegalStateException("Only the name of booking %s can change.".formatted(getId()));
 		}
@@ -77,23 +78,22 @@ class Buchung extends FachEntity {
 	}
 
 	/** Der eigene Name einer Buchung aus einem Auszug (BU-4); {@code null} stellt den Namen der Bank wieder her. */
-	void eigenenNamenSetzen(String name) {
+	public void eigenenNamenSetzen(String name) {
 		if (herkunft != Buchungsherkunft.IMPORT) {
 			throw new IllegalStateException("Booking %s is not from a statement.".formatted(getId()));
 		}
 		this.name = name;
 	}
 
-	UUID getBankkontoId() {
+	public UUID getBankkontoId() {
 		return bankkontoId;
 	}
 
-	LocalDate getDatum() {
+	public LocalDate getDatum() {
 		return datum;
 	}
 
-	/** Mit Vorzeichen. */
-	BigDecimal getBetrag() {
+	public BigDecimal getBetrag() {
 		return betrag;
 	}
 
@@ -102,25 +102,24 @@ class Buchung extends FachEntity {
 		return name;
 	}
 
-	String getNameLautBank() {
+	public String getNameLautBank() {
 		return nameLautBank;
 	}
 
-	String getVerwendungszweck() {
+	public String getVerwendungszweck() {
 		return verwendungszweck;
 	}
 
-	Buchungsherkunft getHerkunft() {
+	public Buchungsherkunft getHerkunft() {
 		return herkunft;
 	}
 
-	/** Der Name, den die SPA zeigt: der eigene, sonst der laut Bank. */
-	String anzeigename() {
+	public String anzeigename() {
 		return name != null ? name : nameLautBank;
 	}
 
-	Buchungsrichtung richtung() {
-		return betrag.signum() < 0 ? Buchungsrichtung.AUSGABE : Buchungsrichtung.EINNAHME;
+	public Buchungsrichtung richtung() {
+		return Buchungsrichtung.aus(betrag);
 	}
 
 	Kontobuchung kontobuchung() {

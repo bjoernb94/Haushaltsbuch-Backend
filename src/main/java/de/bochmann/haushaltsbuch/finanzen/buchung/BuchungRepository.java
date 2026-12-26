@@ -14,7 +14,7 @@ import java.util.UUID;
  * Buchungen gibt es nur über ihr Konto, und ob der Nutzer das sehen darf, prüft vorher
  * {@code finanzen.bankkonto.Bankkonten}.
  */
-interface BuchungRepository extends Repository<Buchung, UUID> {
+public interface BuchungRepository extends Repository<Buchung, UUID> {
 
 	Buchung save(Buchung buchung);
 

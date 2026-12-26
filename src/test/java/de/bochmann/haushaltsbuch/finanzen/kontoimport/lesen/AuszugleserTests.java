@@ -1,0 +1,147 @@
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen;
+
+import de.bochmann.haushaltsbuch.finanzen.Testibans;
+import de.bochmann.haushaltsbuch.finanzen.bank.Bank;
+import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.UUID;
+
+import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO;
+import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO_IBAN;
+import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.TAGESGELD_LEER;
+import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.datei;
+import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.giroMit;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class AuszugleserTests {
+
+	private static final Bank ING = new Bank("ING", "ING");
+
+	private static Kontobezug konto(String iban, Waehrung waehrung, Bank bank) {
+		return new Kontobezug(UUID.randomUUID(), waehrung, true, bank, iban);
+	}
+
+	private static final Kontobezug GIROKONTO = konto(GIRO_IBAN, Waehrung.EUR, ING);
+
+	private static Leseergebnis lesen(byte[] inhalt, Kontobezug konto) {
+		return Auszugleser.lesen("umsaetze.csv", inhalt, konto);
+	}
+
+	@Test
+	void liestCsvDerIng() {
+		var ergebnis = lesen(datei(GIRO), GIROKONTO);
+
+		assertThat(ergebnis).isInstanceOf(Leseergebnis.Gelesen.class);
+		assertThat(ergebnis.format()).isEqualTo(Dateiformat.CSV);
+		GelesenerAuszug auszug = ((Leseergebnis.Gelesen) ergebnis).auszug();
+		assertThat(auszug.iban()).isEqualTo(GIRO_IBAN);
+		assertThat(auszug.waehrung()).isEqualTo(Waehrung.EUR);
+		assertThat(auszug.von()).isEqualTo(LocalDate.of(2026, 11, 2));
+		assertThat(auszug.bis()).isEqualTo(LocalDate.of(2026, 11, 28));
+		assertThat(auszug.endsaldo()).isEqualByComparingTo("1791.36");
+		assertThat(auszug.zeilen()).hasSize(8);
+		assertThat(auszug.zeilen().getFirst()).isEqualTo(new GelesenerAuszug.Zeile(LocalDate.of(2026, 11, 2),
+				new BigDecimal("-85.00"), "Stadtwerke Musterstadt GmbH", "Abschlag Strom Vertrag 4711"));
+		assertThat(auszug.zeilen().getLast().betrag()).isEqualTo(new BigDecimal("-100.00"));
+	}
+
+	@Test
+	void ohneBuchungenGelesenOhneZeitraum() {
+		var ergebnis = lesen(datei(TAGESGELD_LEER), konto(Testibans.deutsch(Testibans.ING, 5550001234L),
+				Waehrung.EUR, ING));
+
+		assertThat(ergebnis).isInstanceOf(Leseergebnis.Gelesen.class);
+		GelesenerAuszug auszug = ((Leseergebnis.Gelesen) ergebnis).auszug();
+		assertThat(auszug.zeilen()).isEmpty();
+		assertThat(auszug.von()).isNull();
+	}
+
+	/** LE-4: Die IBAN entscheidet, auch vor der Währung. */
+	@Test
+	void andereIbanIstAnderesKonto() {
+		var ergebnis = lesen(datei(GIRO), konto(Testibans.deutsch(Testibans.ING, 1L), Waehrung.USD, ING));
+
+		assertThat(ergebnis.ergebnis()).isEqualTo(Dateiergebnis.ANDERES_KONTO);
+		assertThat(ergebnis.format()).isEqualTo(Dateiformat.CSV);
+	}
+
+	@Test
+	void andereWaehrungAlsDasKonto() {
+		assertThat(lesen(datei(GIRO), konto(GIRO_IBAN, Waehrung.USD, ING)).ergebnis())
+				.isEqualTo(Dateiergebnis.ANDERE_WAEHRUNG);
+	}
+
+	@Test
+	void unbekannteWaehrungIstAndereWaehrung() {
+		assertThat(lesen(giroMit(";EUR", ";XAU"), GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.ANDERE_WAEHRUNG);
+	}
+
+	/** Ohne IBAN muss der Leser zur Bank des Kontos gehören. */
+	@Test
+	void ohneIbanFremdeBankIstUnbekanntesFormat() {
+		byte[] ohneIban = giroMit("IBAN;DE02 5001 0517 0137 0750 30\n", "");
+		var deutscheBank = konto(Testibans.deutsch(Testibans.DEUTSCHE_BANK, 1L), Waehrung.EUR,
+				new Bank("DEUTSCHE_BANK", "Deutsche Bank"));
+
+		assertThat(lesen(ohneIban, deutscheBank).ergebnis()).isEqualTo(Dateiergebnis.UNBEKANNTES_FORMAT);
+		assertThat(lesen(ohneIban, GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.GELESEN);
+	}
+
+	@Test
+	void unbekanntesFormat() {
+		assertThat(lesen("kein Kontoauszug".getBytes(StandardCharsets.UTF_8), GIROKONTO))
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT, null));
+	}
+
+	@Test
+	void kaputteCsvIstNichtLesbar() {
+		assertThat(lesen(giroMit("-85,00;EUR", "-85,0x;EUR"), GIROKONTO).ergebnis())
+				.isEqualTo(Dateiergebnis.NICHT_LESBAR);
+	}
+
+	/** Mehr als die Spalte der Buchung fasst. */
+	@Test
+	void zuLangerVerwendungszweckIstNichtLesbar() {
+		assertThat(lesen(giroMit("Abschlag Strom Vertrag 4711", "x".repeat(Auszugleser.VERWENDUNGSZWECK + 1)),
+				GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
+	}
+
+	@Test
+	void zuLangerNameIstNichtLesbar() {
+		assertThat(lesen(giroMit("Stadtwerke Musterstadt GmbH", "x".repeat(Auszugleser.NAME + 1)), GIROKONTO)
+				.ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
+	}
+
+	@Test
+	void datumAusserhalbDerGrenzenIstNichtLesbar() {
+		assertThat(lesen(giroMit("02.11.2026;02.11.2026", "02.11.1899;02.11.1899"), GIROKONTO).ergebnis())
+				.isEqualTo(Dateiergebnis.NICHT_LESBAR);
+	}
+
+	@Test
+	void betragZuGrossIstNichtLesbar() {
+		assertThat(lesen(giroMit("-85,00;EUR", "-123.456.789.012.345.678,00;EUR"), GIROKONTO).ergebnis())
+				.isEqualTo(Dateiergebnis.NICHT_LESBAR);
+	}
+
+	/** In isländischen Kronen gibt es keine Nachkommastellen; „-85,00“ ist trotzdem ein ganzer Betrag. */
+	@Test
+	void nachkommastellenDerWaehrung() {
+		var krone = konto(GIRO_IBAN, Waehrung.ISK, ING);
+
+		assertThat(lesen(giroMit(";EUR", ";ISK"), krone).ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
+		byte[] ganze = giroMit(";EUR", ";ISK");
+		String text = new String(ganze, StandardCharsets.ISO_8859_1).replaceAll(",([0-9]{2});ISK", ",00;ISK");
+		assertThat(lesen(text.getBytes(StandardCharsets.ISO_8859_1), krone).ergebnis())
+				.isEqualTo(Dateiergebnis.GELESEN);
+	}
+
+}

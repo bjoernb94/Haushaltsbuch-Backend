@@ -5,7 +5,7 @@ Datenformate, Methoden und `version`), steht in der [API](../api.md).
 
 Komponente `FINANZUEBERSICHT`. Datumsangaben und Beträge im Format aus
 [Geldbeträge und Datum](../api.md#geldbeträge-und-datum). Die Fachbegriffe und ihre Namen in Code, API und Datenbank
-stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, KO-…, BE-…, BU-…, KB-…) stammen aus
+stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, KO-…, BE-…, BU-…, KB-…, IM-…, LE-…) stammen aus
 der [Spec der Finanzübersicht](https://claude.ai/artifact/LfNRm15WWtE31wg5cuLRfj).
 
 ## Fehlercodes
@@ -16,6 +16,12 @@ Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
 |--------------------|--------|-----------------------------------------------------------------------------------------------|
 | `NUR_FUER_INHABER` | 403    | eigenes Konto eines anderen Mitglieds, das für den Haushalt sichtbar ist: nur ansehen, auch seine Buchungen, siehe [Sichtbarkeit](#sichtbarkeit) |
 | `AUS_KONTOAUSZUG`  | 409    | Buchung aus einem Kontoauszug: lässt sich nicht löschen, siehe [Buchung löschen](#buchung-löschen) |
+| `IMPORT_OFFEN`     | 409    | das Konto hat schon einen offenen Import (LE-5), siehe [Import anlegen](#import-anlegen) |
+| `BANK_NICHT_LESBAR` | 409   | Auszüge der Bank des Kontos lassen sich nicht lesen (IM-11), siehe [Import anlegen](#import-anlegen) |
+| `IMPORT_NICHT_AENDERBAR` | 409 | der Import ist in einem Zustand, der das nicht erlaubt, siehe [Zustände](#zustände) |
+| `IMPORT_OHNE_DATEIEN` | 409 | Lesen ohne hochgeladene Datei, siehe [Dateien lesen](#dateien-lesen) |
+| `DATEI_LEER`       | 400    | hochgeladene Datei ohne Inhalt, siehe [Datei hochladen](#datei-hochladen) |
+| `IMPORT_ZU_GROSS`  | 413    | alle Dateien eines Imports zusammen über 100&nbsp;MB, siehe [Datei hochladen](#datei-hochladen) |
 
 Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
@@ -47,7 +53,7 @@ Reihenfolge, dann die anderen Banken aus den Konten, die der Nutzer sieht, alpha
 
 ```json
 [
-  { "schluessel": "ING", "name": "ING", "lesbareFormate": [] },
+  { "schluessel": "ING", "name": "ING", "lesbareFormate": ["CSV", "PDF"] },
   { "schluessel": "DEUTSCHE_BANK", "name": "Deutsche Bank", "lesbareFormate": [] },
   { "schluessel": "FNZ", "name": "FNZ Bank", "lesbareFormate": [] },
   { "schluessel": null, "name": "Sparkasse Köln", "lesbareFormate": [] }
@@ -116,7 +122,7 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 {
   "id": "3d0f3f0c-7a51-4d77-9a6c-5b2b9e0d6c11",
   "version": 0,
-  "bank": { "schluessel": "ING", "name": "ING", "lesbareFormate": [] },
+  "bank": { "schluessel": "ING", "name": "ING", "lesbareFormate": ["CSV", "PDF"] },
   "name": "Rücklagen",
   "kontotyp": "TAGESGELD",
   "waehrung": "EUR",
@@ -128,7 +134,8 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
   "bearbeitbar": true,
   "kontostand": null,
   "stand": null,
-  "buchungenVonHand": 0
+  "buchungenVonHand": 0,
+  "offenerImport": { "id": "8c1d2e3f-4a5b-4c6d-9e7f-0a1b2c3d4e5f", "zustand": "LESEN" }
 }
 ```
 
@@ -143,6 +150,7 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 | `kontostand` | Anfangsbestand plus alle Buchungen, siehe [Kontostand](#kontostand) (Schema `Betrag`, in der Währung des Kontos); `null` ohne Buchungen, dann zeigt die SPA „–“ und „Noch keine Buchungen“ (FÜ-8) |
 | `stand` | Tag, bis zu dem der letzte Kontoauszug reicht (KS-9); `null` ohne Kontoauszug, die SPA zeigt dann „–“ (BE-6) |
 | `buchungenVonHand` | Anzahl der Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“); ohne Kontoauszug alle Buchungen von Hand |
+| `offenerImport` | der [Kontoimport](#kontoimport), der noch nicht übernommen ist (höchstens einer, LE-5), mit seinem [Zustand](#zustände); `null` ohne. Damit führt „Importieren“ zum laufenden Import, statt einen neuen anzulegen |
 
 Kontoauszüge gibt es erst mit dem Import ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis
 dahin ist `stand` immer `null`.
@@ -157,7 +165,7 @@ Liste. Die Banken stehen alphabetisch nach `name` (ohne Groß- und Kleinschreibu
 [
   { "bank": { "schluessel": "DEUTSCHE_BANK", "name": "Deutsche Bank", "lesbareFormate": [] },
     "bankkonten": [ { "id": "…", "name": "Gehalt", "…": "…" } ] },
-  { "bank": { "schluessel": "ING", "name": "ING", "lesbareFormate": [] },
+  { "bank": { "schluessel": "ING", "name": "ING", "lesbareFormate": ["CSV", "PDF"] },
     "bankkonten": [ { "id": "…", "name": "Haushaltskonto", "…": "…" }, { "id": "…", "name": "Rücklagen", "…": "…" } ] }
 ]
 ```
@@ -195,10 +203,7 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
 | `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Bis zum Import ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) leer |
 | `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat (BE-6, KS-3), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). `null` ohne oder mit einem Kontostand aus einem Kontoauszug, dann fehlt das Feld |
 
-Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss. Bis es Importe
-([#322](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/322),
-[#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) gibt, sperren nur Buchungen die Währung, und
-die IBAN ist nie gesperrt.
+Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss.
 
 Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
 Keycloak nicht erreichbar beim Konto eines anderen Mitglieds: **503** `KEYCLOAK_NICHT_ERREICHBAR`.
@@ -518,3 +523,108 @@ Die Rückfrage („Dein Kontostand ändert sich dadurch von −124,80&nbsp;€ a
 
 Veraltete `version`: **409** `KONFLIKT`, die Buchung bleibt. **403**, **404** und **409** `AUS_KONTOAUSZUG` gelten
 für beide Endpunkte.
+
+## Kontoimport
+
+Kontoauszüge eines Bankkontos hochladen und im Hintergrund lesen (Schritte 1 und 2 von „Kontoauszüge importieren“).
+Vorschau und Übernahme kommen mit [#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323) und
+[#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325). Einen Import darf anlegen und ändern, wer das
+Konto bearbeiten darf ([Sichtbarkeit](#sichtbarkeit)); beim sichtbaren Konto eines anderen Mitglieds **403**
+`NUR_FUER_INHABER`, auch beim Abrufen. Unbekannte ID, Import oder Konto eines anderen Haushalts, privates Konto eines
+anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
+
+Ein Import ohne `version`: Er gehört dem Nutzer, der ihn bearbeitet, und seine Endpunkte ändern ihn nur in den
+erlaubten [Zuständen](#zustände). Unbestätigte Importe (alle außer `UEBERNOMMEN`) löscht das Backend 7 Tage nach der
+letzten Änderung, mit ihren Dateien; Abrufen zählt nicht als Änderung.
+
+### Zustände
+
+| `zustand` | Bedeutung | Erlaubt |
+|---|---|---|
+| `HOCHLADEN` | Dateien sammeln; auch nach „Zurück“ und nach einer Datei eines anderen Kontos | Datei hochladen und entfernen, lesen, verwerfen |
+| `LESEN` | das Backend liest die Dateien, eine nach der anderen; die SPA fragt den Fortschritt alle 2 Sekunden ab ([ADR 0048](../entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md)) | verwerfen; lesen ändert nichts |
+| `PRUEFEN` | alle Dateien gelesen, die Vorschau ist bereit (#323) | Datei hochladen und entfernen (zurück zu `HOCHLADEN`), verwerfen |
+| `FEHLGESCHLAGEN` | das Lesen ist dreimal an etwas außerhalb der Dateien gescheitert; „Erneut versuchen“ | Datei hochladen und entfernen (zurück zu `HOCHLADEN`), lesen, verwerfen |
+| `UEBERNOMMEN` | die Buchungen sind gespeichert (#325) | nichts |
+
+Was nicht erlaubt ist: **409** `IMPORT_NICHT_AENDERBAR`. Wer eine Datei hinzufügt oder entfernt, nachdem gelesen
+wurde, muss wieder [lesen](#dateien-lesen); gelesene Dateien behalten ihr Ergebnis, nur neue werden gelesen.
+Entscheidungen aus der Vorschau gehen dabei verloren.
+
+### Import anlegen
+
+`POST /api/finanzen/bankkonten/{bankkontoId}/importe` (CSRF-Token nötig, ohne Body) → **201** mit dem Import wie beim
+[Abrufen](#import-abrufen) und `Location: /api/finanzen/importe/{id}`, Zustand `HOCHLADEN`.
+
+- **409** `IMPORT_OFFEN`: Das Konto hat schon einen Import, der nicht übernommen ist (LE-5); die SPA öffnet den aus
+  `offenerImport` am Konto.
+- **409** `BANK_NICHT_LESBAR`: Die Bank hat keine `lesbareFormate`, auch jede andere Bank (IM-11).
+
+### Import abrufen
+
+`GET /api/finanzen/importe/{id}` → **200** (Schema `KontoimportAntwort`):
+
+```json
+{
+  "id": "8c1d2e3f-4a5b-4c6d-9e7f-0a1b2c3d4e5f",
+  "bankkontoId": "3d0f3f0c-7a51-4d77-9a6c-5b2b9e0d6c11",
+  "zustand": "LESEN",
+  "dateienGelesen": 1,
+  "dateienGesamt": 2,
+  "dateien": [
+    { "id": "1f6b…", "name": "Umsatzanzeige_2026-11.csv", "groesse": 1461, "format": "CSV", "ergebnis": "GELESEN" },
+    { "id": "7a2c…", "name": "Kontoauszug_2026-10.pdf", "groesse": 84211, "format": null, "ergebnis": null }
+  ]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `dateienGelesen`, `dateienGesamt` | Fortschritt „1 von 2 Dateien gelesen“; gelesen heißt: mit `ergebnis`, auch ausgelassen |
+| `dateien` | in der Reihenfolge des Hochladens |
+| `name` | Dateiname, wie hochgeladen, ohne Pfad und Steuerzeichen, höchstens 255 Zeichen |
+| `groesse` | in Byte |
+| `format` | `PDF`, `CSV` oder `XML`, sobald ein Leser die Datei erkannt hat; sonst `null` |
+| `ergebnis` | `null`, solange die Datei nicht gelesen ist, sonst siehe unten |
+
+| `ergebnis` | Bedeutung | SPA |
+|---|---|---|
+| `GELESEN` | gelesen, die Buchungen kommen in die Vorschau | – |
+| `NICHT_LESBAR` | kaputt oder unplausibel (z.&nbsp;B. ein Datum vor 1900, ein Betrag mit zu vielen Nachkommastellen) | ausgelassen |
+| `ZU_UMFANGREICH` | zu groß zum Lesen: Dem Backend ging der Speicher aus, oder es brach zweimal beim Lesen ab | ausgelassen, mit dem Hinweis, die Datei aufzuteilen oder einen kürzeren Zeitraum zu exportieren |
+| `PASSWORT` | PDF mit Passwort | ausgelassen |
+| `UNBEKANNTES_FORMAT` | kein Kontoauszug der Bank des Kontos | ausgelassen |
+| `ANDERE_WAEHRUNG` | Auszug in einer anderen Währung als das Konto (IM-9) | ausgelassen |
+| `ANDERES_KONTO` | die IBAN im Auszug ist nicht die des Kontos (LE-4); der Import geht zurück zu `HOCHLADEN`, wenn alle gelesen sind | Datei entfernen |
+
+Ausgelassene Dateien halten den Import nicht auf; nur `ANDERES_KONTO` hält ihn in `HOCHLADEN`, bis die Datei entfernt
+ist.
+
+### Datei hochladen
+
+`POST /api/finanzen/importe/{id}/dateien` (CSRF-Token nötig) als `multipart/form-data` mit einer Datei im Teil
+`datei` → **201** mit der Datei wie in `dateien`. Der Dateiname bestimmt nicht das Format; das erkennt erst das Lesen.
+
+- **400** `DATEI_LEER`: Datei ohne Inhalt. **400** `ANFRAGE_UNGUELTIG`: Teil `datei` fehlt oder hat keinen Namen.
+- **413** `DATEI_ZU_GROSS`: über 10&nbsp;MB (IM-10).
+- **413** `IMPORT_ZU_GROSS`: alle Dateien des Imports zusammen über 100&nbsp;MB.
+- **409** `IMPORT_NICHT_AENDERBAR`: in `LESEN` oder `UEBERNOMMEN`.
+
+### Datei entfernen
+
+`DELETE /api/finanzen/importe/{id}/dateien/{dateiId}` (CSRF-Token nötig) → **204**. **409** `IMPORT_NICHT_AENDERBAR`
+wie beim Hochladen.
+
+### Dateien lesen
+
+`POST /api/finanzen/importe/{id}/lesen` (CSRF-Token nötig, ohne Body) → **200** mit dem Import, Zustand `LESEN`. Das
+Backend liest danach im Hintergrund; die SPA [ruft ab](#import-abrufen), bis der Zustand nicht mehr `LESEN` ist. Auch
+nach einem Neustart des Backends geht es mit den ungelesenen Dateien weiter.
+
+- **409** `IMPORT_OHNE_DATEIEN`: Noch keine Datei hochgeladen.
+- **409** `IMPORT_NICHT_AENDERBAR`: in `PRUEFEN` (erst eine Datei ändern) oder `UEBERNOMMEN`.
+
+### Import verwerfen
+
+`DELETE /api/finanzen/importe/{id}` (CSRF-Token nötig) → **204**, auch während gelesen wird (LE-3). Der Import und
+seine Dateien sind gelöscht. **409** `IMPORT_NICHT_AENDERBAR`: schon übernommen.
