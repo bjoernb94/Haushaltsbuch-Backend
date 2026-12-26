@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.geld.Preisbetrag;
@@ -39,12 +39,6 @@ record VertragPreissteigerungAnfrage(
 	@Override
 	public LocalDate naechsteAmAlsDatum() {
 		return Datumswerte.wert(naechsteAm);
-	}
-
-	/** Mit fester Nachkommastelle wie aus der Datenbank (2.5 → 2.50), damit die Antwort beim Anlegen dieselbe ist. */
-	VertragPreissteigerung preissteigerung() {
-		return new VertragPreissteigerung(art, prozent != null ? prozentAlsZahl().setScale(2) : null, betragAlsZahl(),
-				rhythmus, naechsteAmAlsDatum());
 	}
 
 }

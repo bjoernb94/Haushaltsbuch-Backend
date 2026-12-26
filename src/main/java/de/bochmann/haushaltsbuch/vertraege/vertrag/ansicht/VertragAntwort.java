@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht;
 
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
@@ -12,6 +12,8 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunkt;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.Zahlungsweg;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -24,7 +26,7 @@ import java.util.UUID;
  * in {@code berechnet}. Bedeutung der Felder, auch welche die SPA beim Ändern zurückschickt:
  * {@code docs/api/vertraege.md}, Abschnitt „Antwort“.
  */
-record VertragAntwort(
+public record VertragAntwort(
 		UUID id,
 		long version,
 		String anbieter,
@@ -57,7 +59,7 @@ record VertragAntwort(
 	 * Zum Stichtag berechnet, ändert sich also mit der Zeit; Felder siehe {@code docs/api/vertraege.md}, Abschnitt
 	 * „Antwort“.
 	 */
-	record VertragBerechnet(
+	public record VertragBerechnet(
 			Vertragsstatus status,
 			BigDecimal kostenProMonat,
 			BigDecimal kostenImJahr,
@@ -75,11 +77,11 @@ record VertragAntwort(
 	}
 
 	/** {@code berechnet.eigenerAnteil}, siehe {@code docs/api/vertraege.md}, Abschnitt „Antwort“. */
-	record VertragEigenerAnteil(BigDecimal betrag, BigDecimal kostenProMonat, BigDecimal kostenImJahr) {
+	public record VertragEigenerAnteil(BigDecimal betrag, BigDecimal kostenProMonat, BigDecimal kostenImJahr) {
 	}
 
 	/** {@code betrag} siehe {@link Vertragsberechnung#aktuellerPreis}. */
-	static VertragAntwort aus(Vertrag vertrag, Vertragsberechnung berechnung) {
+	public static VertragAntwort aus(Vertrag vertrag, Vertragsberechnung berechnung) {
 		return aus(vertrag, berechnung.werte(vertrag.grundlage()), berechnung.heute().getYear());
 	}
 

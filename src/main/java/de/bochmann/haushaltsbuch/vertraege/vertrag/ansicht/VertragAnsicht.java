@@ -1,0 +1,129 @@
+package de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht;
+
+import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
+import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.Kursreihe;
+import de.bochmann.haushaltsbuch.shared.wechselkurse.Wechselkurse;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht.Vertragsuebersicht;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.text.Collator;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * Verträge des aktuellen Haushalts zum Ansehen: Liste, Übersicht und ein Vertrag; die Trennung der Haushalte übernimmt
+ * {@code FachEntity}. Ändern: {@code bearbeitung.VertragService}, das hier den Vertrag und den Stichtag holt.
+ */
+@Service
+public class VertragAnsicht {
+
+	/** Ohne Groß-/Kleinschreibung und Akzente, „Ärzte“ also bei A; {@code compare} ist synchronisiert. */
+	private static final Collator NAME = Collator.getInstance(Locale.GERMAN);
+
+	static {
+		NAME.setStrength(Collator.PRIMARY);
+	}
+
+	/** Nach Dringlichkeit der Kündigung, dann nach dem angezeigten Namen, zuletzt nach ID (fest bei gleichen Namen). */
+	private static final Comparator<VertragAntwort> REIHENFOLGE = Comparator
+			.comparing((VertragAntwort v) -> v.berechnet().kuendigung(), Kuendigung.NACH_DRINGLICHKEIT)
+			.thenComparing(VertragAnsicht::anzeigeName, NAME)
+			.thenComparing(VertragAntwort::id);
+
+	private final VertragRepository repository;
+
+	private final HaushaltKontext haushaltKontext;
+
+	private final Wechselkurse wechselkurse;
+
+	private final Clock clock;
+
+	VertragAnsicht(VertragRepository repository, HaushaltKontext haushaltKontext, Wechselkurse wechselkurse,
+			Clock clock) {
+		this.repository = repository;
+		this.haushaltKontext = haushaltKontext;
+		this.wechselkurse = wechselkurse;
+		this.clock = clock;
+	}
+
+	/**
+	 * @throws NichtGefundenException wenn es den Vertrag nicht gibt oder er einem anderen Haushalt gehört;
+	 *         beides ist bewusst nicht zu unterscheiden
+	 */
+	@Transactional(readOnly = true)
+	public VertragAntwort abrufen(UUID id) {
+		return VertragAntwort.aus(vertrag(id), berechnung());
+	}
+
+	/** Alle Verträge des Haushalts in der {@link #REIHENFOLGE} der Vertragsliste; ohne Paging (überschaubar viele). */
+	@Transactional(readOnly = true)
+	public List<VertragAntwort> auflisten() {
+		return eintraege(berechnung()).stream().map(Vertragsuebersicht.Eintrag::vertrag).toList();
+	}
+
+	/**
+	 * Kennzahlen für Startseite und Vertragsseite; passt zur {@link #auflisten Liste}, weil es sie auswertet. Die Summen
+	 * stehen in der Währung des Haushalts, umgerechnet mit den Kursen der EZB ({@link Wechselkurse}).
+	 */
+	@Transactional(readOnly = true)
+	public VertragsuebersichtAntwort uebersicht() {
+		// Ein Stichtag für Liste und Jahr, auch um Mitternacht an Silvester.
+		var berechnung = berechnung();
+		var heute = berechnung.heute();
+		var haushaltswaehrung = haushaltKontext.waehrung();
+		// Je Währung eine Abfrage für das ganze Jahr, erst wenn ein Vertrag in ihr umgerechnet wird.
+		var reihen = new EnumMap<Waehrung, Kursreihe>(Waehrung.class);
+		Vertragsuebersicht.Kurse kurse = (waehrung, tag) -> reihen.computeIfAbsent(waehrung,
+				quelle -> wechselkurse.kurse(quelle, haushaltswaehrung, heute.withDayOfYear(1),
+						heute.withMonth(12).withDayOfMonth(31))).am(tag);
+		return VertragsuebersichtAntwort.aus(
+				Vertragsuebersicht.aus(eintraege(berechnung), heute, haushaltswaehrung, kurse), heute.getYear());
+	}
+
+	/**
+	 * Der Vertrag des aktuellen Haushalts.
+	 *
+	 * @throws NichtGefundenException wie bei {@link #abrufen}, auch wenn er schon gelöscht ist
+	 */
+	public Vertrag vertrag(UUID id) {
+		return repository.findById(id)
+				.orElseThrow(() -> new NichtGefundenException("Contract %s not found.".formatted(id)));
+	}
+
+	/** Mit „heute“ aus der {@link Clock}; ein Stichtag je Anfrage. */
+	public Vertragsberechnung berechnung() {
+		return new Vertragsberechnung(LocalDate.now(clock));
+	}
+
+	/** Jeder Vertrag als Antwort mit Grundlage und Werten (einmal berechnet), in der {@link #REIHENFOLGE}. */
+	private List<Vertragsuebersicht.Eintrag<VertragAntwort>> eintraege(Vertragsberechnung berechnung) {
+		int jahr = berechnung.heute().getYear();
+		return repository.findAll().stream()
+				.map(vertrag -> {
+					var grundlage = vertrag.grundlage();
+					var werte = berechnung.werte(grundlage);
+					return new Vertragsuebersicht.Eintrag<>(VertragAntwort.aus(vertrag, werte, jahr),
+							vertrag.getWaehrung(), grundlage, werte);
+				})
+				.sorted(Comparator.comparing(Vertragsuebersicht.Eintrag::vertrag, REIHENFOLGE))
+				.toList();
+	}
+
+	/** Wie in der SPA: die Bezeichnung, ohne sie der Anbieter. */
+	private static String anzeigeName(VertragAntwort vertrag) {
+		return vertrag.bezeichnung() != null ? vertrag.bezeichnung() : vertrag.anbieter();
+	}
+
+}

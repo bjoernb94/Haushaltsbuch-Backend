@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
@@ -15,6 +15,10 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Wiederaufnahmeter
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Steigerungsart;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAnsicht;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragPreisAntwort;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragUnterbrechungAntwort;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauAnfrage;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauPreis;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauService;
@@ -33,7 +37,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 import static de.bochmann.haushaltsbuch.shared.geld.GeldTestwerte.geld;
-import static de.bochmann.haushaltsbuch.vertraege.vertrag.VertragServiceTests.iso;
+import static de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung.VertragServiceTests.iso;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
@@ -48,6 +52,9 @@ class VertragWiederaufnahmeTests {
 
 	@Autowired
 	private VertragService service;
+
+	@Autowired
+	private VertragAnsicht ansicht;
 
 	@Autowired
 	private VertragVorschauService vorschauService;
@@ -159,7 +166,7 @@ class VertragWiederaufnahmeTests {
 		assertThat(wiederaufgenommen.berechnet().wiederaufnahme()).isNull();
 		assertThat(wiederaufgenommen.berechnet().vertragsende()).isNull();
 		assertThat(wiederaufgenommen.betrag()).isEqualTo(geld("10.00"));
-		assertThat(imHaushalt(() -> service.abrufen(vertrag.id()))).isEqualTo(wiederaufgenommen);
+		assertThat(imHaushalt(() -> ansicht.abrufen(vertrag.id()))).isEqualTo(wiederaufgenommen);
 	}
 
 	@Test
@@ -227,7 +234,7 @@ class VertragWiederaufnahmeTests {
 		assertThat(wiederaufgenommen.berechnet().kuendigung().art()).isEqualTo(Kuendigungsart.WIEDER_AB);
 		assertThat(wiederaufgenommen.berechnet().kuendigung().zum()).isEqualTo(spaeter);
 		// Unterbrochene zählen wie beendete nicht als laufend.
-		assertThat(imHaushalt(service::uebersicht).laufendeVertraege()).isZero();
+		assertThat(imHaushalt(ansicht::uebersicht).laufendeVertraege()).isZero();
 		// Ein zweites Mal geht erst, wenn er wieder gekündigt ist.
 		assertThatThrownBy(() -> wiederaufnehmen(wiederaufgenommen, spaeter.plusDays(1), null))
 				.isInstanceOf(WiederaufnahmeNichtMoeglichException.class);
@@ -253,7 +260,7 @@ class VertragWiederaufnahmeTests {
 				List.of())));
 
 		assertThatThrownBy(() -> wiederaufnehmen(vertrag, wieder, null)).isInstanceOf(KonfliktException.class);
-		assertThat(imHaushalt(() -> service.abrufen(vertrag.id())).unterbrechungen()).isEmpty();
+		assertThat(imHaushalt(() -> ansicht.abrufen(vertrag.id())).unterbrechungen()).isEmpty();
 	}
 
 	@Test
@@ -275,7 +282,7 @@ class VertragWiederaufnahmeTests {
 		feldfehler(() -> imHaushalt(() -> service.wiederaufnehmen(vertrag.id(), new VertragWiederaufnahme(
 						vertrag.version(), iso(wieder), null, null, 1, null))),
 				"verlaengerung", "NotNull");
-		assertThat(imHaushalt(() -> service.abrufen(vertrag.id()))).isEqualTo(vertrag);
+		assertThat(imHaushalt(() -> ansicht.abrufen(vertrag.id()))).isEqualTo(vertrag);
 	}
 
 	/** Kündigt Vertrag {@code id} direkt in der Datenbank: Altdaten, die heute {@code PreisNichtNachVertragsende} verletzen. */
@@ -359,7 +366,7 @@ class VertragWiederaufnahmeTests {
 		feldfehler(() -> imHaushalt(() -> service.aendern(laufend.id(), aenderung(laufend.version(), gekuendigt,
 				List.of()))), "preise[1].gueltigAb", "PreisNichtNachVertragsende");
 		gekuendigtInAltdaten(laufend.id(), ende);
-		var beendet = imHaushalt(() -> service.abrufen(laufend.id()));
+		var beendet = imHaushalt(() -> ansicht.abrufen(laufend.id()));
 		assertThat(beendet.preise()).extracting(VertragPreisAntwort::automatisch).containsExactly(false, true);
 
 		var wiederaufgenommen = wiederaufnehmen(beendet, wieder, geld("12.00"));
@@ -399,7 +406,7 @@ class VertragWiederaufnahmeTests {
 						abo(true, null, VertragServiceTests.preis(beginn, "10.00"), null),
 						List.of(wiederaufgenommen.unterbrechungen().getFirst().id(), andere)))), "unterbrechungIds[1]",
 				"Unbekannt");
-		assertThat(imHaushalt(() -> service.abrufen(wiederaufgenommen.id()))).isEqualTo(wiederaufgenommen);
+		assertThat(imHaushalt(() -> ansicht.abrufen(wiederaufgenommen.id()))).isEqualTo(wiederaufgenommen);
 	}
 
 	@Test
@@ -410,7 +417,7 @@ class VertragWiederaufnahmeTests {
 
 		assertThatThrownBy(() -> imHaushalt(() -> service.aendern(wiederaufgenommen.id(), veraltet)))
 				.isInstanceOf(KonfliktException.class);
-		assertThat(imHaushalt(() -> service.abrufen(wiederaufgenommen.id())).unterbrechungen()).hasSize(1);
+		assertThat(imHaushalt(() -> ansicht.abrufen(wiederaufgenommen.id())).unterbrechungen()).hasSize(1);
 	}
 
 	@Test

@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht;
 
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
@@ -13,7 +13,7 @@ import java.util.UUID;
  * Kennzahlen der Verträge für die Startseite und die Seite „Verträge“, gerechnet in {@link Vertragsuebersicht}.
  * Bedeutung der Felder: {@code docs/api/vertraege.md}, Abschnitt „Übersicht der Verträge“.
  */
-record VertragsuebersichtAntwort(
+public record VertragsuebersichtAntwort(
 		int laufendeVertraege,
 		Betrag kostenProMonat,
 		Betrag kostenImJahr,
@@ -31,7 +31,7 @@ record VertragsuebersichtAntwort(
 	 * Nur was die Kachel braucht, nicht der ganze Vertrag (Datensparsamkeit); Felder siehe
 	 * {@code docs/api/vertraege.md}, Abschnitt „Übersicht der Verträge“.
 	 */
-	record AnstehendeKuendigung(
+	public record AnstehendeKuendigung(
 			UUID id,
 			String anbieter,
 			@Nullable String bezeichnung,

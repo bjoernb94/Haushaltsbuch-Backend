@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import org.jspecify.annotations.Nullable;
 
@@ -14,7 +15,7 @@ import java.util.regex.Pattern;
  * {@code docs/entwicklung.md} „Aggregatregeln“). Die Regeln melden Pfade im Vertrag, also in den sortierten Listen
  * samt automatisch angelegter Stufen; die SPA braucht die Position in ihrer Anfrage.
  */
-final class VertragRegelpfade {
+public final class VertragRegelpfade {
 
 	/** Ein Feld eines Listeneintrags, z.&nbsp;B. {@code preise[2].gueltigAb}. */
 	private static final Pattern LISTENFELD = Pattern.compile("(\\w+)\\[(\\d+)]\\.(.+)");
@@ -28,13 +29,12 @@ final class VertragRegelpfade {
 	 * Zeile in der Anfrage; ihr Verstoß hängt am auslösenden Feld ({@code beginn}), sonst an keinem. Gespeicherte Unterbrechungen schickt die Anfrage nur als IDs mit, ihre
 	 * Verstöße hängen an keinem Feld.
 	 */
-	static UngueltigeEingabeException inAnfrage(UngueltigeEingabeException fehler, Vertrag vertrag,
+	public static UngueltigeEingabeException inAnfrage(UngueltigeEingabeException fehler, Vertrag vertrag,
 			Vertragsangaben anfrage) {
 		var preise = vertrag.getPreise().stream().map(VertragPreis::gueltigAb).toList();
-		var angefragtePreise = anfrage.preise().stream().map(VertragPreisAnfrage::gueltigAbAlsDatum).toList();
+		var angefragtePreise = anfrage.preise().stream().map(Preisangabe::gueltigAbAlsDatum).toList();
 		var einmalkosten = vertrag.getEinmalkosten();
-		var angefragteEinmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkostenAnfrage::einmalkosten)
-				.toList();
+		var angefragteEinmalkosten = anfrage.einmalkosten().stream().map(VertragEinmalkosten::aus).toList();
 		return zugeordnet(fehler, verstoss -> {
 			var listenfeld = LISTENFELD.matcher(String.valueOf(verstoss.feld()));
 			if (!listenfeld.matches()) {
@@ -62,8 +62,8 @@ final class VertragRegelpfade {
 	 * Laufzeitende an {@code laufzeitende}; alle übrigen betreffen gespeicherte Angaben, die die Wiederaufnahme nicht
 	 * ändert (Altdaten), und hängen an keinem Feld.
 	 */
-	static UngueltigeEingabeException inWiederaufnahme(UngueltigeEingabeException fehler, Vertrag vertrag,
-			VertragWiederaufnahme wiederaufnahme) {
+	public static UngueltigeEingabeException inWiederaufnahme(UngueltigeEingabeException fehler, Vertrag vertrag,
+			Wiederaufnahme wiederaufnahme) {
 		var preise = vertrag.getPreise();
 		return zugeordnet(fehler, verstoss -> {
 			if ("laufzeitende".equals(verstoss.feld())) {
@@ -77,7 +77,7 @@ final class VertragRegelpfade {
 				case "preise" -> {
 					var preis = preise.get(Integer.parseInt(listenfeld.group(2)));
 					boolean neu = wiederaufnahme.betrag() != null && !preis.automatisch()
-							&& preis.gueltigAb().equals(wiederaufnahme.datumAlsDatum());
+							&& preis.gueltigAb().equals(wiederaufnahme.datum());
 					yield neu ? "betrag" : null;
 				}
 				case "unterbrechungen" -> "datum";

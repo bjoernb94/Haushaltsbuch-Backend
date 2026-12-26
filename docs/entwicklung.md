@@ -43,8 +43,10 @@ aufgeteilt, also keine Sammelpakete wie `dto` oder `validierung`. Beispiel `vert
 ```
 vertraege
 ├── package-info.java   Modul-Deklaration; im Wurzelpaket nur, was andere Module nutzen dürfen
-├── vertrag             Vertrag mit seinen Teilen (VertragPreis, VertragUnterbrechung …),
-│   │                   VertragRepository, VertragService, VertragController, Anfragen und Antworten
+├── vertrag             Vertrag mit seinen Teilen (VertragPreis, VertragUnterbrechung …), VertragRepository,
+│   │                   Vertragsangaben, VertragRegelpfade, Export
+│   ├── ansicht         GET Liste, Übersicht und Vertrag: VertragAnsicht, Controller, Antworten
+│   ├── bearbeitung     anlegen, ändern, wiederaufnehmen, löschen: VertragService, Controller, Anfragen
 │   ├── regeln          Aggregatregeln (Vertragsregeln), Vorbedingungen der Wiederaufnahme
 │   │                   (Wiederaufnahmeregeln) und die Schnittstellen, die Speichern und Vorschau teilen
 │   │                   (Berechnungsangaben, Preisangabe …)
@@ -65,9 +67,10 @@ vertraege
 - Klassen, die nur im eigenen Unterpaket gebraucht werden, bleiben package-private; was ein anderes
   Unterpaket braucht, ist `public`. Von außerhalb des Moduls sind Unterpakete trotzdem nicht
   erreichbar, das prüft `ModularityTests`.
-- Unterpakete hängen nur in eine Richtung voneinander ab, ohne Zyklen: `vertrag` → `regeln` →
-  `berechnung`, `vorschau` → `regeln`/`berechnung`, in `berechnung` `uebersicht` → Wurzel →
-  `kosten` → `preis` → `laufzeit`.
+- Unterpakete hängen nur in eine Richtung voneinander ab, ohne Zyklen: `vertraege.vertrag.bearbeitung` →
+  `vertraege.vertrag.ansicht` → `vertrag` → `regeln` → `berechnung`, `vorschau` → `regeln`/`berechnung`, in
+  `berechnung` `uebersicht` → Wurzel → `kosten` → `preis` → `laufzeit`. `vorschau` ist ein eigener Anwendungsfall
+  neben `ansicht` und `bearbeitung`: Sie liest nur, speichert nichts und nutzt keine der beiden.
   Das gilt auch für Javadoc: Gegen die Richtung `{@code …}` statt `{@link …}`, sonst braucht es einen Import.
 - **Lesen und Ändern getrennt** ([ADR 0049](entscheidungen/0049-themen-nach-lesen-und-aendern.md)): Hat ein Thema
   eine eigene Entity, lesende und ändernde Endpunkte und mehr als etwa 15 Klassen, teilt es sich in drei Stufen.
@@ -79,7 +82,8 @@ vertraege
 
   Richtung `bearbeitung` → `ansicht` → Kern; `bearbeitung` nutzt Antworten und Lesen aus `ansicht`. Andere Themen
   greifen nur auf den Kern zu. Anfragen bauen keine Teile der Entity, sondern liefern Angaben, aus denen die Entity
-  sie baut; so bleiben deren Konstruktoren im Kern. Das prüft `PaketaufbauArchitekturTests`. Kleinere Themen
+  sie baut (`VertragPreis.aus(Preisangabe, …)`). Engt eine Anfrage die Typen der Angaben ein, tut sie das in einer
+  eigenen Schnittstelle in `bearbeitung` (`Vertragsformular`). Das prüft `PaketaufbauArchitekturTests`. Kleinere Themen
   (`vertraege.kategorie`) bleiben flach. Ein Unterpaket je Anwendungsfall mit eigenem Controller ist kein Schnitt nach
   Schicht. Beispiel `finanzen`:
 
@@ -108,7 +112,9 @@ vertraege
   (gelöscht wird per Kaskade in der Datenbank).
 - Teile eines Aggregats (z.&nbsp;B. `VertragPreis` in `vertrag_preis`) bleiben im Paket der Entity, weil
   sie nur über sie geladen und geändert werden; eigene Pakete hießen, ihre Felder `public` zu machen. Getter, die
-  `ansicht` für Antworten braucht, und ändernde Methoden, die `bearbeitung` aufruft, sind `public`.
+  `ansicht` für Antworten braucht, und ändernde Methoden, die `bearbeitung` aufruft, sind `public`. Ein Teil, den
+  eine Antwort liest, ist `public`, als Record samt Konstruktor (Java verlangt das); gebaut wird er trotzdem nur im
+  Kern.
 - Braucht ein anderes Modul etwas, liegt es im Wurzelpaket (Service-Fassade, Ereignisse). Ist das
   nicht sinnvoll, ein Unterpaket mit `@NamedInterface` freigeben.
 - Kleine Module ohne Themen (wie `haushalt`) liegen flach im Wurzelpaket.

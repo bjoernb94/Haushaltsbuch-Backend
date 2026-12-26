@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrungswechsel;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Einmalkostenangabe;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -11,12 +12,12 @@ import java.time.LocalDate;
 
 /**
  * Ein Eintrag der Einmalkosten, als Zeile in {@code vertrag_einmalkosten} gespeichert. In der API
- * {@link VertragEinmalkostenAnfrage} bzw. {@link VertragEinmalkostenAntwort}.
+ * {@code bearbeitung.VertragEinmalkostenAnfrage} bzw. {@code ansicht.VertragEinmalkostenAntwort}.
  *
  * @param bezeichnung wofür die Kosten anfallen, z.&nbsp;B. „Anschlussgebühr“
  */
 @Embeddable
-record VertragEinmalkosten(
+public record VertragEinmalkosten(
 		@Column(name = "bezeichnung")
 		String bezeichnung,
 		@Column(name = "betrag", precision = 19, scale = Geld.NACHKOMMASTELLEN)
@@ -25,8 +26,12 @@ record VertragEinmalkosten(
 		LocalDate faelligAm) {
 
 	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit derselbe Eintrag aus Anfrage und Datenbank gleich ist. */
-	VertragEinmalkosten {
+	public VertragEinmalkosten {
 		betrag = Geld.normiert(betrag);
+	}
+
+	static VertragEinmalkosten aus(Einmalkostenangabe angabe) {
+		return new VertragEinmalkosten(angabe.bezeichnung(), angabe.betragAlsZahl(), angabe.faelligAmAlsDatum());
 	}
 
 	Einmalkosten einmalkosten() {

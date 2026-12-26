@@ -1,9 +1,10 @@
-package de.bochmann.haushaltsbuch.vertraege.vertrag;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.shared.geld.ErlaubteWaehrung;
 import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
+import de.bochmann.haushaltsbuch.vertraege.vertrag.Zahlungsweg;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Anteil;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Feldlaengen;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Kuendigungsfrist;
@@ -46,5 +47,5 @@ record VertragAnfrage(
 		@Nullable Verlaengerung verlaengerung,
 		@Kuendigungsfrist @Nullable Integer kuendigungsfristMonate,
 		@PlausiblesDatum @Nullable String gekuendigtZum,
-		@Size(max = Feldlaengen.NOTIZ) @Nullable String notiz) implements Vertragsangaben {
+		@Size(max = Feldlaengen.NOTIZ) @Nullable String notiz) implements Vertragsformular {
 }
