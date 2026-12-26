@@ -41,6 +41,12 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `PUT /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung ändern, siehe [Finanzen](api/finanzen.md#buchung-ändern) |
 | `DELETE /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
 | `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}/loeschvorschau` | `FINANZUEBERSICHT` | Kontostand vor und nach dem Löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
+| `POST /api/finanzen/bankkonten/{bankkontoId}/importe` | `FINANZUEBERSICHT` | Kontoimport anlegen, siehe [Finanzen](api/finanzen.md#import-anlegen) |
+| `GET /api/finanzen/importe/{id}` | `FINANZUEBERSICHT` | Kontoimport mit Fortschritt abrufen, siehe [Finanzen](api/finanzen.md#import-abrufen) |
+| `DELETE /api/finanzen/importe/{id}` | `FINANZUEBERSICHT` | Kontoimport verwerfen, siehe [Finanzen](api/finanzen.md#import-verwerfen) |
+| `POST /api/finanzen/importe/{id}/dateien` | `FINANZUEBERSICHT` | Kontoauszug-Datei hochladen, siehe [Finanzen](api/finanzen.md#datei-hochladen) |
+| `DELETE /api/finanzen/importe/{id}/dateien/{dateiId}` | `FINANZUEBERSICHT` | Datei entfernen, siehe [Finanzen](api/finanzen.md#datei-entfernen) |
+| `POST /api/finanzen/importe/{id}/lesen` | `FINANZUEBERSICHT` | Dateien im Hintergrund lesen, siehe [Finanzen](api/finanzen.md#dateien-lesen) |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |
@@ -281,6 +287,7 @@ meint.
 | `NICHT_GEFUNDEN`       | 404    | Unbekannter Pfad oder Datensatz, auch eines fremden Haushalts |
 | `KEIN_HAUSHALT`        | 404    | Noch kein Haushalt eingerichtet (Schritt 2 der Registrierung), siehe [Haushalt einrichten](#haushalt-einrichten) |
 | `METHODE_NICHT_ERLAUBT`| 405    | HTTP-Methode nicht unterstützt                                |
+| `DATEI_ZU_GROSS`       | 413    | Hochgeladene Datei größer als erlaubt (beim Kontoimport 10&nbsp;MB), siehe [Kontoimport](api/finanzen.md#datei-hochladen) |
 | `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
 | `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung, Sitzung verlängern, Bankkonten anderer Mitglieder) |

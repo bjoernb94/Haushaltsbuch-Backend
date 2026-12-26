@@ -9,7 +9,7 @@ import java.math.BigDecimal;
  * Die Angaben, die {@link Bankkonto#setzen} übernimmt, schon bereinigt: IBAN ohne Leerzeichen in Großbuchstaben, der
  * Name einer anderen Bank in der Schreibweise, die der Haushalt schon verwendet.
  */
-record Bankkontoangaben(
+public record Bankkontoangaben(
 		@Nullable String bankSchluessel,
 		@Nullable String bankName,
 		String name,

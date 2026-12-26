@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Bankkonten für andere Themen des Moduls (Buchungen, später der Kontoimport): dieselben Zugriffsregeln wie bei
+ * Bankkonten für andere Themen des Moduls (Buchungen, Kontoimport): dieselben Zugriffsregeln wie bei
  * {@link SichtbareBankkonten}, ohne das Konto selbst herauszugeben. Läuft in der Transaktion des Aufrufers.
  */
 @Component

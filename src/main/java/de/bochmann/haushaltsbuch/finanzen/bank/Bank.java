@@ -2,6 +2,9 @@ package de.bochmann.haushaltsbuch.finanzen.bank;
 
 import org.jspecify.annotations.Nullable;
 
+import java.text.Collator;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -13,6 +16,22 @@ import java.util.Objects;
  * @param name Anzeigename aus dem Katalog oder der eingegebene Name
  */
 public record Bank(@Nullable String schluessel, String name) {
+
+	/**
+	 * Namen von Banken und Konten alphabetisch, ohne Groß-/Kleinschreibung und Akzente, „Ärzte“ also bei A;
+	 * {@code compare} des Collators ist synchronisiert.
+	 */
+	public static final Comparator<String> NAMEN;
+
+	/** Banken nach {@link #NAMEN}. */
+	public static final Comparator<Bank> ALPHABETISCH;
+
+	static {
+		Collator collator = Collator.getInstance(Locale.GERMAN);
+		collator.setStrength(Collator.PRIMARY);
+		NAMEN = collator::compare;
+		ALPHABETISCH = Comparator.comparing(Bank::name, NAMEN);
+	}
 
 	public Bank {
 		Objects.requireNonNull(name, "name");
@@ -26,6 +45,14 @@ public record Bank(@Nullable String schluessel, String name) {
 	/** Ob sie im Bankkatalog steht. */
 	public boolean bekannt() {
 		return schluessel != null;
+	}
+
+	/**
+	 * Wonach Konten zur selben Bank gehören: bekannte Banken nach Schlüssel, andere nach Name ohne Groß- und
+	 * Kleinschreibung.
+	 */
+	public String gruppe() {
+		return bekannt() ? "katalog:" + schluessel : "name:" + name.toLowerCase(Locale.GERMAN);
 	}
 
 }

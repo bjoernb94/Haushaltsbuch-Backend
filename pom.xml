@@ -35,7 +35,7 @@
 		<spring-modulith.version>2.2.0</spring-modulith.version>
 		<springdoc-openapi.version>3.3.0</springdoc-openapi.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<kontoauszug-import.version>0.1.0</kontoauszug-import.version>
+		<kontoauszug-import.version>0.2.0</kontoauszug-import.version>
 		<!-- Boot setzt eine ältere Kotlin-Standardbibliothek als die, mit der die Kontoauszug-Bibliothek gebaut ist (ADR 0043). -->
 		<kotlin.version>2.5.0</kotlin.version>
 		<!-- Unter rootless Podman true: Die Buildpacks brauchen dann den Socket aus DOCKER_HOST (README, Hinweis für Podman). -->

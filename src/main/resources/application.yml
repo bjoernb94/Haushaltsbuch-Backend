@@ -13,6 +13,12 @@ spring:
         # Fehlermeldungen von PostgreSQL ohne „Detail“: Bei verletzten Constraints stehen dort die Werte der Zeile
         # (Notizen, Namen …), und die Meldung landet im Log (docs/entwicklung.md, Logs).
         logServerErrorDetail: false
+  servlet:
+    multipart:
+      # Eine Kontoauszug-Datei je Anfrage, höchstens 10 MB (IM-10, finanzen.kontoimport.Dateigrenzen); die Anfrage
+      # darf etwas größer sein. Darüber 413 DATEI_ZU_GROSS, bevor der Controller läuft.
+      max-file-size: 10MB
+      max-request-size: 11MB
   mvc:
     # Das Ereignis nach jedem Request nennt die Session-ID und holt dafür die Session; das verlängert sie,
     # auch bei /actuator/** (#217). Niemand hört darauf.
@@ -127,6 +133,12 @@ haushaltsbuch:
   export:
     # So oft sucht der Job offene Aufträge (Cron mit Sekunden); "-" schaltet ihn ab (Tests).
     zeitplan: "*/10 * * * * *"
+  # Kontoauszüge im Hintergrund lesen (#322, ADR 0041); "-" schaltet die Jobs ab (Tests).
+  kontoimport:
+    # So oft sucht der Job Importe, die gelesen werden; kurz, weil die SPA auf den Fortschritt wartet.
+    zeitplan: "*/2 * * * * *"
+    # So oft löscht ein Job offene Importe, die 7 Tage niemand geändert hat.
+    verfall-zeitplan: "0 17 * * * *"
   # Euro-Referenzkurse der EZB, nur im Cache (ADR 0031, Wechselkurse). Timeouts aus spring.http.clients.
   wechselkurse:
     url: https://data-api.ecb.europa.eu/service/data/EXR

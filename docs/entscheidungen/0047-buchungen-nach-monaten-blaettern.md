@@ -15,7 +15,7 @@ müsste die Summe selbst bilden oder sie für einen halben Monat zeigen; Berechn
 ## Entscheidung
 
 - **Eine Seite besteht aus ganzen Monaten:** Sie sammelt Monate, neueste zuerst, bis mindestens 50 gespeicherte
-  Buchungen zusammen sind (`finanzen.buchung.Buchungsliste`). Ein Monat mit mehr Buchungen kommt ganz.
+  Buchungen zusammen sind (`finanzen.buchung.ansicht.Buchungsliste`). Ein Monat mit mehr Buchungen kommt ganz.
 - **Weiter mit dem Monat statt mit einer Seitennummer:** Die Antwort nennt `naechsterMonat`, die SPA fragt die nächste
   Seite mit `?monat=` ab. Monate ohne Buchungen fehlen; kommt eine Buchung hinzu oder fällt eine weg, verschieben sich
   die folgenden Seiten nicht.

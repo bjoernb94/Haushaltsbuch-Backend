@@ -48,7 +48,8 @@ import java.lang.annotation.Target;
 @IdentitaetsanbieterMock
 @KeycloakTokenClientMock
 @KeycloakRealmMock
-@TestPropertySource(properties = "haushaltsbuch.export.zeitplan=-")
+@TestPropertySource(properties = {"haushaltsbuch.export.zeitplan=-", "haushaltsbuch.kontoimport.zeitplan=-",
+		"haushaltsbuch.kontoimport.verfall-zeitplan=-"})
 @MockitoBean(types = Mailversand.class)
 @MockitoBean(name = "keycloakHealthIndicator", types = HealthIndicator.class)
 @MockitoSpyBean(types = Anmeldung.class)

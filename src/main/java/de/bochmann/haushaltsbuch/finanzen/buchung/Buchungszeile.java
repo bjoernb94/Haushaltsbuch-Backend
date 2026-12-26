@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 /** Nur was die Berechnung braucht, ohne Texte: So lädt der Kontostand vieler Konten wenig. */
-record Buchungszeile(UUID id, UUID bankkontoId, LocalDate datum, BigDecimal betrag, Buchungsherkunft herkunft) {
+public record Buchungszeile(UUID id, UUID bankkontoId, LocalDate datum, BigDecimal betrag, Buchungsherkunft herkunft) {
 
 	Kontobuchung kontobuchung() {
 		return new Kontobuchung(datum, betrag, herkunft);

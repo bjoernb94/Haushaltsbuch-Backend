@@ -20,7 +20,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "bankkonto_kontostand")
-class BekannterKontostand extends FachEntity {
+public class BekannterKontostand extends FachEntity {
 
 	@Column(name = "bankkonto_id", nullable = false, updatable = false)
 	private UUID bankkontoId;
@@ -46,7 +46,7 @@ class BekannterKontostand extends FachEntity {
 	}
 
 	/** Vom Nutzer eingegeben, z.&nbsp;B. vor der ersten Buchung (BE-6). */
-	static BekannterKontostand eingegeben(UUID bankkontoId, LocalDate datum, BigDecimal betrag) {
+	public static BekannterKontostand eingegeben(UUID bankkontoId, LocalDate datum, BigDecimal betrag) {
 		return new BekannterKontostand(bankkontoId, datum, betrag, Kontostandquelle.EINGABE);
 	}
 
@@ -75,7 +75,7 @@ class BekannterKontostand extends FachEntity {
 		return quelle;
 	}
 
-	boolean isEingegeben() {
+	public boolean isEingegeben() {
 		return quelle == Kontostandquelle.EINGABE;
 	}
 

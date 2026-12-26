@@ -20,30 +20,30 @@ import java.util.Locale;
  * </ul>
  * Leere Angaben zählen nicht.
  */
-record Buchungssuche(@Nullable String text, @Nullable String betrag, @Nullable String datum) {
+public record Buchungssuche(@Nullable String text, @Nullable String betrag, @Nullable String datum) {
 
 	/** Ziffern, danach höchstens ein Punkt mit bis zu zwei Nachkommastellen; leer zählt nicht. */
-	static final String BETRAG = "^([0-9]+(\\.[0-9]{0,2})?)?$";
+	public static final String BETRAG = "^([0-9]+(\\.[0-9]{0,2})?)?$";
 
 	/** Das Jahr, danach Teile von Monat und Tag, z.&nbsp;B. {@code 2026-1} oder {@code 2026-12-}; leer zählt nicht. */
-	static final String DATUM = "^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$";
+	public static final String DATUM = "^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$";
 
 	/** Damit {@code %} und {@code _} im Suchtext nichts Besonderes sind. */
 	static final char ESCAPE = '!';
 
-	Buchungssuche {
+	public Buchungssuche {
 		text = leerAlsNull(text);
 		betrag = leerAlsNull(betrag);
 		datum = leerAlsNull(datum);
 	}
 
 	/** Ohne jede Angabe wird nicht gesucht, sondern geblättert. */
-	boolean aktiv() {
+	public boolean aktiv() {
 		return text != null || betrag != null || datum != null;
 	}
 
 	/** Für {@code like}: klein geschrieben, irgendwo im Text. */
-	String textmuster() {
+	public String textmuster() {
 		if (text == null) {
 			return "";
 		}
@@ -54,11 +54,11 @@ record Buchungssuche(@Nullable String text, @Nullable String betrag, @Nullable S
 		return "%" + geschuetzt + "%";
 	}
 
-	String betragsmuster() {
+	public String betragsmuster() {
 		return betrag == null ? "" : betrag + "%";
 	}
 
-	String datumsmuster() {
+	public String datumsmuster() {
 		return datum == null ? "" : datum + "%";
 	}
 
@@ -66,7 +66,7 @@ record Buchungssuche(@Nullable String text, @Nullable String betrag, @Nullable S
 	 * Ob ein Anfangsbestand oder Ausgleich passt: Sie haben keinen gespeicherten Text, also nur über Betrag und Datum.
 	 * Der Betrag wird geschrieben wie in der Datenbank, mit zwei Nachkommastellen.
 	 */
-	boolean passt(KontostandAm berechnet) {
+	public boolean passt(KontostandAm berechnet) {
 		return betrag != null && alsText(berechnet.betrag()).startsWith(betrag)
 				|| datum != null && alsText(berechnet.datum()).startsWith(datum);
 	}
