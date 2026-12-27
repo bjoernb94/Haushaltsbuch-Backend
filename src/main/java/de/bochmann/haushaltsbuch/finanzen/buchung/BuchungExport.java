@@ -16,71 +16,64 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Buchungen und bekannte Kontostände der Bankkonten, die der Nutzer sehen darf ({@code finanzen.bankkonto.Bankkonten}),
+ * Buchungen und ihre Kontoauszüge aus den Bankkonten, die der Nutzer sehen darf ({@code finanzen.bankkonto.Bankkonten}),
  * für den Datenexport; Anfangsbestand und Ausgleich sind berechnet und fehlen. Je Buchung zwei Namen: der eigene und
- * der laut Bank.
+ * der laut Bank. Die Auszüge selbst exportiert {@code finanzen.kontoimport}, die Salden {@code finanzen.saldo}.
  */
 @Component
 class BuchungExport implements Exportquelle {
 
 	private static final Beschreibung BUCHUNGEN = new Beschreibung(
 			"Buchungen deiner Bankkonten, Beträge mit Vorzeichen (Ausgaben negativ); herkunft: IMPORT (aus einem"
-					+ " Kontoauszug) oder VON_HAND; name ist dein eigener Name, name_laut_bank der aus dem Kontoauszug",
+					+ " Kontoauszug) oder VON_HAND; name ist dein eigener Name, name_laut_bank der aus dem Kontoauszug;"
+					+ " urspruengliches_datum und urspruenglicher_verwendungszweck hatte eine Buchung von Hand, bevor sie"
+					+ " beim Import mit einer aus dem Kontoauszug zusammengeführt wurde",
 			"bookings of your bank accounts, amounts signed (expenses negative); herkunft (origin): IMPORT (from a bank"
 					+ " statement) or VON_HAND (entered by hand); name is your own name, name_laut_bank the one from the"
-					+ " statement");
+					+ " statement; urspruengliches_datum and urspruenglicher_verwendungszweck (original date and purpose) are"
+					+ " those of a booking entered by hand before an import merged it with one from a statement");
 
-	private static final Beschreibung KONTOSTAENDE = new Beschreibung(
-			"bekannte Kontostände, aus denen der Anfangsbestand berechnet wird, je Bankkonto einer am Ende des Tags"
-					+ " datum; quelle: AUSZUG (Saldo eines Kontoauszugs) oder EINGABE (von dir eingegeben)",
-			"known balances from which the opening balance is calculated, one per bank account at the end of the day"
-					+ " datum (date); quelle (source): AUSZUG (balance of a statement) or EINGABE (entered by you)");
+	private static final Beschreibung ZUORDNUNGEN = new Beschreibung(
+			"in welchen Kontoauszügen (kontoauszuege.csv) eine Buchung steht, auch mehreren",
+			"which bank statements (kontoauszuege.csv) a booking appears in, possibly several");
 
 	private final Bankkonten bankkonten;
 
 	private final BuchungRepository buchungen;
 
-	private final BekannterKontostandRepository kontostaende;
-
-	BuchungExport(Bankkonten bankkonten, BuchungRepository buchungen, BekannterKontostandRepository kontostaende) {
+	BuchungExport(Bankkonten bankkonten, BuchungRepository buchungen) {
 		this.bankkonten = bankkonten;
 		this.buchungen = buchungen;
-		this.kontostaende = kontostaende;
 	}
 
 	@Override
 	public List<Exportdatei> dateien(UUID haushaltId, UUID nutzerId) {
 		Map<UUID, Waehrung> waehrungen = bankkonten.sichtbare(nutzerId).stream()
 				.collect(Collectors.toMap(Kontobezug::id, Kontobezug::waehrung));
-		List<List<Object>> buchungszeilen = waehrungen.isEmpty() ? List.of()
-				: buchungen.findFuerExport(waehrungen.keySet()).stream()
-						.map(buchung -> zeile(buchung, waehrungen.get(buchung.getBankkontoId())))
-						.toList();
-		List<List<Object>> kontostandzeilen = waehrungen.isEmpty() ? List.of()
-				: kontostaende.findByBankkontoIdInOrderByBankkontoId(waehrungen.keySet()).stream()
-						.map(kontostand -> zeile(kontostand, waehrungen.get(kontostand.getBankkontoId())))
-						.toList();
+		List<Buchung> alle = waehrungen.isEmpty() ? List.of() : buchungen.findFuerExport(waehrungen.keySet());
+		List<List<Object>> buchungszeilen = alle.stream()
+				.map(buchung -> zeile(buchung, waehrungen.get(buchung.getBankkontoId())))
+				.toList();
+		List<List<Object>> zuordnungen = alle.stream()
+				.flatMap(buchung -> buchung.getKontoauszuege().stream().sorted()
+						.map(auszug -> List.<Object>of(buchung.getId(), auszug)))
+				.toList();
 		return List.of(
 				new Exportdatei("buchungen", BUCHUNGEN,
 						List.of("id", "bankkonto_id", "datum", "betrag", "waehrung", "name", "name_laut_bank",
-								"verwendungszweck", "herkunft", "angelegt_am", "geaendert_am"),
+								"verwendungszweck", "herkunft", "angelegt_am", "geaendert_am", "urspruengliches_datum",
+								"urspruenglicher_verwendungszweck"),
 						buchungszeilen),
-				new Exportdatei("bekannte_kontostaende", KONTOSTAENDE,
-						List.of("bankkonto_id", "datum", "betrag", "waehrung", "quelle"),
-						kontostandzeilen));
+				new Exportdatei("buchungen_kontoauszuege", ZUORDNUNGEN, List.of("buchung_id", "kontoauszug_id"),
+						zuordnungen));
 	}
 
 	private static List<Object> zeile(Buchung buchung, Waehrung waehrung) {
 		return Arrays.asList(buchung.getId(), buchung.getBankkontoId(), buchung.getDatum(),
 				Geld.fuerAusgabe(buchung.getBetrag(), waehrung.nachkommastellen()), waehrung, buchung.getName(),
 				buchung.getNameLautBank(), buchung.getVerwendungszweck(), buchung.getHerkunft(),
-				buchung.getAngelegtAm(), buchung.getGeaendertAm());
-	}
-
-	private static List<Object> zeile(BekannterKontostand kontostand, Waehrung waehrung) {
-		return Arrays.asList(kontostand.getBankkontoId(), kontostand.getDatum(),
-				Geld.fuerAusgabe(kontostand.getBetrag(), waehrung.nachkommastellen()), waehrung,
-				kontostand.getQuelle());
+				buchung.getAngelegtAm(), buchung.getGeaendertAm(), buchung.getUrspruenglichesDatum(),
+				buchung.getUrspruenglicherVerwendungszweck());
 	}
 
 }

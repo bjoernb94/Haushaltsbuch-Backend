@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.NurFuerInhaberException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportDateiAntwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportUebernahmeAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschauAntwort;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
@@ -32,7 +33,7 @@ import java.net.URI;
 import java.util.UUID;
 
 /**
- * Kontoauszüge zu einem Bankkonto hochladen, lesen lassen und die Vorschau entscheiden (Komponente
+ * Kontoauszüge zu einem Bankkonto hochladen, lesen lassen, die Vorschau entscheiden und übernehmen (Komponente
  * {@code FINANZUEBERSICHT}; Spec IM, LE, PR).
  * Alles nur für Konten, die der Nutzer bearbeiten darf: Ein sichtbares Konto eines anderen Mitglieds ergibt 403
  * {@value NurFuerInhaberException#CODE}, ein Konto oder Import, den er nicht sieht, 404. Abrufen:
@@ -105,6 +106,20 @@ class KontoimportController {
 	KontoimportVorschauAntwort kontoimportEntscheidungenSpeichern(@NutzerId UUID nutzerId, @PathVariable UUID id,
 			@Valid @RequestBody KontoimportEntscheidungen entscheidungen) {
 		return service.entscheiden(id, entscheidungen, nutzerId);
+	}
+
+	/**
+	 * Speichert die Buchungen (PR-7), mit den Entscheidungen wie beim Speichern; eine veraltete Vorschau ergibt 409
+	 * {@value KontoimportException#VORSCHAU_VERALTET} (PR-12).
+	 */
+	@PostMapping("/api/finanzen/importe/{id}/uebernahme")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.VORSCHAU_VERALTET)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.KEINE_NEUEN_BUCHUNGEN)
+	KontoimportUebernahmeAntwort kontoimportUebernehmen(@NutzerId UUID nutzerId, @PathVariable UUID id,
+			@Valid @RequestBody KontoimportUebernahme uebernahme) {
+		return service.uebernehmen(id, uebernahme, nutzerId);
 	}
 
 	@ExceptionHandler

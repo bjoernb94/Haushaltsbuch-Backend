@@ -169,6 +169,22 @@ public class Kontoimport extends FachEntity {
 		return true;
 	}
 
+	/**
+	 * Die Buchungen sind gespeichert (PR-7): Der Import ändert sich nicht mehr, die Entscheidungen fallen weg.
+	 *
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
+	 */
+	public void uebernehmen(Instant jetzt) {
+		vorschauPruefen();
+		zustand = Importzustand.UEBERNOMMEN;
+		letzteAenderungAm = jetzt;
+		kontostandAntwort = null;
+		kontostandBetrag = null;
+		dateiauswahl.clear();
+		einzelauswahl.clear();
+		nichtGefunden.clear();
+	}
+
 	/** @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} nach der Übernahme */
 	public void verwerfenPruefen() {
 		if (zustand == Importzustand.UEBERNOMMEN) {

@@ -1,11 +1,13 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
-import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Auszugsabfrage;
+import de.bochmann.haushaltsbuch.finanzen.saldo.UebernommenerAuszug;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -14,11 +16,12 @@ import java.util.stream.Collectors;
 
 /**
  * Die gelesenen Auszüge der Dateien eines Kontoimports: speichern für den Job, der liest; lesen für Vorschau und
- * Übernahme (#325). Läuft in der Transaktion des Aufrufers, der den Import oder das Konto geprüft hat.
+ * Übernahme; die übernommenen für die Berechnung des Kontostands ({@link Auszugsabfrage}). Läuft in der Transaktion
+ * des Aufrufers, der den Import oder das Konto geprüft hat.
  */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
-public class Kontoauszuege {
+public class Kontoauszuege implements Auszugsabfrage {
 
 	private final KontoauszugRepository repository;
 
@@ -40,16 +43,36 @@ public class Kontoauszuege {
 				.collect(Collectors.toMap(Kontoauszug::getDateiId, Kontoauszug::gelesen));
 	}
 
+	/** Die IDs der Auszüge der Dateien, je Datei; Dateien ohne Auszug fehlen. */
+	public Map<UUID, UUID> idsZuDateien(Collection<UUID> dateiIds) {
+		if (dateiIds.isEmpty()) {
+			return Map.of();
+		}
+		return repository.findByDateiIdIn(dateiIds).stream()
+				.collect(Collectors.toMap(Kontoauszug::getDateiId, Kontoauszug::getId));
+	}
+
 	/**
-	 * Zeitraum und Salden der Auszüge aus übernommenen Importen eines Kontos, für die Berechnung des Kontostands.
-	 * Auszüge ohne Zeitraum (ohne Buchungen) fehlen. Ein eingegebener Endsaldo (KS-13) kommt mit der Übernahme
-	 * (#325).
+	 * Bei der Übernahme: Der Auszug behält nur den Zeitraum, mit dem die Vorschau gerechnet hat; Buchungen und Salden
+	 * stehen danach am Konto.
 	 */
-	public List<Auszug> uebernommene(UUID bankkontoId) {
-		return repository.findSalden(bankkontoId, Importzustand.UEBERNOMMEN).stream()
-				.map(zeitraum -> new Auszug(zeitraum.datei(), zeitraum.von(), zeitraum.bis(), zeitraum.anfangssaldo(),
-						zeitraum.endsaldo(), false))
-				.toList();
+	public void uebernehmen(UUID dateiId, LocalDate von, LocalDate bis) {
+		repository.findByDateiId(dateiId)
+				.orElseThrow(() -> new IllegalStateException("File %s has no statement.".formatted(dateiId)))
+				.uebernehmen(von, bis);
+	}
+
+	/** Bei der Übernahme der Auszug einer Datei, die nicht zählt, z.&nbsp;B. einer ausgelassenen (PR-11). */
+	public void verwerfen(UUID dateiId) {
+		repository.findByDateiId(dateiId).ifPresent(repository::delete);
+	}
+
+	@Override
+	public List<UebernommenerAuszug> uebernommene(Collection<UUID> bankkontoIds) {
+		if (bankkontoIds.isEmpty()) {
+			return List.of();
+		}
+		return repository.findZeitraeume(bankkontoIds, Importzustand.UEBERNOMMEN);
 	}
 
 }

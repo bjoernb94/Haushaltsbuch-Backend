@@ -4,13 +4,13 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
-import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostand;
-import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostandRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsangaben;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Salden;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -53,21 +52,20 @@ class BuchungService {
 
 	private final BuchungRepository repository;
 
-	private final BekannterKontostandRepository kontostaende;
+	private final Kontosalden salden;
 
 	private final Clock clock;
 
-	BuchungService(Bankkonten bankkonten, BuchungRepository repository, BekannterKontostandRepository kontostaende,
-			Clock clock) {
+	BuchungService(Bankkonten bankkonten, BuchungRepository repository, Kontosalden salden, Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
-		this.kontostaende = kontostaende;
+		this.salden = salden;
 		this.clock = clock;
 	}
 
 	/**
-	 * Erfasst eine Buchung von Hand. Ohne bekannten Kontostand ist {@code kontostandDavor} Pflicht und wird zum
-	 * bekannten Kontostand am Tag vor der Buchung (BE-6), sonst nicht erlaubt.
+	 * Erfasst eine Buchung von Hand. Ohne Saldo ist {@code kontostandDavor} Pflicht und wird zum Saldo am Tag vor der
+	 * Buchung (BE-6), sonst nicht erlaubt.
 	 *
 	 * @throws NichtGefundenException wenn der Nutzer das Konto nicht sieht
 	 * @throws NurFuerInhaberException bei einem sichtbaren eigenen Konto eines anderen Mitglieds
@@ -76,22 +74,21 @@ class BuchungService {
 	@Transactional
 	BuchungAntwort anlegen(UUID bankkontoId, BuchungAnfrage anfrage, UUID nutzerId) {
 		Kontobezug konto = bankkonten.zumBuchen(bankkontoId, nutzerId);
-		Optional<BekannterKontostand> bekannt = kontostaende.findByBankkontoId(konto.id());
+		boolean bekannt = salden.vorhanden(konto.id());
 		var angaben = anfrage.angaben();
 		BigDecimal kontostandDavor = Dezimalzahlen.wert(anfrage.kontostandDavor());
 		List<Verstoss> verstoesse = new ArrayList<>();
-		pruefen(angaben, konto, werte(konto, bekannt), verstoesse);
-		if (bekannt.isPresent() && kontostandDavor != null) {
+		pruefen(angaben, konto, werte(konto), verstoesse);
+		if (bekannt && kontostandDavor != null) {
 			verstoesse.add(new Verstoss("kontostandDavor", NICHT_AENDERBAR));
 		}
-		else if (bekannt.isEmpty() && kontostandDavor == null) {
+		else if (!bekannt && kontostandDavor == null) {
 			verstoesse.add(new Verstoss("kontostandDavor", "NotNull"));
 		}
 		Nachkommastellen.pruefe("kontostandDavor", kontostandDavor, konto.waehrung(), verstoesse);
 		werfen(verstoesse, konto);
-		if (bekannt.isEmpty()) {
-			kontostaende.save(BekannterKontostand.eingegeben(konto.id(), angaben.datum().minusDays(1),
-					kontostandDavor));
+		if (!bekannt) {
+			salden.vorErsterBuchungEingeben(konto.id(), angaben.datum().minusDays(1), kontostandDavor);
 		}
 		Buchung buchung = repository.save(new Buchung(konto.id(), angaben));
 		bankkonten.buchungsstandErhoehen(konto.id());
@@ -124,7 +121,7 @@ class BuchungService {
 			if (angaben.name() == null) {
 				verstoesse.add(new Verstoss("name", "NotNull"));
 			}
-			pruefen(angaben, konto, werte(konto, kontostaende.findByBankkontoId(konto.id())), verstoesse);
+			pruefen(angaben, konto, werte(konto), verstoesse);
 			werfen(verstoesse, konto);
 			buchung.setzen(angaben);
 		}
@@ -134,8 +131,8 @@ class BuchungService {
 	}
 
 	/**
-	 * Löscht eine Buchung von Hand (BU-3). War es die letzte und stammt der bekannte Kontostand aus einer Eingabe,
-	 * entfällt er; die nächste Buchung fragt neu (BE-6). Kontoauszüge, die ihn behalten, gibt es erst mit dem Import.
+	 * Löscht eine Buchung von Hand (BU-3). War es die letzte, entfällt der Kontostand vor der ersten Buchung; die
+	 * nächste Buchung fragt neu (BE-6). Salden aus Auszügen bleiben.
 	 *
 	 * @throws NichtGefundenException wie bei {@link #aendern}
 	 * @throws NurFuerInhaberException wie bei {@link #anlegen}
@@ -150,9 +147,7 @@ class BuchungService {
 		repository.delete(buchung);
 		// Die Abfrage schreibt das Löschen vorher (Flush-Modus AUTO).
 		if (!repository.existsByBankkontoId(konto.id())) {
-			kontostaende.findByBankkontoId(konto.id())
-					.filter(BekannterKontostand::isEingegeben)
-					.ifPresent(kontostaende::delete);
+			salden.vorErsterBuchungEntfernen(konto.id());
 		}
 		bankkonten.buchungsstandErhoehen(konto.id());
 	}
@@ -170,18 +165,17 @@ class BuchungService {
 		Kontobezug konto = bankkonten.bearbeitbares(bankkontoId, nutzerId);
 		vonHand(buchung(konto, id));
 		List<Buchungszeile> zeilen = repository.findZeilen(List.of(konto.id()));
-		Optional<BekannterKontostand> bekannt = kontostaende.findByBankkontoId(konto.id());
+		Salden bekannt = salden.salden(konto.id());
 		List<Buchungszeile> danach = zeilen.stream().filter(zeile -> !zeile.id().equals(id)).toList();
-		Optional<BekannterKontostand> bekanntDanach = danach.isEmpty()
-				? bekannt.filter(kontostand -> !kontostand.isEingegeben()) : bekannt;
+		Salden bekanntDanach = danach.isEmpty() ? bekannt.ohneBekanntenKontostand() : bekannt;
 		BigDecimal vorher = Objects.requireNonNull(Buchungsauswertung.werte(zeilen, bekannt).kontostand());
 		BigDecimal nachher = Buchungsauswertung.werte(danach, bekanntDanach).kontostand();
 		return new BuchungLoeschvorschauAntwort(new Betrag(vorher, konto.waehrung()),
 				nachher == null ? null : new Betrag(nachher, konto.waehrung()));
 	}
 
-	private Kontowerte werte(Kontobezug konto, Optional<BekannterKontostand> bekannt) {
-		return Buchungsauswertung.werte(repository.findZeilen(List.of(konto.id())), bekannt);
+	private Kontowerte werte(Kontobezug konto) {
+		return Buchungsauswertung.werte(repository.findZeilen(List.of(konto.id())), salden.salden(konto.id()));
 	}
 
 	private Buchung buchung(Kontobezug konto, UUID id) {

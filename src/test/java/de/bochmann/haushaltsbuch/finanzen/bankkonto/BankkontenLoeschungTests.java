@@ -54,7 +54,7 @@ class BankkontenLoeschungTests {
 
 		assertThat(anzahl("haushalt_id = ?", haushalt)).isZero();
 		assertThat(anzahl("id = ?", fremdes)).isOne();
-		for (String tabelle : new String[] {"buchung", "bankkonto_kontostand"}) {
+		for (String tabelle : new String[] {"buchung", "bankkonto_saldo"}) {
 			assertThat(anzahlIn(tabelle, haushalt)).as(tabelle).isZero();
 			assertThat(anzahlIn(tabelle, anderer)).as(tabelle).isOne();
 		}
@@ -67,7 +67,7 @@ class BankkontenLoeschungTests {
 				VALUES (gen_random_uuid(), ?, ?, '2026-12-18', -42, 'Konzertkarten', 'VON_HAND', 0, now(), now())""")
 				.params(haushaltId, bankkonto).update();
 		jdbc.sql("""
-				INSERT INTO bankkonto_kontostand (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
+				INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
 				    angelegt_am, geaendert_am)
 				VALUES (gen_random_uuid(), ?, ?, '2026-12-17', 1250, 'EINGABE', 0, now(), now())""")
 				.params(haushaltId, bankkonto).update();

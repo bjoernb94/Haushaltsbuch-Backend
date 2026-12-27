@@ -47,7 +47,8 @@ public record BankkontoDetailsAntwort(
 		long buchungsstand,
 		@Nullable LocalDate ersterBuchungstag,
 		List<AbgedeckterZeitraumAntwort> abgedeckteZeitraeume,
-		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand) {
+		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand,
+		@Nullable KontostandLautAuszugAntwort kontostandLautAuszug) {
 
 	/** @param vornamen wie bei {@link BankkontoAntwort#aus} */
 	public static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importe,
@@ -56,6 +57,9 @@ public record BankkontoDetailsAntwort(
 		KontostandAm eingegeben = auswertung.eingegebenerKontostand();
 		var eingegebenerKontostand = eingegeben == null ? null : new EingegebenerKontostandAntwort(eingegeben.datum(),
 				Geld.fuerAusgabe(eingegeben.betrag(), bankkonto.getWaehrung().nachkommastellen()));
+		KontostandAm lautAuszug = auswertung.kontostandLautAuszug();
+		var kontostandLautAuszug = lautAuszug == null ? null : new KontostandLautAuszugAntwort(lautAuszug.datum(),
+				Geld.fuerAusgabe(lautAuszug.betrag(), bankkonto.getWaehrung().nachkommastellen()));
 		return new BankkontoDetailsAntwort(konto.id(), konto.version(), konto.bank(), konto.name(), konto.kontotyp(),
 				konto.waehrung(), konto.iban(), konto.zinssatz(), konto.inhaberId(), konto.inhaberVorname(),
 				konto.sichtbarFuerHaushalt(), konto.bearbeitbar(), konto.kontostand(), konto.stand(),
@@ -63,7 +67,7 @@ public record BankkontoDetailsAntwort(
 				inhalt.anzahlBuchungen(),
 				bankkonto.getBuchungsstand(), auswertung.werte().ersterBuchungstag(),
 				auswertung.werte().abgedeckteZeitraeume().stream().map(AbgedeckterZeitraumAntwort::aus).toList(),
-				eingegebenerKontostand);
+				eingegebenerKontostand, kontostandLautAuszug);
 	}
 
 }

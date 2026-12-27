@@ -25,6 +25,10 @@ public class KontoimportException extends RuntimeException {
 
 	public static final String IMPORT_ZU_GROSS = "IMPORT_ZU_GROSS";
 
+	public static final String VORSCHAU_VERALTET = "VORSCHAU_VERALTET";
+
+	public static final String KEINE_NEUEN_BUCHUNGEN = "KEINE_NEUEN_BUCHUNGEN";
+
 	private final HttpStatus status;
 
 	private final String code;
@@ -73,6 +77,16 @@ public class KontoimportException extends RuntimeException {
 	public static KontoimportException importZuGross(UUID kontoimportId, DataSize grenze) {
 		return new KontoimportException(HttpStatus.CONTENT_TOO_LARGE, IMPORT_ZU_GROSS,
 				"Files of import %s would exceed %s.".formatted(kontoimportId, grenze));
+	}
+
+	public static KontoimportException vorschauVeraltet(UUID kontoimportId) {
+		return new KontoimportException(HttpStatus.CONFLICT, VORSCHAU_VERALTET,
+				"The bank account of import %s changed since the preview.".formatted(kontoimportId));
+	}
+
+	public static KontoimportException keineNeuenBuchungen(UUID kontoimportId) {
+		return new KontoimportException(HttpStatus.CONFLICT, KEINE_NEUEN_BUCHUNGEN,
+				"Import %s has no new bookings.".formatted(kontoimportId));
 	}
 
 	public HttpStatus getStatus() {

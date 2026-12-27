@@ -95,9 +95,10 @@ vertraege
   │   ├── bearbeitung     POST, PUT, DELETE und Bankauswahl: BankkontoService, Controller, Anfragen
   │   ├── inhalt          was Buchungen und Importe am Konto ändern (Kontoinhalt), Schnittstellen dafür
   │   └── iban            Iban (Feldregel), Ibans
-  ├── buchung             Buchung, bekannter Kontostand, Repositories, Auswertung für das Konto, Export
+  ├── buchung             Buchung, Repositories, Auswertung für das Konto, Übernahme aus dem Import, Export
   │   ├── ansicht         GET Liste nach Monaten mit Summen und Suche (Buchungsliste)
   │   └── bearbeitung     erfassen, ändern, löschen, Löschvorschau
+  ├── saldo               Saldo, Repository, Fassade Kontosalden (Salden lesen und ändern), Export
   ├── kontoimport         Kontoimport mit Dateien, Repositories, Verfall, Leseauftraege für den Job
   │   ├── ansicht         GET Import mit Fortschritt
   │   ├── bearbeitung     anlegen, Dateien hochladen und entfernen, lesen, verwerfen
@@ -108,6 +109,8 @@ vertraege
 
   Weitere Richtungen: `finanzen.bankkonto.ansicht` und `finanzen.bankkonto.bearbeitung` → `inhalt`/`iban`;
   `buchung` und `kontoimport` nutzen `bankkonto` über `Bankkonten` und setzen die Schnittstellen in `inhalt` um;
+  `buchung` und `kontoimport` nutzen `saldo` über `Kontosalden`, `finanzen.kontoimport.auszug` setzt
+  `finanzen.saldo.Auszugsabfrage` um; `saldo` kennt weder `buchung` noch `kontoimport`;
   `finanzen.kontoimport.lesen` → `kontoimport` und `finanzen.kontoimport.auszug`, die beiden kennen sich nicht
   (gelöscht wird per Kaskade in der Datenbank).
 - Teile eines Aggregats (z.&nbsp;B. `VertragPreis` in `vertrag_preis`) bleiben im Paket der Entity, weil

@@ -128,7 +128,7 @@ class BankkontoControllerTests {
 				.andExpect(content().json(angelegt.replaceFirst("}$",
 						", \"waehrungAenderbar\": true, \"ibanAenderbar\": true, \"anzahlBuchungen\": 0,"
 								+ " \"buchungsstand\": 0, \"ersterBuchungstag\": null, \"abgedeckteZeitraeume\": [],"
-								+ " \"eingegebenerKontostand\": null}"),
+								+ " \"eingegebenerKontostand\": null, \"kontostandLautAuszug\": null}"),
 						JsonCompareMode.STRICT));
 	}
 

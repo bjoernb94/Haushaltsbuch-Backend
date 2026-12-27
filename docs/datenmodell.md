@@ -32,7 +32,7 @@ erDiagram
         uuid geaendert_von "NULL"
         bigint buchungsstand
     }
-    bankkonto_kontostand {
+    bankkonto_saldo {
         uuid id PK
         uuid haushalt_id
         uuid bankkonto_id FK
@@ -44,6 +44,8 @@ erDiagram
         uuid angelegt_von "NULL"
         timestamptz geaendert_am
         uuid geaendert_von "NULL"
+        uuid kontoauszug_id FK "NULL"
+        varchar(40) art "NULL"
     }
     buchung {
         uuid id PK
@@ -60,6 +62,12 @@ erDiagram
         uuid angelegt_von "NULL"
         timestamptz geaendert_am
         uuid geaendert_von "NULL"
+        date urspruengliches_datum "NULL"
+        varchar(500) urspruenglicher_verwendungszweck "NULL"
+    }
+    buchung_kontoauszug {
+        uuid buchung_id PK, FK
+        uuid kontoauszug_id PK, FK
     }
     haushalt {
         uuid id PK
@@ -250,12 +258,13 @@ erDiagram
         date bis
         varchar(40) art
     }
-    bankkonto ||--o{ bankkonto_kontostand : "bankkonto_id"
+    bankkonto ||--o{ bankkonto_saldo : "bankkonto_id"
     bankkonto ||--o{ buchung : "bankkonto_id"
     bankkonto ||--o{ kontoimport : "bankkonto_id"
+    buchung ||--o{ buchung_kontoauszug : "buchung_id"
     buchung ||..o{ kontoimport_nicht_gefunden : "buchung_id"
     haushalt ||..o{ bankkonto : "haushalt_id"
-    haushalt ||..o{ bankkonto_kontostand : "haushalt_id"
+    haushalt ||..o{ bankkonto_saldo : "haushalt_id"
     haushalt ||..o{ buchung : "haushalt_id"
     haushalt ||--o{ haushalt_komponente : "haushalt_id"
     haushalt ||--o{ haushalt_mitglied : "haushalt_id"
@@ -265,6 +274,8 @@ erDiagram
     haushalt ||..o{ kontoimport_dateiinhalt : "haushalt_id"
     haushalt ||..o{ vertrag : "haushalt_id"
     haushalt |o..o{ vertrag_kategorie : "haushalt_id"
+    kontoauszug |o--o{ bankkonto_saldo : "kontoauszug_id"
+    kontoauszug ||--o{ buchung_kontoauszug : "kontoauszug_id"
     kontoauszug ||--o{ kontoauszug_zeile : "kontoauszug_id"
     kontoimport ||--o{ kontoimport_datei : "kontoimport_id"
     kontoimport ||--o{ kontoimport_dateiauswahl : "kontoimport_id"
@@ -288,7 +299,7 @@ erDiagram
 | Modul | Tabellen |
 |-------|----------|
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
-| `finanzen` | `bankkonto`, `bankkonto_kontostand`, `buchung`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiauswahl`, `kontoimport_dateiinhalt`, `kontoimport_einzelauswahl`, `kontoimport_nicht_gefunden` |
+| `finanzen` | `bankkonto`, `bankkonto_saldo`, `buchung`, `buchung_kontoauszug`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiauswahl`, `kontoimport_dateiinhalt`, `kontoimport_einzelauswahl`, `kontoimport_nicht_gefunden` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `nutzer` | `nutzer`, `nutzer_datenexport` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
@@ -308,12 +319,17 @@ jede neue und geänderte Zeile schon.
 | `bankkonto` | `bankkonto_iban_eindeutig` | `UNIQUE (haushalt_id, iban)` |
 | `bankkonto` | `bankkonto_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `bankkonto` | `bankkonto_zinssatz_bereich` | `CHECK (((zinssatz >= (0)::numeric) AND (zinssatz <= (100)::numeric)))` |
-| `bankkonto_kontostand` | `bankkonto_kontostand_einer_je_konto` | `UNIQUE (haushalt_id, bankkonto_id)` |
-| `buchung` | `buchung_mit_name` | `CHECK (((name IS NOT NULL) OR (name_laut_bank IS NOT NULL)))` |
+| `bankkonto_saldo` | `bankkonto_saldo_art_mit_auszug` | `CHECK (((kontoauszug_id IS NULL) = (art IS NULL))) NOT VALID` |
+| `bankkonto_saldo` | `bankkonto_saldo_auszug_mit_auszug` | `CHECK ((((quelle)::text <> 'AUSZUG'::text) OR (kontoauszug_id IS NOT NULL))) NOT VALID` |
+| `bankkonto_saldo` | `bankkonto_saldo_eingabe_nur_endsaldo` | `CHECK ((((quelle)::text <> 'EINGABE'::text) OR (art IS NULL) OR ((art)::text = 'ENDSALDO'::text))) NOT VALID` |
 | `buchung` | `buchung_name_laut_bank_nicht_leer` | `CHECK ((btrim((name_laut_bank)::text) <> ''::text))` |
 | `buchung` | `buchung_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `buchung` | `buchung_urspruenglich_nur_import` | `CHECK ((((herkunft)::text = 'IMPORT'::text) OR (urspruengliches_datum IS NULL))) NOT VALID` |
+| `buchung` | `buchung_urspruenglich_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NOT NULL) OR (urspruenglicher_verwendungszweck IS NULL))) NOT VALID` |
+| `buchung` | `buchung_urspruenglicher_verwendungszweck_nicht_leer` | `CHECK ((btrim((urspruenglicher_verwendungszweck)::text) <> ''::text)) NOT VALID` |
 | `buchung` | `buchung_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `buchung` | `buchung_von_hand_betrag_nicht_null` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (betrag <> (0)::numeric)))` |
+| `buchung` | `buchung_von_hand_mit_name` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name IS NOT NULL))) NOT VALID` |
 | `buchung` | `buchung_von_hand_ohne_name_laut_bank` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name_laut_bank IS NULL)))` |
 | `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
 | `kontoauszug` | `kontoauszug_einer_je_datei` | `UNIQUE (haushalt_id, kontoimport_datei_id)` |

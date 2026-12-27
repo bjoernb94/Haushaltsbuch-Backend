@@ -471,7 +471,7 @@ class BuchungControllerTests {
 				.andExpect(jsonPath("$.kontostandNachher").isEmpty());
 		loeschen(haushalt, kontoId, id, 0).andExpect(status().isNoContent());
 
-		assertThat(anzahl("bankkonto_kontostand", kontoId)).isZero();
+		assertThat(anzahl("bankkonto_saldo", kontoId)).isZero();
 		abrufen(kontoId)
 				.andExpect(jsonPath("$.kontostand").isEmpty())
 				.andExpect(jsonPath("$.buchungenVonHand").value(0))
@@ -507,7 +507,7 @@ class BuchungControllerTests {
 				.andExpect(status().isNoContent());
 
 		assertThat(anzahl("buchung", kontoId)).isZero();
-		assertThat(anzahl("bankkonto_kontostand", kontoId)).isZero();
+		assertThat(anzahl("bankkonto_saldo", kontoId)).isZero();
 	}
 
 	// --- Eingegebener Kontostand (KB-7) ---

@@ -22,6 +22,8 @@ Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
 | `IMPORT_OHNE_DATEIEN` | 409 | Lesen ohne hochgeladene Datei, siehe [Dateien lesen](#dateien-lesen) |
 | `DATEI_LEER`       | 400    | hochgeladene Datei ohne Inhalt, siehe [Datei hochladen](#datei-hochladen) |
 | `IMPORT_ZU_GROSS`  | 413    | alle Dateien eines Imports zusammen über 100&nbsp;MB, siehe [Datei hochladen](#datei-hochladen) |
+| `VORSCHAU_VERALTET` | 409   | das Konto hat sich seit der Vorschau geändert, siehe [Import übernehmen](#import-übernehmen) |
+| `KEINE_NEUEN_BUCHUNGEN` | 409 | der Import brächte keine neue Buchung, siehe [Import übernehmen](#import-übernehmen) |
 
 Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
@@ -152,9 +154,6 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 | `buchungenVonHand` | Anzahl der Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“); ohne Kontoauszug alle Buchungen von Hand |
 | `offenerImport` | der [Kontoimport](#kontoimport), der noch nicht übernommen ist (höchstens einer, LE-5), mit seinem [Zustand](#zustände); `null` ohne. Damit führt „Importieren“ zum laufenden Import, statt einen neuen anzulegen |
 
-Kontoauszüge gibt es erst mit dem Import ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis
-dahin ist `stand` immer `null`.
-
 ## Bankkonten auflisten
 
 `GET /api/finanzen/bankkonten` liefert die sichtbaren Konten nach Bank gruppiert (FÜ-1), ohne Konten eine leere
@@ -189,7 +188,8 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
   "buchungsstand": 1,
   "ersterBuchungstag": "2026-12-18",
   "abgedeckteZeitraeume": [],
-  "eingegebenerKontostand": { "datum": "2026-12-17", "betrag": "1250.00" }
+  "eingegebenerKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
+  "kontostandLautAuszug": null
 }
 ```
 
@@ -198,10 +198,11 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
 | `waehrungAenderbar` | `false`, sobald das Konto Buchungen oder einen offenen Import hat (KB-4); die SPA sperrt dann das Feld |
 | `ibanAenderbar` | `false`, solange es einen Import gibt, auch einen offenen (KB-8). Sind alle Importe gelöscht, wieder `true` |
 | `anzahlBuchungen` | Anzahl der Buchungen für die Rückfrage beim [Löschen](#bankkonto-löschen) (KB-6), ohne Anfangsbestand und Ausgleich |
-| `buchungsstand` | steigt mit jeder Änderung an Buchungen, am eingegebenen Kontostand und an Importen, nicht aber `version`: Eine neue Buchung gibt beim Bearbeiten des Kontos keinen Konflikt. Daran erkennt die Übernahme eines Imports eine veraltete Vorschau ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) |
+| `buchungsstand` | steigt mit jeder Änderung an Buchungen, am eingegebenen Kontostand und an Importen, nicht aber `version`: Eine neue Buchung gibt beim Bearbeiten des Kontos keinen Konflikt. Daran erkennt die [Übernahme eines Imports](#import-übernehmen) eine veraltete Vorschau |
 | `ersterBuchungstag` | frühester Tag einer neuen Buchung: der Tag nach dem Anfangsbestand, alles davor steckt schon in ihm (Feldfehler `VorErstemBuchungstag`, BE). `null`, solange es keinen bekannten Kontostand gibt, also vor der ersten Buchung |
-| `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Bis zum Import ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) leer |
-| `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat (BE-6, KS-3), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). `null` ohne oder mit einem Kontostand aus einem Kontoauszug, dann fehlt das Feld |
+| `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), aus den übernommenen Importen, sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Ohne Import leer |
+| `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat, vor der ersten Buchung (BE-6) oder beim Import (KS-3, KS-13), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). Nur, wenn er der neueste Saldo ist; `null` ohne oder, wenn ein Kontoauszug neuer ist, dann fehlt das Feld |
+| `kontostandLautAuszug` | „Kontostand laut letztem Auszug“ mit `datum` und `betrag`: Kontostand am Ende von `stand`, ohne Buchungen von Hand, die in keinem Auszug stehen, wie in der [Vorschau](#import-vorschau). `null` ohne Kontoauszug oder, wenn sich nichts berechnen lässt (KS-8) |
 
 Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss.
 
@@ -259,9 +260,10 @@ auch für ein schon gelöschtes Konto.
 ## Kontostand
 
 Der Kontostand wird immer berechnet, niemand trägt ihn direkt ein (KS-1, ADR
-[0045](../entscheidungen/0045-kontostand-aus-bekanntem-kontostand.md)). Gespeichert sind nur die Buchungen und ein
-**bekannter Kontostand** je Konto: ein Betrag am Ende eines Tags, aus dem Saldo eines Kontoauszugs oder vom Nutzer
-eingegeben. Daraus folgt beim Lesen:
+[0045](../entscheidungen/0045-kontostand-aus-bekanntem-kontostand.md)). Gespeichert sind nur die Buchungen und die
+**Salden** des Kontos ([ADR 0052](../entscheidungen/0052-salden-in-einer-tabelle.md)): Beträge am Ende eines Tags,
+Anfangs- und Endsaldo der übernommenen Kontoauszüge oder vom Nutzer eingegeben. Der neueste ist der **bekannte
+Kontostand**. Daraus folgt beim Lesen:
 
 - **Anfangsbestand** (KS-1, KS-3): bekannter Kontostand minus alle Buchungen bis zu seinem Tag, die in einem
   Kontoauszug stehen. Buchungen von Hand zählen dabei nicht, sonst hätten sie keine Wirkung (KS-10). Er steht am Tag
@@ -278,13 +280,13 @@ anderen Tag gelegt wird; korrigieren lässt sich nur der Betrag ([Bankkonto änd
 die letzte Buchung eines Kontos ohne Kontoauszug gelöscht, entfällt auch der eingegebene Kontostand, und die nächste
 Buchung fragt neu.
 
-Mit Kontoauszügen (gespeichert ab [#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325), berechnet
+Mit Kontoauszügen (gespeichert mit der [Übernahme](#import-übernehmen), berechnet
 schon in der [Import-Vorschau](#import-vorschau)), Beispiel der Spec: Ist der bekannte Kontostand 1.528,62&nbsp;€ am
 18.12.2026 und enthalten die Auszüge im Dezember +528,62&nbsp;€, ist der Anfangsbestand 1.000,00&nbsp;€ am 30.11. Kommt
 der November mit +350,00&nbsp;€ dazu, sind es 650,00&nbsp;€ am 31.10.; der Kontostand bleibt (KS-4).
 
 Salden kommen aus den Auszügen (Anfangs- und Endsaldo), vom Nutzer in der Vorschau (Kontostand-Frage und -Vergleich,
-gespeichert als Endsaldo der neuesten Datei) und als eingegebener bekannter Kontostand. Ein Saldo aus einem Auszug am
+gespeichert als Endsaldo der neuesten Datei) und vor der ersten Buchung (BE-6). Ein Saldo aus einem Auszug am
 selben Tag oder später ersetzt einen eingegebenen (KS-12); ein eingegebener, der neuer ist als jeder Auszug, bleibt
 (KS-13). Der Anfangsbestand wird vom neuesten Saldo zurückgerechnet, Ausgleiche eingeschlossen.
 
@@ -420,9 +422,8 @@ Label „automatisch berechnet“ (BU-6), keine fertigen Texte; Datum und Betrag
 | `FEHLENDE_AUSZUEGE` | Ausgleich: Lücke zwischen zwei Auszügen (KS-5) | `fehltVon`, `fehltBis`, `saldoDavor` (Stand vor der Lücke, meist der Endsaldo davor), `saldoDanach` (Anfangssaldo danach) |
 | `UNVOLLSTAENDIGER_AUSZUG` | Ausgleich: Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16), oder der Anfangssaldo eines Auszugs nicht zum Stand an seinem Vortag, ohne dass Tage fehlen; die SPA warnt, dass nicht alle Buchungen gelesen wurden | `datei` (die Datei, deren Endsaldo abweicht, sonst die davor) |
 
-Nicht gesetzte Felder sind `null`; Beträge in der Währung des Kontos. Im Konto gibt es Ausgleiche und Dateien erst mit
-der Übernahme eines Imports ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis dahin kommt
-dort nur der Anfangsbestand mit `EINGEGEBENER_KONTOSTAND` vor, in der [Import-Vorschau](#import-vorschau) schon alle.
+Nicht gesetzte Felder sind `null`; Beträge in der Währung des Kontos. Im Konto stehen nach der
+[Übernahme](#import-übernehmen) dieselben wie in der [Import-Vorschau](#import-vorschau).
 
 ### Buchung
 
@@ -450,7 +451,7 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
 | `richtung` | `AUSGABE` oder `EINNAHME` |
 | `betrag` | ohne Vorzeichen, in der Währung des Kontos mit ihren Nachkommastellen |
 | `betragMitVorzeichen` | wie er im Kontostand zählt: Ausgaben negativ |
-| `name` | der Name, den die SPA zeigt: bei `IMPORT` der eigene, sonst der laut Bank |
+| `name` | der Name, den die SPA zeigt: bei `IMPORT` der eigene, sonst der laut Bank; `null`, wenn der Auszug keinen nennt (z.&nbsp;B. bei Zinsen) und der Nutzer keinen gesetzt hat |
 | `nameLautBank` | nur bei `IMPORT`: der Name aus dem Kontoauszug, bleibt gespeichert und steht im Dialog (BU-5); sonst `null` |
 | `verwendungszweck` | freiwillig, `null` ohne |
 
@@ -543,8 +544,7 @@ für beide Endpunkte.
 ## Kontoimport
 
 Kontoauszüge eines Bankkontos hochladen, im Hintergrund lesen und die [Vorschau](#import-vorschau) prüfen
-(„Kontoauszüge importieren“ und „Import prüfen“). Die Übernahme kommt mit
-[#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325). Einen Import darf anlegen und ändern, wer das
+(„Kontoauszüge importieren“ und „Import prüfen“) und [übernehmen](#import-übernehmen). Einen Import darf anlegen und ändern, wer das
 Konto bearbeiten darf ([Sichtbarkeit](#sichtbarkeit)); beim sichtbaren Konto eines anderen Mitglieds **403**
 `NUR_FUER_INHABER`, auch beim Abrufen. Unbekannte ID, Import oder Konto eines anderen Haushalts, privates Konto eines
 anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
@@ -559,9 +559,9 @@ letzten Änderung, mit ihren Dateien; Abrufen zählt nicht als Änderung.
 |---|---|---|
 | `HOCHLADEN` | Dateien sammeln; auch nach „Zurück“ und nach einer Datei eines anderen Kontos | Datei hochladen und entfernen, lesen, verwerfen |
 | `LESEN` | das Backend liest die Dateien, eine nach der anderen; die SPA fragt den Fortschritt alle 2 Sekunden ab ([ADR 0048](../entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md)) | verwerfen; lesen ändert nichts |
-| `PRUEFEN` | alle Dateien gelesen, die [Vorschau](#import-vorschau) ist bereit | Vorschau abrufen, Entscheidungen speichern, Datei hochladen und entfernen (zurück zu `HOCHLADEN`), verwerfen |
+| `PRUEFEN` | alle Dateien gelesen, die [Vorschau](#import-vorschau) ist bereit | Vorschau abrufen, Entscheidungen speichern, übernehmen, Datei hochladen und entfernen (zurück zu `HOCHLADEN`), verwerfen |
 | `FEHLGESCHLAGEN` | das Lesen ist dreimal an etwas außerhalb der Dateien gescheitert; „Erneut versuchen“ | Datei hochladen und entfernen (zurück zu `HOCHLADEN`), lesen, verwerfen |
-| `UEBERNOMMEN` | die Buchungen sind gespeichert (#325) | nichts |
+| `UEBERNOMMEN` | die Buchungen und Salden stehen im Konto, Dateien und gelesene Buchungen sind gelöscht | nichts |
 
 Was nicht erlaubt ist: **409** `IMPORT_NICHT_AENDERBAR`. Wer eine Datei hinzufügt oder entfernt, nachdem gelesen
 wurde, muss wieder [lesen](#dateien-lesen); gelesene Dateien behalten ihr Ergebnis, nur neue werden gelesen. Von den
@@ -691,7 +691,7 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
 
 | Feld | Bedeutung |
 |---|---|
-| `buchungsstand` | der [Buchungsstand](#bankkonto-abrufen) des Kontos, mit dem gerechnet wurde; die Übernahme schickt ihn mit und erkennt daran eine veraltete Vorschau (PR-12, #325) |
+| `buchungsstand` | der [Buchungsstand](#bankkonto-abrufen) des Kontos, mit dem gerechnet wurde; die Übernahme schickt ihn mit und erkennt daran eine veraltete Vorschau (PR-12, [Übernahme](#import-übernehmen)) |
 | `neueBuchungen` | gelesene Buchungen, die neu ins Konto kämen, ohne Anfangsbestand und Ausgleich; für den Hauptknopf „1.210 Buchungen importieren“ (PR-6) |
 | `schonVorhanden` | „Schon vorhanden“: gelesene [Dubletten](#dubletten), die auf „Zusammenführen“ stehen, und alle Buchungen ausgelassener Dateien aus lauter Dubletten. `neueBuchungen` plus `schonVorhanden` sind alle gelesenen Buchungen |
 | `von`, `bis` | erster und letzter Tag der gelesenen Dateien, auch solcher aus lauter Dubletten; die SPA zeigt die Monate („11/2022 – 12/2026“). `null` ohne gelesene Buchung |
@@ -819,7 +819,7 @@ solange sie in keinem Auszug stehen. Nach Tag sortiert.
 |---|---|
 | `id` | die Buchung |
 | `datum`, `betrag`, `name`, `verwendungszweck` | wie gespeichert; `betrag` mit Vorzeichen |
-| `auswahl` | `BEHALTEN` (voreingestellt) oder `LOESCHEN` („Beim Import löschen“). Gelöscht wird erst bei der Übernahme (#325); `kontostandDanach` rechnet sofort ohne sie. Behaltene zählen in `kontostandDanach`, nicht in `kontostandLautAuszug` |
+| `auswahl` | `BEHALTEN` (voreingestellt) oder `LOESCHEN` („Beim Import löschen“). Gelöscht wird erst bei der [Übernahme](#import-übernehmen); `kontostandDanach` rechnet sofort ohne sie. Behaltene zählen in `kontostandDanach`, nicht in `kontostandLautAuszug` |
 
 ### Entscheidungen speichern
 
@@ -851,6 +851,69 @@ hinzu oder entfernt eine, sind sie verworfen, die nächste Vorschau beginnt neu.
 
 Gibt es eine Datei, eine einzelne Dublette oder eine Buchung doppelt, gilt die letzte. **409** `IMPORT_NICHT_AENDERBAR`
 außer in `PRUEFEN`.
+
+### Import übernehmen
+
+`POST /api/finanzen/importe/{id}/uebernahme` (CSRF-Token nötig) → **200**: speichert, was die
+[Vorschau](#import-vorschau) zeigt („1.210 Buchungen importieren“, PR-7). Danach stehen Kontostand, `stand` und
+Kennzeichen im Konto so da wie in der Vorschau. Die Anfrage (Schema `KontoimportUebernahme`) hat den `buchungsstand`
+der Vorschau und alle Felder der [Entscheidungen](#entscheidungen-speichern) mit denselben Regeln. So gilt, was der
+Nutzer zuletzt gewählt hat, auch wenn die verzögerte Speicherung noch aussteht:
+
+```json
+{
+  "buchungsstand": 4,
+  "kontostandAntwort": null,
+  "kontostandBetrag": "1528.62",
+  "dateien": [],
+  "nichtGefunden": [ { "buchungId": "6c3e…", "auswahl": "LOESCHEN" } ]
+}
+```
+
+Alles geschieht in einer Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
+
+- Die neuen Buchungen kommen ins Konto (`herkunft` `IMPORT`). Jede kennt die Auszüge, in denen sie steht, auch
+  mehrere; eine auf „Zusammenführen“ gestellte [Dublette](#dubletten) wird keine neue Buchung, sondern steht auch im
+  Auszug ihrer Datei.
+- Eine Buchung von Hand, mit der eine Dublette zusammengeführt wird, ist danach eine aus dem Auszug: Sie behält Name
+  und Betrag, Tag, Name laut Bank und Verwendungszweck kommen aus dem Auszug. Tag und Verwendungszweck von Hand
+  bleiben gespeichert (IL-4). Eine schon importierte Buchung bleibt, wie sie ist.
+- [Nicht gefundene Buchungen](#nicht-gefundene-buchungen) auf `LOESCHEN` sind gelöscht.
+- Anfangs- und Endsaldo jeder einbezogenen Datei sind Salden des Kontos ([Kontostand](#kontostand)), ein in der
+  Vorschau eingegebener Betrag als Endsaldo der neuesten Datei. Ein eingegebener Kontostand am selben Tag wie ein
+  Saldo aus einem Auszug oder davor fällt weg (KS-12).
+- Die hochgeladenen Dateien und die gelesenen Buchungen sind gelöscht. Es bleiben Name, Größe und Ergebnis jeder
+  Datei und von jedem Auszug sein Zeitraum (`abgedeckteZeitraeume`), bei einer CSV ohne Zeitraum der ihrer Buchungen.
+  Ausgelassene Dateien haben danach keinen Auszug.
+- Der Import ist `UEBERNOMMEN`, der `buchungsstand` des Kontos steigt. Ein neuer Import lässt sich anlegen (LE-5).
+
+Antwort (Schema `KontoimportUebernahmeAntwort`):
+
+```json
+{ "id": "8c1d…", "bankkontoId": "3d0f…", "buchungen": 1210, "ausgelassen": 2, "nurDubletten": 1 }
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `buchungen` | neue Buchungen im Konto, wie `neueBuchungen` der Vorschau |
+| `ausgelassen` | Dateien, die nicht gelesen wurden (`ausgelassen` der Vorschau) |
+| `nurDubletten` | Dateien auf `AUSLASSEN` bei den [Dubletten](#dubletten), meist welche aus lauter Dubletten |
+
+Fehler, in dieser Reihenfolge geprüft. Die Entscheidungen aus der Anfrage sind dann trotzdem gespeichert, damit die
+neue Vorschau sie zeigt; am Konto ändert sich nichts:
+
+- **400** `VALIDIERUNG` wie beim [Speichern](#entscheidungen-speichern), dazu `NotNull` an `buchungsstand`.
+- **409** `IMPORT_NICHT_AENDERBAR` außer in `PRUEFEN`, auch bei einem schon übernommenen Import.
+- **409** `VORSCHAU_VERALTET`, wenn sich das Konto seit der Vorschau geändert hat (`buchungsstand` ist ein anderer,
+  PR-12). Die SPA ruft die Vorschau neu ab.
+- **400** `VALIDIERUNG`, wenn die [Frage nach dem Kontostand](#frage-nach-dem-kontostand) offen ist: `NotNull` an
+  `kontostandBetrag` bei einer Pflichtfrage ohne Betrag und bei `NEIN` ohne Betrag, an `kontostandAntwort` bei einem
+  Pflichtvergleich ohne Antwort.
+- **409** `KEINE_NEUEN_BUCHUNGEN`, wenn keine neue Buchung dazukäme (PR-14): Der Import bliebe ohne Wirkung. Die SPA
+  bietet dann „Verwerfen“ an.
+
+Zwei Übernahmen desselben Imports laufen nacheinander, die zweite bekommt `IMPORT_NICHT_AENDERBAR`. Eine Buchung
+von Hand während der Übernahme wartet auf sie.
 
 ### Import verwerfen
 

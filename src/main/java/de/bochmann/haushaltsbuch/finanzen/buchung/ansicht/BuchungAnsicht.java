@@ -5,13 +5,12 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
-import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostand;
-import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostandRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungssuche;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -21,7 +20,6 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -35,12 +33,12 @@ class BuchungAnsicht {
 
 	private final BuchungRepository repository;
 
-	private final BekannterKontostandRepository kontostaende;
+	private final Kontosalden salden;
 
-	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, BekannterKontostandRepository kontostaende) {
+	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, Kontosalden salden) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
-		this.kontostaende = kontostaende;
+		this.salden = salden;
 	}
 
 	/**
@@ -53,8 +51,7 @@ class BuchungAnsicht {
 	BuchungslisteAntwort auflisten(UUID bankkontoId, @Nullable YearMonth monat, Buchungssuche suche, UUID nutzerId) {
 		Kontobezug konto = bankkonten.sichtbares(bankkontoId, nutzerId);
 		List<Buchungszeile> zeilen = repository.findZeilen(List.of(konto.id()));
-		Optional<BekannterKontostand> bekannt = kontostaende.findByBankkontoId(konto.id());
-		Kontowerte werte = Buchungsauswertung.werte(zeilen, bekannt);
+		Kontowerte werte = Buchungsauswertung.werte(zeilen, salden.salden(konto.id()));
 		KontostandAm anfangsbestand = werte.anfangsbestand();
 		List<Buchung> gespeicherte;
 		boolean mitAnfangsbestand;

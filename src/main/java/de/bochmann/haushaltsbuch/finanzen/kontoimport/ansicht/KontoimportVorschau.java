@@ -100,8 +100,36 @@ public class KontoimportVorschau {
 		return KontoimportVorschauAntwort.aus(kontoimport, konto, berechnet.dateien(), berechnet.vorschau());
 	}
 
+	/**
+	 * Für die Übernahme: die Vorschau, wie die SPA sie bekäme, und was die Übernahme speichert, aus derselben Rechnung;
+	 * in der Transaktion des Aufrufers, der den Zugriff geprüft hat.
+	 *
+	 * @param konto das Konto des Imports
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Uebernahme fuerUebernahme(Kontoimport kontoimport, Kontobezug konto) {
+		Berechnet berechnet = rechnen(kontoimport, konto);
+		Vorschau vorschau = berechnet.vorschau();
+		return new Uebernahme(berechnet.dateien(), KontoimportVorschauAntwort.aus(kontoimport, konto,
+				berechnet.dateien(), vorschau), berechnet.plan(), vorschau.dateienGesamt() - vorschau.dateienGelesen());
+	}
+
+	/**
+	 * @param dateien in der Reihenfolge, mit der gerechnet wurde; die Stellen im Plan zählen in dieser Liste
+	 * @param ausgelassen Dateien, die nicht gelesen wurden (PR-2)
+	 */
+	public record Uebernahme(List<KontoimportDatei> dateien, KontoimportVorschauAntwort vorschau, Uebernahmeplan plan,
+			int ausgelassen) {
+
+		public Uebernahme {
+			dateien = List.copyOf(dateien);
+		}
+
+	}
+
 	/** @param dateien in der Reihenfolge, mit der die Vorschau gerechnet hat */
-	private record Berechnet(List<KontoimportDatei> dateien, Vorschau vorschau) {
+	private record Berechnet(List<KontoimportDatei> dateien, Vorschau vorschau, Uebernahmeplan plan) {
 	}
 
 	private Berechnet rechnen(Kontoimport kontoimport, Kontobezug konto) {
@@ -115,10 +143,10 @@ public class KontoimportVorschau {
 				.map(datei -> vorschaudatei(datei, auszuege.get(datei.getId())))
 				.toList();
 		Kontogrundlage grundlage = buchungsauswertung.grundlage(konto.id());
-		Vorschau vorschau = Vorschauberechnung.berechnen(grundlage.buchungen(),
-				kontoauszuege.uebernommene(konto.id()), grundlage.bekannterKontostand(), vorschaudateien,
+		Vorschauberechnung.Berechnung berechnung = Vorschauberechnung.mitPlan(grundlage.buchungen(),
+				grundlage.salden().auszuege(), grundlage.salden().bekannterKontostand(), vorschaudateien,
 				eingaben(kontoimport, alle));
-		return new Berechnet(alle, vorschau);
+		return new Berechnet(alle, berechnung.vorschau(), berechnung.plan());
 	}
 
 	/** Die gespeicherten Eingaben mit der Stelle der Datei statt ihrer ID. */

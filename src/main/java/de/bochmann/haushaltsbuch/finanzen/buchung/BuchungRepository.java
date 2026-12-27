@@ -24,6 +24,8 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 
 	boolean existsByBankkontoId(UUID bankkontoId);
 
+	List<Buchung> findByBankkontoIdAndIdIn(UUID bankkontoId, Collection<UUID> ids);
+
 	@Query("select new de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile(b.id, b.bankkontoId, b.datum,"
 			+ " b.betrag, b.herkunft) from Buchung b where b.bankkontoId in :bankkontoIds")
 	List<Buchungszeile> findZeilen(Collection<UUID> bankkontoIds);
