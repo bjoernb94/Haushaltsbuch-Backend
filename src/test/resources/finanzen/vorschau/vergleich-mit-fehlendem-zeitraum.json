@@ -1,0 +1,50 @@
+{
+  "beschreibung": "Zwischen den CSV sind Oktober und November ganz leer (KS-14): Der Vergleich nennt den Zeitraum und ist Pflicht",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [
+      { "datei": "Umsatzanzeige_09.csv", "von": "2026-09-03", "bis": "2026-09-28", "anfangssaldo": null, "endsaldo": "1200.00", "endsaldoEingegeben": true }
+    ],
+    "buchungen": [
+      { "datum": "2026-09-03", "betrag": "200.00", "herkunft": "IMPORT" },
+      { "datum": "2026-09-28", "betrag": "-50.00", "herkunft": "IMPORT" }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Umsatzanzeige_12.csv",
+      "ergebnis": "GELESEN",
+      "von": "2026-12-01",
+      "bis": "2026-12-18",
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": [
+        { "datum": "2026-12-01", "betrag": "300.00" },
+        { "datum": "2026-12-18", "betrag": "-20.00" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 2,
+    "schonVorhanden": 0,
+    "von": "2026-12-01",
+    "bis": "2026-12-18",
+    "kontostandDanach": "1480.00",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": { "art": "VERGLEICH", "datum": "2026-12-18", "berechnet": "1480.00", "fehltVon": "2026-10-01", "fehltBis": "2026-11-30", "antwortPflicht": true, "antwort": null, "betrag": null, "beantwortet": false },
+    "ausgelassen": [],
+    "ergaenzt": [],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 2,
+        "eintraege": [
+          { "datei": 0, "buchungen": 2, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

@@ -22,7 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Die Fälle der {@link Kontoberechnung} als Dateien unter {@code src/test/resources/finanzen/berechnung}: je Datei
- * Buchungen, Auszüge und bekannter Kontostand rein, die {@link Kontowerte} raus. Ein neuer Fall ist eine neue Datei.
+ * Buchungen, Auszüge mit Salden und bekannter Kontostand rein, die {@link Kontowerte} raus. Ein neuer Fall ist eine
+ * neue Datei.
  */
 class KontoberechnungTests {
 
@@ -33,17 +34,18 @@ class KontoberechnungTests {
 			.build();
 
 	/** Inhalt einer Datei; jedes Feld muss dastehen, auch leer, damit kein Fall still etwas weglässt. */
-	record Fall(String beschreibung, @Nullable KontostandAm bekannterKontostand, List<Auszugszeitraum> auszuege,
+	record Fall(String beschreibung, @Nullable KontostandAm bekannterKontostand, List<Auszug> auszuege,
 			List<Kontobuchung> buchungen, Erwartet erwartet) {
 	}
 
 	record Erwartet(@Nullable BigDecimal kontostand, @Nullable LocalDate stand, int buchungenVonHand,
-			@Nullable KontostandAm anfangsbestand, @Nullable LocalDate ersterBuchungstag,
-			List<Auszugszeitraum> abgedeckteZeitraeume) {
+			@Nullable KontostandAm anfangsbestand, @Nullable Herleitung anfangsbestandHerleitung,
+			@Nullable LocalDate ersterBuchungstag, List<Auszugszeitraum> abgedeckteZeitraeume,
+			List<Ausgleich> ausgleiche, List<Auszugszeitraum> fehlendeZeitraeume) {
 
 		Kontowerte werte() {
-			return new Kontowerte(kontostand, stand, buchungenVonHand, anfangsbestand, ersterBuchungstag,
-					abgedeckteZeitraeume);
+			return new Kontowerte(kontostand, stand, buchungenVonHand, anfangsbestand, anfangsbestandHerleitung,
+					ersterBuchungstag, abgedeckteZeitraeume, ausgleiche, fehlendeZeitraeume);
 		}
 
 	}
@@ -70,7 +72,7 @@ class KontoberechnungTests {
 	void gibtEsDieFaelleAusDerSpec() throws Exception {
 		assertThat(faelle().map(datei -> datei.getFileName().toString()))
 				.contains("spec-anfangsbestand-dezember-importiert.json",
-						"spec-anfangsbestand-november-kommt-dazu.json");
+						"spec-anfangsbestand-november-kommt-dazu.json", "spec-ausgleich-februar-fehlt.json");
 	}
 
 	@Test

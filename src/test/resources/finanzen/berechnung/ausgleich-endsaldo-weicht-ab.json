@@ -1,0 +1,30 @@
+{
+  "beschreibung": "Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16): Ausgleich −12,50 am letzten Tag der Datei",
+  "bekannterKontostand": null,
+  "auszuege": [
+    { "datei": "Kontoauszug_2024-08.pdf", "von": "2024-08-01", "bis": "2024-08-31", "anfangssaldo": "1000.00", "endsaldo": "987.50", "endsaldoEingegeben": false }
+  ],
+  "buchungen": [
+    { "datum": "2024-08-05", "betrag": "100.00", "herkunft": "IMPORT" },
+    { "datum": "2024-08-20", "betrag": "-100.00", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "987.50",
+    "stand": "2024-08-31",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2024-07-31", "betrag": "1000.00" },
+    "anfangsbestandHerleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2024-08.pdf" },
+    "ersterBuchungstag": "2024-08-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2024-08-01", "bis": "2024-08-31" }
+    ],
+    "ausgleiche": [
+      {
+        "datum": "2024-08-31",
+        "betrag": "-12.50",
+        "herleitung": { "grund": "UNVOLLSTAENDIGER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2024-08.pdf" }
+      }
+    ],
+    "fehlendeZeitraeume": []
+  }
+}

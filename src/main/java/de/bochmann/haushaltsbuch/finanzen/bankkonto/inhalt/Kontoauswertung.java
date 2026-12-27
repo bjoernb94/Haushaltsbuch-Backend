@@ -4,7 +4,6 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
 import org.jspecify.annotations.Nullable;
 
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -18,8 +17,7 @@ import java.util.Objects;
 public record Kontoauswertung(Kontowerte werte, long anzahlBuchungen, @Nullable KontostandAm eingegebenerKontostand) {
 
 	/** Ein Konto ohne Buchungen und ohne bekannten Kontostand. */
-	public static final Kontoauswertung LEER = new Kontoauswertung(
-			new Kontowerte(null, null, 0, null, null, List.of()), 0, null);
+	public static final Kontoauswertung LEER = new Kontoauswertung(Kontowerte.LEER, 0, null);
 
 	public Kontoauswertung {
 		Objects.requireNonNull(werte, "werte");

@@ -76,6 +76,14 @@ class Kontoauszug extends FachEntity {
 		auszug.zeilen().forEach(zeile -> zeilen.add(Auszugszeile.aus(zeile)));
 	}
 
+	/** Wie gelesen, mit den Buchungen in der Reihenfolge der Bank. */
+	GelesenerAuszug gelesen() {
+		return new GelesenerAuszug(iban, waehrung, von, bis, anfangssaldo, endsaldo, zeilen.stream()
+				.map(zeile -> new GelesenerAuszug.Zeile(zeile.datum(), zeile.betrag(), zeile.name(),
+						zeile.verwendungszweck()))
+				.toList());
+	}
+
 	UUID getDateiId() {
 		return dateiId;
 	}

@@ -1,0 +1,51 @@
+{
+  "beschreibung": "Spec-Tabelle: Weiterer CSV-Import, Kontostand bekannt, schließt an (KS-13). Vergleich ohne Pflicht; ohne Antwort ändert sich nichts",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [
+      { "datei": "Umsatzanzeige_11.csv", "von": "2026-11-02", "bis": "2026-11-28", "anfangssaldo": null, "endsaldo": "1000.00", "endsaldoEingegeben": true }
+    ],
+    "buchungen": [
+      { "datum": "2026-11-02", "betrag": "400.00", "herkunft": "IMPORT" },
+      { "datum": "2026-11-28", "betrag": "-50.00", "herkunft": "IMPORT" }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Umsatzanzeige_12.csv",
+      "ergebnis": "GELESEN",
+      "von": "2026-12-01",
+      "bis": "2026-12-18",
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": [
+        { "datum": "2026-12-01", "betrag": "2500.00" },
+        { "datum": "2026-12-03", "betrag": "-1200.00" },
+        { "datum": "2026-12-18", "betrag": "-771.38" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 3,
+    "schonVorhanden": 0,
+    "von": "2026-12-01",
+    "bis": "2026-12-18",
+    "kontostandDanach": "1528.62",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": { "art": "VERGLEICH", "datum": "2026-12-18", "berechnet": "1528.62", "fehltVon": null, "fehltBis": null, "antwortPflicht": false, "antwort": null, "betrag": null, "beantwortet": false },
+    "ausgelassen": [],
+    "ergaenzt": [],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 3,
+        "eintraege": [
+          { "datei": 0, "buchungen": 3, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

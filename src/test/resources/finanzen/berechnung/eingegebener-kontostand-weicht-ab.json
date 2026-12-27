@@ -1,0 +1,33 @@
+{
+  "beschreibung": "Eine neuere CSV ohne Saldo, der Nutzer gibt einen anderen Kontostand ein (KS-13): Ohne fehlenden Zeitraum steht der Ausgleich am Tag vor der Datei, der eingegebene Betrag gilt als bekannt",
+  "bekannterKontostand": null,
+  "auszuege": [
+    { "datei": "Kontoauszug_2026-11.pdf", "von": "2026-11-01", "bis": "2026-11-30", "anfangssaldo": "1000.00", "endsaldo": "1100.00", "endsaldoEingegeben": false },
+    { "datei": "Umsatzanzeige.csv", "von": "2026-12-02", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": "1500.00", "endsaldoEingegeben": true }
+  ],
+  "buchungen": [
+    { "datum": "2026-11-15", "betrag": "100.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-02", "betrag": "500.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-18", "betrag": "-72.00", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "1500.00",
+    "stand": "2026-12-18",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2026-10-31", "betrag": "1000.00" },
+    "anfangsbestandHerleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": "1500.00", "datei": null },
+    "ersterBuchungstag": "2026-11-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2026-11-01", "bis": "2026-11-30" },
+      { "von": "2026-12-02", "bis": "2026-12-18" }
+    ],
+    "ausgleiche": [
+      {
+        "datum": "2026-12-01",
+        "betrag": "-28.00",
+        "herleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": null }
+      }
+    ],
+    "fehlendeZeitraeume": []
+  }
+}

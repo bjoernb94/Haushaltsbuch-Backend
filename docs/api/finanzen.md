@@ -278,11 +278,27 @@ anderen Tag gelegt wird; korrigieren lässt sich nur der Betrag ([Bankkonto änd
 die letzte Buchung eines Kontos ohne Kontoauszug gelöscht, entfällt auch der eingegebene Kontostand, und die nächste
 Buchung fragt neu.
 
-Mit Kontoauszügen (ab [#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)), Beispiel der Spec: Ist
-der bekannte Kontostand 1.528,62&nbsp;€ am 18.12.2026 und enthalten die Auszüge im Dezember +528,62&nbsp;€, ist der
-Anfangsbestand 1.000,00&nbsp;€ am 30.11. Kommt der November mit +350,00&nbsp;€ dazu, sind es 650,00&nbsp;€ am 31.10.; der
-Kontostand bleibt (KS-4). Ausgleiche zwischen Auszügen kommen mit der Import-Vorschau
-([#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323)).
+Mit Kontoauszügen (gespeichert ab [#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325), berechnet
+schon in der [Import-Vorschau](#import-vorschau)), Beispiel der Spec: Ist der bekannte Kontostand 1.528,62&nbsp;€ am
+18.12.2026 und enthalten die Auszüge im Dezember +528,62&nbsp;€, ist der Anfangsbestand 1.000,00&nbsp;€ am 30.11. Kommt
+der November mit +350,00&nbsp;€ dazu, sind es 650,00&nbsp;€ am 31.10.; der Kontostand bleibt (KS-4).
+
+Salden kommen aus den Auszügen (Anfangs- und Endsaldo), vom Nutzer in der Vorschau (Kontostand-Frage und -Vergleich,
+gespeichert als Endsaldo der neuesten Datei) und als eingegebener bekannter Kontostand. Ein Saldo aus einem Auszug am
+selben Tag oder später ersetzt einen eingegebenen (KS-12); ein eingegebener, der neuer ist als jeder Auszug, bleibt
+(KS-13). Der Anfangsbestand wird vom neuesten Saldo zurückgerechnet, Ausgleiche eingeschlossen.
+
+- **Ausgleich** (KS-5, KS-13, KS-16): Die Auszüge werden nach Beginn durchgegangen; jeder Saldo wird mit dem Stand
+  an seinem Tag verglichen, dem Saldo davor plus den Buchungen aus Auszügen dazwischen. Den Unterschied gleicht ein
+  Ausgleich aus, am letzten Tag eines fehlenden Zeitraums dazwischen. Ohne einen steht er bei einem eingegebenen Saldo
+  am Tag vor der Datei, sonst am letzten Tag ohne Auszug, ohne solche Tage am Tag des Saldos: Dann passt eine Datei
+  nicht zu ihren Buchungen. Beispiel der Spec: Der Januar 2023 endet mit 1.840,00&nbsp;€, der März beginnt mit
+  1.527,60&nbsp;€, also ein Ausgleich über −312,40&nbsp;€ am 28.02.2023. Überschneiden sich Auszüge, zählt jede
+  Buchung einmal, und der Anfangssaldo des späteren wird mit dem Stand an seinem Vortag verglichen.
+- **Fehlender Zeitraum** (KS-14): zwischen zwei Auszügen. Nennen beide den Saldo an der Lücke, fehlen deren Tage,
+  wenn die Salden abweichen; Tage ohne Buchung zwischen zwei CSV mit Saldo fehlen also nicht. Fehlt ein Saldo (meist
+  CSV), lässt sich nichts berechnen (KS-8), und es fehlen die ganzen leeren Monate dazwischen, z.&nbsp;B. „Daten vom
+  01.10.2026 bis 30.11.2026 fehlen“.
 
 ## Buchungen
 
@@ -397,16 +413,15 @@ Label „automatisch berechnet“ (BU-6), keine fertigen Texte; Datum und Betrag
 
 | `grund` | bei | gesetzte Felder |
 |---|---|---|
-| `EINGEGEBENER_KONTOSTAND` | Anfangsbestand: aus dem Kontostand, den der Nutzer eingegeben hat (KS-3) | – |
-| `EINGEGEBENER_KONTOSTAND` | Ausgleich: Unterschied zum eingegebenen Kontostand (KS-13) | `fehltVon`, `fehltBis` |
+| `EINGEGEBENER_KONTOSTAND` | Anfangsbestand: aus dem Kontostand, den der Nutzer eingegeben hat (KS-3); „berechnet aus 1.528,62 € minus 528,62 € Buchungen“ | `saldoDanach` (der eingegebene Kontostand; in der Vorschau `null`, solange er offen ist) |
+| `EINGEGEBENER_KONTOSTAND` | Ausgleich: Unterschied zum eingegebenen Kontostand (KS-13) | `fehltVon`, `fehltBis`, wenn ein Zeitraum fehlt |
 | `AELTESTER_AUSZUG` | Anfangsbestand: aus dem Anfangssaldo des ältesten Auszugs (KS-2) | `datei` |
-| `FEHLENDE_AUSZUEGE` | Ausgleich: Lücke zwischen zwei Auszügen (KS-5) | `fehltVon`, `fehltBis`, `saldoDavor` (Endsaldo davor), `saldoDanach` (Anfangssaldo danach) |
-| `UNVOLLSTAENDIGER_AUSZUG` | Ausgleich: Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16) | `datei` |
+| `FEHLENDE_AUSZUEGE` | Ausgleich: Lücke zwischen zwei Auszügen (KS-5) | `fehltVon`, `fehltBis`, `saldoDavor` (Stand vor der Lücke, meist der Endsaldo davor), `saldoDanach` (Anfangssaldo danach) |
+| `UNVOLLSTAENDIGER_AUSZUG` | Ausgleich: Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16), oder der Anfangssaldo eines Auszugs nicht zum Stand an seinem Vortag, ohne dass Tage fehlen; die SPA warnt, dass nicht alle Buchungen gelesen wurden | `datei` (die Datei, deren Endsaldo abweicht, sonst die davor) |
 
-Nicht gesetzte Felder sind `null`; Beträge in der Währung des Kontos. Ausgleiche berechnet das Backend ab
-[#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323), Dateien gibt es mit dem Import
-([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis dahin kommt nur der Anfangsbestand mit
-`EINGEGEBENER_KONTOSTAND` vor.
+Nicht gesetzte Felder sind `null`; Beträge in der Währung des Kontos. Im Konto gibt es Ausgleiche und Dateien erst mit
+der Übernahme eines Imports ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); bis dahin kommt
+dort nur der Anfangsbestand mit `EINGEGEBENER_KONTOSTAND` vor, in der [Import-Vorschau](#import-vorschau) schon alle.
 
 ### Buchung
 
@@ -526,8 +541,9 @@ für beide Endpunkte.
 
 ## Kontoimport
 
-Kontoauszüge eines Bankkontos hochladen und im Hintergrund lesen (Schritte 1 und 2 von „Kontoauszüge importieren“).
-Vorschau und Übernahme kommen mit [#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323) und
+Kontoauszüge eines Bankkontos hochladen, im Hintergrund lesen und die [Vorschau](#import-vorschau) prüfen
+(„Kontoauszüge importieren“ und „Import prüfen“). Dubletten in der Vorschau kommen mit
+[#324](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/324), die Übernahme mit
 [#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325). Einen Import darf anlegen und ändern, wer das
 Konto bearbeiten darf ([Sichtbarkeit](#sichtbarkeit)); beim sichtbaren Konto eines anderen Mitglieds **403**
 `NUR_FUER_INHABER`, auch beim Abrufen. Unbekannte ID, Import oder Konto eines anderen Haushalts, privates Konto eines
@@ -543,7 +559,7 @@ letzten Änderung, mit ihren Dateien; Abrufen zählt nicht als Änderung.
 |---|---|---|
 | `HOCHLADEN` | Dateien sammeln; auch nach „Zurück“ und nach einer Datei eines anderen Kontos | Datei hochladen und entfernen, lesen, verwerfen |
 | `LESEN` | das Backend liest die Dateien, eine nach der anderen; die SPA fragt den Fortschritt alle 2 Sekunden ab ([ADR 0048](../entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md)) | verwerfen; lesen ändert nichts |
-| `PRUEFEN` | alle Dateien gelesen, die Vorschau ist bereit (#323) | Datei hochladen und entfernen (zurück zu `HOCHLADEN`), verwerfen |
+| `PRUEFEN` | alle Dateien gelesen, die [Vorschau](#import-vorschau) ist bereit | Vorschau abrufen, Entscheidungen speichern, Datei hochladen und entfernen (zurück zu `HOCHLADEN`), verwerfen |
 | `FEHLGESCHLAGEN` | das Lesen ist dreimal an etwas außerhalb der Dateien gescheitert; „Erneut versuchen“ | Datei hochladen und entfernen (zurück zu `HOCHLADEN`), lesen, verwerfen |
 | `UEBERNOMMEN` | die Buchungen sind gespeichert (#325) | nichts |
 
@@ -623,6 +639,99 @@ nach einem Neustart des Backends geht es mit den ungelesenen Dateien weiter.
 
 - **409** `IMPORT_OHNE_DATEIEN`: Noch keine Datei hochgeladen.
 - **409** `IMPORT_NICHT_AENDERBAR`: in `PRUEFEN` (erst eine Datei ändern) oder `UEBERNOMMEN`.
+
+### Import-Vorschau
+
+`GET /api/finanzen/importe/{id}/vorschau` → **200** (Schema `KontoimportVorschauAntwort`): was der Import am Konto
+ändern würde („Import prüfen“). Geändert wird nichts. Das Backend rechnet bei jedem Abruf neu, mit dem Konto, wie es
+gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); die SPA rechnet nichts selbst. Nur in
+`PRUEFEN`, sonst **409** `IMPORT_NICHT_AENDERBAR`. Wie Anfangsbestand, Ausgleich und fehlende Zeiträume entstehen:
+[Kontostand](#kontostand).
+
+```json
+{
+  "id": "8c1d2e3f-4a5b-4c6d-9e7f-0a1b2c3d4e5f",
+  "bankkontoId": "3d0f3f0c-7a51-4d77-9a6c-5b2b9e0d6c11",
+  "buchungsstand": 0,
+  "neueBuchungen": 3,
+  "schonVorhanden": 0,
+  "von": "2026-12-01",
+  "bis": "2026-12-18",
+  "kontostandDanach": "1528.62",
+  "dateienGelesen": 1,
+  "dateienGesamt": 2,
+  "kontostand": {
+    "art": "FRAGE", "datum": "2026-12-18", "berechnet": null, "fehltVon": null, "fehltBis": null,
+    "antwortPflicht": true, "antwort": null, "betrag": "1528.62", "beantwortet": true
+  },
+  "ausgelassen": [
+    { "id": "7a2c…", "name": "Kontoauszug_2026-11.pdf", "grund": "PASSWORT", "fehltVon": null, "fehltBis": null }
+  ],
+  "ergaenzt": [
+    {
+      "herkunft": "ANFANGSBESTAND", "datum": "2026-11-30", "betrag": "1000.00",
+      "berechnung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null,
+                      "saldoDanach": "1528.62", "datei": null },
+      "bisherDatum": null, "bisherBetrag": null
+    }
+  ],
+  "jahre": [
+    { "jahr": 2026, "dateien": 1, "buchungen": 3,
+      "eintraege": [ { "id": "1f6b…", "name": "Umsatzanzeige.csv", "buchungen": 3, "ergebnis": "GELESEN" } ] },
+    { "jahr": null, "dateien": 0, "buchungen": 0,
+      "eintraege": [ { "id": "7a2c…", "name": "Kontoauszug_2026-11.pdf", "buchungen": 0, "ergebnis": "PASSWORT" } ] }
+  ]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `buchungsstand` | der [Buchungsstand](#bankkonto-abrufen) des Kontos, mit dem gerechnet wurde; die Übernahme schickt ihn mit und erkennt daran eine veraltete Vorschau (PR-12, #325) |
+| `neueBuchungen` | gelesene Buchungen, die neu ins Konto kämen, ohne Anfangsbestand und Ausgleich; für den Hauptknopf „1.210 Buchungen importieren“ (PR-6) |
+| `schonVorhanden` | gelesene Buchungen, die schon im Konto stehen. Bis zu den Dubletten (#324) heißt das: Ihr Tag liegt schon in einem Auszug des Kontos oder in einer Datei des Imports, die früher beginnt. So zählt bei überlappenden Dateien jede Buchung einmal |
+| `von`, `bis` | erster und letzter Tag der gelesenen Dateien; die SPA zeigt die Monate („11/2022 – 12/2026“). `null` ohne gelesene Buchung |
+| `kontostandDanach` | Kontostand nach dem Import; `null`, solange die Kontostand-Frage offen ist („Noch offen“), oder ohne Buchungen |
+| `dateienGelesen`, `dateienGesamt` | „48 von 50 Dateien“; gelesen heißt hier: nicht ausgelassen |
+| `kontostand` | die [Frage nach dem Kontostand](#frage-nach-dem-kontostand); `null`, wenn es keine gibt |
+| `ausgelassen` | Dateien, die nicht gelesen wurden (PR-2), in der Reihenfolge des Hochladens; `grund` wie `ergebnis` beim [Abrufen](#import-abrufen). `fehltVon`, `fehltBis`: der Zeitraum, der deshalb fehlt. Den gibt es nur, wenn genau eine Datei ausgelassen ist und genau ein Zeitraum neu fehlt; sonst lässt sich nicht erkennen, welcher zu welcher Datei gehört |
+| `ergaenzt` | „Automatisch ergänzt“: der Anfangsbestand, wenn er neu ist oder sich ändert, danach jeder neue Ausgleich. `herkunft` ist `ANFANGSBESTAND` oder `AUSGLEICH`, `berechnung` wie bei [Berechnete Buchungen](#berechnete-buchungen). `betrag` ist `null`, solange die Kontostand-Frage offen ist. `bisherDatum`, `bisherBetrag`: der bisherige Anfangsbestand („bisher 1.000,00 € am 30.11.2026“, KS-4, KS-12), sonst `null`. Ein Ausgleich mit `UNVOLLSTAENDIGER_AUSZUG` ist die Warnung, dass nicht alle Buchungen einer Datei gelesen wurden (KS-16) |
+| `jahre` | „Gelesene Dateien“, neuestes Jahr zuerst. Je Jahr `dateien` (ohne ausgelassene), `buchungen` und die `eintraege` in der Reihenfolge des Hochladens. Eine gelesene Datei zählt im Jahr ihres letzten Tags, eine ausgelassene im Jahr ihres fehlenden Zeitraums; ohne Tag stehen sie zuletzt unter `"jahr": null` |
+
+#### Frage nach dem Kontostand
+
+`kontostand` (Schema `KontostandfrageAntwort`):
+
+| Feld | Bedeutung |
+|---|---|
+| `art` | `FRAGE`: Keine Datei hat einen Saldo, und es ist keiner bekannt (KS-3). `VERGLEICH`: Ein Saldo ist bekannt, aus einem Auszug oder eingegeben, und die neueste Datei hat keinen und endet danach (KS-13). Ohne neue Buchungen gibt es keine Frage |
+| `datum` | Tag der letzten gelesenen Buchung: „Kontostand am 18.12.2026“ |
+| `berechnet` | nur beim Vergleich: der Kontostand an `datum` laut Auszügen, ohne Buchungen von Hand, die in keinem Auszug stehen („Waren am 18.12.2026 1.528,62 € auf dem Konto?“) |
+| `fehltVon`, `fehltBis` | nur beim Vergleich: ein Zeitraum, der nach dem bekannten Saldo fehlt (KS-14), sonst `null` |
+| `antwortPflicht` | bei der Frage immer; beim Vergleich nur mit fehlendem Zeitraum, dann ist nichts vorausgewählt. Sonst ist „Ja“ voreingestellt |
+| `antwort`, `betrag` | die gespeicherten [Entscheidungen](#entscheidungen-speichern) |
+| `beantwortet` | ob mit einer Antwort gerechnet wird: bei der Frage mit `betrag`, beim Vergleich mit `JA` oder mit `NEIN` und `betrag`. Die Voreinstellung „Ja“ allein zählt nicht als bestätigter Kontostand |
+
+Mit einer Antwort wird der Betrag zum eingegebenen Endsaldo der neuesten Datei: bei `JA` der berechnete, sonst der
+eingegebene. Weicht er vom berechneten ab, steht die Differenz als Ausgleich unter `ergaenzt`; ohne fehlenden Zeitraum
+am Tag vor der ersten Buchung der Datei.
+
+### Entscheidungen speichern
+
+`PUT /api/finanzen/importe/{id}/entscheidungen` (CSRF-Token nötig) → **200** mit der neu berechneten
+[Vorschau](#import-vorschau). Ersetzt alle gespeicherten Eingaben; die SPA schickt bei jeder Änderung alle, verzögert.
+So bleiben sie erhalten, wenn der Nutzer die Seite verlässt. Am Konto ändert sich nichts. Fügt der Nutzer eine Datei
+hinzu oder entfernt eine, sind sie verworfen, die nächste Vorschau beginnt neu.
+
+```json
+{ "kontostandAntwort": "NEIN", "kontostandBetrag": "1500.00" }
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `kontostandAntwort` | beim Vergleich `JA` (der berechnete Betrag stimmt) oder `NEIN` (in der Banking-App steht etwas anderes); `null`: keine Antwort. Bei der Frage ohne Bedeutung |
+| `kontostandBetrag` | bei der Frage der eingegebene Kontostand, beim Vergleich der Betrag aus der Banking-App; der zählt nur mit `NEIN`. Dezimal-String, auch negativ (**400** `Dezimalzahl`, `Digits` mit 17 Vor- und 2 Nachkommastellen, `Nachkommastellen` der Währung) |
+
+**409** `IMPORT_NICHT_AENDERBAR` außer in `PRUEFEN`. Die Auswahl bei Dubletten kommt mit #324 dazu.
 
 ### Import verwerfen
 

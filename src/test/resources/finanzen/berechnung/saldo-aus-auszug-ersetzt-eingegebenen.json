@@ -1,0 +1,23 @@
+{
+  "beschreibung": "Ein Saldo aus einem Auszug am selben Tag oder später ersetzt den eingegebenen Kontostand (KS-12): Der Anfangsbestand kommt aus dem Auszug, die Buchung von Hand zählt weiter",
+  "bekannterKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
+  "auszuege": [
+    { "datei": "Kontoauszug_2026-12.pdf", "von": "2026-12-01", "bis": "2026-12-31", "anfangssaldo": "1300.00", "endsaldo": "1300.00", "endsaldoEingegeben": false }
+  ],
+  "buchungen": [
+    { "datum": "2026-12-18", "betrag": "-42.00", "herkunft": "VON_HAND" }
+  ],
+  "erwartet": {
+    "kontostand": "1258.00",
+    "stand": "2026-12-31",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2026-11-30", "betrag": "1300.00" },
+    "anfangsbestandHerleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2026-12.pdf" },
+    "ersterBuchungstag": "2026-12-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2026-12-01", "bis": "2026-12-31" }
+    ],
+    "ausgleiche": [],
+    "fehlendeZeitraeume": []
+  }
+}

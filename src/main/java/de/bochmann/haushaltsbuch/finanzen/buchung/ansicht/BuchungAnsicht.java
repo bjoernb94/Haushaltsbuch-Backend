@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.buchung.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
 import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostand;
@@ -19,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -75,17 +77,13 @@ class BuchungAnsicht {
 		gespeicherte.forEach(buchung -> buchungen.add(MonatsbuchungAntwort.aus(buchung, werte.abgedeckteZeitraeume(),
 				konto.waehrung(), konto.bearbeitbar())));
 		if (mitAnfangsbestand) {
-			buchungen.add(MonatsbuchungAntwort.anfangsbestand(anfangsbestand, berechnung(bekannt.orElseThrow()),
+			buchungen.add(MonatsbuchungAntwort.anfangsbestand(anfangsbestand,
+					BerechneteBuchungAntwort.aus(Objects.requireNonNull(werte.anfangsbestandHerleitung()),
+							konto.waehrung()),
 					konto.waehrung()));
 		}
 		return new BuchungslisteAntwort(konto.waehrung(), Buchungsliste.monate(buchungen, konto.waehrung()),
 				naechsterMonat);
-	}
-
-	/** Die Datei des ältesten Auszugs kommt mit dem Import (#325). */
-	private static BerechneteBuchungAntwort berechnung(BekannterKontostand bekannt) {
-		return bekannt.isEingegeben() ? BerechneteBuchungAntwort.ausEingegebenemKontostand()
-				: new BerechneteBuchungAntwort(Berechnungsgrund.AELTESTER_AUSZUG, null, null, null, null, null);
 	}
 
 }

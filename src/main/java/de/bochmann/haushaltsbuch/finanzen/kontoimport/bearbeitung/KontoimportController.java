@@ -4,10 +4,12 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.NurFuerInhaberException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportDateiAntwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschauAntwort;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -17,6 +19,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,7 +32,8 @@ import java.net.URI;
 import java.util.UUID;
 
 /**
- * Kontoauszüge zu einem Bankkonto hochladen und lesen lassen (Komponente {@code FINANZUEBERSICHT}; Spec IM, LE).
+ * Kontoauszüge zu einem Bankkonto hochladen, lesen lassen und die Vorschau entscheiden (Komponente
+ * {@code FINANZUEBERSICHT}; Spec IM, LE, PR).
  * Alles nur für Konten, die der Nutzer bearbeiten darf: Ein sichtbares Konto eines anderen Mitglieds ergibt 403
  * {@value NurFuerInhaberException#CODE}, ein Konto oder Import, den er nicht sieht, 404. Abrufen:
  * {@code ansicht.KontoimportAnsichtController}. Ablauf und Zustände:
@@ -91,6 +96,15 @@ class KontoimportController {
 	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_OHNE_DATEIEN)
 	KontoimportAntwort kontoimportLesen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
 		return service.lesen(id, nutzerId);
+	}
+
+	/** Ersetzt alle gespeicherten Eingaben der Vorschau und liefert die neu berechnete. */
+	@PutMapping("/api/finanzen/importe/{id}/entscheidungen")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
+	KontoimportVorschauAntwort kontoimportEntscheidungenSpeichern(@NutzerId UUID nutzerId, @PathVariable UUID id,
+			@Valid @RequestBody KontoimportEntscheidungen entscheidungen) {
+		return service.entscheiden(id, entscheidungen, nutzerId);
 	}
 
 	@ExceptionHandler

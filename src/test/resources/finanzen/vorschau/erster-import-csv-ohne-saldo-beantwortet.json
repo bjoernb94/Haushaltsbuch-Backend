@@ -1,0 +1,54 @@
+{
+  "beschreibung": "Beispiel der Spec: Kontostand 1.528,62 am 18.12.2026 eingegeben, der Anfangsbestand ist 1.528,62 minus 528,62 Buchungen am 30.11.",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": []
+  },
+  "dateien": [
+    {
+      "name": "Umsatzanzeige.csv",
+      "ergebnis": "GELESEN",
+      "von": "2026-12-01",
+      "bis": "2026-12-18",
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": [
+        { "datum": "2026-12-01", "betrag": "2500.00" },
+        { "datum": "2026-12-03", "betrag": "-1200.00" },
+        { "datum": "2026-12-18", "betrag": "-771.38" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": "1528.62" },
+  "erwartet": {
+    "neueBuchungen": 3,
+    "schonVorhanden": 0,
+    "von": "2026-12-01",
+    "bis": "2026-12-18",
+    "kontostandDanach": "1528.62",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": { "art": "FRAGE", "datum": "2026-12-18", "berechnet": null, "fehltVon": null, "fehltBis": null, "antwortPflicht": true, "antwort": null, "betrag": "1528.62", "beantwortet": true },
+    "ausgelassen": [],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2026-11-30",
+        "betrag": "1000.00",
+        "herleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": "1528.62", "datei": null },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 3,
+        "eintraege": [
+          { "datei": 0, "buchungen": 3, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
+
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Die Fälle der {@link Vorschauberechnung} als Dateien unter {@code src/test/resources/finanzen/vorschau}: je Datei das
+ * Konto, die Dateien des Imports und die Entscheidungen rein, die {@link Vorschau} raus. Dazu gehört jeder Fall der
+ * Spec-Tabelle „Welche Bereiche in welchem Fall“ außer den Dubletten (#324). Ein neuer Fall ist eine neue Datei.
+ */
+class VorschauberechnungTests {
+
+	private static final String ORDNER = "finanzen/vorschau";
+
+	private static final JsonMapper JSON = JsonMapper.builder()
+			.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
+			.build();
+
+	/** Inhalt einer Datei; jedes Feld muss dastehen, auch leer, damit kein Fall still etwas weglässt. */
+	record Fall(String beschreibung, Konto konto, List<Vorschaudatei> dateien, Entscheidungen entscheidungen,
+			Vorschau erwartet) {
+	}
+
+	record Konto(@Nullable KontostandAm bekannterKontostand, List<Auszug> auszuege, List<Kontobuchung> buchungen) {
+	}
+
+	record Entscheidungen(@Nullable Kontostandantwort kontostandAntwort, @Nullable BigDecimal kontostandBetrag) {
+	}
+
+	static Stream<Path> faelle() throws IOException, URISyntaxException {
+		Path ordner = Path.of(Objects.requireNonNull(VorschauberechnungTests.class.getClassLoader()
+				.getResource(ORDNER)).toURI());
+		try (Stream<Path> dateien = Files.list(ordner)) {
+			return dateien.filter(datei -> datei.toString().endsWith(".json")).sorted().toList().stream();
+		}
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@MethodSource("faelle")
+	void berechnetWieInDerDatei(Path datei) {
+		Fall fall = JSON.readValue(datei.toFile(), Fall.class);
+
+		Vorschau vorschau = Vorschauberechnung.berechnen(fall.konto().buchungen(), fall.konto().auszuege(),
+				fall.konto().bekannterKontostand(), fall.dateien(), fall.entscheidungen().kontostandAntwort(),
+				fall.entscheidungen().kontostandBetrag());
+
+		assertThat(vorschau).as(fall.beschreibung()).isEqualTo(fall.erwartet());
+	}
+
+	/** Fertig, wenn: Alle Fälle der Spec-Tabelle ohne Dubletten sind Testfälle. */
+	@Test
+	void gibtEsDieFaelleDerSpecTabelle() throws Exception {
+		assertThat(faelle().map(datei -> datei.getFileName().toString()))
+				.contains("spec-monatsauszug-schliesst-an.json", "spec-erster-import-pdf.json",
+						"spec-erster-import-csv-ohne-saldo.json", "spec-weiterer-csv-import-vergleich.json",
+						"spec-weiterer-csv-import-anderer-betrag.json", "spec-aeltere-auszuege.json",
+						"spec-auszug-dazwischen-fehlt.json", "spec-datei-ausgelassen.json");
+	}
+
+}

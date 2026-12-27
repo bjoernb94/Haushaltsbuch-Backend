@@ -1,0 +1,59 @@
+{
+  "beschreibung": "Spec-Tabelle: Ältere Auszüge als bisher (KS-4, Beispiel der Spec). Der Anfangsbestand rückt auf den 31.10., der Kontostand bleibt, keine Frage",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [
+      { "datei": "Umsatzanzeige_12.csv", "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": "1528.62", "endsaldoEingegeben": true }
+    ],
+    "buchungen": [
+      { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },
+      { "datum": "2026-12-03", "betrag": "-1200.00", "herkunft": "IMPORT" },
+      { "datum": "2026-12-18", "betrag": "-771.38", "herkunft": "IMPORT" }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Umsatzanzeige_11.csv",
+      "ergebnis": "GELESEN",
+      "von": "2026-11-01",
+      "bis": "2026-11-28",
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": [
+        { "datum": "2026-11-01", "betrag": "400.00" },
+        { "datum": "2026-11-28", "betrag": "-50.00" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 2,
+    "schonVorhanden": 0,
+    "von": "2026-11-01",
+    "bis": "2026-11-28",
+    "kontostandDanach": "1528.62",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2026-10-31",
+        "betrag": "650.00",
+        "herleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": "1528.62", "datei": null },
+        "bisher": { "datum": "2026-11-30", "betrag": "1000.00" }
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 2,
+        "eintraege": [
+          { "datei": 0, "buchungen": 2, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

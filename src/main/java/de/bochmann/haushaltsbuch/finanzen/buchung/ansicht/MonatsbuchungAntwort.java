@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsrichtung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
