@@ -5,7 +5,9 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.NurFuerInhaberException;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Kontogrundlage;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Einzelauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoimport;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDateiRepository;
@@ -19,10 +21,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /**
  * Die Vorschau eines gelesenen Imports ({@link Vorschauberechnung}) mit den gespeicherten Entscheidungen; ändert nichts
@@ -64,6 +68,27 @@ public class KontoimportVorschau {
 	}
 
 	/**
+	 * Die einzelnen Dubletten einer Datei, für die SPA beim Aufklappen; gerechnet wie die ganze Vorschau.
+	 *
+	 * @throws NichtGefundenException auch für eine Datei eines anderen Imports
+	 * @throws NurFuerInhaberException bei einem sichtbaren eigenen Konto eines anderen Mitglieds
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
+	 */
+	@Transactional(readOnly = true)
+	KontoimportDublettenAntwort dublettenAbrufen(UUID id, UUID dateiId, UUID nutzerId) {
+		Kontoimport kontoimport = repository.findById(id)
+				.orElseThrow(() -> new NichtGefundenException("Import %s not found.".formatted(id)));
+		Kontobezug konto = bankkonten.bearbeitbares(kontoimport.getBankkontoId(), nutzerId);
+		Berechnet berechnet = rechnen(kontoimport, konto);
+		int stelle = IntStream.range(0, berechnet.dateien().size())
+				.filter(index -> berechnet.dateien().get(index).getId().equals(dateiId))
+				.findFirst()
+				.orElseThrow(() -> new NichtGefundenException("File %s not found.".formatted(dateiId)));
+		return KontoimportDublettenAntwort.aus(stelle, berechnet.dateien(), berechnet.vorschau().dubletten(),
+				konto.waehrung());
+	}
+
+	/**
 	 * Für einen Import, dessen Zugriff der Aufrufer geprüft hat, in dessen Transaktion.
 	 *
 	 * @param konto das Konto des Imports
@@ -71,6 +96,15 @@ public class KontoimportVorschau {
 	 */
 	@Transactional(propagation = Propagation.MANDATORY)
 	public KontoimportVorschauAntwort berechnen(Kontoimport kontoimport, Kontobezug konto) {
+		Berechnet berechnet = rechnen(kontoimport, konto);
+		return KontoimportVorschauAntwort.aus(kontoimport, konto, berechnet.dateien(), berechnet.vorschau());
+	}
+
+	/** @param dateien in der Reihenfolge, mit der die Vorschau gerechnet hat */
+	private record Berechnet(List<KontoimportDatei> dateien, Vorschau vorschau) {
+	}
+
+	private Berechnet rechnen(Kontoimport kontoimport, Kontobezug konto) {
 		kontoimport.vorschauPruefen();
 		List<KontoimportDatei> alle = dateien.findByKontoimport(kontoimport.getId());
 		Map<UUID, GelesenerAuszug> auszuege = kontoauszuege.zuDateien(alle.stream()
@@ -83,17 +117,38 @@ public class KontoimportVorschau {
 		Kontogrundlage grundlage = buchungsauswertung.grundlage(konto.id());
 		Vorschau vorschau = Vorschauberechnung.berechnen(grundlage.buchungen(),
 				kontoauszuege.uebernommene(konto.id()), grundlage.bekannterKontostand(), vorschaudateien,
-				kontoimport.getKontostandAntwort(), kontoimport.getKontostandBetrag());
-		return KontoimportVorschauAntwort.aus(kontoimport, konto, alle, vorschau);
+				eingaben(kontoimport, alle));
+		return new Berechnet(alle, vorschau);
+	}
+
+	/** Die gespeicherten Eingaben mit der Stelle der Datei statt ihrer ID. */
+	private static Vorschauberechnung.Eingaben eingaben(Kontoimport kontoimport, List<KontoimportDatei> dateien) {
+		Map<UUID, Dateiauswahl> dateiauswahl = kontoimport.getDateiauswahl();
+		List<Einzelauswahl> einzelauswahl = kontoimport.getEinzelauswahl();
+		List<Vorschauberechnung.Dateieingabe> jeDatei = new ArrayList<>();
+		for (int stelle = 0; stelle < dateien.size(); stelle++) {
+			UUID id = dateien.get(stelle).getId();
+			List<Vorschau.Einzeln> einzeln = einzelauswahl.stream()
+					.filter(auswahl -> auswahl.dateiId().equals(id))
+					.map(auswahl -> new Vorschau.Einzeln(auswahl.position(), auswahl.auswahl()))
+					.toList();
+			if (dateiauswahl.containsKey(id) || !einzeln.isEmpty()) {
+				jeDatei.add(new Vorschauberechnung.Dateieingabe(stelle, dateiauswahl.get(id), einzeln));
+			}
+		}
+		return new Vorschauberechnung.Eingaben(kontoimport.getKontostandAntwort(), kontoimport.getKontostandBetrag(),
+				jeDatei, kontoimport.getNichtGefunden().entrySet().stream()
+				.map(eintrag -> new Vorschauberechnung.NichtGefundenEingabe(eintrag.getKey(), eintrag.getValue()))
+				.toList());
 	}
 
 	/** Eine gelesene Datei hat immer einen Auszug; er wird mit ihr gespeichert ({@code lesen.Lesevorgang}). */
 	private static Vorschaudatei vorschaudatei(KontoimportDatei datei, @Nullable GelesenerAuszug auszug) {
 		Dateiergebnis ergebnis = Objects.requireNonNull(datei.getErgebnis(), "In PRUEFEN every file has a result.");
 		if (!ergebnis.gelesen()) {
-			return Vorschaudatei.ausgelassen(datei.getName(), ergebnis);
+			return Vorschaudatei.ausgelassen(datei.getName(), datei.getFormat(), ergebnis);
 		}
-		return Vorschaudatei.gelesen(datei.getName(), Objects.requireNonNull(auszug,
+		return Vorschaudatei.gelesen(datei.getName(), datei.getFormat(), Objects.requireNonNull(auszug,
 				"A read file has a statement."));
 	}
 

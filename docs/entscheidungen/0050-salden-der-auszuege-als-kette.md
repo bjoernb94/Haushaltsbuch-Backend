@@ -1,7 +1,8 @@
 # 0050 Salden der Auszüge als Kette prüfen
 
 **Status:** angenommen, 2026-12-26 ([#323](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/323)); ergänzt
-[0045](0045-kontostand-aus-bekanntem-kontostand.md) um Auszüge und Ausgleiche
+[0045](0045-kontostand-aus-bekanntem-kontostand.md) um Auszüge und Ausgleiche; die Übergangsregel bei Überschneidung
+ersetzt durch [0051](0051-dubletten-beim-kontoimport.md)
 
 ## Kontext
 

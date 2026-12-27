@@ -3,13 +3,17 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.bearbeitung;
 import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiinhalt;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.DateiinhaltRepository;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Einzelauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoimport;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDateiRepository;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportRepository;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Vorschaueingaben;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportDateiAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschau;
@@ -19,6 +23,7 @@ import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,9 +32,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten, Entscheidungen der Vorschau speichern und
@@ -154,7 +163,8 @@ class KontoimportService {
 
 	/**
 	 * Speichert die Eingaben aus der Vorschau und liefert die neu berechnete; am Konto ändert sich nichts. Was eine
-	 * Eingabe bewirkt, entscheidet die Vorschau ({@code ansicht.Vorschauberechnung}).
+	 * Eingabe bewirkt, entscheidet die Vorschau ({@code ansicht.Vorschauberechnung}). Eingaben zu Dateien, die nicht
+	 * zum Import gehören, zählen nicht; gibt es eine Datei oder Buchung doppelt, gilt die letzte.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
 	 * @throws UngueltigeEingabeException {@code Nachkommastellen} am Betrag, wenn die Währung weniger hat
@@ -171,9 +181,34 @@ class KontoimportService {
 			throw new UngueltigeEingabeException(verstoesse, "Balance for import %s has too many decimals."
 					.formatted(id));
 		}
-		kontoimport.entscheiden(entscheidungen.kontostandAntwort(), betrag, clock.instant());
+		Set<UUID> dateienDesImports = dateien.findByKontoimport(id).stream()
+				.map(KontoimportDatei::getId)
+				.collect(Collectors.toSet());
+		Map<UUID, Dateiauswahl> dateiauswahl = new HashMap<>();
+		List<Einzelauswahl> einzeln = new ArrayList<>();
+		for (KontoimportDateiEntscheidung datei : liste(entscheidungen.dateien())) {
+			if (!dateienDesImports.contains(datei.dateiId())) {
+				continue;
+			}
+			einzeln.removeIf(auswahl -> auswahl.dateiId().equals(datei.dateiId()));
+			dateiauswahl.remove(datei.dateiId());
+			if (datei.auswahl() != null) {
+				dateiauswahl.put(datei.dateiId(), datei.auswahl());
+			}
+			liste(datei.einzeln()).forEach(dublette -> einzeln.add(new Einzelauswahl(datei.dateiId(),
+					dublette.position(), dublette.auswahl())));
+		}
+		Map<UUID, NichtGefundenAuswahl> nichtGefunden = new HashMap<>();
+		liste(entscheidungen.nichtGefunden()).forEach(buchung -> nichtGefunden.put(buchung.buchungId(),
+				buchung.auswahl()));
+		kontoimport.entscheiden(new Vorschaueingaben(entscheidungen.kontostandAntwort(), betrag, dateiauswahl, einzeln,
+				nichtGefunden), clock.instant());
 		repository.flush();
 		return vorschau.berechnen(kontoimport, konto);
+	}
+
+	private static <T> List<T> liste(@Nullable List<T> liste) {
+		return liste == null ? List.of() : liste;
 	}
 
 	/**

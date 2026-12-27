@@ -1,9 +1,8 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
-import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,7 +11,6 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
-import java.math.BigDecimal;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Die Fälle der {@link Vorschauberechnung} als Dateien unter {@code src/test/resources/finanzen/vorschau}: je Datei das
  * Konto, die Dateien des Imports und die Entscheidungen rein, die {@link Vorschau} raus. Dazu gehört jeder Fall der
- * Spec-Tabelle „Welche Bereiche in welchem Fall“ außer den Dubletten (#324). Ein neuer Fall ist eine neue Datei.
+ * Spec-Tabelle „Welche Bereiche in welchem Fall“ und jede Regel der Dubletten ({@link Dublettenabgleich}). Ein neuer
+ * Fall ist eine neue Datei.
  */
 class VorschauberechnungTests {
 
@@ -36,14 +35,12 @@ class VorschauberechnungTests {
 			.build();
 
 	/** Inhalt einer Datei; jedes Feld muss dastehen, auch leer, damit kein Fall still etwas weglässt. */
-	record Fall(String beschreibung, Konto konto, List<Vorschaudatei> dateien, Entscheidungen entscheidungen,
-			Vorschau erwartet) {
+	record Fall(String beschreibung, Konto konto, List<Vorschaudatei> dateien,
+			Vorschauberechnung.Eingaben entscheidungen, Vorschau erwartet) {
 	}
 
-	record Konto(@Nullable KontostandAm bekannterKontostand, List<Auszug> auszuege, List<Kontobuchung> buchungen) {
-	}
-
-	record Entscheidungen(@Nullable Kontostandantwort kontostandAntwort, @Nullable BigDecimal kontostandBetrag) {
+	/** @param buchungen in der Reihenfolge, in der sie angelegt wurden */
+	record Konto(@Nullable KontostandAm bekannterKontostand, List<Auszug> auszuege, List<Bestandsbuchung> buchungen) {
 	}
 
 	static Stream<Path> faelle() throws IOException, URISyntaxException {
@@ -60,20 +57,34 @@ class VorschauberechnungTests {
 		Fall fall = JSON.readValue(datei.toFile(), Fall.class);
 
 		Vorschau vorschau = Vorschauberechnung.berechnen(fall.konto().buchungen(), fall.konto().auszuege(),
-				fall.konto().bekannterKontostand(), fall.dateien(), fall.entscheidungen().kontostandAntwort(),
-				fall.entscheidungen().kontostandBetrag());
+				fall.konto().bekannterKontostand(), fall.dateien(), fall.entscheidungen());
 
 		assertThat(vorschau).as(fall.beschreibung()).isEqualTo(fall.erwartet());
 	}
 
-	/** Fertig, wenn: Alle Fälle der Spec-Tabelle ohne Dubletten sind Testfälle. */
+	/** Fertig, wenn: Alle Fälle der Spec-Tabelle sind Testfälle. */
 	@Test
 	void gibtEsDieFaelleDerSpecTabelle() throws Exception {
 		assertThat(faelle().map(datei -> datei.getFileName().toString()))
 				.contains("spec-monatsauszug-schliesst-an.json", "spec-erster-import-pdf.json",
 						"spec-erster-import-csv-ohne-saldo.json", "spec-weiterer-csv-import-vergleich.json",
 						"spec-weiterer-csv-import-anderer-betrag.json", "spec-aeltere-auszuege.json",
-						"spec-auszug-dazwischen-fehlt.json", "spec-datei-ausgelassen.json");
+						"spec-auszug-dazwischen-fehlt.json", "spec-datei-ausgelassen.json",
+						"spec-buchung-schon-von-hand-erfasst.json");
+	}
+
+	/**
+	 * Fertig, wenn (#324): Jede Regel der Dubletten hat Testfälle als Dateien, auch mehrere passende Buchungen bei
+	 * gleichem Betrag; dieselbe Buchung als CSV und als Umsatzanzeige-PDF ist ein eindeutiger Treffer mit dem Text der
+	 * CSV.
+	 */
+	@Test
+	void gibtEsDieFaelleDerDubletten() throws Exception {
+		assertThat(faelle().map(datei -> datei.getFileName().toString()))
+				.contains("csv-und-umsatzanzeige-pdf.json", "pdf-mit-saldo-vor-csv.json", "schon-importiert.json",
+						"nur-dubletten-zusammenfuehren.json", "nur-dubletten-beide-behalten.json", "nach-anzahl.json",
+						"unsicher-schon-importiert.json", "spec-buchung-schon-von-hand-erfasst.json",
+						"offene-von-hand-frueherer-zeitraum.json", "nicht-gefunden.json");
 	}
 
 }

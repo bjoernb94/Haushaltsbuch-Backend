@@ -136,6 +136,11 @@ erDiagram
         timestamptz geaendert_am
         uuid geaendert_von "NULL"
     }
+    kontoimport_dateiauswahl {
+        uuid kontoimport_id PK, FK
+        uuid kontoimport_datei_id PK, FK
+        varchar(40) auswahl
+    }
     kontoimport_dateiinhalt {
         uuid id PK
         uuid haushalt_id
@@ -146,6 +151,17 @@ erDiagram
         uuid angelegt_von "NULL"
         timestamptz geaendert_am
         uuid geaendert_von "NULL"
+    }
+    kontoimport_einzelauswahl {
+        uuid kontoimport_id PK, FK
+        uuid kontoimport_datei_id PK, FK
+        integer position PK
+        varchar(40) auswahl
+    }
+    kontoimport_nicht_gefunden {
+        uuid kontoimport_id PK, FK
+        uuid buchung_id PK
+        varchar(40) auswahl
     }
     nutzer {
         uuid id PK
@@ -237,6 +253,7 @@ erDiagram
     bankkonto ||--o{ bankkonto_kontostand : "bankkonto_id"
     bankkonto ||--o{ buchung : "bankkonto_id"
     bankkonto ||--o{ kontoimport : "bankkonto_id"
+    buchung ||..o{ kontoimport_nicht_gefunden : "buchung_id"
     haushalt ||..o{ bankkonto : "haushalt_id"
     haushalt ||..o{ bankkonto_kontostand : "haushalt_id"
     haushalt ||..o{ buchung : "haushalt_id"
@@ -250,8 +267,13 @@ erDiagram
     haushalt |o..o{ vertrag_kategorie : "haushalt_id"
     kontoauszug ||--o{ kontoauszug_zeile : "kontoauszug_id"
     kontoimport ||--o{ kontoimport_datei : "kontoimport_id"
+    kontoimport ||--o{ kontoimport_dateiauswahl : "kontoimport_id"
+    kontoimport ||--o{ kontoimport_einzelauswahl : "kontoimport_id"
+    kontoimport ||--o{ kontoimport_nicht_gefunden : "kontoimport_id"
     kontoimport_datei ||--o{ kontoauszug : "kontoimport_datei_id"
+    kontoimport_datei ||--o{ kontoimport_dateiauswahl : "kontoimport_datei_id"
     kontoimport_datei ||--o{ kontoimport_dateiinhalt : "kontoimport_datei_id"
+    kontoimport_datei ||--o{ kontoimport_einzelauswahl : "kontoimport_datei_id"
     nutzer ||..o| haushalt_mitglied : "nutzer_id"
     nutzer ||--o| nutzer_datenexport : "nutzer_id"
     spring_session ||--o{ spring_session_attributes : "session_primary_id"
@@ -266,7 +288,7 @@ erDiagram
 | Modul | Tabellen |
 |-------|----------|
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
-| `finanzen` | `bankkonto`, `bankkonto_kontostand`, `buchung`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiinhalt` |
+| `finanzen` | `bankkonto`, `bankkonto_kontostand`, `buchung`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiauswahl`, `kontoimport_dateiinhalt`, `kontoimport_einzelauswahl`, `kontoimport_nicht_gefunden` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `nutzer` | `nutzer`, `nutzer_datenexport` |
 | `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
@@ -305,6 +327,7 @@ jede neue und geänderte Zeile schon.
 | `kontoimport_datei` | `kontoimport_datei_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kontoimport_datei` | `kontoimport_datei_pruefsumme_hex` | `CHECK (((pruefsumme)::text ~ '^[0-9a-f]{64}$'::text))` |
 | `kontoimport_dateiinhalt` | `kontoimport_dateiinhalt_einer_je_datei` | `UNIQUE (haushalt_id, kontoimport_datei_id)` |
+| `kontoimport_einzelauswahl` | `kontoimport_einzelauswahl_position_nicht_negativ` | `CHECK (("position" >= 0))` |
 | `vertrag` | `vertrag_anbieter_nicht_leer` | `CHECK ((btrim((anbieter)::text) <> ''::text)) NOT VALID` |
 | `vertrag` | `vertrag_anteil_prozent_bereich` | `CHECK (((anteil_prozent > (0)::numeric) AND (anteil_prozent <= (100)::numeric))) NOT VALID` |
 | `vertrag` | `vertrag_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text)) NOT VALID` |

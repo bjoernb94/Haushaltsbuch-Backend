@@ -1,0 +1,100 @@
+{
+  "beschreibung": "Kontoauszug als PDF mit Saldo und CSV ohne Saldo desselben Monats: Das PDF ist das Original, auch wenn die CSV zuerst hochgeladen ist; die CSV besteht nur aus Dubletten und ist ausgelassen",
+  "konto": { "bekannterKontostand": null, "auszuege": [], "buchungen": [] },
+  "dateien": [
+    {
+      "name": "Umsatzanzeige.csv",
+      "format": "CSV",
+      "ergebnis": "GELESEN",
+      "von": null,
+      "bis": null,
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": [
+        { "datum": "2026-11-05", "betrag": "-50.00", "name": "VISA REWE MARKT", "verwendungszweck": "Kartenzahlung" },
+        { "datum": "2026-11-28", "betrag": "-100.00", "name": "Stadtwerke", "verwendungszweck": "Abschlag November" }
+      ]
+    },
+    {
+      "name": "Kontoauszug_2026-11.pdf",
+      "format": "PDF",
+      "ergebnis": "GELESEN",
+      "von": "2026-11-01",
+      "bis": "2026-11-30",
+      "anfangssaldo": "2000.00",
+      "endsaldo": "1850.00",
+      "zeilen": [
+        { "datum": "2026-11-05", "betrag": "-50.00", "name": "VISA REWE MARKT", "verwendungszweck": "Kartenzahlung" },
+        { "datum": "2026-11-28", "betrag": "-100.00", "name": "Stadtwerke", "verwendungszweck": "Abschlag November" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
+  "erwartet": {
+    "neueBuchungen": 2,
+    "schonVorhanden": 2,
+    "von": "2026-11-01",
+    "bis": "2026-11-30",
+    "kontostandDanach": "1850.00",
+    "stand": "2026-11-30",
+    "kontostandLautAuszug": "1850.00",
+    "dateienGelesen": 2,
+    "dateienGesamt": 2,
+    "kontostand": null,
+    "ausgelassen": [],
+    "dubletten": [
+      {
+        "datei": 0,
+        "buchungen": 2,
+        "dubletten": 2,
+        "auswahl": "AUSLASSEN",
+        "nurDubletten": true,
+        "einzelnGewaehlt": false,
+        "einzeln": [],
+        "eintraege": [
+          {
+            "position": 0,
+            "datum": "2026-11-05",
+            "betrag": "-50.00",
+            "name": "VISA REWE MARKT",
+            "verwendungszweck": "Kartenzahlung",
+            "treffer": "EINDEUTIG",
+            "auswahl": "ZUSAMMENFUEHREN",
+            "gegenstueck": { "buchung": null, "herkunft": null, "datei": 1, "position": 0, "datum": "2026-11-05", "name": null, "nameLautBank": "VISA REWE MARKT", "verwendungszweck": "Kartenzahlung" }
+          },
+          {
+            "position": 1,
+            "datum": "2026-11-28",
+            "betrag": "-100.00",
+            "name": "Stadtwerke",
+            "verwendungszweck": "Abschlag November",
+            "treffer": "EINDEUTIG",
+            "auswahl": "ZUSAMMENFUEHREN",
+            "gegenstueck": { "buchung": null, "herkunft": null, "datei": 1, "position": 1, "datum": "2026-11-28", "name": null, "nameLautBank": "Stadtwerke", "verwendungszweck": "Abschlag November" }
+          }
+        ]
+      }
+    ],
+    "nichtGefunden": [],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2026-10-31",
+        "betrag": "2000.00",
+        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2026-11.pdf" },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 2,
+        "buchungen": 4,
+        "eintraege": [
+          { "datei": 0, "buchungen": 2, "ergebnis": "GELESEN" },
+          { "datei": 1, "buchungen": 2, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

@@ -6,36 +6,41 @@
       { "datei": "Umsatzanzeige_11.csv", "von": "2026-11-02", "bis": "2026-11-28", "anfangssaldo": null, "endsaldo": "1000.00", "endsaldoEingegeben": true }
     ],
     "buchungen": [
-      { "datum": "2026-11-02", "betrag": "400.00", "herkunft": "IMPORT" },
-      { "datum": "2026-11-28", "betrag": "-50.00", "herkunft": "IMPORT" }
+      { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-11-02", "betrag": "400.00", "herkunft": "IMPORT", "name": null, "nameLautBank": "Bank 1", "verwendungszweck": null },
+      { "id": "00000000-0000-0000-0000-000000000002", "datum": "2026-11-28", "betrag": "-50.00", "herkunft": "IMPORT", "name": null, "nameLautBank": "Bank 2", "verwendungszweck": null }
     ]
   },
   "dateien": [
     {
       "name": "Umsatzanzeige_12.csv",
+      "format": "CSV",
       "ergebnis": "GELESEN",
       "von": "2026-12-01",
       "bis": "2026-12-18",
       "anfangssaldo": null,
       "endsaldo": null,
       "zeilen": [
-        { "datum": "2026-12-01", "betrag": "2500.00" },
-        { "datum": "2026-12-03", "betrag": "-1200.00" },
-        { "datum": "2026-12-18", "betrag": "-771.38" }
+        { "datum": "2026-12-01", "betrag": "2500.00", "name": null, "verwendungszweck": null },
+        { "datum": "2026-12-03", "betrag": "-1200.00", "name": null, "verwendungszweck": null },
+        { "datum": "2026-12-18", "betrag": "-771.38", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": "NEIN", "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": "NEIN", "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 3,
     "schonVorhanden": 0,
     "von": "2026-12-01",
     "bis": "2026-12-18",
     "kontostandDanach": "1528.62",
+    "stand": "2026-12-18",
+    "kontostandLautAuszug": "1528.62",
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": { "art": "VERGLEICH", "datum": "2026-12-18", "berechnet": "1528.62", "fehltVon": null, "fehltBis": null, "antwortPflicht": false, "antwort": "NEIN", "betrag": null, "beantwortet": false },
     "ausgelassen": [],
+    "dubletten": [],
+    "nichtGefunden": [],
     "ergaenzt": [],
     "jahre": [
       {

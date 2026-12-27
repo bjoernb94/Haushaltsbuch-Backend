@@ -1,56 +1,50 @@
 {
   "beschreibung": "Spec-Tabelle: Datei wird ausgelassen, dadurch fehlt der Februar. Die ausgelassene Datei nennt ihn, der Ausgleich schließt die Lücke",
-  "konto": {
-    "bekannterKontostand": null,
-    "auszuege": [],
-    "buchungen": []
-  },
+  "konto": { "bekannterKontostand": null, "auszuege": [], "buchungen": [] },
   "dateien": [
     {
       "name": "Kontoauszug_2023-01.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2023-01-01",
       "bis": "2023-01-31",
       "anfangssaldo": "1500.00",
       "endsaldo": "1840.00",
       "zeilen": [
-        { "datum": "2023-01-15", "betrag": "340.00" }
+        { "datum": "2023-01-15", "betrag": "340.00", "name": null, "verwendungszweck": null }
       ]
     },
-    {
-      "name": "Kontoauszug_2023-02.pdf",
-      "ergebnis": "NICHT_LESBAR",
-      "von": null,
-      "bis": null,
-      "anfangssaldo": null,
-      "endsaldo": null,
-      "zeilen": []
-    },
+    { "name": "Kontoauszug_2023-02.pdf", "format": "PDF", "ergebnis": "NICHT_LESBAR", "von": null, "bis": null, "anfangssaldo": null, "endsaldo": null, "zeilen": [] },
     {
       "name": "Kontoauszug_2023-03.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2023-03-01",
       "bis": "2023-03-31",
       "anfangssaldo": "1527.60",
       "endsaldo": "1515.20",
       "zeilen": [
-        { "datum": "2023-03-15", "betrag": "-12.40" }
+        { "datum": "2023-03-15", "betrag": "-12.40", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 2,
     "schonVorhanden": 0,
     "von": "2023-01-01",
     "bis": "2023-03-31",
     "kontostandDanach": "1515.20",
+    "stand": "2023-03-31",
+    "kontostandLautAuszug": "1515.20",
     "dateienGelesen": 2,
     "dateienGesamt": 3,
     "kontostand": null,
     "ausgelassen": [
       { "datei": 1, "grund": "NICHT_LESBAR", "fehltVon": "2023-02-01", "fehltBis": "2023-02-28" }
     ],
+    "dubletten": [],
+    "nichtGefunden": [],
     "ergaenzt": [
       {
         "art": "ANFANGSBESTAND",

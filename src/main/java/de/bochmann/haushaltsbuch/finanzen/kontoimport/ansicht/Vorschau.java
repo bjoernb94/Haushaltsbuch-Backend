@@ -3,17 +3,22 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Herleitung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dublettenauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Was die {@link Vorschauberechnung} ergibt, ohne IDs und ungerundet; daraus wird {@link KontoimportVorschauAntwort}.
- * Dateien stehen als Stelle in der Liste der Dateien, wie sie hochgeladen wurden. Bedeutung der Felder:
+ * Dateien stehen als Stelle in der Liste der Dateien, wie sie hochgeladen wurden, gespeicherte Buchungen mit ihrer
+ * ID. Bedeutung der Felder:
  * {@code docs/api/finanzen.md}, Abschnitt „Import-Vorschau“.
  */
 record Vorschau(
@@ -22,15 +27,21 @@ record Vorschau(
 		@Nullable LocalDate von,
 		@Nullable LocalDate bis,
 		@Nullable BigDecimal kontostandDanach,
+		@Nullable LocalDate stand,
+		@Nullable BigDecimal kontostandLautAuszug,
 		int dateienGelesen,
 		int dateienGesamt,
 		@Nullable Kontostandfrage kontostand,
 		List<Ausgelassen> ausgelassen,
+		List<Dateidubletten> dubletten,
+		List<NichtGefunden> nichtGefunden,
 		List<Ergaenzt> ergaenzt,
 		List<Jahr> jahre) {
 
 	Vorschau {
 		ausgelassen = List.copyOf(ausgelassen);
+		dubletten = List.copyOf(dubletten);
+		nichtGefunden = List.copyOf(nichtGefunden);
 		ergaenzt = List.copyOf(ergaenzt);
 		jahre = List.copyOf(jahre);
 	}
@@ -48,6 +59,43 @@ record Vorschau(
 	}
 
 	record Ausgelassen(int datei, Dateiergebnis grund, @Nullable LocalDate fehltVon, @Nullable LocalDate fehltBis) {
+	}
+
+	/**
+	 * Die Dubletten einer Datei.
+	 *
+	 * @param einzeln die gespeicherte Auswahl einzelner Dubletten, nach Stelle
+	 * @param eintraege alle Dubletten der Datei, nach Stelle
+	 */
+	record Dateidubletten(int datei, int buchungen, int dubletten, Dateiauswahl auswahl, boolean nurDubletten,
+			boolean einzelnGewaehlt, List<Einzeln> einzeln, List<Dublette> eintraege) {
+
+		Dateidubletten {
+			einzeln = List.copyOf(einzeln);
+			eintraege = List.copyOf(eintraege);
+		}
+
+	}
+
+	record Einzeln(int position, Dublettenauswahl auswahl) {
+	}
+
+	/** @param name der Name laut Bank */
+	record Dublette(int position, LocalDate datum, BigDecimal betrag, @Nullable String name,
+			@Nullable String verwendungszweck, Treffer treffer, Dublettenauswahl auswahl, Gegenstueck gegenstueck) {
+	}
+
+	/**
+	 * Eine gespeicherte Buchung ({@code buchung} und {@code herkunft}) oder eine Zeile einer anderen Datei
+	 * ({@code datei} und {@code position}).
+	 */
+	record Gegenstueck(@Nullable UUID buchung, @Nullable Buchungsherkunft herkunft, @Nullable Integer datei,
+			@Nullable Integer position, LocalDate datum, @Nullable String name, @Nullable String nameLautBank,
+			@Nullable String verwendungszweck) {
+	}
+
+	record NichtGefunden(UUID buchung, LocalDate datum, BigDecimal betrag, @Nullable String name,
+			@Nullable String verwendungszweck, NichtGefundenAuswahl auswahl) {
 	}
 
 	/** Ein Anfangsbestand oder Ausgleich, der neu ist oder sich ändert. */

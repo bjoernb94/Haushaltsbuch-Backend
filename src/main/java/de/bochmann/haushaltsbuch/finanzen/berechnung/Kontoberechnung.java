@@ -26,7 +26,8 @@ import java.util.stream.Stream;
  *   Unterschied gleicht ein Ausgleich aus. Er steht am letzten Tag eines fehlenden Zeitraums dazwischen. Ohne einen
  *   steht er bei einem eingegebenen Saldo am Tag vor der Datei, sonst an der letzten Lücke zwischen den Auszügen. Ohne
  *   Lücke passt eine Datei nicht zu ihren Buchungen: am Tag des Saldos, mit der Datei, deren Endsaldo abweicht, oder der
- *   davor. Überschneiden sich Auszüge, wird der Anfangssaldo des späteren mit dem Stand an seinem Vortag verglichen.</li>
+ *   davor. Überschneiden sich Auszüge, wird der Anfangssaldo des späteren mit dem Stand an seinem Vortag verglichen;
+ *   schon gesetzte Ausgleiche zählen dabei mit, damit derselbe Unterschied nicht zweimal ausgeglichen wird.</li>
  *   <li><b>Fehlende Zeiträume</b> (KS-14) zwischen zwei Auszügen: Nennen beide den Saldo an der Lücke, fehlen deren
  *   Tage, wenn die Salden abweichen. Sonst lässt sich das nicht berechnen (KS-8), und es fehlen die ganzen leeren
  *   Monate dazwischen.</li>
@@ -204,8 +205,8 @@ public final class Kontoberechnung {
 			}
 			boolean vorwaerts = !tag.isBefore(davor.tag());
 			BigDecimal erwartet = vorwaerts
-					? davor.betrag().add(summe(zwischen(davor.tag(), tag)))
-					: davor.betrag().subtract(summe(zwischen(tag, davor.tag())));
+					? davor.betrag().add(veraenderung(davor.tag(), tag))
+					: davor.betrag().subtract(veraenderung(tag, davor.tag()));
 			BigDecimal unterschied = betrag.subtract(erwartet);
 			if (unterschied.signum() != 0) {
 				ausgleiche.add(tag.isAfter(davor.tag())
@@ -216,10 +217,20 @@ public final class Kontoberechnung {
 					: new Stand(davor.tag(), davor.betrag().add(unterschied), davor.auszug(), davor.eingegeben());
 		}
 
-		private Stream<Kontobuchung> zwischen(LocalDate nach, LocalDate bis) {
-			return imAuszug.stream()
+		/**
+		 * Was sich nach {@code nach} bis einschließlich {@code bis} ändert: die Buchungen aus Auszügen und die schon
+		 * gesetzten Ausgleiche. Ohne die Ausgleiche fände das Rückwärtsrechnen bei überlappenden Auszügen denselben
+		 * Unterschied noch einmal, mit umgekehrtem Vorzeichen.
+		 */
+		private BigDecimal veraenderung(LocalDate nach, LocalDate bis) {
+			return summe(imAuszug.stream()
 					.filter(buchung -> buchung.datum().isAfter(nach))
-					.filter(buchung -> !buchung.datum().isAfter(bis));
+					.filter(buchung -> !buchung.datum().isAfter(bis)))
+					.add(ausgleiche.stream()
+							.filter(ausgleich -> ausgleich.datum().isAfter(nach))
+							.filter(ausgleich -> !ausgleich.datum().isAfter(bis))
+							.map(Ausgleich::betrag)
+							.reduce(Geld.NULL, BigDecimal::add));
 		}
 
 		/** Ein Ausgleich zwischen {@code davor} und einem späteren Saldo. */

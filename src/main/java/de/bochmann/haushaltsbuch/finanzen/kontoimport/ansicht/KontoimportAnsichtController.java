@@ -51,6 +51,15 @@ class KontoimportAnsichtController {
 		return vorschau.abrufen(id, nutzerId);
 	}
 
+	/** Die einzelnen Dubletten einer Datei; die SPA lädt sie erst beim Aufklappen. */
+	@GetMapping("/api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
+	KontoimportDublettenAntwort kontoimportDublettenAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id,
+			@PathVariable UUID dateiId) {
+		return vorschau.dublettenAbrufen(id, dateiId, nutzerId);
+	}
+
 	@ExceptionHandler
 	ProblemDetail kontoimport(KontoimportException e) {
 		return Probleme.problem(e.getStatus(), e.getCode(), e.getMessage());

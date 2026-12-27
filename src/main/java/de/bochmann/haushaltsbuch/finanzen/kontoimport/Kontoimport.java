@@ -3,17 +3,27 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.MapKeyColumn;
 import jakarta.persistence.Table;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -62,6 +72,24 @@ public class Kontoimport extends FachEntity {
 	@Column(name = "kontostand_betrag", precision = 19, scale = Geld.NACHKOMMASTELLEN)
 	private BigDecimal kontostandBetrag;
 
+	@ElementCollection
+	@CollectionTable(name = "kontoimport_dateiauswahl", joinColumns = @JoinColumn(name = "kontoimport_id"))
+	@MapKeyColumn(name = "kontoimport_datei_id")
+	@Enumerated(EnumType.STRING)
+	@Column(name = "auswahl", nullable = false, length = 40)
+	private Map<UUID, Dateiauswahl> dateiauswahl = new HashMap<>();
+
+	@ElementCollection
+	@CollectionTable(name = "kontoimport_einzelauswahl", joinColumns = @JoinColumn(name = "kontoimport_id"))
+	private Set<Einzelauswahl> einzelauswahl = new HashSet<>();
+
+	@ElementCollection
+	@CollectionTable(name = "kontoimport_nicht_gefunden", joinColumns = @JoinColumn(name = "kontoimport_id"))
+	@MapKeyColumn(name = "buchung_id")
+	@Enumerated(EnumType.STRING)
+	@Column(name = "auswahl", nullable = false, length = 40)
+	private Map<UUID, NichtGefundenAuswahl> nichtGefunden = new HashMap<>();
+
 	protected Kontoimport() {
 	}
 
@@ -73,8 +101,9 @@ public class Kontoimport extends FachEntity {
 
 	/**
 	 * Vor dem Hinzufügen oder Entfernen einer Datei: Nach dem Lesen oder einem Fehler geht es zurück zu
-	 * {@code HOCHLADEN}; die Datei des anderen Kontos lässt sich so entfernen und Neues ergänzen. Die Entscheidungen
-	 * aus der Vorschau gehen verloren, die nächste beginnt neu.
+	 * {@code HOCHLADEN}; die Datei des anderen Kontos lässt sich so entfernen und Neues ergänzen. Die Antwort zum
+	 * Kontostand geht verloren, weil Tag und Betrag der Frage von den Dateien abhängen; die Auswahl bei Dubletten und
+	 * nicht gefundenen Buchungen bleibt für die Dateien und Buchungen, die es noch gibt.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR}, solange gelesen wird und nach der Übernahme
 	 */
@@ -90,16 +119,24 @@ public class Kontoimport extends FachEntity {
 
 	/**
 	 * Speichert die Eingaben aus der Vorschau, damit sie beim Verlassen der Seite erhalten bleiben; ersetzt die
-	 * bisherigen. Ob und wie sie zählen, entscheidet die Vorschau.
+	 * bisherigen. Ob und wie sie zählen, entscheidet die Vorschau. Gibt es eine einzelne Dublette doppelt, gilt die
+	 * letzte.
 	 *
-	 * @param antwort auf den Kontostand-Vergleich (KS-13)
-	 * @param betrag eingegebener Kontostand: für die Kontostand-Frage (KS-3) oder nach {@code NEIN}
+	 * @param eingaben nur zu Dateien dieses Imports; das prüft der Aufrufer
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
 	 */
-	public void entscheiden(@Nullable Kontostandantwort antwort, @Nullable BigDecimal betrag, Instant jetzt) {
+	public void entscheiden(Vorschaueingaben eingaben, Instant jetzt) {
 		vorschauPruefen();
-		kontostandAntwort = antwort;
-		kontostandBetrag = betrag == null ? null : Geld.normiert(betrag);
+		kontostandAntwort = eingaben.kontostandAntwort();
+		kontostandBetrag = eingaben.kontostandBetrag() == null ? null : Geld.normiert(eingaben.kontostandBetrag());
+		dateiauswahl.clear();
+		dateiauswahl.putAll(eingaben.dateien());
+		Map<String, Einzelauswahl> jeStelle = new LinkedHashMap<>();
+		eingaben.einzeln().forEach(auswahl -> jeStelle.put(auswahl.dateiId() + "/" + auswahl.position(), auswahl));
+		einzelauswahl.clear();
+		einzelauswahl.addAll(jeStelle.values());
+		nichtGefunden.clear();
+		nichtGefunden.putAll(eingaben.nichtGefunden());
 		letzteAenderungAm = jetzt;
 	}
 
@@ -201,6 +238,23 @@ public class Kontoimport extends FachEntity {
 
 	public @Nullable BigDecimal getKontostandBetrag() {
 		return kontostandBetrag;
+	}
+
+	/** Je Datei die Auswahl für alle ihre Dubletten. */
+	public Map<UUID, Dateiauswahl> getDateiauswahl() {
+		return Map.copyOf(dateiauswahl);
+	}
+
+	/** Nach Datei und Stelle sortiert. */
+	public List<Einzelauswahl> getEinzelauswahl() {
+		return einzelauswahl.stream()
+				.sorted(Comparator.comparing(Einzelauswahl::dateiId).thenComparingInt(Einzelauswahl::position))
+				.toList();
+	}
+
+	/** Je Buchung von Hand, die in den Auszügen fehlt, die Auswahl. */
+	public Map<UUID, NichtGefundenAuswahl> getNichtGefunden() {
+		return Map.copyOf(nichtGefunden);
 	}
 
 }

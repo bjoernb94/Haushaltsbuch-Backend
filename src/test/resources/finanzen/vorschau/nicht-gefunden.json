@@ -1,0 +1,105 @@
+{
+  "beschreibung": "Buchungen von Hand, die in den Auszügen fehlen (PR-10): Behalten ist voreingestellt, Löschen rechnet sofort mit. Wer eine unsichere Dublette mit „Beide behalten“ entscheidet, findet die Buchung von Hand hier wieder",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": [
+      { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-12-05", "betrag": "-42.00", "herkunft": "VON_HAND", "name": "Konzertkarten", "nameLautBank": null, "verwendungszweck": null },
+      { "id": "00000000-0000-0000-0000-000000000002", "datum": "2026-12-08", "betrag": "-15.00", "herkunft": "VON_HAND", "name": "Kino", "nameLautBank": null, "verwendungszweck": "mit Anna" },
+      { "id": "00000000-0000-0000-0000-000000000003", "datum": "2026-12-01", "betrag": "-7.50", "herkunft": "VON_HAND", "name": "Kaffee", "nameLautBank": null, "verwendungszweck": null }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2026-12.pdf",
+      "format": "PDF",
+      "ergebnis": "GELESEN",
+      "von": "2026-12-01",
+      "bis": "2026-12-31",
+      "anfangssaldo": "1000.00",
+      "endsaldo": "958.00",
+      "zeilen": [
+        { "datum": "2026-12-04", "betrag": "-42.00", "name": "EVENTIM", "verwendungszweck": "Tickets" }
+      ]
+    }
+  ],
+  "entscheidungen": {
+    "kontostandAntwort": null,
+    "kontostandBetrag": null,
+    "dateien": [
+      {
+        "datei": 0,
+        "auswahl": null,
+        "einzeln": [
+          { "position": 0, "auswahl": "BEIDE_BEHALTEN" }
+        ]
+      }
+    ],
+    "nichtGefunden": [
+      { "buchung": "00000000-0000-0000-0000-000000000002", "auswahl": "LOESCHEN" },
+      { "buchung": "00000000-0000-0000-0000-000000000009", "auswahl": "LOESCHEN" }
+    ]
+  },
+  "erwartet": {
+    "neueBuchungen": 1,
+    "schonVorhanden": 0,
+    "von": "2026-12-01",
+    "bis": "2026-12-31",
+    "kontostandDanach": "908.50",
+    "stand": "2026-12-31",
+    "kontostandLautAuszug": "958.00",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "dubletten": [
+      {
+        "datei": 0,
+        "buchungen": 1,
+        "dubletten": 1,
+        "auswahl": "ZUSAMMENFUEHREN",
+        "nurDubletten": false,
+        "einzelnGewaehlt": true,
+        "einzeln": [
+          { "position": 0, "auswahl": "BEIDE_BEHALTEN" }
+        ],
+        "eintraege": [
+          {
+            "position": 0,
+            "datum": "2026-12-04",
+            "betrag": "-42.00",
+            "name": "EVENTIM",
+            "verwendungszweck": "Tickets",
+            "treffer": "UNSICHER_VON_HAND",
+            "auswahl": "BEIDE_BEHALTEN",
+            "gegenstueck": { "buchung": "00000000-0000-0000-0000-000000000001", "herkunft": "VON_HAND", "datei": null, "position": null, "datum": "2026-12-05", "name": "Konzertkarten", "nameLautBank": null, "verwendungszweck": null }
+          }
+        ]
+      }
+    ],
+    "nichtGefunden": [
+      { "buchung": "00000000-0000-0000-0000-000000000003", "datum": "2026-12-01", "betrag": "-7.50", "name": "Kaffee", "verwendungszweck": null, "auswahl": "BEHALTEN" },
+      { "buchung": "00000000-0000-0000-0000-000000000001", "datum": "2026-12-05", "betrag": "-42.00", "name": "Konzertkarten", "verwendungszweck": null, "auswahl": "BEHALTEN" },
+      { "buchung": "00000000-0000-0000-0000-000000000002", "datum": "2026-12-08", "betrag": "-15.00", "name": "Kino", "verwendungszweck": "mit Anna", "auswahl": "LOESCHEN" }
+    ],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2026-11-30",
+        "betrag": "1000.00",
+        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2026-12.pdf" },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 1,
+        "eintraege": [
+          { "datei": 0, "buchungen": 1, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

@@ -66,14 +66,13 @@ public class Buchungsauswertung implements Buchungsabfrage {
 	}
 
 	/**
-	 * Buchungen und bekannter Kontostand eines Kontos für die Import-Vorschau, die selbst mit den Auszügen rechnet.
+	 * Buchungen mit Texten und bekannter Kontostand eines Kontos für die Import-Vorschau, die selbst mit den Auszügen
+	 * rechnet und die Dubletten sucht.
 	 *
 	 * @param bankkontoId ein Konto des aktuellen Haushalts, das der Nutzer bearbeiten darf; geprüft hat der Aufrufer
 	 */
 	public Kontogrundlage grundlage(UUID bankkontoId) {
-		return new Kontogrundlage(buchungen.findZeilen(List.of(bankkontoId)).stream()
-				.map(Buchungszeile::kontobuchung)
-				.toList(),
+		return new Kontogrundlage(buchungen.findBestand(bankkontoId),
 				kontostaende.findByBankkontoId(bankkontoId).map(BekannterKontostand::stand).orElse(null));
 	}
 

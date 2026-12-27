@@ -6,33 +6,38 @@
       { "datei": "Kontoauszug_2023-01.pdf", "von": "2023-01-01", "bis": "2023-01-31", "anfangssaldo": "1500.00", "endsaldo": "1840.00", "endsaldoEingegeben": false }
     ],
     "buchungen": [
-      { "datum": "2023-01-15", "betrag": "340.00", "herkunft": "IMPORT" }
+      { "id": "00000000-0000-0000-0000-000000000001", "datum": "2023-01-15", "betrag": "340.00", "herkunft": "IMPORT", "name": null, "nameLautBank": "Bank 1", "verwendungszweck": null }
     ]
   },
   "dateien": [
     {
       "name": "Kontoauszug_2023-03.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2023-03-01",
       "bis": "2023-03-31",
       "anfangssaldo": "1527.60",
       "endsaldo": "1515.20",
       "zeilen": [
-        { "datum": "2023-03-15", "betrag": "-12.40" }
+        { "datum": "2023-03-15", "betrag": "-12.40", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 1,
     "schonVorhanden": 0,
     "von": "2023-03-01",
     "bis": "2023-03-31",
     "kontostandDanach": "1515.20",
+    "stand": "2023-03-31",
+    "kontostandLautAuszug": "1515.20",
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": null,
     "ausgelassen": [],
+    "dubletten": [],
+    "nichtGefunden": [],
     "ergaenzt": [
       {
         "art": "AUSGLEICH",
