@@ -9,6 +9,7 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Auszugsbuchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dublettenauswahl;
@@ -98,13 +99,23 @@ final class Vorschauberechnung {
 	record NichtGefundenEingabe(UUID buchung, NichtGefundenAuswahl auswahl) {
 	}
 
+	/** Die Vorschau und was die Übernahme danach speichert. */
+	record Berechnung(Vorschau vorschau, Uebernahmeplan plan) {
+	}
+
 	/**
 	 * @param buchungen alle gespeicherten Buchungen des Kontos, in der Reihenfolge, in der sie angelegt wurden
-	 * @param auszuege die Auszüge des Kontos aus übernommenen Importen
-	 * @param bekannterKontostand der gespeicherte, wenn es einen gibt
+	 * @param auszuege die Auszüge des Kontos aus übernommenen Importen mit ihren Salden
+	 * @param bekannterKontostand der Kontostand vor der ersten Buchung (BE-6), wenn es ihn gibt
 	 * @param dateien alle Dateien des Imports in der Reihenfolge des Hochladens
 	 */
 	static Vorschau berechnen(List<Bestandsbuchung> buchungen, List<Auszug> auszuege,
+			@Nullable KontostandAm bekannterKontostand, List<Vorschaudatei> dateien, Eingaben eingaben) {
+		return mitPlan(buchungen, auszuege, bekannterKontostand, dateien, eingaben).vorschau();
+	}
+
+	/** Wie {@link #berechnen}, mit dem Plan für die Übernahme aus derselben Rechnung. */
+	static Berechnung mitPlan(List<Bestandsbuchung> buchungen, List<Auszug> auszuege,
 			@Nullable KontostandAm bekannterKontostand, List<Vorschaudatei> dateien, Eingaben eingaben) {
 		Kontowerte vorher = Kontoberechnung.werte(buchungen.stream().map(Bestandsbuchung::kontobuchung).toList(),
 				auszuege, bekannterKontostand);
@@ -130,6 +141,11 @@ final class Vorschauberechnung {
 		List<Kontobuchung> neue = new ArrayList<>();
 		int schonVorhanden = 0;
 		Map<Integer, LocalDate> zusammengefuehrt = new HashMap<>();
+		List<Vorschaudatei.Zeile> neueZeilen = new ArrayList<>();
+		List<List<Integer>> neueInDateien = new ArrayList<>();
+		Map<Dublettenabgleich.Stelle, Integer> neueJeStelle = new HashMap<>();
+		List<Uebernahmeplan.Zusammenfuehrung> zusammenfuehrungen = new ArrayList<>();
+		List<Uebernahmeplan.Zuordnung> zuordnungen = new ArrayList<>();
 		for (int stelle : abgleich.rangfolge()) {
 			List<Vorschaudatei.Zeile> zeilen = dateien.get(stelle).zeilen();
 			if (auswahlJeDatei.get(stelle) == Dateiauswahl.AUSLASSEN) {
@@ -142,13 +158,29 @@ final class Vorschauberechnung {
 				if (dublette.isPresent() && einzelauswahl(eingabeJeDatei.get(stelle), auswahlJeDatei.get(stelle),
 						position) == Dublettenauswahl.ZUSAMMENFUEHREN) {
 					schonVorhanden++;
-					Integer buchung = dublette.get().gegenstueck().buchung();
-					if (buchung != null && buchungen.get(buchung).herkunft() == Buchungsherkunft.VON_HAND) {
-						zusammengefuehrt.putIfAbsent(buchung, zeile.datum());
+					Dublettenabgleich.Gegenstueck gegenstueck = dublette.get().gegenstueck();
+					Integer buchung = gegenstueck.buchung();
+					if (buchung == null) {
+						// Das Gegenstück ist eine Zeile einer Datei weiter vorne ohne Treffer, also eine neue Buchung.
+						Integer neu = neueJeStelle.get(Objects.requireNonNull(gegenstueck.zeile()));
+						Objects.requireNonNull(neu, "A matching line of an earlier file is a new booking.");
+						neueInDateien.get(neu).add(stelle);
+					}
+					else if (buchungen.get(buchung).herkunft() == Buchungsherkunft.VON_HAND
+							&& !zusammengefuehrt.containsKey(buchung)) {
+						zusammengefuehrt.put(buchung, zeile.datum());
+						zusammenfuehrungen.add(new Uebernahmeplan.Zusammenfuehrung(buchungen.get(buchung).id(),
+								auszugsbuchung(zeile), stelle));
+					}
+					else {
+						zuordnungen.add(new Uebernahmeplan.Zuordnung(buchungen.get(buchung).id(), stelle));
 					}
 				}
 				else {
 					neue.add(new Kontobuchung(zeile.datum(), zeile.betrag(), Buchungsherkunft.IMPORT));
+					neueJeStelle.put(new Dublettenabgleich.Stelle(stelle, position), neueZeilen.size());
+					neueZeilen.add(zeile);
+					neueInDateien.add(new ArrayList<>(List.of(stelle)));
 				}
 			}
 		}
@@ -228,7 +260,20 @@ final class Vorschauberechnung {
 				: Kontoberechnung.standLautAuszuegen(alle, nachher, stand);
 
 		List<Vorschau.Ausgelassen> ausgelassen = ausgelassen(dateien, vorher, nachher);
-		return new Vorschau(neue.size(), schonVorhanden,
+		Uebernahmeplan plan = new Uebernahmeplan(
+				IntStream.range(0, neueZeilen.size())
+						.mapToObj(neu -> new Uebernahmeplan.NeueBuchung(auszugsbuchung(neueZeilen.get(neu)),
+								neueInDateien.get(neu)))
+						.toList(),
+				zusammenfuehrungen, zuordnungen, geloescht,
+				einbezogen.stream()
+						.map(stelle -> new Uebernahmeplan.Auszugsdatei(stelle, zeitraum(dateien, stelle),
+								dateien.get(stelle).anfangssaldo(), dateien.get(stelle).endsaldo()))
+						.toList(),
+				eingegeben == null ? null : new Uebernahmeplan.EingegebenerEndsaldo(neueste.orElseThrow(),
+						eingegeben),
+				mitZeitraum.stream().filter(stelle -> auswahlJeDatei.get(stelle) == Dateiauswahl.AUSLASSEN).toList());
+		Vorschau vorschau = new Vorschau(neue.size(), schonVorhanden,
 				mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).von()).min(Comparator.naturalOrder())
 						.orElse(null),
 				mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).bis()).max(Comparator.naturalOrder())
@@ -237,6 +282,11 @@ final class Vorschauberechnung {
 				(int) dateien.stream().filter(datei -> datei.ergebnis().gelesen()).count(), dateien.size(), frage,
 				ausgelassen, dubletten(buchungen, dateien, abgleich, auswahlJeDatei, eingabeJeDatei), nichtGefunden,
 				ergaenzt(vorher, nachher, offen), jahre(dateien, ausgelassen));
+		return new Berechnung(vorschau, plan);
+	}
+
+	private static Auszugsbuchung auszugsbuchung(Vorschaudatei.Zeile zeile) {
+		return new Auszugsbuchung(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck());
 	}
 
 	/**

@@ -3,6 +3,8 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.bearbeitung;
 import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsuebernahme;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Importbuchungen;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiinhalt;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.DateiinhaltRepository;
@@ -12,12 +14,18 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDateiRepository;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportRepository;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Vorschaueingaben;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportDateiAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschau;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportUebernahmeAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschauAntwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontostandfrageAntwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.Kontostandfrageart;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.Uebernahmeplan;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.Kontoauszuege;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
@@ -36,13 +44,15 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten, Entscheidungen der Vorschau speichern und
- * den Import verwerfen (IM, LE, PR); abrufen: {@code ansicht.KontoimportAnsicht}, Vorschau:
+ * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten, Entscheidungen der Vorschau speichern, den
+ * Import übernehmen oder verwerfen (IM, LE, PR); abrufen: {@code ansicht.KontoimportAnsicht}, Vorschau:
  * {@code ansicht.KontoimportVorschau}. Zugriff
  * wie beim Buchen ({@code finanzen.bankkonto.Bankkonten#bearbeitbares}): nur wer das Konto bearbeiten darf, sonst 403
  * {@code NUR_FUER_INHABER}; ein Konto, das der Nutzer nicht sieht, ergibt wie ein fremder Import 404. Jede Änderung
@@ -62,15 +72,22 @@ class KontoimportService {
 
 	private final KontoimportVorschau vorschau;
 
+	private final Kontoauszuege kontoauszuege;
+
+	private final Buchungsuebernahme buchungsuebernahme;
+
 	private final Clock clock;
 
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
-			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Clock clock) {
+			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Kontoauszuege kontoauszuege,
+			Buchungsuebernahme buchungsuebernahme, Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.dateien = dateien;
 		this.inhalte = inhalte;
 		this.vorschau = vorschau;
+		this.kontoauszuege = kontoauszuege;
+		this.buchungsuebernahme = buchungsuebernahme;
 		this.clock = clock;
 	}
 
@@ -173,6 +190,121 @@ class KontoimportService {
 	KontoimportVorschauAntwort entscheiden(UUID id, KontoimportEntscheidungen entscheidungen, UUID nutzerId) {
 		Kontoimport kontoimport = repository.findGesperrt(id).orElseThrow(() -> nichtGefunden(id));
 		Kontobezug konto = bankkonten.bearbeitbares(kontoimport.getBankkontoId(), nutzerId);
+		entscheidungenSetzen(kontoimport, konto, entscheidungen);
+		repository.flush();
+		return vorschau.berechnen(kontoimport, konto);
+	}
+
+	/**
+	 * Übernimmt den Import (PR-7, PR-12): speichert zuerst die mitgeschickten Entscheidungen wie
+	 * {@link #entscheiden}, prüft dann die Vorschau und speichert in derselben Transaktion, was sie berechnet
+	 * ({@code ansicht.Uebernahmeplan}). Die Zeile des Kontos bleibt gesperrt, damit zwei Übernahmen und Buchungen
+	 * nacheinander laufen. Ein Fehler beim Speichern lässt Konto und Import unverändert.
+	 * <p>
+	 * Jede Prüfung kommt vor der ersten Änderung am Konto. Deshalb bleiben die Entscheidungen auch gespeichert, wenn
+	 * die Übernahme mit {@link KontoimportException} oder einem Feldfehler abgelehnt wird: Die neu berechnete Vorschau
+	 * zeigt sie dann.
+	 *
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}, {@code VORSCHAU_VERALTET}
+	 *         bei einem anderen Buchungsstand, {@code KEINE_NEUEN_BUCHUNGEN} ohne neue Buchung (PR-14)
+	 * @throws UngueltigeEingabeException wie bei {@link #entscheiden} und bei offener Kontostand-Frage
+	 */
+	@Transactional(noRollbackFor = {KontoimportException.class, UngueltigeEingabeException.class})
+	KontoimportUebernahmeAntwort uebernehmen(UUID id, KontoimportUebernahme anfrage, UUID nutzerId) {
+		Kontoimport kontoimport = repository.findGesperrt(id).orElseThrow(() -> nichtGefunden(id));
+		Kontobezug konto = bankkonten.zumBuchen(kontoimport.getBankkontoId(), nutzerId);
+		entscheidungenSetzen(kontoimport, konto, anfrage.entscheidungen());
+		repository.flush();
+		if (konto.buchungsstand() != anfrage.buchungsstand()) {
+			throw KontoimportException.vorschauVeraltet(id);
+		}
+		KontoimportVorschau.Uebernahme uebernahme = vorschau.fuerUebernahme(kontoimport, konto);
+		kontostandPruefen(id, uebernahme.vorschau().kontostand());
+		if (uebernahme.vorschau().neueBuchungen() == 0) {
+			throw KontoimportException.keineNeuenBuchungen(id);
+		}
+		Uebernahmeplan plan = uebernahme.plan();
+		List<KontoimportDatei> alle = uebernahme.dateien();
+		Map<UUID, UUID> auszugJeDatei = kontoauszuege.idsZuDateien(alle.stream().map(KontoimportDatei::getId)
+				.toList());
+		Function<Integer, UUID> auszug = stelle -> Objects.requireNonNull(
+				auszugJeDatei.get(alle.get(stelle).getId()), "A read file has a statement.");
+		Uebernahmeplan.EingegebenerEndsaldo eingegeben = plan.eingegebenerEndsaldo();
+		buchungsuebernahme.uebernehmen(konto.id(), new Importbuchungen(
+				plan.neue().stream()
+						.map(neu -> new Importbuchungen.Neu(neu.buchung(), neu.dateien().stream().map(auszug)
+								.collect(Collectors.toSet())))
+						.toList(),
+				plan.zusammenfuehrungen().stream()
+						.map(zusammenfuehrung -> new Importbuchungen.Zusammenfuehrung(zusammenfuehrung.buchung(),
+								zusammenfuehrung.ausAuszug(), auszug.apply(zusammenfuehrung.datei())))
+						.toList(),
+				plan.zuordnungen().stream()
+						.map(zuordnung -> new Importbuchungen.Zuordnung(zuordnung.buchung(),
+								auszug.apply(zuordnung.datei())))
+						.toList(),
+				plan.loeschen(),
+				plan.auszuege().stream()
+						.map(datei -> {
+							boolean mitEingabe = eingegeben != null && eingegeben.datei() == datei.datei();
+							return new Importbuchungen.Auszugssalden(auszug.apply(datei.datei()),
+									datei.zeitraum().von(), datei.zeitraum().bis(), datei.anfangssaldo(),
+									mitEingabe ? eingegeben.betrag() : datei.endsaldo(), mitEingabe);
+						})
+						.toList()));
+		Map<Integer, Uebernahmeplan.Auszugsdatei> auszugJeStelle = plan.auszuege().stream()
+				.collect(Collectors.toMap(Uebernahmeplan.Auszugsdatei::datei, Function.identity()));
+		for (int stelle = 0; stelle < alle.size(); stelle++) {
+			UUID dateiId = alle.get(stelle).getId();
+			Uebernahmeplan.Auszugsdatei datei = auszugJeStelle.get(stelle);
+			if (datei == null) {
+				kontoauszuege.verwerfen(dateiId);
+			}
+			else {
+				kontoauszuege.uebernehmen(dateiId, datei.zeitraum().von(), datei.zeitraum().bis());
+			}
+			inhalte.findByDateiId(dateiId).ifPresent(inhalte::delete);
+		}
+		kontoimport.uebernehmen(clock.instant());
+		bankkonten.buchungsstandErhoehen(konto.id());
+		return new KontoimportUebernahmeAntwort(kontoimport.getId(), konto.id(), plan.neue().size(),
+				uebernahme.ausgelassen(), plan.ausgelassen().size());
+	}
+
+	/**
+	 * Die Frage nach dem Kontostand muss beantwortet sein, wo sie Pflicht ist (KS-3, KS-14): sonst ein Feldfehler wie
+	 * bei einer Pflichtangabe. „Nein“ braucht immer einen Betrag.
+	 */
+	private static void kontostandPruefen(UUID id, @Nullable KontostandfrageAntwort frage) {
+		if (frage == null) {
+			return;
+		}
+		List<Verstoss> verstoesse = new ArrayList<>();
+		if (frage.art() == Kontostandfrageart.FRAGE) {
+			if (frage.betrag() == null) {
+				verstoesse.add(new Verstoss("kontostandBetrag", "NotNull"));
+			}
+		}
+		else if (frage.antwort() == Kontostandantwort.NEIN && frage.betrag() == null) {
+			verstoesse.add(new Verstoss("kontostandBetrag", "NotNull"));
+		}
+		else if (frage.antwortPflicht() && frage.antwort() == null) {
+			verstoesse.add(new Verstoss("kontostandAntwort", "NotNull"));
+		}
+		if (!verstoesse.isEmpty()) {
+			throw new UngueltigeEingabeException(verstoesse, "Balance question of import %s is open.".formatted(id));
+		}
+	}
+
+	/**
+	 * Ersetzt die gespeicherten Eingaben der Vorschau; der Aufrufer hat den Import gesperrt und das Konto geprüft.
+	 *
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
+	 * @throws UngueltigeEingabeException {@code Nachkommastellen} am Betrag, wenn die Währung weniger hat
+	 */
+	private void entscheidungenSetzen(Kontoimport kontoimport, Kontobezug konto,
+			KontoimportEntscheidungen entscheidungen) {
+		UUID id = kontoimport.getId();
 		kontoimport.vorschauPruefen();
 		BigDecimal betrag = Dezimalzahlen.wert(entscheidungen.kontostandBetrag());
 		List<Verstoss> verstoesse = new ArrayList<>();
@@ -203,8 +335,6 @@ class KontoimportService {
 				buchung.auswahl()));
 		kontoimport.entscheiden(new Vorschaueingaben(entscheidungen.kontostandAntwort(), betrag, dateiauswahl, einzeln,
 				nichtGefunden), clock.instant());
-		repository.flush();
-		return vorschau.berechnen(kontoimport, konto);
 	}
 
 	private static <T> List<T> liste(@Nullable List<T> liste) {

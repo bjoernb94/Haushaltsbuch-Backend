@@ -61,14 +61,17 @@ class BuchungExportTests {
 
 		List<Exportdatei> dateien = dateien();
 
-		assertThat(dateien).extracting(Exportdatei::name).containsExactly("buchungen", "bekannte_kontostaende");
+		assertThat(dateien).extracting(Exportdatei::name)
+				.containsExactly("buchungen", "buchungen_kontoauszuege", "salden");
 		String buchungen = dateien.get(0).csv();
 		assertThat(buchungen.lines().toList()).hasSize(3);
 		assertThat(buchungen.lines().skip(1).findFirst().orElseThrow()).startsWith(buchung + "," + eigenes
-				+ ",2026-12-18,-42.00,EUR,Konzertkarten,,Reihe 3,VON_HAND,");
+				+ ",2026-12-18,-42.00,EUR,Konzertkarten,,Reihe 3,VON_HAND,").endsWith(",,");
 		assertThat(buchungen).contains(",2026-12-19,-23.45,EUR,,REWE MARKT GMBH,,IMPORT,").doesNotContain("Privat");
-		assertThat(dateien.get(1).csv().lines().toList())
-				.containsExactly("bankkonto_id,datum,betrag,waehrung,quelle", eigenes + ",2026-12-17,1250.00,EUR,EINGABE");
+		assertThat(dateien.get(1).csv().lines().toList()).containsExactly("buchung_id,kontoauszug_id");
+		assertThat(dateien.get(2).csv().lines().toList())
+				.containsExactly("bankkonto_id,kontoauszug_id,art,datum,betrag,waehrung,quelle",
+						eigenes + ",,,2026-12-17,1250.00,EUR,EINGABE");
 	}
 
 	/**
@@ -141,7 +144,7 @@ class BuchungExportTests {
 
 	private void kontostand(UUID bankkonto, LocalDate datum, BigDecimal betrag) {
 		jdbc.sql("""
-				INSERT INTO bankkonto_kontostand (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
+				INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
 				    angelegt_am, geaendert_am)
 				VALUES (gen_random_uuid(), ?, ?, ?, ?, 'EINGABE', 0, now(), now())""")
 				.params(haushalt, bankkonto, datum, betrag)

@@ -154,30 +154,6 @@ class KontoimportVorschauTests {
 	}
 
 	/**
-	 * Die Auszüge übernommener Importe zählen mit: Ihr Saldo ist bekannt, deshalb fragt die Vorschau nicht nach dem
-	 * Kontostand. Übernommen wird erst mit #325, hier nachgestellt über den Zustand; die Buchungen fehlen deshalb im
-	 * Konto und sind neu.
-	 */
-	@Test
-	void auszuegeUebernommenerImporteZaehlenMit() throws Exception {
-		hochladen("Umsatzanzeige.csv", datei(GIRO));
-		lesen();
-		jdbc.sql("UPDATE kontoimport SET zustand = 'UEBERNOMMEN' WHERE id = ?").param(UUID.fromString(importId))
-				.update();
-		importId = JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten/{id}/importe", konto).with(csrf())
-						.with(haushalt.anmeldung()))
-				.andExpect(status().isCreated())
-				.andReturn().getResponse().getContentAsString(), "$.id");
-		hochladen("Umsatzanzeige.csv", giroOhneSaldo());
-		lesen();
-
-		vorschau(haushalt)
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.neueBuchungen").value(8))
-				.andExpect(jsonPath("$.kontostand").value(nullValue()));
-	}
-
-	/**
 	 * Dieselbe Datei zweimal in einem Import: Die zweite besteht nur aus eindeutigen Dubletten der ersten und ist
 	 * ausgelassen (PR-11); die einzelnen kommen über einen eigenen Abruf. Die Auswahl rechnet sofort mit (PR-3).
 	 */
@@ -353,7 +329,7 @@ class KontoimportVorschauTests {
 				""").andExpect(status().isOk());
 
 		assertThat(anzahl("buchung")).isZero();
-		assertThat(anzahl("bankkonto_kontostand")).isZero();
+		assertThat(anzahl("bankkonto_saldo")).isZero();
 		assertThat(buchungsstand()).isEqualTo(vorher);
 	}
 

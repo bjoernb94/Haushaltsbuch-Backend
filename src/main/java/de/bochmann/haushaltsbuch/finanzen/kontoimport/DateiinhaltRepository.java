@@ -10,6 +10,8 @@ public interface DateiinhaltRepository extends Repository<Dateiinhalt, UUID> {
 
 	Dateiinhalt save(Dateiinhalt inhalt);
 
+	void delete(Dateiinhalt inhalt);
+
 	Optional<Dateiinhalt> findByDateiId(UUID dateiId);
 
 }

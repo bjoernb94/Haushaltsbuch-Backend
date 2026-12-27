@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
+import de.bochmann.haushaltsbuch.finanzen.buchung.UebernommenerAuszug;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -14,16 +15,31 @@ interface KontoauszugRepository extends Repository<Kontoauszug, UUID> {
 
 	Kontoauszug save(Kontoauszug kontoauszug);
 
+	void delete(Kontoauszug kontoauszug);
+
 	Optional<Kontoauszug> findByDateiId(UUID dateiId);
 
 	List<Kontoauszug> findByDateiIdIn(Collection<UUID> dateiIds);
 
-	/** Auszüge mit Zeitraum aus den Importen eines Kontos im Zustand {@code zustand}. */
-	@Query("select new de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.Auszugssalden("
-			+ "d.name, a.von, a.bis, a.anfangssaldo, a.endsaldo)"
+	/**
+	 * Auszüge mit Zeitraum aus den Importen der Konten im Zustand {@code zustand}, nach Konto, Import, Zeitraum und
+	 * Datei.
+	 */
+	@Query("select new de.bochmann.haushaltsbuch.finanzen.buchung.UebernommenerAuszug("
+			+ "a.id, k.bankkontoId, d.name, a.von, a.bis)"
 			+ " from Kontoauszug a, KontoimportDatei d, Kontoimport k"
-			+ " where a.dateiId = d.id and d.kontoimportId = k.id and k.bankkontoId = :bankkontoId"
-			+ " and k.zustand = :zustand and a.von is not null")
-	List<Auszugssalden> findSalden(UUID bankkontoId, Importzustand zustand);
+			+ " where a.dateiId = d.id and d.kontoimportId = k.id and k.bankkontoId in :bankkontoIds"
+			+ " and k.zustand = :zustand and a.von is not null"
+			+ " order by k.bankkontoId, k.angelegtAm, k.id, a.von, a.bis, d.angelegtAm, d.id")
+	List<UebernommenerAuszug> findZeitraeume(Collection<UUID> bankkontoIds, Importzustand zustand);
+
+	/** Wie {@link #findZeitraeume}, mit dem Import. */
+	@Query("select new de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.Auszugsexport("
+			+ "a.id, k.bankkontoId, k.id, d.name, a.von, a.bis)"
+			+ " from Kontoauszug a, KontoimportDatei d, Kontoimport k"
+			+ " where a.dateiId = d.id and d.kontoimportId = k.id and k.bankkontoId in :bankkontoIds"
+			+ " and k.zustand = :zustand and a.von is not null"
+			+ " order by k.bankkontoId, k.angelegtAm, k.id, a.von, a.bis, d.angelegtAm, d.id")
+	List<Auszugsexport> findFuerExport(Collection<UUID> bankkontoIds, Importzustand zustand);
 
 }

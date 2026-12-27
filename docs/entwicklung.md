@@ -95,7 +95,7 @@ vertraege
   │   ├── bearbeitung     POST, PUT, DELETE und Bankauswahl: BankkontoService, Controller, Anfragen
   │   ├── inhalt          was Buchungen und Importe am Konto ändern (Kontoinhalt), Schnittstellen dafür
   │   └── iban            Iban (Feldregel), Ibans
-  ├── buchung             Buchung, bekannter Kontostand, Repositories, Auswertung für das Konto, Export
+  ├── buchung             Buchung, Salden, Repositories, Auswertung für das Konto, Übernahme aus dem Import, Export
   │   ├── ansicht         GET Liste nach Monaten mit Summen und Suche (Buchungsliste)
   │   └── bearbeitung     erfassen, ändern, löschen, Löschvorschau
   ├── kontoimport         Kontoimport mit Dateien, Repositories, Verfall, Leseauftraege für den Job

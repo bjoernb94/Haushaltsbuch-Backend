@@ -11,13 +11,15 @@ import java.util.Objects;
  *
  * @param werte Kontostand, Stand, Anfangsbestand und Grenzen aus {@code finanzen.berechnung.Kontoberechnung}
  * @param anzahlBuchungen gespeicherte Buchungen, ohne Anfangsbestand und Ausgleich
- * @param eingegebenerKontostand der bekannte Kontostand, wenn der Nutzer ihn eingegeben hat (KS-3, BE-6); einer aus
+ * @param eingegebenerKontostand der neueste Saldo, wenn der Nutzer ihn eingegeben hat (BE-6, KS-3, KS-13); einer aus
  *        einem Auszug fehlt hier, er lässt sich nicht korrigieren (KB-7)
+ * @param kontostandLautAuszug Kontostand am Stand, wie ihn die Auszüge ergeben (KS-9); {@code null} ohne Stand
  */
-public record Kontoauswertung(Kontowerte werte, long anzahlBuchungen, @Nullable KontostandAm eingegebenerKontostand) {
+public record Kontoauswertung(Kontowerte werte, long anzahlBuchungen, @Nullable KontostandAm eingegebenerKontostand,
+		@Nullable KontostandAm kontostandLautAuszug) {
 
-	/** Ein Konto ohne Buchungen und ohne bekannten Kontostand. */
-	public static final Kontoauswertung LEER = new Kontoauswertung(Kontowerte.LEER, 0, null);
+	/** Ein Konto ohne Buchungen und ohne Salden. */
+	public static final Kontoauswertung LEER = new Kontoauswertung(Kontowerte.LEER, 0, null, null);
 
 	public Kontoauswertung {
 		Objects.requireNonNull(werte, "werte");

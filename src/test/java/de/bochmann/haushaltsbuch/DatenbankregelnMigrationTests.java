@@ -15,8 +15,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Migrationen V15, V16 (#192), V23 (#318), V24 (#320) und V27 (#324): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache
- * Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
+ * Migrationen V15, V16 (#192), V23 (#318), V24 (#320), V27 (#324) und V28 (#325): Die Datenbank lehnt als letzte
+ * Absicherung ab, was gegen eine einfache Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
  * Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V14, Altdaten per SQL, dann der Rest. Die
  * Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
  */
@@ -145,10 +145,13 @@ class DatenbankregelnMigrationTests {
 			buchung_name_nicht_leer                   | UPDATE buchung SET name = ' ' WHERE id = ?
 			buchung_name_laut_bank_nicht_leer         | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = '' WHERE id = ?
 			buchung_verwendungszweck_nicht_leer       | UPDATE buchung SET verwendungszweck = ' ' WHERE id = ?
-			buchung_mit_name                          | UPDATE buchung SET herkunft = 'IMPORT', name = NULL WHERE id = ?
+			buchung_von_hand_mit_name                 | UPDATE buchung SET name = NULL WHERE id = ?
+			buchung_urspruenglich_nur_zusammengefuehrt | UPDATE buchung SET herkunft = 'IMPORT', urspruenglicher_verwendungszweck = 'alt' WHERE id = ?
+			buchung_urspruenglicher_verwendungszweck_nicht_leer | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum, urspruenglicher_verwendungszweck = ' ' WHERE id = ?
+			buchung_urspruenglich_nur_import          | UPDATE buchung SET urspruengliches_datum = datum WHERE id = ?
 			buchung_von_hand_ohne_name_laut_bank      | UPDATE buchung SET name_laut_bank = 'REWE' WHERE id = ?
 			buchung_von_hand_betrag_nicht_null        | UPDATE buchung SET betrag = 0 WHERE id = ?
-			bankkonto_kontostand_einer_je_konto       | INSERT INTO bankkonto_kontostand (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
+			bankkonto_saldo_einer_ohne_auszug_je_konto | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
 			buchung_bankkonto_id_fkey                 | UPDATE buchung SET bankkonto_id = gen_random_uuid() WHERE id = ?
 			""")
 	void lehntVerstossInBuchungAb(String regel, String sql) {
@@ -174,6 +177,45 @@ class DatenbankregelnMigrationTests {
 				.hasMessageContaining(regel);
 	}
 
+	/** {@code ?} ist die ID eines Auszugs mit Endsaldo ({@link #kontoauszug}). */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+			bankkonto_saldo_art_mit_auszug          | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, kontoauszug_id, art, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, kontoauszug_id, NULL, datum, 1, 'AUSZUG', 0, now(), now() FROM bankkonto_saldo WHERE kontoauszug_id = ?
+			bankkonto_saldo_auszug_mit_auszug       | UPDATE bankkonto_saldo SET kontoauszug_id = NULL, art = NULL WHERE kontoauszug_id = ?
+			bankkonto_saldo_eingabe_nur_endsaldo    | UPDATE bankkonto_saldo SET art = 'ANFANGSSALDO', quelle = 'EINGABE' WHERE kontoauszug_id = ?
+			bankkonto_saldo_einer_je_auszug_und_art | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, kontoauszug_id, art, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, kontoauszug_id, art, datum, 2, 'EINGABE', 0, now(), now() FROM bankkonto_saldo WHERE kontoauszug_id = ?
+			buchung_kontoauszug_kontoauszug_id_fkey | INSERT INTO buchung_kontoauszug (buchung_id, kontoauszug_id) SELECT b.id, gen_random_uuid() FROM buchung b JOIN bankkonto_saldo s ON s.bankkonto_id = b.bankkonto_id WHERE s.kontoauszug_id = ?
+			""")
+	void lehntVerstossImSaldoAb(String regel, String sql) {
+		UUID id = UUID.randomUUID();
+		kontoauszug(id);
+
+		assertThatThrownBy(() -> jdbc.update(sql, id))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining(regel);
+	}
+
+	/**
+	 * Saldo und Zuordnung gehören zum Auszug: Mit ihm gehen sie, die Buchung bleibt. Eine zusammengeführte Buchung
+	 * von Hand ist danach eine aus dem Import mit ihren ursprünglichen Angaben, auch ohne Namen laut Bank.
+	 */
+	@Test
+	void saldoUndZuordnungGehenMitDemAuszug() {
+		UUID auszug = UUID.randomUUID();
+		UUID buchung = kontoauszug(auszug);
+		jdbc.update("UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum,"
+				+ " urspruenglicher_verwendungszweck = verwendungszweck, verwendungszweck = NULL WHERE id = ?", buchung);
+		jdbc.update("INSERT INTO buchung_kontoauszug (buchung_id, kontoauszug_id) VALUES (?, ?)", buchung, auszug);
+
+		jdbc.update("DELETE FROM kontoauszug WHERE id = ?", auszug);
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM bankkonto_saldo WHERE kontoauszug_id = ?", Long.class,
+				auszug)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM buchung_kontoauszug WHERE buchung_id = ?", Long.class,
+				buchung)).isZero();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM buchung WHERE id = ?", Long.class, buchung)).isOne();
+	}
+
 	/** Aus einem Auszug: ohne eigenen Namen, auch mit Betrag 0; Konto löschen nimmt Buchung und Kontostand mit. */
 	@Test
 	void gueltigeBuchungenBestehenUndGehenMitDemKonto() {
@@ -186,7 +228,7 @@ class DatenbankregelnMigrationTests {
 		jdbc.update("DELETE FROM bankkonto WHERE id = ?", bankkonto);
 
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM buchung WHERE id = ?", Long.class, id)).isZero();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM bankkonto_kontostand WHERE bankkonto_id = ?", Long.class,
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM bankkonto_saldo WHERE bankkonto_id = ?", Long.class,
 				bankkonto)).isZero();
 	}
 
@@ -233,7 +275,7 @@ class DatenbankregelnMigrationTests {
 				SELECT ?, haushalt_id, id, '2026-12-18', -42, 'Konzertkarten', 'Reihe 3', 'VON_HAND', 0, now(), now()
 				FROM bankkonto WHERE id = ?""", id, bankkonto);
 		jdbc.update("""
-				INSERT INTO bankkonto_kontostand (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
+				INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
 				    angelegt_am, geaendert_am)
 				SELECT gen_random_uuid(), haushalt_id, id, '2026-12-17', 1250, 'EINGABE', 0, now(), now()
 				FROM bankkonto WHERE id = ?""", bankkonto);
@@ -254,6 +296,36 @@ class DatenbankregelnMigrationTests {
 				    leseversuche, version, angelegt_am, geaendert_am)
 				SELECT ?, haushalt_id, id, 'Umsatzanzeige.csv', 1, repeat('a', 64), 'CSV', 'GELESEN', 1, 0, now(), now()
 				FROM kontoimport WHERE id = ?""", id, kontoimport);
+	}
+
+	/**
+	 * Ein übernommener Auszug mit Endsaldo zu einer gelesenen Datei ({@link #kontoimportDatei}), im Konto eine Buchung
+	 * ({@link #buchung}).
+	 *
+	 * @return die ID der Buchung
+	 */
+	private static UUID kontoauszug(UUID id) {
+		UUID buchung = UUID.randomUUID();
+		buchung(buchung);
+		UUID datei = UUID.randomUUID();
+		kontoimportDatei(datei);
+		jdbc.update("UPDATE kontoimport SET bankkonto_id = (SELECT bankkonto_id FROM buchung WHERE id = ?),"
+				+ " haushalt_id = (SELECT haushalt_id FROM buchung WHERE id = ?)"
+				+ " WHERE id = (SELECT kontoimport_id FROM kontoimport_datei WHERE id = ?)", buchung, buchung, datei);
+		jdbc.update("UPDATE kontoimport_datei SET haushalt_id = (SELECT haushalt_id FROM buchung WHERE id = ?)"
+				+ " WHERE id = ?", buchung, datei);
+		jdbc.update("""
+				INSERT INTO kontoauszug (id, haushalt_id, kontoimport_datei_id, von, bis, version, angelegt_am,
+				    geaendert_am)
+				SELECT ?, haushalt_id, id, '2026-11-01', '2026-11-30', 0, now(), now() FROM kontoimport_datei
+				WHERE id = ?""", id, datei);
+		jdbc.update("""
+				INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, kontoauszug_id, art, datum, betrag, quelle,
+				    version, angelegt_am, geaendert_am)
+				SELECT gen_random_uuid(), haushalt_id, bankkonto_id, ?, 'ENDSALDO', '2026-11-30', 1, 'AUSZUG', 0, now(),
+				    now()
+				FROM buchung WHERE id = ?""", id, buchung);
+		return buchung;
 	}
 
 	/** Wie {@link #vertrag}, im Schema von V14 (Altdaten vor den Prüfungen). */

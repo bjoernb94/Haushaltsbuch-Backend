@@ -5,8 +5,6 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
-import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostand;
-import de.bochmann.haushaltsbuch.finanzen.buchung.BekannterKontostandRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
@@ -21,7 +19,6 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -35,12 +32,12 @@ class BuchungAnsicht {
 
 	private final BuchungRepository repository;
 
-	private final BekannterKontostandRepository kontostaende;
+	private final Buchungsauswertung auswertung;
 
-	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, BekannterKontostandRepository kontostaende) {
+	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, Buchungsauswertung auswertung) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
-		this.kontostaende = kontostaende;
+		this.auswertung = auswertung;
 	}
 
 	/**
@@ -53,8 +50,7 @@ class BuchungAnsicht {
 	BuchungslisteAntwort auflisten(UUID bankkontoId, @Nullable YearMonth monat, Buchungssuche suche, UUID nutzerId) {
 		Kontobezug konto = bankkonten.sichtbares(bankkontoId, nutzerId);
 		List<Buchungszeile> zeilen = repository.findZeilen(List.of(konto.id()));
-		Optional<BekannterKontostand> bekannt = kontostaende.findByBankkontoId(konto.id());
-		Kontowerte werte = Buchungsauswertung.werte(zeilen, bekannt);
+		Kontowerte werte = Buchungsauswertung.werte(zeilen, auswertung.salden(konto.id()));
 		KontostandAm anfangsbestand = werte.anfangsbestand();
 		List<Buchung> gespeicherte;
 		boolean mitAnfangsbestand;

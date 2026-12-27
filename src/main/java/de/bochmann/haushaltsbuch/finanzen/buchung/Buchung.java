@@ -4,15 +4,21 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsrichtung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
+import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,8 +29,13 @@ import java.util.UUID;
  * einen eigenen ({@code name}), wenn der Nutzer ihn geändert hat (BU-4). Bei Buchungen von Hand gibt es nur den
  * eigenen.
  * <p>
- * Das Konto steht als ID da, weil das Bankkonto in seinem Paket bleibt; gelöscht werden die Buchungen mit ihm, in der
- * Datenbank per Kaskade (KB-6).
+ * <b>Auszüge:</b> Eine Buchung aus einem Auszug kennt alle Kontoauszüge, in denen sie steht, auch mehrere (Spec
+ * „Zuordnung zum Import“); damit lässt sich ein Import später rückgängig machen. Eine Buchung von Hand, die beim Import
+ * zusammengeführt wird ({@link #zusammenfuehren}), steht danach in einem Auszug und behält ihre ursprünglichen Angaben
+ * (IL-4).
+ * <p>
+ * Konto und Auszüge stehen als ID da, weil Bankkonto und Kontoauszug in ihren Paketen bleiben; gelöscht werden die
+ * Buchungen mit dem Konto, die Zuordnungen auch mit dem Auszug, in der Datenbank per Kaskade (KB-6).
  */
 @Entity
 @Table(name = "buchung")
@@ -46,15 +57,26 @@ public class Buchung extends FachEntity {
 	@Column(name = "name", length = NAME)
 	private String name;
 
-	@Column(name = "name_laut_bank", length = NAME, updatable = false)
+	@Column(name = "name_laut_bank", length = NAME)
 	private String nameLautBank;
 
 	@Column(name = "verwendungszweck", length = VERWENDUNGSZWECK)
 	private String verwendungszweck;
 
 	@Enumerated(EnumType.STRING)
-	@Column(name = "herkunft", nullable = false, length = 40, updatable = false)
+	@Column(name = "herkunft", nullable = false, length = 40)
 	private Buchungsherkunft herkunft;
+
+	@ElementCollection
+	@CollectionTable(name = "buchung_kontoauszug", joinColumns = @JoinColumn(name = "buchung_id"))
+	@Column(name = "kontoauszug_id", nullable = false)
+	private Set<UUID> kontoauszuege = new HashSet<>();
+
+	@Column(name = "urspruengliches_datum")
+	private LocalDate urspruenglichesDatum;
+
+	@Column(name = "urspruenglicher_verwendungszweck", length = VERWENDUNGSZWECK)
+	private String urspruenglicherVerwendungszweck;
 
 	protected Buchung() {
 	}
@@ -64,6 +86,49 @@ public class Buchung extends FachEntity {
 		this.bankkontoId = bankkontoId;
 		this.herkunft = Buchungsherkunft.VON_HAND;
 		setzen(angaben);
+	}
+
+	private Buchung(UUID bankkontoId, Auszugsbuchung buchung, UUID kontoauszugId) {
+		this.bankkontoId = bankkontoId;
+		this.herkunft = Buchungsherkunft.IMPORT;
+		this.datum = buchung.datum();
+		this.betrag = buchung.betrag();
+		this.nameLautBank = buchung.nameLautBank();
+		this.verwendungszweck = buchung.verwendungszweck();
+		this.kontoauszuege.add(kontoauszugId);
+	}
+
+	/** Eine Buchung aus einem Kontoauszug, bei der Übernahme eines Imports; ohne eigenen Namen. */
+	static Buchung ausAuszug(UUID bankkontoId, Auszugsbuchung buchung, UUID kontoauszugId) {
+		return new Buchung(bankkontoId, buchung, kontoauszugId);
+	}
+
+	/** Die Buchung steht auch in diesem Auszug, z.&nbsp;B. als Dublette, die zusammengeführt wurde. */
+	void kontoauszugHinzufuegen(UUID kontoauszugId) {
+		if (herkunft != Buchungsherkunft.IMPORT) {
+			throw new IllegalStateException("Booking %s is not from a statement.".formatted(getId()));
+		}
+		kontoauszuege.add(kontoauszugId);
+	}
+
+	/**
+	 * Führt eine Buchung von Hand mit einer gleich hohen aus einem Auszug zusammen (PR-4): Sie behält ihren Namen und
+	 * übernimmt Tag und Text aus dem Auszug; Tag und Verwendungszweck von Hand bleiben gespeichert (IL-4).
+	 */
+	void zusammenfuehren(Auszugsbuchung buchung, UUID kontoauszugId) {
+		if (herkunft != Buchungsherkunft.VON_HAND) {
+			throw new IllegalStateException("Booking %s is not entered by hand.".formatted(getId()));
+		}
+		if (buchung.betrag().compareTo(betrag) != 0) {
+			throw new IllegalArgumentException("Booking %s has another amount.".formatted(getId()));
+		}
+		this.urspruenglichesDatum = datum;
+		this.urspruenglicherVerwendungszweck = verwendungszweck;
+		this.herkunft = Buchungsherkunft.IMPORT;
+		this.datum = buchung.datum();
+		this.nameLautBank = buchung.nameLautBank();
+		this.verwendungszweck = buchung.verwendungszweck();
+		this.kontoauszuege.add(kontoauszugId);
 	}
 
 	/** Ersetzt alle Angaben einer Buchung von Hand (BU-2). */
@@ -102,11 +167,11 @@ public class Buchung extends FachEntity {
 		return name;
 	}
 
-	public String getNameLautBank() {
+	public @Nullable String getNameLautBank() {
 		return nameLautBank;
 	}
 
-	public String getVerwendungszweck() {
+	public @Nullable String getVerwendungszweck() {
 		return verwendungszweck;
 	}
 
@@ -114,7 +179,22 @@ public class Buchung extends FachEntity {
 		return herkunft;
 	}
 
-	public String anzeigename() {
+	/** Die Kontoauszüge, in denen die Buchung steht; leer bei einer von Hand. */
+	public Set<UUID> getKontoauszuege() {
+		return Set.copyOf(kontoauszuege);
+	}
+
+	/** Bei einer zusammengeführten Buchung von Hand ihr Tag davor, sonst {@code null}. */
+	public @Nullable LocalDate getUrspruenglichesDatum() {
+		return urspruenglichesDatum;
+	}
+
+	public @Nullable String getUrspruenglicherVerwendungszweck() {
+		return urspruenglicherVerwendungszweck;
+	}
+
+	/** Der eigene Name, sonst der laut Bank; {@code null}, wenn die Bank keinen nennt. */
+	public @Nullable String anzeigename() {
 		return name != null ? name : nameLautBank;
 	}
 

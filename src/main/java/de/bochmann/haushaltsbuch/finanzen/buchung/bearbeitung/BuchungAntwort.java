@@ -21,7 +21,7 @@ record BuchungAntwort(
 		BigDecimal betrag,
 		BigDecimal betragMitVorzeichen,
 		LocalDate datum,
-		String name,
+		@Nullable String name,
 		@Nullable String nameLautBank,
 		@Nullable String verwendungszweck) {
 

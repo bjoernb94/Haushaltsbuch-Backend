@@ -24,6 +24,9 @@ import java.util.UUID;
  * Eine gelesene Datei eines Kontoimports: IBAN, Währung, Zeitraum und Salden, wie sie in der Datei stehen, und ihre
  * Buchungen ({@link Auszugszeile}). Was die Datei nicht nennt, ist {@code null}. Gelöscht wird er mit seiner Datei,
  * in der Datenbank per Kaskade.
+ * <p>
+ * Bei der Übernahme ({@link #uebernehmen}) bleibt nur, was das Konto braucht: der Zeitraum. Die Buchungen stehen dann
+ * in {@code buchung}, die Salden in {@code bankkonto_saldo} (ADR 0052).
  */
 @Entity
 @Table(name = "kontoauszug")
@@ -45,16 +48,16 @@ class Kontoauszug extends FachEntity {
 	@Column(name = "waehrung", length = 40, updatable = false)
 	private Waehrung waehrung;
 
-	@Column(name = "von", updatable = false)
+	@Column(name = "von")
 	private LocalDate von;
 
-	@Column(name = "bis", updatable = false)
+	@Column(name = "bis")
 	private LocalDate bis;
 
-	@Column(name = "anfangssaldo", precision = 19, scale = Geld.NACHKOMMASTELLEN, updatable = false)
+	@Column(name = "anfangssaldo", precision = 19, scale = Geld.NACHKOMMASTELLEN)
 	private BigDecimal anfangssaldo;
 
-	@Column(name = "endsaldo", precision = 19, scale = Geld.NACHKOMMASTELLEN, updatable = false)
+	@Column(name = "endsaldo", precision = 19, scale = Geld.NACHKOMMASTELLEN)
 	private BigDecimal endsaldo;
 
 	@ElementCollection
@@ -82,6 +85,18 @@ class Kontoauszug extends FachEntity {
 				.map(zeile -> new GelesenerAuszug.Zeile(zeile.datum(), zeile.betrag(), zeile.name(),
 						zeile.verwendungszweck()))
 				.toList());
+	}
+
+	/**
+	 * Nach der Übernahme: der Zeitraum, den die Vorschau gerechnet hat, bei einer CSV aus ihren Buchungen (KS-15);
+	 * Buchungen und Salden fallen weg.
+	 */
+	void uebernehmen(LocalDate von, LocalDate bis) {
+		this.von = von;
+		this.bis = bis;
+		this.anfangssaldo = null;
+		this.endsaldo = null;
+		zeilen.clear();
 	}
 
 	UUID getDateiId() {
