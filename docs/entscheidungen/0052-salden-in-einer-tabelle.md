@@ -19,15 +19,19 @@ danach nicht mit ihr überein.
 
 ## Entscheidung
 
-- **Eine Tabelle:** `bankkonto_kontostand` heißt `bankkonto_saldo` (`finanzen.buchung.Saldo`). Jede Zeile ist ein
+- **Eine Tabelle:** `bankkonto_kontostand` heißt `bankkonto_saldo` (`finanzen.saldo.Saldo`). Jede Zeile ist ein
   Kontostand am Ende eines Tags mit `quelle` (`AUSZUG`, `EINGABE`), bei einem Auszug mit `kontoauszug_id` und `art`
   (`ANFANGSSALDO` am Tag vor `von`, `ENDSALDO` am Tag `bis`). Höchstens einer ohne Auszug je Konto, je Auszug
   höchstens einer je Art. Der neueste Saldo ist der bekannte Kontostand; bei gleichem Tag gewinnt der aus dem Auszug.
 - **Am Kontoauszug nur bis zur Übernahme:** Die gelesenen Salden bleiben in `kontoauszug.anfangssaldo` und `endsaldo`,
   solange der Import offen ist, wie die gelesenen Zeilen. Die Übernahme kopiert sie nach `bankkonto_saldo` und leert
   sie; danach hat der Auszug nur noch seinen Zeitraum, bei einer CSV ohne Zeitraum den ihrer Buchungen (KS-15).
-- **Verweis auf den Auszug umgekehrt:** `finanzen.buchung` braucht den Zeitraum der übernommenen Auszüge, die Tabelle
-  gehört aber `finanzen.kontoimport`. `finanzen.buchung.Auszugsabfrage` ist die Schnittstelle,
+- **Eigenes Thema `finanzen.saldo`:** Der Saldo ist eine eigene Entity, kein Teil der Buchung, und bekommt deshalb ein
+  eigenes Paket neben `finanzen.buchung` („Aufbau eines Fachmoduls“ in `docs/entwicklung.md`). Buchungen und
+  Kontoimport lesen und ändern Salden nur über die Fassade `finanzen.saldo.Kontosalden`; Entity und Repository sind
+  nicht öffentlich. `saldo` kennt weder `buchung` noch `kontoimport`.
+- **Verweis auf den Auszug umgekehrt:** `finanzen.saldo` braucht den Zeitraum der übernommenen Auszüge, die Tabelle
+  gehört aber `finanzen.kontoimport`. `finanzen.saldo.Auszugsabfrage` ist die Schnittstelle,
   `finanzen.kontoimport.auszug.Kontoauszuege` setzt sie um, wie `finanzen.bankkonto.inhalt.Importabfrage`.
 - **KS-12 beim Speichern:** Die Übernahme löscht eingegebene Salden am Tag des neuesten Saldos aus einem Auszug oder
   davor. Ein neuerer eingegebener bleibt (KS-13). „Konto bearbeiten“ korrigiert den eingegebenen nur, wenn er der
@@ -35,7 +39,7 @@ danach nicht mit ihr überein.
 - **Ein Plan aus der Vorschau:** `finanzen.kontoimport.ansicht.Vorschauberechnung` liefert neben der Vorschau einen
   `Uebernahmeplan`: neue Buchungen mit ihren Dateien, Zusammenführungen mit Buchungen von Hand, Zuordnungen schon
   vorhandener Buchungen, zu löschende Buchungen und die Salden je Datei. `finanzen.buchung.Buchungsuebernahme` setzt
-  ihn um. Es gibt keine zweite Rechnung, die von der Vorschau abweichen könnte.
+  die Buchungen um, `Kontosalden.auszuegeUebernehmen` die Salden. Es gibt keine zweite Rechnung, die von der Vorschau abweichen könnte.
 - **Eine Transaktion, Prüfungen zuerst:** Die Übernahme sperrt die Zeile des Kontos. Sie speichert die mitgeschickten
   Entscheidungen und prüft dann Buchungsstand, Kontostand-Frage und neue Buchungen, bevor sie das Konto ändert. Eine
   Ablehnung (`VORSCHAU_VERALTET`, Feldfehler, `KEINE_NEUEN_BUCHUNGEN`) rollt die Entscheidungen deshalb nicht zurück,
@@ -47,7 +51,7 @@ danach nicht mit ihr überein.
 
 ## Folgen
 
-- Die Leseseiten (`Buchungsauswertung`, Vorschau, Buchungsliste) bekommen alle Salden über `finanzen.buchung.Salden`
+- Die Leseseiten (`Buchungsauswertung`, Vorschau, Buchungsliste) bekommen alle Salden als `finanzen.saldo.Salden`
   und rechnen wie bisher.
 - Import löschen (IL-6) kann über `kontoauszug_id` die Salden und Zuordnungen eines Auszugs entfernen und die
   ursprünglichen Angaben zurückschreiben; die Fremdschlüssel löschen mit.

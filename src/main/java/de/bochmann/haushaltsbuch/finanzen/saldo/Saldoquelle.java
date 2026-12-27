@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.buchung;
+package de.bochmann.haushaltsbuch.finanzen.saldo;
 
 /** Woher ein {@link Saldo} stammt. */
 enum Saldoquelle {

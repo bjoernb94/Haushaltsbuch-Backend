@@ -6,6 +6,8 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Salden;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -22,7 +24,8 @@ import java.util.stream.Collectors;
 
 /**
  * Kontostand und Zählungen der Bankkonten aus Buchungen, übernommenen Auszügen und Salden, für die Antworten des
- * Kontos, die Prüfungen beim Buchen und die Import-Vorschau. Alle rechnen mit denselben {@link Salden}, damit das Konto
+ * Kontos, die Prüfungen beim Buchen und die Import-Vorschau. Alle rechnen mit denselben {@link Salden} aus
+ * {@link Kontosalden}, damit das Konto
  * nach der Übernahme so dasteht, wie die Vorschau es gezeigt hat.
  */
 @Component
@@ -31,14 +34,11 @@ public class Buchungsauswertung implements Buchungsabfrage {
 
 	private final BuchungRepository buchungen;
 
-	private final SaldoRepository salden;
+	private final Kontosalden salden;
 
-	private final Auszugsabfrage auszuege;
-
-	Buchungsauswertung(BuchungRepository buchungen, SaldoRepository salden, Auszugsabfrage auszuege) {
+	Buchungsauswertung(BuchungRepository buchungen, Kontosalden salden) {
 		this.buchungen = buchungen;
 		this.salden = salden;
-		this.auszuege = auszuege;
 	}
 
 	@Override
@@ -48,7 +48,7 @@ public class Buchungsauswertung implements Buchungsabfrage {
 		}
 		Map<UUID, List<Buchungszeile>> zeilen = buchungen.findZeilen(bankkontoIds).stream()
 				.collect(Collectors.groupingBy(Buchungszeile::bankkontoId));
-		Map<UUID, Salden> saldenJeKonto = salden(bankkontoIds);
+		Map<UUID, Salden> saldenJeKonto = salden.salden(bankkontoIds);
 		Map<UUID, Kontoauswertung> auswertungen = new HashMap<>();
 		for (UUID id : bankkontoIds) {
 			List<Buchungszeile> zeilenDesKontos = zeilen.getOrDefault(id, List.of());
@@ -60,14 +60,9 @@ public class Buchungsauswertung implements Buchungsabfrage {
 		return auswertungen;
 	}
 
-	/** Der neueste Saldo, wenn er eingegeben ist ({@link Salden#eingegebenerKontostand()}). */
 	@Override
 	public void eingegebenenKontostandKorrigieren(UUID bankkontoId, BigDecimal betrag) {
-		Salden.neuester(salden.findByBankkontoId(bankkontoId))
-				.filter(Saldo::isEingegeben)
-				.orElseThrow(() -> new IllegalStateException("Bank account %s has no entered balance."
-						.formatted(bankkontoId)))
-				.betragKorrigieren(betrag);
+		salden.eingegebenenKorrigieren(bankkontoId, betrag);
 	}
 
 	/**
@@ -77,30 +72,7 @@ public class Buchungsauswertung implements Buchungsabfrage {
 	 * @param bankkontoId ein Konto des aktuellen Haushalts, das der Nutzer bearbeiten darf; geprüft hat der Aufrufer
 	 */
 	public Kontogrundlage grundlage(UUID bankkontoId) {
-		return new Kontogrundlage(buchungen.findBestand(bankkontoId), salden(bankkontoId));
-	}
-
-	/** Die Salden eines Kontos; geprüft hat der Aufrufer wie bei {@link #grundlage}. */
-	public Salden salden(UUID bankkontoId) {
-		return salden(List.of(bankkontoId)).get(bankkontoId);
-	}
-
-	/** Je Konto, auch für eines ohne Salden ({@link Salden#KEINE}). */
-	private Map<UUID, Salden> salden(Collection<UUID> bankkontoIds) {
-		Map<UUID, List<UebernommenerAuszug>> auszuegeJeKonto = auszuege.uebernommene(bankkontoIds)
-				.stream()
-				.collect(Collectors.groupingBy(UebernommenerAuszug::bankkontoId));
-		Map<UUID, List<Saldo>> saldenJeKonto = salden.findByBankkontoIdInOrderByBankkontoIdAscDatumAscIdAsc(bankkontoIds)
-				.stream()
-				.collect(Collectors.groupingBy(Saldo::getBankkontoId));
-		Map<UUID, Salden> ergebnis = new HashMap<>();
-		for (UUID id : bankkontoIds) {
-			List<UebernommenerAuszug> auszuegeDesKontos = auszuegeJeKonto.getOrDefault(id, List.of());
-			List<Saldo> saldenDesKontos = saldenJeKonto.getOrDefault(id, List.of());
-			ergebnis.put(id, auszuegeDesKontos.isEmpty() && saldenDesKontos.isEmpty() ? Salden.KEINE
-					: Salden.aus(auszuegeDesKontos, saldenDesKontos));
-		}
-		return ergebnis;
+		return new Kontogrundlage(buchungen.findBestand(bankkontoId), salden.salden(bankkontoId));
 	}
 
 	/** Die Werte eines Kontos; dieselbe Rechnung für Antworten, Prüfungen und die Vorschau beim Löschen. */

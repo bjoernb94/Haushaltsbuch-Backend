@@ -26,6 +26,8 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontostandfrageAnt
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.Kontostandfrageart;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.Uebernahmeplan;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.Kontoauszuege;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Auszugssalden;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
@@ -76,11 +78,13 @@ class KontoimportService {
 
 	private final Buchungsuebernahme buchungsuebernahme;
 
+	private final Kontosalden salden;
+
 	private final Clock clock;
 
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
 			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Kontoauszuege kontoauszuege,
-			Buchungsuebernahme buchungsuebernahme, Clock clock) {
+			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.dateien = dateien;
@@ -88,6 +92,7 @@ class KontoimportService {
 		this.vorschau = vorschau;
 		this.kontoauszuege = kontoauszuege;
 		this.buchungsuebernahme = buchungsuebernahme;
+		this.salden = salden;
 		this.clock = clock;
 	}
 
@@ -243,15 +248,15 @@ class KontoimportService {
 						.map(zuordnung -> new Importbuchungen.Zuordnung(zuordnung.buchung(),
 								auszug.apply(zuordnung.datei())))
 						.toList(),
-				plan.loeschen(),
-				plan.auszuege().stream()
-						.map(datei -> {
-							boolean mitEingabe = eingegeben != null && eingegeben.datei() == datei.datei();
-							return new Importbuchungen.Auszugssalden(auszug.apply(datei.datei()),
-									datei.zeitraum().von(), datei.zeitraum().bis(), datei.anfangssaldo(),
-									mitEingabe ? eingegeben.betrag() : datei.endsaldo(), mitEingabe);
-						})
-						.toList()));
+				plan.loeschen()));
+		salden.auszuegeUebernehmen(konto.id(), plan.auszuege().stream()
+				.map(datei -> {
+					boolean mitEingabe = eingegeben != null && eingegeben.datei() == datei.datei();
+					return new Auszugssalden(auszug.apply(datei.datei()), datei.zeitraum().von(),
+							datei.zeitraum().bis(), datei.anfangssaldo(),
+							mitEingabe ? eingegeben.betrag() : datei.endsaldo(), mitEingabe);
+				})
+				.toList());
 		Map<Integer, Uebernahmeplan.Auszugsdatei> auszugJeStelle = plan.auszuege().stream()
 				.collect(Collectors.toMap(Uebernahmeplan.Auszugsdatei::datei, Function.identity()));
 		for (int stelle = 0; stelle < alle.size(); stelle++) {

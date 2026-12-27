@@ -1,8 +1,8 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
-import de.bochmann.haushaltsbuch.finanzen.buchung.Auszugsabfrage;
-import de.bochmann.haushaltsbuch.finanzen.buchung.UebernommenerAuszug;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Auszugsabfrage;
+import de.bochmann.haushaltsbuch.finanzen.saldo.UebernommenerAuszug;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.buchung;
+package de.bochmann.haushaltsbuch.finanzen.saldo;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;

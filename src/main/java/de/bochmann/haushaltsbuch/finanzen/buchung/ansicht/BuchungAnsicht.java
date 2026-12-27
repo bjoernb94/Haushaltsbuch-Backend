@@ -10,6 +10,7 @@ import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungssuche;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -32,12 +33,12 @@ class BuchungAnsicht {
 
 	private final BuchungRepository repository;
 
-	private final Buchungsauswertung auswertung;
+	private final Kontosalden salden;
 
-	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, Buchungsauswertung auswertung) {
+	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, Kontosalden salden) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
-		this.auswertung = auswertung;
+		this.salden = salden;
 	}
 
 	/**
@@ -50,7 +51,7 @@ class BuchungAnsicht {
 	BuchungslisteAntwort auflisten(UUID bankkontoId, @Nullable YearMonth monat, Buchungssuche suche, UUID nutzerId) {
 		Kontobezug konto = bankkonten.sichtbares(bankkontoId, nutzerId);
 		List<Buchungszeile> zeilen = repository.findZeilen(List.of(konto.id()));
-		Kontowerte werte = Buchungsauswertung.werte(zeilen, auswertung.salden(konto.id()));
+		Kontowerte werte = Buchungsauswertung.werte(zeilen, salden.salden(konto.id()));
 		KontostandAm anfangsbestand = werte.anfangsbestand();
 		List<Buchung> gespeicherte;
 		boolean mitAnfangsbestand;

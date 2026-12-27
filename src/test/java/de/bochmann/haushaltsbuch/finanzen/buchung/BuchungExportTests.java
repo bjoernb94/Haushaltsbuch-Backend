@@ -25,7 +25,7 @@ import java.util.zip.ZipOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Buchungen und bekannte Kontostände im Datenexport, nur aus Konten, die der Nutzer sieht. */
+/** Buchungen und ihre Kontoauszüge im Datenexport, nur aus Konten, die der Nutzer sieht. */
 @FachmodulTest
 class BuchungExportTests {
 
@@ -48,7 +48,7 @@ class BuchungExportTests {
 	private long kontonummer = 1;
 
 	@Test
-	void exportiertBuchungenUndKontostaendeSichtbarerKonten() {
+	void exportiertBuchungenSichtbarerKonten() {
 		UUID eigenes = bankkonto(nutzer, false);
 		UUID privatesEinesAnderen = bankkonto(UUID.randomUUID(), false);
 		UUID buchung = buchung(eigenes, LocalDate.of(2026, 12, 18), new BigDecimal("-42.00"), "Konzertkarten", null,
@@ -56,22 +56,16 @@ class BuchungExportTests {
 		buchung(eigenes, LocalDate.of(2026, 12, 19), new BigDecimal("-23.45"), null, "REWE MARKT GMBH", null,
 				"IMPORT");
 		buchung(privatesEinesAnderen, LocalDate.of(2026, 12, 18), BigDecimal.TEN, "Privat", null, null, "VON_HAND");
-		kontostand(eigenes, LocalDate.of(2026, 12, 17), new BigDecimal("1250.00"));
-		kontostand(privatesEinesAnderen, LocalDate.of(2026, 12, 17), BigDecimal.ONE);
 
 		List<Exportdatei> dateien = dateien();
 
-		assertThat(dateien).extracting(Exportdatei::name)
-				.containsExactly("buchungen", "buchungen_kontoauszuege", "salden");
+		assertThat(dateien).extracting(Exportdatei::name).containsExactly("buchungen", "buchungen_kontoauszuege");
 		String buchungen = dateien.get(0).csv();
 		assertThat(buchungen.lines().toList()).hasSize(3);
 		assertThat(buchungen.lines().skip(1).findFirst().orElseThrow()).startsWith(buchung + "," + eigenes
 				+ ",2026-12-18,-42.00,EUR,Konzertkarten,,Reihe 3,VON_HAND,").endsWith(",,");
 		assertThat(buchungen).contains(",2026-12-19,-23.45,EUR,,REWE MARKT GMBH,,IMPORT,").doesNotContain("Privat");
 		assertThat(dateien.get(1).csv().lines().toList()).containsExactly("buchung_id,kontoauszug_id");
-		assertThat(dateien.get(2).csv().lines().toList())
-				.containsExactly("bankkonto_id,kontoauszug_id,art,datum,betrag,waehrung,quelle",
-						eigenes + ",,,2026-12-17,1250.00,EUR,EINGABE");
 	}
 
 	/**
@@ -140,15 +134,6 @@ class BuchungExportTests {
 				.params(id, haushalt, bankkonto, datum, betrag, name, nameLautBank, verwendungszweck, herkunft)
 				.update();
 		return id;
-	}
-
-	private void kontostand(UUID bankkonto, LocalDate datum, BigDecimal betrag) {
-		jdbc.sql("""
-				INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version,
-				    angelegt_am, geaendert_am)
-				VALUES (gen_random_uuid(), ?, ?, ?, ?, 'EINGABE', 0, now(), now())""")
-				.params(haushalt, bankkonto, datum, betrag)
-				.update();
 	}
 
 }

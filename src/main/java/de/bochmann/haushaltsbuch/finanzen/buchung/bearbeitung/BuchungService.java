@@ -4,14 +4,13 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
-import de.bochmann.haushaltsbuch.finanzen.buchung.Saldo;
-import de.bochmann.haushaltsbuch.finanzen.buchung.SaldoRepository;
-import de.bochmann.haushaltsbuch.finanzen.buchung.Salden;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsangaben;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
+import de.bochmann.haushaltsbuch.finanzen.saldo.Salden;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
@@ -53,18 +52,14 @@ class BuchungService {
 
 	private final BuchungRepository repository;
 
-	private final SaldoRepository salden;
-
-	private final Buchungsauswertung auswertung;
+	private final Kontosalden salden;
 
 	private final Clock clock;
 
-	BuchungService(Bankkonten bankkonten, BuchungRepository repository, SaldoRepository salden,
-			Buchungsauswertung auswertung, Clock clock) {
+	BuchungService(Bankkonten bankkonten, BuchungRepository repository, Kontosalden salden, Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.salden = salden;
-		this.auswertung = auswertung;
 		this.clock = clock;
 	}
 
@@ -79,7 +74,7 @@ class BuchungService {
 	@Transactional
 	BuchungAntwort anlegen(UUID bankkontoId, BuchungAnfrage anfrage, UUID nutzerId) {
 		Kontobezug konto = bankkonten.zumBuchen(bankkontoId, nutzerId);
-		boolean bekannt = salden.existsByBankkontoId(konto.id());
+		boolean bekannt = salden.vorhanden(konto.id());
 		var angaben = anfrage.angaben();
 		BigDecimal kontostandDavor = Dezimalzahlen.wert(anfrage.kontostandDavor());
 		List<Verstoss> verstoesse = new ArrayList<>();
@@ -93,7 +88,7 @@ class BuchungService {
 		Nachkommastellen.pruefe("kontostandDavor", kontostandDavor, konto.waehrung(), verstoesse);
 		werfen(verstoesse, konto);
 		if (!bekannt) {
-			salden.save(Saldo.eingegeben(konto.id(), angaben.datum().minusDays(1), kontostandDavor));
+			salden.vorErsterBuchungEingeben(konto.id(), angaben.datum().minusDays(1), kontostandDavor);
 		}
 		Buchung buchung = repository.save(new Buchung(konto.id(), angaben));
 		bankkonten.buchungsstandErhoehen(konto.id());
@@ -152,7 +147,7 @@ class BuchungService {
 		repository.delete(buchung);
 		// Die Abfrage schreibt das Löschen vorher (Flush-Modus AUTO).
 		if (!repository.existsByBankkontoId(konto.id())) {
-			salden.findByBankkontoIdAndKontoauszugIdIsNull(konto.id()).ifPresent(salden::delete);
+			salden.vorErsterBuchungEntfernen(konto.id());
 		}
 		bankkonten.buchungsstandErhoehen(konto.id());
 	}
@@ -170,7 +165,7 @@ class BuchungService {
 		Kontobezug konto = bankkonten.bearbeitbares(bankkontoId, nutzerId);
 		vonHand(buchung(konto, id));
 		List<Buchungszeile> zeilen = repository.findZeilen(List.of(konto.id()));
-		Salden bekannt = auswertung.salden(konto.id());
+		Salden bekannt = salden.salden(konto.id());
 		List<Buchungszeile> danach = zeilen.stream().filter(zeile -> !zeile.id().equals(id)).toList();
 		Salden bekanntDanach = danach.isEmpty() ? bekannt.ohneBekanntenKontostand() : bekannt;
 		BigDecimal vorher = Objects.requireNonNull(Buchungsauswertung.werte(zeilen, bekannt).kontostand());
@@ -180,7 +175,7 @@ class BuchungService {
 	}
 
 	private Kontowerte werte(Kontobezug konto) {
-		return Buchungsauswertung.werte(repository.findZeilen(List.of(konto.id())), auswertung.salden(konto.id()));
+		return Buchungsauswertung.werte(repository.findZeilen(List.of(konto.id())), salden.salden(konto.id()));
 	}
 
 	private Buchung buchung(Kontobezug konto, UUID id) {

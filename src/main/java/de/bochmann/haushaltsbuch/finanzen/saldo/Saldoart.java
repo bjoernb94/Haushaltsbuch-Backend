@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.buchung;
+package de.bochmann.haushaltsbuch.finanzen.saldo;
 
 /** Welcher Saldo eines Kontoauszugs ein {@link Saldo} ist. */
 enum Saldoart {

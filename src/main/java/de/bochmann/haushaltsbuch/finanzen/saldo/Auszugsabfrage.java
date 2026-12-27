@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.buchung;
+package de.bochmann.haushaltsbuch.finanzen.saldo;
 
 import java.util.Collection;
 import java.util.List;

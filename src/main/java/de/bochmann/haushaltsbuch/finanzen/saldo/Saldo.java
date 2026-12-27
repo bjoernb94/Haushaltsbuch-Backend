@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.buchung;
+package de.bochmann.haushaltsbuch.finanzen.saldo;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "bankkonto_saldo")
-public class Saldo extends FachEntity {
+class Saldo extends FachEntity {
 
 	@Column(name = "bankkonto_id", nullable = false, updatable = false)
 	private UUID bankkontoId;
@@ -64,7 +64,7 @@ public class Saldo extends FachEntity {
 	}
 
 	/** Vom Nutzer eingegeben vor der ersten Buchung (BE-6), am Ende von {@code datum}. */
-	public static Saldo eingegeben(UUID bankkontoId, LocalDate datum, BigDecimal betrag) {
+	static Saldo eingegeben(UUID bankkontoId, LocalDate datum, BigDecimal betrag) {
 		return new Saldo(bankkontoId, null, null, datum, betrag, Saldoquelle.EINGABE);
 	}
 
@@ -116,7 +116,7 @@ public class Saldo extends FachEntity {
 		return quelle;
 	}
 
-	public boolean isEingegeben() {
+	boolean isEingegeben() {
 		return quelle == Saldoquelle.EINGABE;
 	}
 

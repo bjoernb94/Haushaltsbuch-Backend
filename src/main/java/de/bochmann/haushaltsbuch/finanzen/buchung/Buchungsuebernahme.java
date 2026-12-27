@@ -5,11 +5,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -17,10 +14,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Speichert bei der Übernahme eines Imports, was die Vorschau berechnet hat ({@link Importbuchungen}): neue Buchungen,
- * Zusammenführungen, Zuordnungen zu Auszügen, gelöschte Buchungen von Hand und die Salden der Auszüge. Ein
- * eingegebener Saldo, den ein Saldo aus einem Auszug am selben Tag oder später ersetzt, fällt weg (KS-12). Läuft in der
- * Transaktion des Aufrufers, der das Konto gesperrt hat und danach den Buchungsstand erhöht.
+ * Speichert bei der Übernahme eines Imports, was die Vorschau an Buchungen berechnet hat ({@link Importbuchungen}): neue
+ * Buchungen, Zusammenführungen, Zuordnungen zu Auszügen und gelöschte Buchungen von Hand. Die Salden der Auszüge
+ * speichert {@code finanzen.saldo.Kontosalden}. Läuft in der Transaktion des Aufrufers, der das Konto gesperrt hat und
+ * danach den Buchungsstand erhöht.
  */
 @Component
 @Transactional(propagation = Propagation.MANDATORY)
@@ -28,11 +25,8 @@ public class Buchungsuebernahme {
 
 	private final BuchungRepository buchungen;
 
-	private final SaldoRepository salden;
-
-	Buchungsuebernahme(BuchungRepository buchungen, SaldoRepository salden) {
+	Buchungsuebernahme(BuchungRepository buchungen) {
 		this.buchungen = buchungen;
-		this.salden = salden;
 	}
 
 	/**
@@ -66,35 +60,6 @@ public class Buchungsuebernahme {
 			auszuege.forEach(buchung::kontoauszugHinzufuegen);
 			buchungen.save(buchung);
 		}
-		for (Importbuchungen.Auszugssalden auszug : importbuchungen.auszuege()) {
-			if (auszug.anfangssaldo() != null) {
-				salden.save(Saldo.ausAuszug(bankkontoId, auszug.kontoauszug(), Saldoart.ANFANGSSALDO,
-						auszug.von().minusDays(1), auszug.anfangssaldo(), Saldoquelle.AUSZUG));
-			}
-			if (auszug.endsaldo() != null) {
-				salden.save(Saldo.ausAuszug(bankkontoId, auszug.kontoauszug(), Saldoart.ENDSALDO, auszug.bis(),
-						auszug.endsaldo(), auszug.endsaldoEingegeben() ? Saldoquelle.EINGABE : Saldoquelle.AUSZUG));
-			}
-		}
-		ersetzteEingabenLoeschen(bankkontoId);
-	}
-
-	/** KS-12: Ein Saldo aus einem Auszug ersetzt jeden eingegebenen am selben Tag oder davor. */
-	private void ersetzteEingabenLoeschen(UUID bankkontoId) {
-		List<Saldo> alle = salden.findByBankkontoId(bankkontoId);
-		Optional<LocalDate> letzterAusAuszug = alle.stream()
-				.filter(saldo -> !saldo.isEingegeben())
-				.map(Saldo::getDatum)
-				.max(LocalDate::compareTo);
-		if (letzterAusAuszug.isEmpty()) {
-			return;
-		}
-		Set<Saldo> ersetzt = new HashSet<>();
-		alle.stream()
-				.filter(Saldo::isEingegeben)
-				.filter(saldo -> !saldo.getDatum().isAfter(letzterAusAuszug.get()))
-				.forEach(ersetzt::add);
-		ersetzt.forEach(salden::delete);
 	}
 
 	private static Buchung buchung(Map<UUID, Buchung> bestand, UUID id) {

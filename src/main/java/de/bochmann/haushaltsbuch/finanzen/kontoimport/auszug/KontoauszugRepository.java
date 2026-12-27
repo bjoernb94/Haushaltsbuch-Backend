@@ -1,7 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
-import de.bochmann.haushaltsbuch.finanzen.buchung.UebernommenerAuszug;
+import de.bochmann.haushaltsbuch.finanzen.saldo.UebernommenerAuszug;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -25,7 +25,7 @@ interface KontoauszugRepository extends Repository<Kontoauszug, UUID> {
 	 * Auszüge mit Zeitraum aus den Importen der Konten im Zustand {@code zustand}, nach Konto, Import, Zeitraum und
 	 * Datei.
 	 */
-	@Query("select new de.bochmann.haushaltsbuch.finanzen.buchung.UebernommenerAuszug("
+	@Query("select new de.bochmann.haushaltsbuch.finanzen.saldo.UebernommenerAuszug("
 			+ "a.id, k.bankkontoId, d.name, a.von, a.bis)"
 			+ " from Kontoauszug a, KontoimportDatei d, Kontoimport k"
 			+ " where a.dateiId = d.id and d.kontoimportId = k.id and k.bankkontoId in :bankkontoIds"

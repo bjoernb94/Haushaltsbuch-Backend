@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.buchung;
+package de.bochmann.haushaltsbuch.finanzen.saldo;
 
 import org.springframework.data.repository.Repository;
 
@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Wie {@link BuchungRepository}: nur über das Konto, dessen Zugriff der Aufrufer geprüft hat. */
-public interface SaldoRepository extends Repository<Saldo, UUID> {
+/** Nur über das Konto, dessen Zugriff der Aufrufer geprüft hat ({@link Kontosalden}). */
+interface SaldoRepository extends Repository<Saldo, UUID> {
 
 	Saldo save(Saldo saldo);
 

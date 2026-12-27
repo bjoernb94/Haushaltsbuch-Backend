@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung;
 
+import de.bochmann.haushaltsbuch.finanzen.saldo.Salden;
+
 import java.util.List;
 import java.util.Objects;
 
