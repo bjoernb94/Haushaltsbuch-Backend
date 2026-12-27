@@ -8,7 +8,10 @@
     "stand": null,
     "buchungenVonHand": 0,
     "anfangsbestand": null,
+    "anfangsbestandHerleitung": null,
     "ersterBuchungstag": null,
-    "abgedeckteZeitraeume": []
+    "abgedeckteZeitraeume": [],
+    "ausgleiche": [],
+    "fehlendeZeitraeume": []
   }
 }

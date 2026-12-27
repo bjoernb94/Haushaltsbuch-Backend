@@ -216,7 +216,7 @@ class BuchungenAuflistenTests {
 				.andExpect(jsonPath(anfangsbestand + "berechnung.fehltVon").isEmpty())
 				.andExpect(jsonPath(anfangsbestand + "berechnung.fehltBis").isEmpty())
 				.andExpect(jsonPath(anfangsbestand + "berechnung.saldoDavor").isEmpty())
-				.andExpect(jsonPath(anfangsbestand + "berechnung.saldoDanach").isEmpty())
+				.andExpect(jsonPath(anfangsbestand + "berechnung.saldoDanach").value("1250.00"))
 				.andExpect(jsonPath(anfangsbestand + "berechnung.datei").isEmpty());
 	}
 

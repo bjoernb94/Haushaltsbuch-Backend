@@ -1,0 +1,83 @@
+{
+  "beschreibung": "Spec-Tabelle: Datei wird ausgelassen, dadurch fehlt der Februar. Die ausgelassene Datei nennt ihn, der Ausgleich schließt die Lücke",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": []
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2023-01.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2023-01-01",
+      "bis": "2023-01-31",
+      "anfangssaldo": "1500.00",
+      "endsaldo": "1840.00",
+      "zeilen": [
+        { "datum": "2023-01-15", "betrag": "340.00" }
+      ]
+    },
+    {
+      "name": "Kontoauszug_2023-02.pdf",
+      "ergebnis": "NICHT_LESBAR",
+      "von": null,
+      "bis": null,
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": []
+    },
+    {
+      "name": "Kontoauszug_2023-03.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2023-03-01",
+      "bis": "2023-03-31",
+      "anfangssaldo": "1527.60",
+      "endsaldo": "1515.20",
+      "zeilen": [
+        { "datum": "2023-03-15", "betrag": "-12.40" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 2,
+    "schonVorhanden": 0,
+    "von": "2023-01-01",
+    "bis": "2023-03-31",
+    "kontostandDanach": "1515.20",
+    "dateienGelesen": 2,
+    "dateienGesamt": 3,
+    "kontostand": null,
+    "ausgelassen": [
+      { "datei": 1, "grund": "NICHT_LESBAR", "fehltVon": "2023-02-01", "fehltBis": "2023-02-28" }
+    ],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2022-12-31",
+        "betrag": "1500.00",
+        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2023-01.pdf" },
+        "bisher": null
+      },
+      {
+        "art": "AUSGLEICH",
+        "datum": "2023-02-28",
+        "betrag": "-312.40",
+        "herleitung": { "grund": "FEHLENDE_AUSZUEGE", "fehltVon": "2023-02-01", "fehltBis": "2023-02-28", "saldoDavor": "1840.00", "saldoDanach": "1527.60", "datei": null },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2023,
+        "dateien": 2,
+        "buchungen": 2,
+        "eintraege": [
+          { "datei": 0, "buchungen": 1, "ergebnis": "GELESEN" },
+          { "datei": 1, "buchungen": 0, "ergebnis": "NICHT_LESBAR" },
+          { "datei": 2, "buchungen": 1, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

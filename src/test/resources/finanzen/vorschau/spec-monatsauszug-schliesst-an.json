@@ -1,0 +1,48 @@
+{
+  "beschreibung": "Spec-Tabelle: Üblicher Monatsauszug, schließt an. Keine Frage, nichts ausgelassen, nichts ergänzt",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [
+      { "datei": "Kontoauszug_2026-10.pdf", "von": "2026-10-01", "bis": "2026-10-31", "anfangssaldo": "1000.00", "endsaldo": "1200.00", "endsaldoEingegeben": false }
+    ],
+    "buchungen": [
+      { "datum": "2026-10-15", "betrag": "200.00", "herkunft": "IMPORT" }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2026-11.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2026-11-01",
+      "bis": "2026-11-30",
+      "anfangssaldo": "1200.00",
+      "endsaldo": "1150.00",
+      "zeilen": [
+        { "datum": "2026-11-10", "betrag": "-50.00" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 1,
+    "schonVorhanden": 0,
+    "von": "2026-11-01",
+    "bis": "2026-11-30",
+    "kontostandDanach": "1150.00",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "ergaenzt": [],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 1,
+        "eintraege": [
+          { "datei": 0, "buchungen": 1, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

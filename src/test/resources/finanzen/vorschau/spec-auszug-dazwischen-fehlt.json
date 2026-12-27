@@ -1,0 +1,56 @@
+{
+  "beschreibung": "Spec-Tabelle: Auszug dazwischen fehlt (KS-5, Beispiel der Spec). Ausgleich −312,40 am 28.02.2023",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [
+      { "datei": "Kontoauszug_2023-01.pdf", "von": "2023-01-01", "bis": "2023-01-31", "anfangssaldo": "1500.00", "endsaldo": "1840.00", "endsaldoEingegeben": false }
+    ],
+    "buchungen": [
+      { "datum": "2023-01-15", "betrag": "340.00", "herkunft": "IMPORT" }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2023-03.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2023-03-01",
+      "bis": "2023-03-31",
+      "anfangssaldo": "1527.60",
+      "endsaldo": "1515.20",
+      "zeilen": [
+        { "datum": "2023-03-15", "betrag": "-12.40" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 1,
+    "schonVorhanden": 0,
+    "von": "2023-03-01",
+    "bis": "2023-03-31",
+    "kontostandDanach": "1515.20",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "ergaenzt": [
+      {
+        "art": "AUSGLEICH",
+        "datum": "2023-02-28",
+        "betrag": "-312.40",
+        "herleitung": { "grund": "FEHLENDE_AUSZUEGE", "fehltVon": "2023-02-01", "fehltBis": "2023-02-28", "saldoDavor": "1840.00", "saldoDanach": "1527.60", "datei": null },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2023,
+        "dateien": 1,
+        "buchungen": 1,
+        "eintraege": [
+          { "datei": 0, "buchungen": 1, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

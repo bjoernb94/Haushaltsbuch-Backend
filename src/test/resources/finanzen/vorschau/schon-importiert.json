@@ -1,0 +1,50 @@
+{
+  "beschreibung": "Dieselbe Datei noch einmal: Ihre Tage liegen schon in einem Auszug des Kontos, also keine neuen Buchungen und keine Frage (PR-14)",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [
+      { "datei": "Umsatzanzeige.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false }
+    ],
+    "buchungen": [
+      { "datum": "2026-11-05", "betrag": "-50.00", "herkunft": "IMPORT" },
+      { "datum": "2026-11-28", "betrag": "-100.00", "herkunft": "IMPORT" }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Umsatzanzeige.csv",
+      "ergebnis": "GELESEN",
+      "von": "2026-11-05",
+      "bis": "2026-11-28",
+      "anfangssaldo": "2000.00",
+      "endsaldo": "1850.00",
+      "zeilen": [
+        { "datum": "2026-11-05", "betrag": "-50.00" },
+        { "datum": "2026-11-28", "betrag": "-100.00" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 0,
+    "schonVorhanden": 2,
+    "von": "2026-11-05",
+    "bis": "2026-11-28",
+    "kontostandDanach": "1850.00",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "ergaenzt": [],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 2,
+        "eintraege": [
+          { "datei": 0, "buchungen": 2, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

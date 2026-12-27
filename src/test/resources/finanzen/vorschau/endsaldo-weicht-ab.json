@@ -1,0 +1,60 @@
+{
+  "beschreibung": "Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16): Ausgleich am letzten Tag der Datei, an dem die SPA warnt",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": []
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2024-08.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2024-08-01",
+      "bis": "2024-08-31",
+      "anfangssaldo": "1000.00",
+      "endsaldo": "987.50",
+      "zeilen": [
+        { "datum": "2024-08-05", "betrag": "100.00" },
+        { "datum": "2024-08-20", "betrag": "-100.00" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 2,
+    "schonVorhanden": 0,
+    "von": "2024-08-01",
+    "bis": "2024-08-31",
+    "kontostandDanach": "987.50",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2024-07-31",
+        "betrag": "1000.00",
+        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2024-08.pdf" },
+        "bisher": null
+      },
+      {
+        "art": "AUSGLEICH",
+        "datum": "2024-08-31",
+        "betrag": "-12.50",
+        "herleitung": { "grund": "UNVOLLSTAENDIGER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2024-08.pdf" },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2024,
+        "dateien": 1,
+        "buchungen": 2,
+        "eintraege": [
+          { "datei": 0, "buchungen": 2, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

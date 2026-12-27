@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
 import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
+import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,6 +10,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import org.jspecify.annotations.Nullable;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -53,6 +55,13 @@ public class Kontoimport extends FachEntity {
 	@Column(name = "letzte_aenderung_am", nullable = false)
 	private Instant letzteAenderungAm;
 
+	@Enumerated(EnumType.STRING)
+	@Column(name = "kontostand_antwort", length = 40)
+	private Kontostandantwort kontostandAntwort;
+
+	@Column(name = "kontostand_betrag", precision = 19, scale = Geld.NACHKOMMASTELLEN)
+	private BigDecimal kontostandBetrag;
+
 	protected Kontoimport() {
 	}
 
@@ -64,7 +73,8 @@ public class Kontoimport extends FachEntity {
 
 	/**
 	 * Vor dem Hinzufügen oder Entfernen einer Datei: Nach dem Lesen oder einem Fehler geht es zurück zu
-	 * {@code HOCHLADEN}; die Datei des anderen Kontos lässt sich so entfernen und Neues ergänzen.
+	 * {@code HOCHLADEN}; die Datei des anderen Kontos lässt sich so entfernen und Neues ergänzen. Die Entscheidungen
+	 * aus der Vorschau gehen verloren, die nächste beginnt neu.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR}, solange gelesen wird und nach der Übernahme
 	 */
@@ -74,6 +84,30 @@ public class Kontoimport extends FachEntity {
 		}
 		zustand = Importzustand.HOCHLADEN;
 		letzteAenderungAm = jetzt;
+		kontostandAntwort = null;
+		kontostandBetrag = null;
+	}
+
+	/**
+	 * Speichert die Eingaben aus der Vorschau, damit sie beim Verlassen der Seite erhalten bleiben; ersetzt die
+	 * bisherigen. Ob und wie sie zählen, entscheidet die Vorschau.
+	 *
+	 * @param antwort auf den Kontostand-Vergleich (KS-13)
+	 * @param betrag eingegebener Kontostand: für die Kontostand-Frage (KS-3) oder nach {@code NEIN}
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
+	 */
+	public void entscheiden(@Nullable Kontostandantwort antwort, @Nullable BigDecimal betrag, Instant jetzt) {
+		vorschauPruefen();
+		kontostandAntwort = antwort;
+		kontostandBetrag = betrag == null ? null : Geld.normiert(betrag);
+		letzteAenderungAm = jetzt;
+	}
+
+	/** @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}: Erst dann gibt es eine */
+	public void vorschauPruefen() {
+		if (zustand != Importzustand.PRUEFEN) {
+			throw KontoimportException.nichtAenderbar(getId(), zustand);
+		}
 	}
 
 	/**
@@ -159,6 +193,14 @@ public class Kontoimport extends FachEntity {
 
 	Instant getLetzteAenderungAm() {
 		return letzteAenderungAm;
+	}
+
+	public @Nullable Kontostandantwort getKontostandAntwort() {
+		return kontostandAntwort;
+	}
+
+	public @Nullable BigDecimal getKontostandBetrag() {
+		return kontostandBetrag;
 	}
 
 }

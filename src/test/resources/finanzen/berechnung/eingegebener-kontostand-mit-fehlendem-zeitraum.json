@@ -1,0 +1,36 @@
+{
+  "beschreibung": "Zwischen zwei CSV ohne Saldo sind Oktober und November ganz leer (KS-14): Der Unterschied zum eingegebenen Kontostand steht am letzten fehlenden Tag",
+  "bekannterKontostand": null,
+  "auszuege": [
+    { "datei": "Umsatzanzeige_09.csv", "von": "2026-09-03", "bis": "2026-09-28", "anfangssaldo": null, "endsaldo": "1200.00", "endsaldoEingegeben": true },
+    { "datei": "Umsatzanzeige_12.csv", "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": "1600.00", "endsaldoEingegeben": true }
+  ],
+  "buchungen": [
+    { "datum": "2026-09-03", "betrag": "200.00", "herkunft": "IMPORT" },
+    { "datum": "2026-09-28", "betrag": "-50.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-01", "betrag": "300.00", "herkunft": "IMPORT" },
+    { "datum": "2026-12-18", "betrag": "-20.00", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "1600.00",
+    "stand": "2026-12-18",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2026-09-02", "betrag": "1050.00" },
+    "anfangsbestandHerleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": "1600.00", "datei": null },
+    "ersterBuchungstag": "2026-09-03",
+    "abgedeckteZeitraeume": [
+      { "von": "2026-09-03", "bis": "2026-09-28" },
+      { "von": "2026-12-01", "bis": "2026-12-18" }
+    ],
+    "ausgleiche": [
+      {
+        "datum": "2026-11-30",
+        "betrag": "120.00",
+        "herleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": "2026-10-01", "fehltBis": "2026-11-30", "saldoDavor": null, "saldoDanach": null, "datei": null }
+      }
+    ],
+    "fehlendeZeitraeume": [
+      { "von": "2026-10-01", "bis": "2026-11-30" }
+    ]
+  }
+}

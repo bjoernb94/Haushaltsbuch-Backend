@@ -54,11 +54,12 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0042](0042-mails-als-html.md)                      | Mails als HTML mit Textfassung                          | angenommen |
 | [0043](0043-kontoauszuege-in-kotlin-bibliothek.md) | Kontoauszüge in einer eigenen Kotlin-Bibliothek lesen   | angenommen, Aufruf des Bankkatalogs ersetzt durch [0044](0044-bankkonten-bank-und-sichtbarkeit.md) |
 | [0044](0044-bankkonten-bank-und-sichtbarkeit.md)   | Bankkonten: Bank aus dem Bankkatalog, Sichtbarkeit an einer Stelle | angenommen |
-| [0045](0045-kontostand-aus-bekanntem-kontostand.md) | Kontostand aus einem bekannten Kontostand berechnen   | angenommen |
+| [0045](0045-kontostand-aus-bekanntem-kontostand.md) | Kontostand aus einem bekannten Kontostand berechnen   | angenommen, Ausgleiche ergänzt durch [0050](0050-salden-der-auszuege-als-kette.md) |
 | [0046](0046-datenexport-mit-buchungen-als-anhang.md) | Datenexport mit Buchungen bleibt ein Anhang           | angenommen |
 | [0047](0047-buchungen-nach-monaten-blaettern.md)    | Buchungen nach ganzen Monaten blättern                | angenommen |
 | [0048](0048-fortschritt-des-kontoimports-abfragen.md) | Fortschritt des Kontoimports abfragen               | angenommen |
 | [0049](0049-themen-nach-lesen-und-aendern.md)       | Große Themen nach Lesen und Ändern teilen           | angenommen |
+| [0050](0050-salden-der-auszuege-als-kette.md)      | Salden der Auszüge als Kette prüfen                 | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

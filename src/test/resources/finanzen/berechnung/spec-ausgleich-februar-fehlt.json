@@ -1,0 +1,34 @@
+{
+  "beschreibung": "Beispiel der Spec (KS-5): Der Februar 2023 fehlt, der Januar endet mit 1.840,00, der März beginnt mit 1.527,60. Ausgleich −312,40 am 28.02.2023",
+  "bekannterKontostand": null,
+  "auszuege": [
+    { "datei": "Kontoauszug_2023-01.pdf", "von": "2023-01-01", "bis": "2023-01-31", "anfangssaldo": "1500.00", "endsaldo": "1840.00", "endsaldoEingegeben": false },
+    { "datei": "Kontoauszug_2023-03.pdf", "von": "2023-03-01", "bis": "2023-03-31", "anfangssaldo": "1527.60", "endsaldo": "1515.20", "endsaldoEingegeben": false }
+  ],
+  "buchungen": [
+    { "datum": "2023-01-15", "betrag": "340.00", "herkunft": "IMPORT" },
+    { "datum": "2023-03-15", "betrag": "-12.40", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "1515.20",
+    "stand": "2023-03-31",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2022-12-31", "betrag": "1500.00" },
+    "anfangsbestandHerleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2023-01.pdf" },
+    "ersterBuchungstag": "2023-01-01",
+    "abgedeckteZeitraeume": [
+      { "von": "2023-01-01", "bis": "2023-01-31" },
+      { "von": "2023-03-01", "bis": "2023-03-31" }
+    ],
+    "ausgleiche": [
+      {
+        "datum": "2023-02-28",
+        "betrag": "-312.40",
+        "herleitung": { "grund": "FEHLENDE_AUSZUEGE", "fehltVon": "2023-02-01", "fehltBis": "2023-02-28", "saldoDavor": "1840.00", "saldoDanach": "1527.60", "datei": null }
+      }
+    ],
+    "fehlendeZeitraeume": [
+      { "von": "2023-02-01", "bis": "2023-02-28" }
+    ]
+  }
+}

@@ -65,6 +65,18 @@ public class Buchungsauswertung implements Buchungsabfrage {
 				.betragKorrigieren(betrag);
 	}
 
+	/**
+	 * Buchungen und bekannter Kontostand eines Kontos für die Import-Vorschau, die selbst mit den Auszügen rechnet.
+	 *
+	 * @param bankkontoId ein Konto des aktuellen Haushalts, das der Nutzer bearbeiten darf; geprüft hat der Aufrufer
+	 */
+	public Kontogrundlage grundlage(UUID bankkontoId) {
+		return new Kontogrundlage(buchungen.findZeilen(List.of(bankkontoId)).stream()
+				.map(Buchungszeile::kontobuchung)
+				.toList(),
+				kontostaende.findByBankkontoId(bankkontoId).map(BekannterKontostand::stand).orElse(null));
+	}
+
 	/** Die Werte eines Kontos; dieselbe Rechnung für Antworten, Prüfungen und die Vorschau beim Löschen. */
 	public static Kontowerte werte(List<Buchungszeile> zeilen, Optional<BekannterKontostand> bekannt) {
 		return Kontoberechnung.werte(zeilen.stream().map(Buchungszeile::kontobuchung).toList(), List.of(),

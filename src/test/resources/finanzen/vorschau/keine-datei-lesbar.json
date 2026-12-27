@@ -1,0 +1,55 @@
+{
+  "beschreibung": "Keine Datei lesbar (PR-13): nur die ausgelassenen Dateien mit Grund, ohne Zeitraum und ohne Jahr",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": []
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2024-08.pdf",
+      "ergebnis": "PASSWORT",
+      "von": null,
+      "bis": null,
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": []
+    },
+    {
+      "name": "umsaetze.csv",
+      "ergebnis": "UNBEKANNTES_FORMAT",
+      "von": null,
+      "bis": null,
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": []
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 0,
+    "schonVorhanden": 0,
+    "von": null,
+    "bis": null,
+    "kontostandDanach": null,
+    "dateienGelesen": 0,
+    "dateienGesamt": 2,
+    "kontostand": null,
+    "ausgelassen": [
+      { "datei": 0, "grund": "PASSWORT", "fehltVon": null, "fehltBis": null },
+      { "datei": 1, "grund": "UNBEKANNTES_FORMAT", "fehltVon": null, "fehltBis": null }
+    ],
+    "ergaenzt": [],
+    "jahre": [
+      {
+        "jahr": null,
+        "dateien": 0,
+        "buchungen": 0,
+        "eintraege": [
+          { "datei": 0, "buchungen": 0, "ergebnis": "PASSWORT" },
+          { "datei": 1, "buchungen": 0, "ergebnis": "UNBEKANNTES_FORMAT" }
+        ]
+      }
+    ]
+  }
+}

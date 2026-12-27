@@ -1,0 +1,88 @@
+{
+  "beschreibung": "Gelesene Dateien nach Jahren, neuestes zuerst; eine gelesene Datei ohne Buchungen hat keinen Tag und steht zuletzt",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": []
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2022-12.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2022-12-01",
+      "bis": "2022-12-31",
+      "anfangssaldo": "100.00",
+      "endsaldo": "150.00",
+      "zeilen": [
+        { "datum": "2022-12-10", "betrag": "50.00" }
+      ]
+    },
+    {
+      "name": "Kontoauszug_2023-01.pdf",
+      "ergebnis": "GELESEN",
+      "von": "2023-01-01",
+      "bis": "2023-01-31",
+      "anfangssaldo": "150.00",
+      "endsaldo": "140.00",
+      "zeilen": [
+        { "datum": "2023-01-10", "betrag": "-10.00" }
+      ]
+    },
+    {
+      "name": "leer.csv",
+      "ergebnis": "GELESEN",
+      "von": null,
+      "bis": null,
+      "anfangssaldo": null,
+      "endsaldo": null,
+      "zeilen": []
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "erwartet": {
+    "neueBuchungen": 2,
+    "schonVorhanden": 0,
+    "von": "2022-12-01",
+    "bis": "2023-01-31",
+    "kontostandDanach": "140.00",
+    "dateienGelesen": 3,
+    "dateienGesamt": 3,
+    "kontostand": null,
+    "ausgelassen": [],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2022-11-30",
+        "betrag": "100.00",
+        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2022-12.pdf" },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2023,
+        "dateien": 1,
+        "buchungen": 1,
+        "eintraege": [
+          { "datei": 1, "buchungen": 1, "ergebnis": "GELESEN" }
+        ]
+      },
+      {
+        "jahr": 2022,
+        "dateien": 1,
+        "buchungen": 1,
+        "eintraege": [
+          { "datei": 0, "buchungen": 1, "ergebnis": "GELESEN" }
+        ]
+      },
+      {
+        "jahr": null,
+        "dateien": 1,
+        "buchungen": 0,
+        "eintraege": [
+          { "datei": 2, "buchungen": 0, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

@@ -10,7 +10,10 @@
     "stand": null,
     "buchungenVonHand": 1,
     "anfangsbestand": { "datum": "2026-12-01", "betrag": "-82.80" },
+    "anfangsbestandHerleitung": { "grund": "EINGEGEBENER_KONTOSTAND", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": "-82.80", "datei": null },
     "ersterBuchungstag": "2026-12-02",
-    "abgedeckteZeitraeume": []
+    "abgedeckteZeitraeume": [],
+    "ausgleiche": [],
+    "fehlendeZeitraeume": []
   }
 }

@@ -12,20 +12,29 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportRepository;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportDateiAntwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschau;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschauAntwort;
+import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
+import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten und den Import verwerfen (IM, LE); abrufen:
- * {@code ansicht.KontoimportAnsicht}. Zugriff
+ * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten, Entscheidungen der Vorschau speichern und
+ * den Import verwerfen (IM, LE, PR); abrufen: {@code ansicht.KontoimportAnsicht}, Vorschau:
+ * {@code ansicht.KontoimportVorschau}. Zugriff
  * wie beim Buchen ({@code finanzen.bankkonto.Bankkonten#bearbeitbares}): nur wer das Konto bearbeiten darf, sonst 403
  * {@code NUR_FUER_INHABER}; ein Konto, das der Nutzer nicht sieht, ergibt wie ein fremder Import 404. Jede Änderung
  * sperrt die Zeile des Imports, damit Nutzer und Job nacheinander ändern. Gelesen wird im Hintergrund
@@ -42,14 +51,17 @@ class KontoimportService {
 
 	private final DateiinhaltRepository inhalte;
 
+	private final KontoimportVorschau vorschau;
+
 	private final Clock clock;
 
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
-			DateiinhaltRepository inhalte, Clock clock) {
+			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.dateien = dateien;
 		this.inhalte = inhalte;
+		this.vorschau = vorschau;
 		this.clock = clock;
 	}
 
@@ -138,6 +150,30 @@ class KontoimportService {
 		kontoimport.lesenStarten(nutzerId, clock.instant());
 		repository.flush();
 		return KontoimportAntwort.aus(kontoimport, vorhandene);
+	}
+
+	/**
+	 * Speichert die Eingaben aus der Vorschau und liefert die neu berechnete; am Konto ändert sich nichts. Was eine
+	 * Eingabe bewirkt, entscheidet die Vorschau ({@code ansicht.Vorschauberechnung}).
+	 *
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
+	 * @throws UngueltigeEingabeException {@code Nachkommastellen} am Betrag, wenn die Währung weniger hat
+	 */
+	@Transactional
+	KontoimportVorschauAntwort entscheiden(UUID id, KontoimportEntscheidungen entscheidungen, UUID nutzerId) {
+		Kontoimport kontoimport = repository.findGesperrt(id).orElseThrow(() -> nichtGefunden(id));
+		Kontobezug konto = bankkonten.bearbeitbares(kontoimport.getBankkontoId(), nutzerId);
+		kontoimport.vorschauPruefen();
+		BigDecimal betrag = Dezimalzahlen.wert(entscheidungen.kontostandBetrag());
+		List<Verstoss> verstoesse = new ArrayList<>();
+		Nachkommastellen.pruefe("kontostandBetrag", betrag, konto.waehrung(), verstoesse);
+		if (!verstoesse.isEmpty()) {
+			throw new UngueltigeEingabeException(verstoesse, "Balance for import %s has too many decimals."
+					.formatted(id));
+		}
+		kontoimport.entscheiden(entscheidungen.kontostandAntwort(), betrag, clock.instant());
+		repository.flush();
+		return vorschau.berechnen(kontoimport, konto);
 	}
 
 	/**

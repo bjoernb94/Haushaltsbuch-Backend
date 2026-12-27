@@ -117,6 +117,8 @@ erDiagram
         uuid angelegt_von "NULL"
         timestamptz geaendert_am
         uuid geaendert_von "NULL"
+        varchar(40) kontostand_antwort "NULL"
+        numeric kontostand_betrag "(19,2), NULL"
     }
     kontoimport_datei {
         uuid id PK

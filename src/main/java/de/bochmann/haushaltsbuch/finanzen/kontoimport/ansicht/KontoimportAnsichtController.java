@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.NurFuerInhaberException;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import de.bochmann.haushaltsbuch.shared.openapi.Fehlerantwort;
 import de.bochmann.haushaltsbuch.shared.security.NutzerId;
@@ -15,9 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * Einen Kontoimport abrufen (Komponente {@code FINANZUEBERSICHT}); nur für Konten, die der Nutzer bearbeiten darf,
- * sonst 403 {@value NurFuerInhaberException#CODE} oder 404. Anlegen, Dateien, Lesen und Verwerfen:
- * {@code bearbeitung.KontoimportController}.
+ * Einen Kontoimport und seine Vorschau abrufen (Komponente {@code FINANZUEBERSICHT}); nur für Konten, die der Nutzer
+ * bearbeiten darf, sonst 403 {@value NurFuerInhaberException#CODE} oder 404. Anlegen, Dateien, Lesen, Entscheidungen
+ * und Verwerfen: {@code bearbeitung.KontoimportController}.
  */
 @RestController
 @Tag(name = "Finanzen")
@@ -25,8 +26,11 @@ class KontoimportAnsichtController {
 
 	private final KontoimportAnsicht ansicht;
 
-	KontoimportAnsichtController(KontoimportAnsicht ansicht) {
+	private final KontoimportVorschau vorschau;
+
+	KontoimportAnsichtController(KontoimportAnsicht ansicht, KontoimportVorschau vorschau) {
 		this.ansicht = ansicht;
+		this.vorschau = vorschau;
 	}
 
 	/** Die SPA fragt hier den Fortschritt ab, solange gelesen wird (ADR 0048). */
@@ -34,6 +38,22 @@ class KontoimportAnsichtController {
 	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
 	KontoimportAntwort kontoimportAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
 		return ansicht.abrufen(id, nutzerId);
+	}
+
+	/**
+	 * Erst wenn alle Dateien gelesen sind ({@code PRUEFEN}); rechnet bei jedem Abruf neu, mit dem Konto, wie es jetzt
+	 * ist.
+	 */
+	@GetMapping("/api/finanzen/importe/{id}/vorschau")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
+	KontoimportVorschauAntwort kontoimportVorschauAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
+		return vorschau.abrufen(id, nutzerId);
+	}
+
+	@ExceptionHandler
+	ProblemDetail kontoimport(KontoimportException e) {
+		return Probleme.problem(e.getStatus(), e.getCode(), e.getMessage());
 	}
 
 	@ExceptionHandler

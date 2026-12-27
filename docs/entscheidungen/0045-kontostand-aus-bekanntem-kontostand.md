@@ -1,7 +1,8 @@
 # 0045 Kontostand aus einem bekannten Kontostand berechnen
 
 **Status:** angenommen, 2026-12-24 ([#320](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/320)); wendet
-[0014](0014-abgeleitete-werte-nicht-speichern.md) auf den Kontostand an
+[0014](0014-abgeleitete-werte-nicht-speichern.md) auf den Kontostand an; Ausgleiche und Auszüge ergänzt durch
+[0050](0050-salden-der-auszuege-als-kette.md)
 
 ## Kontext
 

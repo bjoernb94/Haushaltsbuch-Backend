@@ -26,7 +26,7 @@ class AuszugleserTests {
 	private static final Bank ING = new Bank("ING", "ING");
 
 	private static Kontobezug konto(String iban, Waehrung waehrung, Bank bank) {
-		return new Kontobezug(UUID.randomUUID(), waehrung, true, bank, iban);
+		return new Kontobezug(UUID.randomUUID(), waehrung, true, bank, iban, 0);
 	}
 
 	private static final Kontobezug GIROKONTO = konto(GIRO_IBAN, Waehrung.EUR, ING);
