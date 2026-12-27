@@ -14,6 +14,8 @@
     "kontostandDanach": null,
     "stand": null,
     "kontostandLautAuszug": null,
+    "abweichungVomAuszug": null,
+    "kontostandBleibt": false,
     "dateienGelesen": 0,
     "dateienGesamt": 2,
     "kontostand": null,

@@ -34,6 +34,8 @@
     "kontostandDanach": "859.00",
     "stand": "2026-12-31",
     "kontostandLautAuszug": "916.00",
+    "abweichungVomAuszug": { "betrag": "-57.00", "weitereVonHand": 1 },
+    "kontostandBleibt": false,
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": null,

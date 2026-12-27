@@ -35,6 +35,8 @@
     "kontostandDanach": "1528.62",
     "stand": "2026-12-18",
     "kontostandLautAuszug": "1528.62",
+    "abweichungVomAuszug": null,
+    "kontostandBleibt": false,
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": { "art": "VERGLEICH", "datum": "2026-12-18", "berechnet": "1528.62", "fehltVon": null, "fehltBis": null, "antwortPflicht": false, "antwort": "JA", "betrag": null, "beantwortet": true },

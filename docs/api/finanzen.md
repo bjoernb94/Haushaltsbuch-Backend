@@ -661,6 +661,8 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
   "kontostandDanach": "1528.62",
   "stand": "2026-12-18",
   "kontostandLautAuszug": "1528.62",
+  "abweichungVomAuszug": null,
+  "kontostandBleibt": false,
   "dateienGelesen": 1,
   "dateienGesamt": 2,
   "kontostand": {
@@ -698,6 +700,8 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
 | `kontostandDanach` | Kontostand nach dem Import; `null`, solange die Kontostand-Frage offen ist („Noch offen“), oder ohne Buchungen |
 | `stand` | der [Stand](#bankkonto-abrufen) nach dem Import: der letzte Tag, den ein Auszug abdeckt, ein alter oder einer dieses Imports (KS-9); `null` ohne Auszug |
 | `kontostandLautAuszug` | Kontostand am Ende von `stand`, wie ihn die Auszüge ergeben: ohne Buchungen von Hand, die in keinem Auszug stehen. Weicht er von `kontostandDanach` ab, erklärt der Info-Knopf den Unterschied (PR-10): die behaltenen [nicht gefundenen Buchungen](#nicht-gefundene-buchungen) und die Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“). `null` wie `kontostandDanach` und ohne `stand` |
+| `abweichungVomAuszug` | für den Info-Knopf an „Kontostand danach“ (PR-10), wenn `kontostandDanach` von `kontostandLautAuszug` abweicht, sonst `null`. `betrag`: `kontostandDanach` minus `kontostandLautAuszug`, mit Vorzeichen („Dazu kommen −39,90 € aus Buchungen von Hand, die nicht im Auszug stehen“). Den Unterschied machen die behaltenen [nicht gefundenen Buchungen](#nicht-gefundene-buchungen), die die SPA mit Namen nennt, und `weitereVonHand` weitere Buchungen von Hand ohne Auszug: nach `stand` oder an Tagen, die kein Auszug abdeckt („und 1 weitere Buchung von Hand“) |
+| `kontostandBleibt` | „Dein heutiger Kontostand bleibt gleich, die Dateien reichen weiter zurück“ am Info-Knopf: Das Konto hatte schon einen Kontostand, `kontostandDanach` ist derselbe, und `bis` liegt vor dem bisherigen [Stand](#bankkonto-abrufen) |
 | `dateienGelesen`, `dateienGesamt` | „48 von 50 Dateien“; gelesen heißt hier: nicht ausgelassen |
 | `kontostand` | die [Frage nach dem Kontostand](#frage-nach-dem-kontostand); `null`, wenn es keine gibt |
 | `ausgelassen` | Dateien, die nicht gelesen wurden (PR-2), in der Reihenfolge des Hochladens; `grund` wie `ergebnis` beim [Abrufen](#import-abrufen). `fehltVon`, `fehltBis`: der Zeitraum, der deshalb fehlt. Den gibt es nur, wenn genau eine Datei ausgelassen ist und genau ein Zeitraum neu fehlt; sonst lässt sich nicht erkennen, welcher zu welcher Datei gehört |
