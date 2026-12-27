@@ -1,35 +1,36 @@
 {
   "beschreibung": "Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16): Ausgleich am letzten Tag der Datei, an dem die SPA warnt",
-  "konto": {
-    "bekannterKontostand": null,
-    "auszuege": [],
-    "buchungen": []
-  },
+  "konto": { "bekannterKontostand": null, "auszuege": [], "buchungen": [] },
   "dateien": [
     {
       "name": "Kontoauszug_2024-08.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2024-08-01",
       "bis": "2024-08-31",
       "anfangssaldo": "1000.00",
       "endsaldo": "987.50",
       "zeilen": [
-        { "datum": "2024-08-05", "betrag": "100.00" },
-        { "datum": "2024-08-20", "betrag": "-100.00" }
+        { "datum": "2024-08-05", "betrag": "100.00", "name": null, "verwendungszweck": null },
+        { "datum": "2024-08-20", "betrag": "-100.00", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 2,
     "schonVorhanden": 0,
     "von": "2024-08-01",
     "bis": "2024-08-31",
     "kontostandDanach": "987.50",
+    "stand": "2024-08-31",
+    "kontostandLautAuszug": "987.50",
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": null,
     "ausgelassen": [],
+    "dubletten": [],
+    "nichtGefunden": [],
     "ergaenzt": [
       {
         "art": "ANFANGSBESTAND",

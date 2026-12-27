@@ -59,7 +59,8 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0047](0047-buchungen-nach-monaten-blaettern.md)    | Buchungen nach ganzen Monaten blättern                | angenommen |
 | [0048](0048-fortschritt-des-kontoimports-abfragen.md) | Fortschritt des Kontoimports abfragen               | angenommen |
 | [0049](0049-themen-nach-lesen-und-aendern.md)       | Große Themen nach Lesen und Ändern teilen           | angenommen |
-| [0050](0050-salden-der-auszuege-als-kette.md)      | Salden der Auszüge als Kette prüfen                 | angenommen |
+| [0050](0050-salden-der-auszuege-als-kette.md)      | Salden der Auszüge als Kette prüfen                 | angenommen, Übergangsregel bei Überschneidung ersetzt durch [0051](0051-dubletten-beim-kontoimport.md) |
+| [0051](0051-dubletten-beim-kontoimport.md)          | Dubletten beim Kontoimport nach Rangfolge der Dateien erkennen | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

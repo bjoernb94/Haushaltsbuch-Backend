@@ -28,6 +28,12 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 			+ " b.betrag, b.herkunft) from Buchung b where b.bankkontoId in :bankkontoIds")
 	List<Buchungszeile> findZeilen(Collection<UUID> bankkontoIds);
 
+	/** In der Reihenfolge, in der sie angelegt wurden. */
+	@Query("select new de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung(b.id, b.datum, b.betrag, b.herkunft,"
+			+ " b.name, b.nameLautBank, b.verwendungszweck) from Buchung b where b.bankkontoId = :bankkontoId"
+			+ " order by b.angelegtAm, b.id")
+	List<Bestandsbuchung> findBestand(UUID bankkontoId);
+
 	/** Neueste zuerst, bei gleichem Tag die zuletzt angelegte. */
 	@Query("select b from Buchung b where b.bankkontoId = :bankkontoId and b.datum between :von and :bis"
 			+ " order by b.datum desc, b.angelegtAm desc, b.id desc")

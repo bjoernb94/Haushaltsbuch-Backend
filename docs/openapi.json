@@ -3833,6 +3833,212 @@
         "tags" : [ "Finanzen" ]
       }
     },
+    "/api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten" : {
+      "get" : {
+        "operationId" : "kontoimportDublettenAbrufen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "dateiId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KontoimportDublettenAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "IMPORT_NICHT_AENDERBAR" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: IMPORT_NICHT_AENDERBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
     "/api/haushalt" : {
       "get" : {
         "operationId" : "meinHaushalt",
@@ -7944,6 +8150,10 @@
         "type" : "string",
         "enum" : [ "AUSGABE", "EINNAHME" ]
       },
+      "Dateiauswahl" : {
+        "type" : "string",
+        "enum" : [ "ZUSAMMENFUEHREN", "BEIDE_BEHALTEN", "AUSLASSEN" ]
+      },
       "Dateiergebnis" : {
         "type" : "string",
         "enum" : [ "GELESEN", "NICHT_LESBAR", "ZU_UMFANGREICH", "PASSWORT", "ANDERE_WAEHRUNG", "UNBEKANNTES_FORMAT", "ANDERES_KONTO" ]
@@ -7992,6 +8202,133 @@
           }
         },
         "required" : [ "angefordertAm", "erneutMoeglichAb", "status" ]
+      },
+      "DubletteAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "$ref" : "#/components/schemas/Dublettenauswahl"
+          },
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "gegenstueck" : {
+            "$ref" : "#/components/schemas/DublettenGegenstueckAntwort"
+          },
+          "nameLautBank" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "treffer" : {
+            "$ref" : "#/components/schemas/Treffer"
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "auswahl", "betrag", "datum", "gegenstueck", "nameLautBank", "position", "treffer", "verwendungszweck" ]
+      },
+      "DublettenGegenstueckAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "buchungId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "dateiId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "dateiname" : {
+            "type" : [ "string", "null" ]
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "herkunft" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Buchungsherkunft"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "nameLautBank" : {
+            "type" : [ "string", "null" ]
+          },
+          "position" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "buchungId", "dateiId", "dateiname", "datum", "herkunft", "name", "nameLautBank", "position", "verwendungszweck" ]
+      },
+      "Dublettenauswahl" : {
+        "type" : "string",
+        "enum" : [ "ZUSAMMENFUEHREN", "BEIDE_BEHALTEN" ]
+      },
+      "DublettendateiAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "$ref" : "#/components/schemas/Dateiauswahl"
+          },
+          "buchungen" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dubletten" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "einzeln" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DubletteneinzelauswahlAntwort"
+            }
+          },
+          "einzelnGewaehlt" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "nurDubletten" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "auswahl", "buchungen", "dubletten", "einzeln", "einzelnGewaehlt", "id", "name", "nurDubletten" ]
+      },
+      "DubletteneinzelauswahlAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "$ref" : "#/components/schemas/Dublettenauswahl"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "auswahl", "position" ]
       },
       "EingegebenerKontostandAntwort" : {
         "type" : "object",
@@ -8283,9 +8620,86 @@
         },
         "required" : [ "ergebnis", "format", "groesse", "id", "name" ]
       },
+      "KontoimportDateiEntscheidung" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Dateiauswahl"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "dateiId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "einzeln" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/KontoimportDublettenEntscheidung"
+            }
+          }
+        },
+        "required" : [ "dateiId" ]
+      },
+      "KontoimportDublettenAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "dateiId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "dubletten" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DubletteAntwort"
+            }
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "dateiId", "dubletten", "name" ]
+      },
+      "KontoimportDublettenEntscheidung" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "$ref" : "#/components/schemas/Dublettenauswahl",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "PositiveOrZero",
+              "parameter" : { }
+            } ]
+          }
+        },
+        "required" : [ "auswahl", "position" ]
+      },
       "KontoimportEntscheidungen" : {
         "type" : "object",
         "properties" : {
+          "dateien" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/KontoimportDateiEntscheidung"
+            }
+          },
           "kontostandAntwort" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Kontostandantwort"
@@ -8308,8 +8722,35 @@
                 "integer" : 17
               }
             } ]
+          },
+          "nichtGefunden" : {
+            "type" : [ "array", "null" ],
+            "items" : {
+              "$ref" : "#/components/schemas/KontoimportNichtGefundenEntscheidung"
+            }
           }
         }
+      },
+      "KontoimportNichtGefundenEntscheidung" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "$ref" : "#/components/schemas/NichtGefundenAuswahl",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "buchungId" : {
+            "type" : "string",
+            "format" : "uuid",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          }
+        },
+        "required" : [ "auswahl", "buchungId" ]
       },
       "KontoimportVorschauAntwort" : {
         "type" : "object",
@@ -8340,6 +8781,12 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "dubletten" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DublettendateiAntwort"
+            }
+          },
           "ergaenzt" : {
             "type" : "array",
             "items" : {
@@ -8367,20 +8814,34 @@
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           },
+          "kontostandLautAuszug" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
           "neueBuchungen" : {
             "type" : "integer",
             "format" : "int32"
           },
+          "nichtGefunden" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NichtGefundeneBuchungAntwort"
+            }
+          },
           "schonVorhanden" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "stand" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
           },
           "von" : {
             "type" : [ "string", "null" ],
             "format" : "date"
           }
         },
-        "required" : [ "ausgelassen", "bankkontoId", "bis", "buchungsstand", "dateienGelesen", "dateienGesamt", "ergaenzt", "id", "jahre", "kontostand", "kontostandDanach", "neueBuchungen", "schonVorhanden", "von" ]
+        "required" : [ "ausgelassen", "bankkontoId", "bis", "buchungsstand", "dateienGelesen", "dateienGesamt", "dubletten", "ergaenzt", "id", "jahre", "kontostand", "kontostandDanach", "kontostandLautAuszug", "neueBuchungen", "nichtGefunden", "schonVorhanden", "stand", "von" ]
       },
       "Kontostandantwort" : {
         "type" : "string",
@@ -8531,6 +8992,37 @@
           }
         },
         "required" : [ "angabenAenderbar", "berechnung", "betrag", "betragMitVorzeichen", "datum", "herkunft", "id", "kennzeichen", "loeschbar", "name", "nameAenderbar", "nameLautBank", "richtung", "version", "verwendungszweck" ]
+      },
+      "NichtGefundenAuswahl" : {
+        "type" : "string",
+        "enum" : [ "BEHALTEN", "LOESCHEN" ]
+      },
+      "NichtGefundeneBuchungAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "auswahl" : {
+            "$ref" : "#/components/schemas/NichtGefundenAuswahl"
+          },
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "datum" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "verwendungszweck" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "auswahl", "betrag", "datum", "id", "name", "verwendungszweck" ]
       },
       "NutzerFormatAenderung" : {
         "type" : "object",
@@ -8845,6 +9337,10 @@
       "Steigerungsart" : {
         "type" : "string",
         "enum" : [ "PROZENT", "BETRAG" ]
+      },
+      "Treffer" : {
+        "type" : "string",
+        "enum" : [ "EINDEUTIG", "UNSICHER_VON_HAND", "UNSICHER_SCHON_IMPORTIERT" ]
       },
       "Unterbrechungsart" : {
         "type" : "string",

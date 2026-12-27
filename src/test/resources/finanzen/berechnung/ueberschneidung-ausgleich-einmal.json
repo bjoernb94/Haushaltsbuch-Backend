@@ -1,0 +1,32 @@
+{
+  "beschreibung": "Zwei gleiche Auszüge überschneiden sich ganz, eine Buchung steht doppelt im Konto (Beide behalten): Ein Ausgleich am Ende des ersten hält den Kontostand richtig. Rückwärts gerechnet zählt er mit, der zweite Auszug ergibt keinen weiteren",
+  "bekannterKontostand": null,
+  "auszuege": [
+    { "datei": "Umsatzanzeige.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false },
+    { "datei": "Umsatzanzeige_Kopie.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false }
+  ],
+  "buchungen": [
+    { "datum": "2026-11-05", "betrag": "-50.00", "herkunft": "IMPORT" },
+    { "datum": "2026-11-28", "betrag": "-100.00", "herkunft": "IMPORT" },
+    { "datum": "2026-11-28", "betrag": "-100.00", "herkunft": "IMPORT" }
+  ],
+  "erwartet": {
+    "kontostand": "1850.00",
+    "stand": "2026-11-28",
+    "buchungenVonHand": 0,
+    "anfangsbestand": { "datum": "2026-11-04", "betrag": "2000.00" },
+    "anfangsbestandHerleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Umsatzanzeige.csv" },
+    "ersterBuchungstag": "2026-11-05",
+    "abgedeckteZeitraeume": [
+      { "von": "2026-11-05", "bis": "2026-11-28" }
+    ],
+    "ausgleiche": [
+      {
+        "datum": "2026-11-28",
+        "betrag": "100.00",
+        "herleitung": { "grund": "UNVOLLSTAENDIGER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Umsatzanzeige.csv" }
+      }
+    ],
+    "fehlendeZeitraeume": []
+  }
+}

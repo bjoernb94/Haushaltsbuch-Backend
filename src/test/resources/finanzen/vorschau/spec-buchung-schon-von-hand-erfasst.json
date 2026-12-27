@@ -1,0 +1,97 @@
+{
+  "beschreibung": "Spec-Tabelle „Buchung schon von Hand erfasst“: Buchungen von Hand mit gleichem Betrag sind unsichere Treffer ohne Grenze in Tagen, das nächstliegende Datum zuerst; jede Zeile gehört zu höchstens einer. Zusammengeführt steht die Buchung von Hand im Auszug. Eine von Hand nach dem Import wird nicht verglichen, eine mit anderem Betrag ist nicht gefunden",
+  "konto": {
+    "bekannterKontostand": null,
+    "auszuege": [],
+    "buchungen": [
+      { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-12-03", "betrag": "-42.00", "herkunft": "VON_HAND", "name": "Konzertkarten", "nameLautBank": null, "verwendungszweck": null },
+      { "id": "00000000-0000-0000-0000-000000000002", "datum": "2026-12-12", "betrag": "-42.00", "herkunft": "VON_HAND", "name": "Tanken", "nameLautBank": null, "verwendungszweck": null },
+      { "id": "00000000-0000-0000-0000-000000000003", "datum": "2026-12-20", "betrag": "-15.00", "herkunft": "VON_HAND", "name": "Kino", "nameLautBank": null, "verwendungszweck": null },
+      { "id": "00000000-0000-0000-0000-000000000004", "datum": "2027-01-05", "betrag": "-42.00", "herkunft": "VON_HAND", "name": "Geschenk", "nameLautBank": null, "verwendungszweck": null }
+    ]
+  },
+  "dateien": [
+    {
+      "name": "Kontoauszug_2026-12.pdf",
+      "format": "PDF",
+      "ergebnis": "GELESEN",
+      "von": "2026-12-01",
+      "bis": "2026-12-31",
+      "anfangssaldo": "1000.00",
+      "endsaldo": "916.00",
+      "zeilen": [
+        { "datum": "2026-12-02", "betrag": "-42.00", "name": "EVENTIM", "verwendungszweck": "Tickets" },
+        { "datum": "2026-12-10", "betrag": "-42.00", "name": "ARAL", "verwendungszweck": "Kartenzahlung" }
+      ]
+    }
+  ],
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
+  "erwartet": {
+    "neueBuchungen": 0,
+    "schonVorhanden": 2,
+    "von": "2026-12-01",
+    "bis": "2026-12-31",
+    "kontostandDanach": "859.00",
+    "stand": "2026-12-31",
+    "kontostandLautAuszug": "916.00",
+    "dateienGelesen": 1,
+    "dateienGesamt": 1,
+    "kontostand": null,
+    "ausgelassen": [],
+    "dubletten": [
+      {
+        "datei": 0,
+        "buchungen": 2,
+        "dubletten": 2,
+        "auswahl": "ZUSAMMENFUEHREN",
+        "nurDubletten": false,
+        "einzelnGewaehlt": false,
+        "einzeln": [],
+        "eintraege": [
+          {
+            "position": 0,
+            "datum": "2026-12-02",
+            "betrag": "-42.00",
+            "name": "EVENTIM",
+            "verwendungszweck": "Tickets",
+            "treffer": "UNSICHER_VON_HAND",
+            "auswahl": "ZUSAMMENFUEHREN",
+            "gegenstueck": { "buchung": "00000000-0000-0000-0000-000000000001", "herkunft": "VON_HAND", "datei": null, "position": null, "datum": "2026-12-03", "name": "Konzertkarten", "nameLautBank": null, "verwendungszweck": null }
+          },
+          {
+            "position": 1,
+            "datum": "2026-12-10",
+            "betrag": "-42.00",
+            "name": "ARAL",
+            "verwendungszweck": "Kartenzahlung",
+            "treffer": "UNSICHER_VON_HAND",
+            "auswahl": "ZUSAMMENFUEHREN",
+            "gegenstueck": { "buchung": "00000000-0000-0000-0000-000000000002", "herkunft": "VON_HAND", "datei": null, "position": null, "datum": "2026-12-12", "name": "Tanken", "nameLautBank": null, "verwendungszweck": null }
+          }
+        ]
+      }
+    ],
+    "nichtGefunden": [
+      { "buchung": "00000000-0000-0000-0000-000000000003", "datum": "2026-12-20", "betrag": "-15.00", "name": "Kino", "verwendungszweck": null, "auswahl": "BEHALTEN" }
+    ],
+    "ergaenzt": [
+      {
+        "art": "ANFANGSBESTAND",
+        "datum": "2026-11-30",
+        "betrag": "1000.00",
+        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2026-12.pdf" },
+        "bisher": null
+      }
+    ],
+    "jahre": [
+      {
+        "jahr": 2026,
+        "dateien": 1,
+        "buchungen": 2,
+        "eintraege": [
+          { "datei": 0, "buchungen": 2, "ergebnis": "GELESEN" }
+        ]
+      }
+    ]
+  }
+}

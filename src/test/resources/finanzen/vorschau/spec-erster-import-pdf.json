@@ -1,45 +1,47 @@
 {
   "beschreibung": "Spec-Tabelle: Erster Import mit PDF. Der Anfangsbestand kommt aus dem ältesten Auszug (KS-2), auch wenn er später hochgeladen ist",
-  "konto": {
-    "bekannterKontostand": null,
-    "auszuege": [],
-    "buchungen": []
-  },
+  "konto": { "bekannterKontostand": null, "auszuege": [], "buchungen": [] },
   "dateien": [
     {
       "name": "Kontoauszug_2022-12.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2022-12-01",
       "bis": "2022-12-31",
       "anfangssaldo": "600.00",
       "endsaldo": "580.00",
       "zeilen": [
-        { "datum": "2022-12-20", "betrag": "-20.00" }
+        { "datum": "2022-12-20", "betrag": "-20.00", "name": null, "verwendungszweck": null }
       ]
     },
     {
       "name": "Kontoauszug_2022-11.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2022-11-01",
       "bis": "2022-11-30",
       "anfangssaldo": "500.00",
       "endsaldo": "600.00",
       "zeilen": [
-        { "datum": "2022-11-15", "betrag": "100.00" }
+        { "datum": "2022-11-15", "betrag": "100.00", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 2,
     "schonVorhanden": 0,
     "von": "2022-11-01",
     "bis": "2022-12-31",
     "kontostandDanach": "580.00",
+    "stand": "2022-12-31",
+    "kontostandLautAuszug": "580.00",
     "dateienGelesen": 2,
     "dateienGesamt": 2,
     "kontostand": null,
     "ausgelassen": [],
+    "dubletten": [],
+    "nichtGefunden": [],
     "ergaenzt": [
       {
         "art": "ANFANGSBESTAND",

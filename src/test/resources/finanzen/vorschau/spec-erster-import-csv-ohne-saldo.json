@@ -1,36 +1,37 @@
 {
   "beschreibung": "Spec-Tabelle: Erster Import nur mit CSV ohne Saldo (KS-3). Die Frage ist offen: Kontostand danach und Betrag des Anfangsbestands sind noch offen, sein Tag steht fest",
-  "konto": {
-    "bekannterKontostand": null,
-    "auszuege": [],
-    "buchungen": []
-  },
+  "konto": { "bekannterKontostand": null, "auszuege": [], "buchungen": [] },
   "dateien": [
     {
       "name": "Umsatzanzeige.csv",
+      "format": "CSV",
       "ergebnis": "GELESEN",
       "von": "2026-12-01",
       "bis": "2026-12-18",
       "anfangssaldo": null,
       "endsaldo": null,
       "zeilen": [
-        { "datum": "2026-12-01", "betrag": "2500.00" },
-        { "datum": "2026-12-03", "betrag": "-1200.00" },
-        { "datum": "2026-12-18", "betrag": "-771.38" }
+        { "datum": "2026-12-01", "betrag": "2500.00", "name": null, "verwendungszweck": null },
+        { "datum": "2026-12-03", "betrag": "-1200.00", "name": null, "verwendungszweck": null },
+        { "datum": "2026-12-18", "betrag": "-771.38", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 3,
     "schonVorhanden": 0,
     "von": "2026-12-01",
     "bis": "2026-12-18",
     "kontostandDanach": null,
+    "stand": "2026-12-18",
+    "kontostandLautAuszug": null,
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": { "art": "FRAGE", "datum": "2026-12-18", "berechnet": null, "fehltVon": null, "fehltBis": null, "antwortPflicht": true, "antwort": null, "betrag": null, "beantwortet": false },
     "ausgelassen": [],
+    "dubletten": [],
+    "nichtGefunden": [],
     "ergaenzt": [
       {
         "art": "ANFANGSBESTAND",

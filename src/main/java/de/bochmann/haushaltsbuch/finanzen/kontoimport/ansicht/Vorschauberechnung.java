@@ -9,7 +9,11 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dublettenauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import org.jspecify.annotations.Nullable;
 
@@ -17,20 +21,33 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 /**
  * Was ein Import am Konto ändern würde (Spec „Import prüfen“), ohne Spring und Datenbank; geändert wird nichts.
- * Gerechnet wird mit der {@link Kontoberechnung}: einmal mit dem Konto, wie es ist, einmal mit den gelesenen Dateien
- * dazu. Bis zu den Dubletten (#324) gilt eine einfache Regel: Eine Buchung zählt nicht neu, wenn ihr Tag schon in
- * einem Auszug des Kontos liegt oder in einer Datei, die früher beginnt; sie gilt dann als schon vorhanden.
+ * Gerechnet wird mit der {@link Kontoberechnung}: einmal mit dem Konto, wie es ist, einmal so, wie es nach dem Import
+ * wäre.
  * <ul>
+ *   <li><b>Dubletten</b> (PR-3, PR-4, PR-11) sucht der {@link Dublettenabgleich}; hier zählt die Auswahl. Eine
+ *   zusammengeführte Dublette wird keine neue Buchung und zählt unter „schon vorhanden“; ist ihr Gegenstück eine
+ *   Buchung von Hand, steht die danach im Auszug, am Tag der Zeile. „Beide behalten“ macht sie zu einer neuen
+ *   Buchung. Eine Datei nur aus Dubletten von Buchungen aus Auszügen ist voreingestellt ausgelassen; dann zählen
+ *   weder ihre Zeilen noch ihr Zeitraum und Saldo, ihre Zeilen gelten als schon vorhanden. Ausgelassen wird nur eine
+ *   solche Datei.</li>
+ *   <li><b>Nicht gefundene Buchungen</b> (PR-10, KS-11): Buchungen von Hand, die danach noch in keinem Auszug stehen,
+ *   an einem Tag, den ein Auszug abdeckt, alte oder neue. Gelöschte zählen nicht mehr.</li>
+ *   <li><b>Kontostand laut Auszug</b> (PR-10): am letzten Tag mit Auszug nach dem Import, ohne Buchungen von Hand,
+ *   die in keinem Auszug stehen; für den Info-Knopf, wenn er vom Kontostand danach abweicht.</li>
  *   <li><b>Kontostand-Frage</b> (KS-3): wenn keine Datei einen Saldo hat und keiner bekannt ist. Gefragt wird nach dem
  *   Kontostand am Tag der letzten gelesenen Buchung; er wird zum eingegebenen Endsaldo der neuesten Datei.</li>
  *   <li><b>Kontostand-Vergleich</b> (KS-13): wenn ein Saldo bekannt ist und die neueste Datei keinen hat und nach ihm
@@ -51,51 +68,126 @@ final class Vorschauberechnung {
 	}
 
 	/**
-	 * @param buchungen alle gespeicherten Buchungen des Kontos
+	 * Die gespeicherten Eingaben, Dateien als Stelle in der Liste der Dateien. Eingaben zu Dateien, Zeilen und
+	 * Buchungen, die es nicht gibt oder die keine Auswahl haben, zählen nicht.
+	 *
+	 * @param kontostandAntwort gespeicherte Antwort auf den Kontostand-Vergleich
+	 * @param kontostandBetrag gespeicherter eingegebener Kontostand
+	 */
+	record Eingaben(@Nullable Kontostandantwort kontostandAntwort, @Nullable BigDecimal kontostandBetrag,
+			List<Dateieingabe> dateien, List<NichtGefundenEingabe> nichtGefunden) {
+
+		static final Eingaben KEINE = new Eingaben(null, null, List.of(), List.of());
+
+		Eingaben {
+			dateien = List.copyOf(dateien);
+			nichtGefunden = List.copyOf(nichtGefunden);
+		}
+
+	}
+
+	/** @param auswahl {@code null}: die Voreinstellung */
+	record Dateieingabe(int datei, @Nullable Dateiauswahl auswahl, List<Vorschau.Einzeln> einzeln) {
+
+		Dateieingabe {
+			einzeln = List.copyOf(einzeln);
+		}
+
+	}
+
+	record NichtGefundenEingabe(UUID buchung, NichtGefundenAuswahl auswahl) {
+	}
+
+	/**
+	 * @param buchungen alle gespeicherten Buchungen des Kontos, in der Reihenfolge, in der sie angelegt wurden
 	 * @param auszuege die Auszüge des Kontos aus übernommenen Importen
 	 * @param bekannterKontostand der gespeicherte, wenn es einen gibt
 	 * @param dateien alle Dateien des Imports in der Reihenfolge des Hochladens
-	 * @param antwort gespeicherte Antwort auf den Kontostand-Vergleich
-	 * @param betrag gespeicherter eingegebener Kontostand
 	 */
-	static Vorschau berechnen(List<Kontobuchung> buchungen, List<Auszug> auszuege,
-			@Nullable KontostandAm bekannterKontostand, List<Vorschaudatei> dateien,
-			@Nullable Kontostandantwort antwort, @Nullable BigDecimal betrag) {
-		Kontowerte vorher = Kontoberechnung.werte(buchungen, auszuege, bekannterKontostand);
+	static Vorschau berechnen(List<Bestandsbuchung> buchungen, List<Auszug> auszuege,
+			@Nullable KontostandAm bekannterKontostand, List<Vorschaudatei> dateien, Eingaben eingaben) {
+		Kontowerte vorher = Kontoberechnung.werte(buchungen.stream().map(Bestandsbuchung::kontobuchung).toList(),
+				auszuege, bekannterKontostand);
 		List<Integer> mitZeitraum = IntStream.range(0, dateien.size()).boxed()
 				.filter(stelle -> dateien.get(stelle).zeitraum().isPresent())
 				.sorted(Comparator.comparing((Integer stelle) -> zeitraum(dateien, stelle).von())
 						.thenComparing(stelle -> zeitraum(dateien, stelle).bis())
 						.thenComparing(Comparator.naturalOrder()))
 				.toList();
+		Dublettenabgleich.Ergebnis abgleich = Dublettenabgleich.abgleichen(buchungen, dateien);
+		Map<Integer, Dateieingabe> eingabeJeDatei = new HashMap<>();
+		eingaben.dateien().forEach(eingabe -> eingabeJeDatei.put(eingabe.datei(), eingabe));
+		Map<Integer, Dateiauswahl> auswahlJeDatei = new HashMap<>();
+		for (int stelle : mitZeitraum) {
+			Dateieingabe eingabe = eingabeJeDatei.get(stelle);
+			auswahlJeDatei.put(stelle, auswahl(nurDubletten(dateien, abgleich, stelle),
+					eingabe == null ? null : eingabe.auswahl()));
+		}
+		List<Integer> einbezogen = mitZeitraum.stream()
+				.filter(stelle -> auswahlJeDatei.get(stelle) != Dateiauswahl.AUSLASSEN)
+				.toList();
 
-		List<Auszugszeitraum> abgedeckt = new ArrayList<>(auszuege.stream().map(Auszug::zeitraum).toList());
 		List<Kontobuchung> neue = new ArrayList<>();
 		int schonVorhanden = 0;
-		List<Auszug> neueAuszuege = new ArrayList<>();
-		for (int stelle : mitZeitraum) {
-			Vorschaudatei datei = dateien.get(stelle);
-			for (Vorschaudatei.Zeile zeile : datei.zeilen()) {
-				if (abgedeckt.stream().anyMatch(zeitraum -> enthaelt(zeitraum, zeile.datum()))) {
+		Map<Integer, LocalDate> zusammengefuehrt = new HashMap<>();
+		for (int stelle : abgleich.rangfolge()) {
+			List<Vorschaudatei.Zeile> zeilen = dateien.get(stelle).zeilen();
+			if (auswahlJeDatei.get(stelle) == Dateiauswahl.AUSLASSEN) {
+				schonVorhanden += zeilen.size();
+				continue;
+			}
+			for (int position = 0; position < zeilen.size(); position++) {
+				Vorschaudatei.Zeile zeile = zeilen.get(position);
+				Optional<Dublettenabgleich.Dublette> dublette = abgleich.zu(stelle, position);
+				if (dublette.isPresent() && einzelauswahl(eingabeJeDatei.get(stelle), auswahlJeDatei.get(stelle),
+						position) == Dublettenauswahl.ZUSAMMENFUEHREN) {
 					schonVorhanden++;
+					Integer buchung = dublette.get().gegenstueck().buchung();
+					if (buchung != null && buchungen.get(buchung).herkunft() == Buchungsherkunft.VON_HAND) {
+						zusammengefuehrt.putIfAbsent(buchung, zeile.datum());
+					}
 				}
 				else {
 					neue.add(new Kontobuchung(zeile.datum(), zeile.betrag(), Buchungsherkunft.IMPORT));
 				}
 			}
-			Auszugszeitraum zeitraum = zeitraum(dateien, stelle);
-			abgedeckt.add(zeitraum);
-			neueAuszuege.add(new Auszug(datei.name(), zeitraum.von(), zeitraum.bis(), datei.anfangssaldo(),
-					datei.endsaldo(), false));
 		}
-		List<Kontobuchung> alle = Stream.concat(buchungen.stream(), neue.stream()).toList();
+		List<Auszug> neueAuszuege = einbezogen.stream()
+				.map(stelle -> {
+					Vorschaudatei datei = dateien.get(stelle);
+					Auszugszeitraum zeitraum = zeitraum(dateien, stelle);
+					return new Auszug(datei.name(), zeitraum.von(), zeitraum.bis(), datei.anfangssaldo(),
+							datei.endsaldo(), false);
+				})
+				.toList();
 		List<Auszug> alleAuszuege = Stream.concat(auszuege.stream(), neueAuszuege.stream()).toList();
 
-		Optional<Integer> neueste = mitZeitraum.stream()
+		List<Vorschau.NichtGefunden> nichtGefunden = nichtGefunden(buchungen, zusammengefuehrt, alleAuszuege,
+				eingaben.nichtGefunden());
+		Set<UUID> geloescht = nichtGefunden.stream()
+				.filter(buchung -> buchung.auswahl() == NichtGefundenAuswahl.LOESCHEN)
+				.map(Vorschau.NichtGefunden::buchung)
+				.collect(Collectors.toSet());
+		List<Kontobuchung> alle = new ArrayList<>();
+		for (int stelle = 0; stelle < buchungen.size(); stelle++) {
+			Bestandsbuchung buchung = buchungen.get(stelle);
+			LocalDate tag = zusammengefuehrt.get(stelle);
+			if (tag != null) {
+				alle.add(new Kontobuchung(tag, buchung.betrag(), Buchungsherkunft.IMPORT));
+			}
+			else if (!geloescht.contains(buchung.id())) {
+				alle.add(buchung.kontobuchung());
+			}
+		}
+		alle.addAll(neue);
+
+		Optional<Integer> neueste = einbezogen.stream()
 				.max(Comparator.comparing((Integer stelle) -> zeitraum(dateien, stelle).bis())
 						.thenComparing(Comparator.naturalOrder()));
 		Vorschau.Kontostandfrage frage = null;
 		BigDecimal eingegeben = null;
+		BigDecimal betrag = eingaben.kontostandBetrag();
+		Kontostandantwort antwort = eingaben.kontostandAntwort();
 		if (neueste.isPresent() && !neue.isEmpty()) {
 			Vorschaudatei datei = dateien.get(neueste.get());
 			LocalDate tag = zeitraum(dateien, neueste.get()).bis();
@@ -105,7 +197,7 @@ final class Vorschauberechnung {
 				frage = new Vorschau.Kontostandfrage(Kontostandfrageart.FRAGE, tag, null, null, null, true, null,
 						betrag, betrag != null);
 			}
-			else if (datei.anfangssaldo() == null && datei.endsaldo() == null && tag.isAfter(letzterSaldo.get())) {
+			else if (!datei.mitSaldo() && tag.isAfter(letzterSaldo.get())) {
 				Kontowerte ohneAntwort = Kontoberechnung.werte(alle, alleAuszuege, bekannterKontostand);
 				BigDecimal berechnet = Objects.requireNonNull(Kontoberechnung.standLautAuszuegen(alle, ohneAntwort,
 						tag));
@@ -126,19 +218,138 @@ final class Vorschauberechnung {
 		boolean offen = frage != null && frage.art() == Kontostandfrageart.FRAGE && !frage.beantwortet();
 		List<Auszug> mitEingabe = alleAuszuege;
 		if (eingegeben != null || offen) {
-			mitEingabe = mitEingegebenemEndsaldo(alleAuszuege, auszuege.size() + mitZeitraum.indexOf(neueste.get()),
+			mitEingabe = mitEingegebenemEndsaldo(alleAuszuege, auszuege.size() + einbezogen.indexOf(neueste.get()),
 					eingegeben == null ? Geld.NULL : eingegeben);
 		}
 		Kontowerte nachher = Kontoberechnung.werte(alle, mitEingabe, bekannterKontostand);
+
+		LocalDate stand = nachher.stand();
+		BigDecimal lautAuszug = offen || stand == null ? null
+				: Kontoberechnung.standLautAuszuegen(alle, nachher, stand);
 
 		List<Vorschau.Ausgelassen> ausgelassen = ausgelassen(dateien, vorher, nachher);
 		return new Vorschau(neue.size(), schonVorhanden,
 				mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).von()).min(Comparator.naturalOrder())
 						.orElse(null),
-				neueste.map(stelle -> zeitraum(dateien, stelle).bis()).orElse(null),
-				offen ? null : nachher.kontostand(),
+				mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).bis()).max(Comparator.naturalOrder())
+						.orElse(null),
+				offen ? null : nachher.kontostand(), stand, lautAuszug,
 				(int) dateien.stream().filter(datei -> datei.ergebnis().gelesen()).count(), dateien.size(), frage,
-				ausgelassen, ergaenzt(vorher, nachher, offen), jahre(dateien, ausgelassen));
+				ausgelassen, dubletten(buchungen, dateien, abgleich, auswahlJeDatei, eingabeJeDatei), nichtGefunden,
+				ergaenzt(vorher, nachher, offen), jahre(dateien, ausgelassen));
+	}
+
+	/**
+	 * Die Auswahl einer Datei: voreingestellt „Auslassen“, wenn sie nur aus Dubletten besteht (PR-11), sonst
+	 * „Zusammenführen“ (PR-4). „Auslassen“ gilt nur für eine solche Datei.
+	 */
+	private static Dateiauswahl auswahl(boolean nurDubletten, @Nullable Dateiauswahl gespeichert) {
+		if (gespeichert == null) {
+			return nurDubletten ? Dateiauswahl.AUSLASSEN : Dateiauswahl.ZUSAMMENFUEHREN;
+		}
+		return gespeichert == Dateiauswahl.AUSLASSEN && !nurDubletten ? Dateiauswahl.ZUSAMMENFUEHREN : gespeichert;
+	}
+
+	/**
+	 * Ob alle Buchungen der Datei schon in einem Auszug stehen, im Konto oder in einer anderen Datei (PR-11). Treffer
+	 * mit Buchungen von Hand zählen nicht: Erst die Datei bringt sie in einen Auszug.
+	 */
+	private static boolean nurDubletten(List<Vorschaudatei> dateien, Dublettenabgleich.Ergebnis abgleich,
+			int stelle) {
+		int zeilen = dateien.get(stelle).zeilen().size();
+		return zeilen > 0 && IntStream.range(0, zeilen).allMatch(position -> abgleich.zu(stelle, position)
+				.filter(dublette -> dublette.treffer() != Treffer.UNSICHER_VON_HAND)
+				.isPresent());
+	}
+
+	/** Die einzeln gewählte Auswahl einer Dublette, sonst die ihrer Datei. */
+	private static Dublettenauswahl einzelauswahl(@Nullable Dateieingabe eingabe, Dateiauswahl dateiauswahl,
+			int position) {
+		if (eingabe != null) {
+			for (Vorschau.Einzeln einzeln : eingabe.einzeln()) {
+				if (einzeln.position() == position) {
+					return einzeln.auswahl();
+				}
+			}
+		}
+		return dateiauswahl == Dateiauswahl.BEIDE_BEHALTEN ? Dublettenauswahl.BEIDE_BEHALTEN
+				: Dublettenauswahl.ZUSAMMENFUEHREN;
+	}
+
+	/** Je Datei mit Dubletten, in der Reihenfolge des Hochladens. */
+	private static List<Vorschau.Dateidubletten> dubletten(List<Bestandsbuchung> buchungen,
+			List<Vorschaudatei> dateien, Dublettenabgleich.Ergebnis abgleich, Map<Integer, Dateiauswahl> auswahlJeDatei,
+			Map<Integer, Dateieingabe> eingabeJeDatei) {
+		List<Vorschau.Dateidubletten> ergebnis = new ArrayList<>();
+		for (int stelle = 0; stelle < dateien.size(); stelle++) {
+			Vorschaudatei datei = dateien.get(stelle);
+			Dateiauswahl auswahl = auswahlJeDatei.get(stelle);
+			Dateieingabe eingabe = eingabeJeDatei.get(stelle);
+			List<Vorschau.Dublette> eintraege = new ArrayList<>();
+			for (int position = 0; position < datei.zeilen().size(); position++) {
+				Optional<Dublettenabgleich.Dublette> dublette = abgleich.zu(stelle, position);
+				if (dublette.isPresent()) {
+					Vorschaudatei.Zeile zeile = datei.zeilen().get(position);
+					eintraege.add(new Vorschau.Dublette(position, zeile.datum(), zeile.betrag(), zeile.name(),
+							zeile.verwendungszweck(), dublette.get().treffer(), einzelauswahl(eingabe, auswahl,
+									position), gegenstueck(dublette.get().gegenstueck(), buchungen, dateien)));
+				}
+			}
+			if (eintraege.isEmpty()) {
+				continue;
+			}
+			Set<Integer> mitDublette = eintraege.stream().map(Vorschau.Dublette::position).collect(Collectors.toSet());
+			Map<Integer, Vorschau.Einzeln> einzeln = new TreeMap<>();
+			if (eingabe != null) {
+				eingabe.einzeln().stream()
+						.filter(gewaehlt -> mitDublette.contains(gewaehlt.position()))
+						.forEach(gewaehlt -> einzeln.putIfAbsent(gewaehlt.position(), gewaehlt));
+			}
+			Dublettenauswahl fuerAlle = auswahl == Dateiauswahl.BEIDE_BEHALTEN ? Dublettenauswahl.BEIDE_BEHALTEN
+					: Dublettenauswahl.ZUSAMMENFUEHREN;
+			boolean einzelnGewaehlt = auswahl != Dateiauswahl.AUSLASSEN && einzeln.values().stream()
+					.anyMatch(gewaehlt -> gewaehlt.auswahl() != fuerAlle);
+			ergebnis.add(new Vorschau.Dateidubletten(stelle, datei.zeilen().size(), eintraege.size(), auswahl,
+					nurDubletten(dateien, abgleich, stelle), einzelnGewaehlt, List.copyOf(einzeln.values()),
+					eintraege));
+		}
+		return ergebnis;
+	}
+
+	private static Vorschau.Gegenstueck gegenstueck(Dublettenabgleich.Gegenstueck gegenstueck,
+			List<Bestandsbuchung> buchungen, List<Vorschaudatei> dateien) {
+		Integer stelle = gegenstueck.buchung();
+		if (stelle != null) {
+			Bestandsbuchung buchung = buchungen.get(stelle);
+			return new Vorschau.Gegenstueck(buchung.id(), buchung.herkunft(), null, null, buchung.datum(),
+					buchung.name(), buchung.nameLautBank(), buchung.verwendungszweck());
+		}
+		Dublettenabgleich.Stelle zeile = Objects.requireNonNull(gegenstueck.zeile());
+		Vorschaudatei.Zeile gelesen = dateien.get(zeile.datei()).zeilen().get(zeile.position());
+		return new Vorschau.Gegenstueck(null, null, zeile.datei(), zeile.position(), gelesen.datum(), null,
+				gelesen.name(), gelesen.verwendungszweck());
+	}
+
+	/**
+	 * Buchungen von Hand, die nach dem Import in keinem Auszug stehen, an einem Tag mit Auszug; nach Tag, dann in der
+	 * Reihenfolge, in der sie angelegt wurden.
+	 */
+	private static List<Vorschau.NichtGefunden> nichtGefunden(List<Bestandsbuchung> buchungen,
+			Map<Integer, LocalDate> zusammengefuehrt, List<Auszug> auszuege, List<NichtGefundenEingabe> eingaben) {
+		Map<UUID, NichtGefundenAuswahl> auswahl = new HashMap<>();
+		eingaben.forEach(eingabe -> auswahl.put(eingabe.buchung(), eingabe.auswahl()));
+		List<Vorschau.NichtGefunden> ergebnis = new ArrayList<>();
+		for (int stelle = 0; stelle < buchungen.size(); stelle++) {
+			Bestandsbuchung buchung = buchungen.get(stelle);
+			if (buchung.herkunft() != Buchungsherkunft.VON_HAND || zusammengefuehrt.containsKey(stelle)
+					|| auszuege.stream().noneMatch(auszug -> enthaelt(auszug.zeitraum(), buchung.datum()))) {
+				continue;
+			}
+			ergebnis.add(new Vorschau.NichtGefunden(buchung.id(), buchung.datum(), buchung.betrag(), buchung.name(),
+					buchung.verwendungszweck(), auswahl.getOrDefault(buchung.id(), NichtGefundenAuswahl.BEHALTEN)));
+		}
+		ergebnis.sort(Comparator.comparing(Vorschau.NichtGefunden::datum));
+		return ergebnis;
 	}
 
 	private static Auszugszeitraum zeitraum(List<Vorschaudatei> dateien, int stelle) {

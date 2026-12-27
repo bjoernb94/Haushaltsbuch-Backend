@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -94,6 +95,11 @@ class KontoimportVorschauTests {
 		return mockMvc.perform(get("/api/finanzen/importe/{id}/vorschau", importId).with(als.anmeldung()));
 	}
 
+	private ResultActions dubletten(TestHaushalt als, String dateiId) throws Exception {
+		return mockMvc.perform(get("/api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten", importId,
+				dateiId).with(als.anmeldung()));
+	}
+
 	private ResultActions entscheiden(TestHaushalt als, String json) throws Exception {
 		return mockMvc.perform(put("/api/finanzen/importe/{id}/entscheidungen", importId).with(csrf())
 				.with(als.anmeldung())
@@ -148,9 +154,9 @@ class KontoimportVorschauTests {
 	}
 
 	/**
-	 * Die Auszüge übernommener Importe zählen mit: Dieselbe Datei noch einmal bringt keine neuen Buchungen (PR-14).
-	 * Übernommen wird erst mit #325, hier nachgestellt über den Zustand; die Buchungen fehlen deshalb im Konto, und
-	 * Anfangsbestand und Ausgleich sind hier ohne Bedeutung.
+	 * Die Auszüge übernommener Importe zählen mit: Ihr Saldo ist bekannt, deshalb fragt die Vorschau nicht nach dem
+	 * Kontostand. Übernommen wird erst mit #325, hier nachgestellt über den Zustand; die Buchungen fehlen deshalb im
+	 * Konto und sind neu.
 	 */
 	@Test
 	void auszuegeUebernommenerImporteZaehlenMit() throws Exception {
@@ -162,14 +168,146 @@ class KontoimportVorschauTests {
 						.with(haushalt.anmeldung()))
 				.andExpect(status().isCreated())
 				.andReturn().getResponse().getContentAsString(), "$.id");
+		hochladen("Umsatzanzeige.csv", giroOhneSaldo());
+		lesen();
+
+		vorschau(haushalt)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.neueBuchungen").value(8))
+				.andExpect(jsonPath("$.kontostand").value(nullValue()));
+	}
+
+	/**
+	 * Dieselbe Datei zweimal in einem Import: Die zweite besteht nur aus eindeutigen Dubletten der ersten und ist
+	 * ausgelassen (PR-11); die einzelnen kommen über einen eigenen Abruf. Die Auswahl rechnet sofort mit (PR-3).
+	 */
+	@Test
+	void dublettenJeDateiUndEinzeln() throws Exception {
+		String erste = hochladen("Umsatzanzeige.csv", datei(GIRO));
+		String zweite = hochladen("Umsatzanzeige_Kopie.csv", datei(GIRO));
+		lesen();
+
+		vorschau(haushalt)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.neueBuchungen").value(8))
+				.andExpect(jsonPath("$.schonVorhanden").value(8))
+				.andExpect(jsonPath("$.kontostandDanach").value("1791.36"))
+				.andExpect(jsonPath("$.dubletten", hasSize(1)))
+				.andExpect(jsonPath("$.dubletten[0].id").value(zweite))
+				.andExpect(jsonPath("$.dubletten[0].name").value("Umsatzanzeige_Kopie.csv"))
+				.andExpect(jsonPath("$.dubletten[0].buchungen").value(8))
+				.andExpect(jsonPath("$.dubletten[0].dubletten").value(8))
+				.andExpect(jsonPath("$.dubletten[0].auswahl").value("AUSLASSEN"))
+				.andExpect(jsonPath("$.dubletten[0].nurDubletten").value(true))
+				.andExpect(jsonPath("$.dubletten[0].einzelnGewaehlt").value(false))
+				.andExpect(jsonPath("$.dubletten[0].einzeln", hasSize(0)))
+				.andExpect(jsonPath("$.nichtGefunden", hasSize(0)));
+		dubletten(haushalt, zweite)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.dateiId").value(zweite))
+				.andExpect(jsonPath("$.name").value("Umsatzanzeige_Kopie.csv"))
+				.andExpect(jsonPath("$.dubletten", hasSize(8)))
+				.andExpect(jsonPath("$.dubletten[0].position").value(0))
+				.andExpect(jsonPath("$.dubletten[0].datum").value("2026-11-02"))
+				.andExpect(jsonPath("$.dubletten[0].betrag").value("-85.00"))
+				.andExpect(jsonPath("$.dubletten[0].nameLautBank").value("Stadtwerke Musterstadt GmbH"))
+				.andExpect(jsonPath("$.dubletten[0].verwendungszweck").value("Abschlag Strom Vertrag 4711"))
+				.andExpect(jsonPath("$.dubletten[0].treffer").value("EINDEUTIG"))
+				.andExpect(jsonPath("$.dubletten[0].auswahl").value("ZUSAMMENFUEHREN"))
+				.andExpect(jsonPath("$.dubletten[0].gegenstueck.buchungId").value(nullValue()))
+				.andExpect(jsonPath("$.dubletten[0].gegenstueck.dateiId").value(erste))
+				.andExpect(jsonPath("$.dubletten[0].gegenstueck.dateiname").value("Umsatzanzeige.csv"))
+				.andExpect(jsonPath("$.dubletten[0].gegenstueck.position").value(0))
+				.andExpect(jsonPath("$.dubletten[0].gegenstueck.nameLautBank").value("Stadtwerke Musterstadt GmbH"));
+		dubletten(haushalt, erste)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.dubletten", hasSize(0)));
+
+		entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null,
+				 "dateien": [{"dateiId": "%s", "auswahl": "BEIDE_BEHALTEN",
+				              "einzeln": [{"position": 0, "auswahl": "ZUSAMMENFUEHREN"}]},
+				             {"dateiId": "%s", "auswahl": "AUSLASSEN", "einzeln": null}],
+				 "nichtGefunden": null}
+				""".formatted(zweite, UUID.randomUUID()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.neueBuchungen").value(15))
+				.andExpect(jsonPath("$.schonVorhanden").value(1))
+				.andExpect(jsonPath("$.dubletten[0].auswahl").value("BEIDE_BEHALTEN"))
+				.andExpect(jsonPath("$.dubletten[0].einzelnGewaehlt").value(true))
+				.andExpect(jsonPath("$.dubletten[0].einzeln[0].position").value(0))
+				.andExpect(jsonPath("$.dubletten[0].einzeln[0].auswahl").value("ZUSAMMENFUEHREN"));
+		dubletten(haushalt, zweite)
+				.andExpect(jsonPath("$.dubletten[0].auswahl").value("ZUSAMMENFUEHREN"))
+				.andExpect(jsonPath("$.dubletten[1].auswahl").value("BEIDE_BEHALTEN"));
+		vorschau(haushalt).andExpect(jsonPath("$.neueBuchungen").value(15));
+	}
+
+	/**
+	 * PR-10: Eine Buchung von Hand, die im Auszug fehlt, ist voreingestellt behalten; „Beim Import löschen“ rechnet
+	 * sofort mit, gelöscht wird aber erst bei der Übernahme.
+	 */
+	@Test
+	void nichtGefundeneBuchungBehaltenOderLoeschen() throws Exception {
+		String buchung = JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten/{id}/buchungen", konto)
+						.with(csrf()).with(haushalt.anmeldung())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"richtung": "AUSGABE", "betrag": "3.33", "datum": "2026-11-15", "name": "Kiosk",
+								 "verwendungszweck": null, "kontostandDavor": "250.00"}
+								"""))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString(), "$.id");
 		hochladen("Umsatzanzeige.csv", datei(GIRO));
 		lesen();
 
 		vorschau(haushalt)
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.neueBuchungen").value(0))
-				.andExpect(jsonPath("$.schonVorhanden").value(8))
-				.andExpect(jsonPath("$.kontostand").value(nullValue()));
+				.andExpect(jsonPath("$.neueBuchungen").value(8))
+				.andExpect(jsonPath("$.dubletten", hasSize(0)))
+				.andExpect(jsonPath("$.kontostandDanach").value("1788.03"))
+				.andExpect(jsonPath("$.stand").value("2026-11-28"))
+				.andExpect(jsonPath("$.kontostandLautAuszug").value("1791.36"))
+				.andExpect(jsonPath("$.nichtGefunden", hasSize(1)))
+				.andExpect(jsonPath("$.nichtGefunden[0].id").value(buchung))
+				.andExpect(jsonPath("$.nichtGefunden[0].datum").value("2026-11-15"))
+				.andExpect(jsonPath("$.nichtGefunden[0].betrag").value("-3.33"))
+				.andExpect(jsonPath("$.nichtGefunden[0].name").value("Kiosk"))
+				.andExpect(jsonPath("$.nichtGefunden[0].auswahl").value("BEHALTEN"));
+
+		entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null, "dateien": [],
+				 "nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"}]}
+				""".formatted(buchung))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.kontostandDanach").value("1791.36"))
+				.andExpect(jsonPath("$.nichtGefunden[0].auswahl").value("LOESCHEN"));
+
+		assertThat(anzahl("buchung")).isOne();
+	}
+
+	@Test
+	void entscheidungenGeprueft() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null,
+				 "dateien": [{"dateiId": null, "auswahl": "ZUSAMMENFUEHREN",
+				              "einzeln": [{"position": -1, "auswahl": null}]}],
+				 "nichtGefunden": [{"buchungId": null, "auswahl": "WEG"}]}
+				""")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
+		entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null,
+				 "dateien": [{"dateiId": null, "auswahl": "ZUSAMMENFUEHREN",
+				              "einzeln": [{"position": -1, "auswahl": null}]}],
+				 "nichtGefunden": [{"buchungId": null, "auswahl": "LOESCHEN"}]}
+				""")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))
+				.andExpect(jsonPath("$.felder", hasSize(4)));
 	}
 
 	/** KS-3: Ohne Saldo fragt die Vorschau; die Antwort bleibt gespeichert und rechnet sofort mit. */
@@ -219,22 +357,58 @@ class KontoimportVorschauTests {
 		assertThat(buchungsstand()).isEqualTo(vorher);
 	}
 
-	/** Kommentar in #323: Eine neue Datei verwirft die Entscheidungen, die nächste Vorschau beginnt neu. */
+	/**
+	 * Eine neue Datei verwirft die Antwort zum Kontostand (Kommentar in #323); die Auswahl bei Dubletten der
+	 * unveränderten Dateien bleibt (#324).
+	 */
 	@Test
-	void dateienAendernVerwirftEntscheidungen() throws Exception {
+	void dateienAendernVerwirftNurDieAntwortZumKontostand() throws Exception {
 		hochladen("Umsatzanzeige.csv", giroOhneSaldo());
+		String zweite = hochladen("Umsatzanzeige_2.csv", giroOhneSaldo());
 		lesen();
 		entscheiden(haushalt, """
-				{"kontostandAntwort": "NEIN", "kontostandBetrag": "1000.00"}
-				""").andExpect(status().isOk());
+				{"kontostandAntwort": "NEIN", "kontostandBetrag": "1000.00",
+				 "dateien": [{"dateiId": "%s", "auswahl": "BEIDE_BEHALTEN", "einzeln": []}], "nichtGefunden": []}
+				""".formatted(zweite)).andExpect(status().isOk());
 
-		hochladen("Umsatzanzeige_2.csv", giroOhneSaldo());
+		hochladen("Umsatzanzeige_3.csv", giroOhneSaldo());
 		lesen();
 
 		vorschau(haushalt)
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.kontostand.betrag").value(nullValue()))
-				.andExpect(jsonPath("$.kontostand.beantwortet").value(false));
+				.andExpect(jsonPath("$.kontostand.beantwortet").value(false))
+				.andExpect(jsonPath("$.dubletten", hasSize(2)))
+				.andExpect(jsonPath("$.dubletten[0].id").value(zweite))
+				.andExpect(jsonPath("$.dubletten[0].auswahl").value("BEIDE_BEHALTEN"))
+				.andExpect(jsonPath("$.dubletten[1].auswahl").value("AUSLASSEN"));
+	}
+
+	/** Eine entfernte Datei nimmt ihre Auswahl mit. */
+	@Test
+	void dateiEntfernenLoeschtIhreAuswahl() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		String zweite = hochladen("Umsatzanzeige_2.csv", datei(GIRO));
+		lesen();
+		entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null,
+				 "dateien": [{"dateiId": "%s", "auswahl": "BEIDE_BEHALTEN",
+				              "einzeln": [{"position": 3, "auswahl": "ZUSAMMENFUEHREN"}]}], "nichtGefunden": []}
+				""".formatted(zweite)).andExpect(status().isOk());
+		assertThat(auswahlZu(zweite)).isEqualTo(2);
+
+		mockMvc.perform(delete("/api/finanzen/importe/{id}/dateien/{dateiId}", importId, zweite).with(csrf())
+						.with(haushalt.anmeldung()))
+				.andExpect(status().isNoContent());
+
+		assertThat(auswahlZu(zweite)).isZero();
+	}
+
+	/** Gespeicherte Auswahl zu einer Datei, für alle Dubletten und einzelne. */
+	private long auswahlZu(String dateiId) {
+		return jdbc.sql("SELECT (SELECT count(*) FROM kontoimport_dateiauswahl WHERE kontoimport_datei_id = :datei)"
+						+ " + (SELECT count(*) FROM kontoimport_einzelauswahl WHERE kontoimport_datei_id = :datei)")
+				.param("datei", UUID.fromString(dateiId)).query(Long.class).single();
 	}
 
 	@Test
@@ -273,14 +447,25 @@ class KontoimportVorschauTests {
 
 	@Test
 	void importEinesAnderenHaushaltsNichtGefunden() throws Exception {
-		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		String datei = hochladen("Umsatzanzeige.csv", datei(GIRO));
 		lesen();
 		var fremder = TestHaushalt.anlegen(haushaltService, Komponente.FINANZUEBERSICHT);
 
 		vorschau(fremder).andExpect(status().isNotFound());
+		dubletten(fremder, datei).andExpect(status().isNotFound());
 		entscheiden(fremder, """
 				{"kontostandAntwort": "JA", "kontostandBetrag": null}
 				""").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void dublettenEinerUnbekanntenDateiNichtGefunden() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		dubletten(haushalt, UUID.randomUUID().toString())
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
 	}
 
 	/** HR-3: Ein sichtbares Konto eines anderen Mitglieds lässt sich nur ansehen, nicht importieren. */
@@ -293,6 +478,9 @@ class KontoimportVorschauTests {
 				.update();
 
 		vorschau(anderes)
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("NUR_FUER_INHABER"));
+		dubletten(anderes, UUID.randomUUID().toString())
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("NUR_FUER_INHABER"));
 		entscheiden(anderes, """

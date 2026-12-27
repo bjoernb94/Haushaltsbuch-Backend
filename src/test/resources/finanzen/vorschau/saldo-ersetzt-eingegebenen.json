@@ -4,33 +4,40 @@
     "bekannterKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
     "auszuege": [],
     "buchungen": [
-      { "datum": "2026-12-18", "betrag": "-42.00", "herkunft": "VON_HAND" }
+      { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-12-18", "betrag": "-42.00", "herkunft": "VON_HAND", "name": "Von Hand 1", "nameLautBank": null, "verwendungszweck": null }
     ]
   },
   "dateien": [
     {
       "name": "Kontoauszug_2026-12.pdf",
+      "format": "PDF",
       "ergebnis": "GELESEN",
       "von": "2026-12-01",
       "bis": "2026-12-31",
       "anfangssaldo": "1300.00",
       "endsaldo": "1400.00",
       "zeilen": [
-        { "datum": "2026-12-10", "betrag": "100.00" }
+        { "datum": "2026-12-10", "betrag": "100.00", "name": null, "verwendungszweck": null }
       ]
     }
   ],
-  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null },
+  "entscheidungen": { "kontostandAntwort": null, "kontostandBetrag": null, "dateien": [], "nichtGefunden": [] },
   "erwartet": {
     "neueBuchungen": 1,
     "schonVorhanden": 0,
     "von": "2026-12-01",
     "bis": "2026-12-31",
     "kontostandDanach": "1358.00",
+    "stand": "2026-12-31",
+    "kontostandLautAuszug": "1400.00",
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": null,
     "ausgelassen": [],
+    "dubletten": [],
+    "nichtGefunden": [
+      { "buchung": "00000000-0000-0000-0000-000000000001", "datum": "2026-12-18", "betrag": "-42.00", "name": "Von Hand 1", "verwendungszweck": null, "auswahl": "BEHALTEN" }
+    ],
     "ergaenzt": [
       {
         "art": "ANFANGSBESTAND",

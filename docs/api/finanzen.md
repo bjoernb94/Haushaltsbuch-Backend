@@ -294,7 +294,8 @@ selben Tag oder später ersetzt einen eingegebenen (KS-12); ein eingegebener, de
   am Tag vor der Datei, sonst am letzten Tag ohne Auszug, ohne solche Tage am Tag des Saldos: Dann passt eine Datei
   nicht zu ihren Buchungen. Beispiel der Spec: Der Januar 2023 endet mit 1.840,00&nbsp;€, der März beginnt mit
   1.527,60&nbsp;€, also ein Ausgleich über −312,40&nbsp;€ am 28.02.2023. Überschneiden sich Auszüge, zählt jede
-  Buchung einmal, und der Anfangssaldo des späteren wird mit dem Stand an seinem Vortag verglichen.
+  Buchung einmal, und der Anfangssaldo des späteren wird mit dem Stand an seinem Vortag verglichen; Ausgleiche, die
+  dabei schon gesetzt sind, zählen mit. So gibt es für einen Unterschied genau einen Ausgleich.
 - **Fehlender Zeitraum** (KS-14): zwischen zwei Auszügen. Nennen beide den Saldo an der Lücke, fehlen deren Tage,
   wenn die Salden abweichen; Tage ohne Buchung zwischen zwei CSV mit Saldo fehlen also nicht. Fehlt ein Saldo (meist
   CSV), lässt sich nichts berechnen (KS-8), und es fehlen die ganzen leeren Monate dazwischen, z.&nbsp;B. „Daten vom
@@ -542,8 +543,7 @@ für beide Endpunkte.
 ## Kontoimport
 
 Kontoauszüge eines Bankkontos hochladen, im Hintergrund lesen und die [Vorschau](#import-vorschau) prüfen
-(„Kontoauszüge importieren“ und „Import prüfen“). Dubletten in der Vorschau kommen mit
-[#324](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/324), die Übernahme mit
+(„Kontoauszüge importieren“ und „Import prüfen“). Die Übernahme kommt mit
 [#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325). Einen Import darf anlegen und ändern, wer das
 Konto bearbeiten darf ([Sichtbarkeit](#sichtbarkeit)); beim sichtbaren Konto eines anderen Mitglieds **403**
 `NUR_FUER_INHABER`, auch beim Abrufen. Unbekannte ID, Import oder Konto eines anderen Haushalts, privates Konto eines
@@ -564,8 +564,9 @@ letzten Änderung, mit ihren Dateien; Abrufen zählt nicht als Änderung.
 | `UEBERNOMMEN` | die Buchungen sind gespeichert (#325) | nichts |
 
 Was nicht erlaubt ist: **409** `IMPORT_NICHT_AENDERBAR`. Wer eine Datei hinzufügt oder entfernt, nachdem gelesen
-wurde, muss wieder [lesen](#dateien-lesen); gelesene Dateien behalten ihr Ergebnis, nur neue werden gelesen.
-Entscheidungen aus der Vorschau gehen dabei verloren.
+wurde, muss wieder [lesen](#dateien-lesen); gelesene Dateien behalten ihr Ergebnis, nur neue werden gelesen. Von den
+[Entscheidungen](#entscheidungen-speichern) geht dabei die Antwort zum Kontostand verloren; die Auswahl bei Dubletten
+und nicht gefundenen Buchungen bleibt für die Dateien und Buchungen, die es noch gibt.
 
 ### Import anlegen
 
@@ -658,6 +659,8 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
   "von": "2026-12-01",
   "bis": "2026-12-18",
   "kontostandDanach": "1528.62",
+  "stand": "2026-12-18",
+  "kontostandLautAuszug": "1528.62",
   "dateienGelesen": 1,
   "dateienGesamt": 2,
   "kontostand": {
@@ -667,6 +670,8 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
   "ausgelassen": [
     { "id": "7a2c…", "name": "Kontoauszug_2026-11.pdf", "grund": "PASSWORT", "fehltVon": null, "fehltBis": null }
   ],
+  "dubletten": [],
+  "nichtGefunden": [],
   "ergaenzt": [
     {
       "herkunft": "ANFANGSBESTAND", "datum": "2026-11-30", "betrag": "1000.00",
@@ -688,12 +693,16 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
 |---|---|
 | `buchungsstand` | der [Buchungsstand](#bankkonto-abrufen) des Kontos, mit dem gerechnet wurde; die Übernahme schickt ihn mit und erkennt daran eine veraltete Vorschau (PR-12, #325) |
 | `neueBuchungen` | gelesene Buchungen, die neu ins Konto kämen, ohne Anfangsbestand und Ausgleich; für den Hauptknopf „1.210 Buchungen importieren“ (PR-6) |
-| `schonVorhanden` | gelesene Buchungen, die schon im Konto stehen. Bis zu den Dubletten (#324) heißt das: Ihr Tag liegt schon in einem Auszug des Kontos oder in einer Datei des Imports, die früher beginnt. So zählt bei überlappenden Dateien jede Buchung einmal |
-| `von`, `bis` | erster und letzter Tag der gelesenen Dateien; die SPA zeigt die Monate („11/2022 – 12/2026“). `null` ohne gelesene Buchung |
+| `schonVorhanden` | „Schon vorhanden“: gelesene [Dubletten](#dubletten), die auf „Zusammenführen“ stehen, und alle Buchungen ausgelassener Dateien aus lauter Dubletten. `neueBuchungen` plus `schonVorhanden` sind alle gelesenen Buchungen |
+| `von`, `bis` | erster und letzter Tag der gelesenen Dateien, auch solcher aus lauter Dubletten; die SPA zeigt die Monate („11/2022 – 12/2026“). `null` ohne gelesene Buchung |
 | `kontostandDanach` | Kontostand nach dem Import; `null`, solange die Kontostand-Frage offen ist („Noch offen“), oder ohne Buchungen |
+| `stand` | der [Stand](#bankkonto-abrufen) nach dem Import: der letzte Tag, den ein Auszug abdeckt, ein alter oder einer dieses Imports (KS-9); `null` ohne Auszug |
+| `kontostandLautAuszug` | Kontostand am Ende von `stand`, wie ihn die Auszüge ergeben: ohne Buchungen von Hand, die in keinem Auszug stehen. Weicht er von `kontostandDanach` ab, erklärt der Info-Knopf den Unterschied (PR-10): die behaltenen [nicht gefundenen Buchungen](#nicht-gefundene-buchungen) und die Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“). `null` wie `kontostandDanach` und ohne `stand` |
 | `dateienGelesen`, `dateienGesamt` | „48 von 50 Dateien“; gelesen heißt hier: nicht ausgelassen |
 | `kontostand` | die [Frage nach dem Kontostand](#frage-nach-dem-kontostand); `null`, wenn es keine gibt |
 | `ausgelassen` | Dateien, die nicht gelesen wurden (PR-2), in der Reihenfolge des Hochladens; `grund` wie `ergebnis` beim [Abrufen](#import-abrufen). `fehltVon`, `fehltBis`: der Zeitraum, der deshalb fehlt. Den gibt es nur, wenn genau eine Datei ausgelassen ist und genau ein Zeitraum neu fehlt; sonst lässt sich nicht erkennen, welcher zu welcher Datei gehört |
+| `dubletten` | „Mögliche Dubletten“: je Datei mit Dubletten, in der Reihenfolge des Hochladens, siehe [Dubletten](#dubletten) |
+| `nichtGefunden` | „Nicht im Auszug gefundene Buchungen“, siehe [Nicht gefundene Buchungen](#nicht-gefundene-buchungen) |
 | `ergaenzt` | „Automatisch ergänzt“: der Anfangsbestand, wenn er neu ist oder sich ändert, danach jeder neue Ausgleich. `herkunft` ist `ANFANGSBESTAND` oder `AUSGLEICH`, `berechnung` wie bei [Berechnete Buchungen](#berechnete-buchungen). `betrag` ist `null`, solange die Kontostand-Frage offen ist. `bisherDatum`, `bisherBetrag`: der bisherige Anfangsbestand („bisher 1.000,00 € am 30.11.2026“, KS-4, KS-12), sonst `null`. Ein Ausgleich mit `UNVOLLSTAENDIGER_AUSZUG` ist die Warnung, dass nicht alle Buchungen einer Datei gelesen wurden (KS-16) |
 | `jahre` | „Gelesene Dateien“, neuestes Jahr zuerst. Je Jahr `dateien` (ohne ausgelassene), `buchungen` und die `eintraege` in der Reihenfolge des Hochladens. Eine gelesene Datei zählt im Jahr ihres letzten Tags, eine ausgelassene im Jahr ihres fehlenden Zeitraums; ohne Tag stehen sie zuletzt unter `"jahr": null` |
 
@@ -713,7 +722,104 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
 
 Mit einer Antwort wird der Betrag zum eingegebenen Endsaldo der neuesten Datei: bei `JA` der berechnete, sonst der
 eingegebene. Weicht er vom berechneten ab, steht die Differenz als Ausgleich unter `ergaenzt`; ohne fehlenden Zeitraum
-am Tag vor der ersten Buchung der Datei.
+am Tag vor der ersten Buchung der Datei. Eine ausgelassene Datei aus lauter Dubletten zählt dabei nicht.
+
+#### Dubletten
+
+Eine Dublette ist eine gelesene Buchung, die wohl schon im Konto steht oder auch in einer anderen Datei des Imports
+(Spec „Dubletten“, PR-3, PR-4, PR-11; [ADR 0051](../entscheidungen/0051-dubletten-beim-kontoimport.md)). Das Backend
+sucht sie bei jeder Vorschau neu, mit dem Konto, wie es gerade ist. „Text“ heißt: Name laut Bank und Verwendungszweck,
+ohne Leerraum verglichen, weil CSV und PDF die Leerzeichen verschieden setzen; der eigene Name zählt nicht (BU-5).
+
+| `treffer` | Regel |
+|---|---|
+| `EINDEUTIG` | gleicher Tag, gleicher Betrag, gleicher Text wie eine Buchung aus einem Auszug oder einer anderen Datei |
+| `UNSICHER_SCHON_IMPORTIERT` | gleicher Tag und Betrag, anderer Text |
+| `UNSICHER_VON_HAND` | gleicher Betrag wie eine Buchung von Hand, die noch in keinem Auszug steht, ohne Grenze in Tagen; verglichen wird mit allen bis zum letzten Tag des Imports, auch aus früheren Zeiträumen. Bei mehreren gilt die mit dem nächstliegenden Datum, bei gleichem Abstand die frühere |
+
+- **Nach Anzahl:** Jede gelesene Buchung hat höchstens ein Gegenstück, jedes Gegenstück je Datei höchstens eine
+  Dublette. Zweimal derselbe Einkauf in der Datei und einmal im Konto ergibt eine Dublette und eine neue Buchung.
+  Buchungen derselben Datei sind keine Dubletten voneinander.
+- **Mehrere Dateien eines Imports** werden nacheinander verglichen, jede mit dem Konto und den Dateien vor ihr. Vorne
+  steht eine Datei mit Saldo, dann eine CSV, dann die, die früher beginnt, dann die früher hochgeladene. Die Dubletten
+  bekommt also bei CSV und PDF desselben Monats die Datei ohne Saldo, sonst das PDF. Zusammengeführt gilt der Text der
+  Datei, die vorne steht.
+- **Zusammenführen:** Es bleibt eine Buchung; sie behält die eigene Bezeichnung und übernimmt Tag und Text aus dem
+  Auszug. Eine Buchung von Hand steht danach im Auszug, am Tag der gelesenen Buchung. **Beide behalten:** Die
+  gelesene Buchung kommt zusätzlich ins Konto. Widerspricht das dem Saldo der Datei, gleicht ein Ausgleich unter
+  `ergaenzt` den Unterschied aus, einer je Unterschied, auch bei überlappenden Auszügen.
+- **Datei nur aus Dubletten** (PR-11): Alle ihre Buchungen stehen schon in einem Auszug, im Konto oder in einer
+  anderen Datei; Treffer mit Buchungen von Hand zählen dafür nicht. Die SPA warnt, und die Datei ist voreingestellt
+  ausgelassen: Ihre Buchungen, ihr Zeitraum und ihr Saldo zählen nicht, ihre Buchungen stehen unter `schonVorhanden`.
+  `AUSLASSEN` gibt es nur für eine solche Datei; bei einer anderen gilt stattdessen `ZUSAMMENFUEHREN`.
+- „Keine neuen Buchungen“ (PR-14) ist `neueBuchungen` = 0; mit „Beide behalten“ werden es mehr.
+
+Je Datei in `dubletten` (Schema `DublettendateiAntwort`), z.&nbsp;B. „45 von 48 Buchungen schon vorhanden“:
+
+```json
+{
+  "id": "1f6b…", "name": "Umsatzanzeige.csv", "buchungen": 48, "dubletten": 45, "auswahl": "ZUSAMMENFUEHREN",
+  "nurDubletten": false, "einzelnGewaehlt": true, "einzeln": [ { "position": 7, "auswahl": "BEIDE_BEHALTEN" } ]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `id`, `name` | die Datei wie in `jahre` |
+| `buchungen`, `dubletten` | gelesene Buchungen der Datei und wie viele davon Dubletten sind |
+| `auswahl` | „für alle“: `ZUSAMMENFUEHREN` (voreingestellt), `BEIDE_BEHALTEN` oder `AUSLASSEN` (nur bei `nurDubletten`, dort voreingestellt) |
+| `nurDubletten` | die Datei besteht nur aus Dubletten (PR-11); die SPA warnt |
+| `einzelnGewaehlt` | „Einzeln gewählt“: eine Dublette weicht von `auswahl` ab; bei `AUSLASSEN` immer `false` |
+| `einzeln` | die gespeicherte Auswahl einzelner Dubletten nach `position`, damit die SPA beim [Speichern](#entscheidungen-speichern) alle mitschicken kann, ohne die Datei aufzuklappen |
+
+#### Dubletten einer Datei
+
+`GET /api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten` → **200** (Schema `KontoimportDublettenAntwort`):
+die einzelnen Dubletten einer Datei, die die SPA erst beim Aufklappen lädt; gerechnet wie die
+[Vorschau](#import-vorschau), Zugriff und Fehler ebenso. Eine Datei, die nicht zum Import gehört: **404**
+`NICHT_GEFUNDEN`; eine Datei ohne Dubletten hat eine leere Liste.
+
+```json
+{
+  "dateiId": "1f6b…",
+  "name": "Umsatzanzeige.csv",
+  "dubletten": [
+    {
+      "position": 7, "datum": "2026-12-02", "betrag": "-42.00", "nameLautBank": "EVENTIM", "verwendungszweck": "Tickets",
+      "treffer": "UNSICHER_VON_HAND", "auswahl": "BEIDE_BEHALTEN",
+      "gegenstueck": {
+        "buchungId": "6c3e2a51-0f0e-4d6b-9b6e-1d2c3b4a5f60", "herkunft": "VON_HAND", "dateiId": null, "dateiname": null,
+        "position": null, "datum": "2026-12-03", "name": "Konzertkarten", "nameLautBank": null, "verwendungszweck": null
+      }
+    }
+  ]
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `position` | Stelle der Buchung in der Datei, ab 0; damit wird sie [gespeichert](#entscheidungen-speichern) |
+| `datum`, `betrag`, `nameLautBank`, `verwendungszweck` | wie gelesen; `betrag` mit Vorzeichen in der Währung des Kontos |
+| `treffer` | siehe [Dubletten](#dubletten) |
+| `auswahl` | `ZUSAMMENFUEHREN` oder `BEIDE_BEHALTEN`: die einzeln gewählte, sonst die der Datei. Bei einer ausgelassenen Datei ohne Wirkung |
+| `gegenstueck` | wozu sie eine Dublette ist: eine Buchung des Kontos (`buchungId`, `herkunft` `IMPORT` oder `VON_HAND`, `name` der eigene) oder eine Buchung einer anderen Datei des Imports (`dateiId`, `dateiname`, `position`); die übrigen Felder sind dann `null`. `datum`, `nameLautBank`, `verwendungszweck` wie gespeichert oder gelesen; der Betrag ist derselbe |
+
+#### Nicht gefundene Buchungen
+
+`nichtGefunden` (Schema `NichtGefundeneBuchungAntwort`, PR-10, KS-11): Buchungen von Hand, die nach dem Import in
+keinem Auszug stehen, an einem Tag, den ein Auszug abdeckt, ein alter oder einer dieses Imports. Zusammengeführte
+fehlen; eine unsichere Dublette mit „Beide behalten“ steht hier. Behaltene erscheinen beim nächsten Import wieder,
+solange sie in keinem Auszug stehen. Nach Tag sortiert.
+
+```json
+{ "id": "6c3e…", "datum": "2026-12-08", "betrag": "-15.00", "name": "Kino", "verwendungszweck": null, "auswahl": "BEHALTEN" }
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `id` | die Buchung |
+| `datum`, `betrag`, `name`, `verwendungszweck` | wie gespeichert; `betrag` mit Vorzeichen |
+| `auswahl` | `BEHALTEN` (voreingestellt) oder `LOESCHEN` („Beim Import löschen“). Gelöscht wird erst bei der Übernahme (#325); `kontostandDanach` rechnet sofort ohne sie. Behaltene zählen in `kontostandDanach`, nicht in `kontostandLautAuszug` |
 
 ### Entscheidungen speichern
 
@@ -723,15 +829,28 @@ So bleiben sie erhalten, wenn der Nutzer die Seite verlässt. Am Konto ändert s
 hinzu oder entfernt eine, sind sie verworfen, die nächste Vorschau beginnt neu.
 
 ```json
-{ "kontostandAntwort": "NEIN", "kontostandBetrag": "1500.00" }
+{
+  "kontostandAntwort": "NEIN",
+  "kontostandBetrag": "1500.00",
+  "dateien": [
+    { "dateiId": "1f6b…", "auswahl": "ZUSAMMENFUEHREN", "einzeln": [ { "position": 7, "auswahl": "BEIDE_BEHALTEN" } ] }
+  ],
+  "nichtGefunden": [ { "buchungId": "6c3e…", "auswahl": "LOESCHEN" } ]
+}
 ```
 
 | Feld | Bedeutung |
 |---|---|
 | `kontostandAntwort` | beim Vergleich `JA` (der berechnete Betrag stimmt) oder `NEIN` (in der Banking-App steht etwas anderes); `null`: keine Antwort. Bei der Frage ohne Bedeutung |
 | `kontostandBetrag` | bei der Frage der eingegebene Kontostand, beim Vergleich der Betrag aus der Banking-App; der zählt nur mit `NEIN`. Dezimal-String, auch negativ (**400** `Dezimalzahl`, `Digits` mit 17 Vor- und 2 Nachkommastellen, `Nachkommastellen` der Währung) |
+| `dateien` | je Datei die Auswahl bei [Dubletten](#dubletten); fehlt eine Datei, gilt die Voreinstellung. Fehlt das Feld oder ist es `null`, wie leer |
+| `dateien[].dateiId` | Pflicht (`NotNull`); eine Datei, die nicht zum Import gehört, zählt nicht |
+| `dateien[].auswahl` | `ZUSAMMENFUEHREN`, `BEIDE_BEHALTEN` oder `AUSLASSEN`; `null`: die Voreinstellung |
+| `dateien[].einzeln` | einzelne Dubletten, die abweichen sollen: `position` (Pflicht, ab 0, `NotNull`, `PositiveOrZero`) und `auswahl` (`ZUSAMMENFUEHREN` oder `BEIDE_BEHALTEN`, `NotNull`). Bei „für alle“ schickt die SPA die Datei ohne `einzeln`, sonst bleiben die einzelnen. Eine Stelle ohne Dublette zählt nicht; `null` wie leer |
+| `nichtGefunden` | je [nicht gefundener Buchung](#nicht-gefundene-buchungen) `buchungId` und `auswahl` (`BEHALTEN` oder `LOESCHEN`), beide Pflicht (`NotNull`); fehlt eine, gilt `BEHALTEN`. Eine Buchung, die nicht dort steht, zählt nicht; `null` wie leer |
 
-**409** `IMPORT_NICHT_AENDERBAR` außer in `PRUEFEN`. Die Auswahl bei Dubletten kommt mit #324 dazu.
+Gibt es eine Datei, eine einzelne Dublette oder eine Buchung doppelt, gilt die letzte. **409** `IMPORT_NICHT_AENDERBAR`
+außer in `PRUEFEN`.
 
 ### Import verwerfen
 

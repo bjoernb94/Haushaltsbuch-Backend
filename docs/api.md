@@ -48,6 +48,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `DELETE /api/finanzen/importe/{id}/dateien/{dateiId}` | `FINANZUEBERSICHT` | Datei entfernen, siehe [Finanzen](api/finanzen.md#datei-entfernen) |
 | `POST /api/finanzen/importe/{id}/lesen` | `FINANZUEBERSICHT` | Dateien im Hintergrund lesen, siehe [Finanzen](api/finanzen.md#dateien-lesen) |
 | `GET /api/finanzen/importe/{id}/vorschau` | `FINANZUEBERSICHT` | was der Import am Konto ändern würde, siehe [Finanzen](api/finanzen.md#import-vorschau) |
+| `GET /api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten` | `FINANZUEBERSICHT` | die einzelnen Dubletten einer Datei, siehe [Finanzen](api/finanzen.md#dubletten-einer-datei) |
 | `PUT /api/finanzen/importe/{id}/entscheidungen` | `FINANZUEBERSICHT` | Eingaben der Vorschau speichern, siehe [Finanzen](api/finanzen.md#entscheidungen-speichern) |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
+import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
@@ -16,12 +17,13 @@ import java.util.Optional;
 /**
  * Eine Datei des Imports, soweit die {@link Vorschauberechnung} sie braucht.
  *
+ * @param format wie erkannt; {@code null} bei einer Datei, die kein Leser erkannt hat
  * @param ergebnis nur {@link Dateiergebnis#GELESEN} hat Zeitraum, Salden und Zeilen
  * @param von wie gelesen; bei einer CSV der Tag der ersten Buchung (KS-15)
- * @param zeilen die gelesenen Buchungen
+ * @param zeilen die gelesenen Buchungen in der Reihenfolge des Auszugs; ihre Stelle ist die {@code position}
  */
-record Vorschaudatei(String name, Dateiergebnis ergebnis, @Nullable LocalDate von, @Nullable LocalDate bis,
-		@Nullable BigDecimal anfangssaldo, @Nullable BigDecimal endsaldo, List<Zeile> zeilen) {
+record Vorschaudatei(String name, @Nullable Dateiformat format, Dateiergebnis ergebnis, @Nullable LocalDate von,
+		@Nullable LocalDate bis, @Nullable BigDecimal anfangssaldo, @Nullable BigDecimal endsaldo, List<Zeile> zeilen) {
 
 	Vorschaudatei {
 		Objects.requireNonNull(name, "name");
@@ -29,8 +31,12 @@ record Vorschaudatei(String name, Dateiergebnis ergebnis, @Nullable LocalDate vo
 		zeilen = List.copyOf(zeilen);
 	}
 
-	/** Eine gelesene Buchung. */
-	record Zeile(LocalDate datum, BigDecimal betrag) {
+	/**
+	 * Eine gelesene Buchung.
+	 *
+	 * @param name der Name laut Bank
+	 */
+	record Zeile(LocalDate datum, BigDecimal betrag, @Nullable String name, @Nullable String verwendungszweck) {
 
 		Zeile {
 			Objects.requireNonNull(datum, "datum");
@@ -39,15 +45,20 @@ record Vorschaudatei(String name, Dateiergebnis ergebnis, @Nullable LocalDate vo
 
 	}
 
-	static Vorschaudatei gelesen(String name, GelesenerAuszug auszug) {
-		return new Vorschaudatei(name, Dateiergebnis.GELESEN, auszug.von(), auszug.bis(), auszug.anfangssaldo(),
-				auszug.endsaldo(), auszug.zeilen().stream()
-				.map(zeile -> new Zeile(zeile.datum(), zeile.betrag()))
+	static Vorschaudatei gelesen(String name, @Nullable Dateiformat format, GelesenerAuszug auszug) {
+		return new Vorschaudatei(name, format, Dateiergebnis.GELESEN, auszug.von(), auszug.bis(),
+				auszug.anfangssaldo(), auszug.endsaldo(), auszug.zeilen().stream()
+				.map(zeile -> new Zeile(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck()))
 				.toList());
 	}
 
-	static Vorschaudatei ausgelassen(String name, Dateiergebnis ergebnis) {
-		return new Vorschaudatei(name, ergebnis, null, null, null, null, List.of());
+	static Vorschaudatei ausgelassen(String name, @Nullable Dateiformat format, Dateiergebnis ergebnis) {
+		return new Vorschaudatei(name, format, ergebnis, null, null, null, null, List.of());
+	}
+
+	/** Ob die Datei selbst einen Saldo nennt; ein eingegebener zählt nicht. */
+	boolean mitSaldo() {
+		return anfangssaldo != null || endsaldo != null;
 	}
 
 	/**

@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Migrationen V15, V16 (#192), V23 (#318) und V24 (#320): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache
+ * Migrationen V15, V16 (#192), V23 (#318), V24 (#320) und V27 (#324): Die Datenbank lehnt als letzte Absicherung ab, was gegen eine einfache
  * Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
  * Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V14, Altdaten per SQL, dann der Rest. Die
  * Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
@@ -160,6 +160,20 @@ class DatenbankregelnMigrationTests {
 				.hasMessageContaining(regel);
 	}
 
+	/** {@code ?} ist die ID einer gelesenen Datei eines Imports ({@link #kontoimportDatei}). */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+			kontoimport_einzelauswahl_position_nicht_negativ | INSERT INTO kontoimport_einzelauswahl (kontoimport_id, kontoimport_datei_id, position, auswahl) SELECT kontoimport_id, id, -1, 'ZUSAMMENFUEHREN' FROM kontoimport_datei WHERE id = ?
+			""")
+	void lehntVerstossImKontoimportAb(String regel, String sql) {
+		UUID id = UUID.randomUUID();
+		kontoimportDatei(id);
+
+		assertThatThrownBy(() -> jdbc.update(sql, id))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining(regel);
+	}
+
 	/** Aus einem Auszug: ohne eigenen Namen, auch mit Betrag 0; Konto löschen nimmt Buchung und Kontostand mit. */
 	@Test
 	void gueltigeBuchungenBestehenUndGehenMitDemKonto() {
@@ -223,6 +237,23 @@ class DatenbankregelnMigrationTests {
 				    angelegt_am, geaendert_am)
 				SELECT gen_random_uuid(), haushalt_id, id, '2026-12-17', 1250, 'EINGABE', 0, now(), now()
 				FROM bankkonto WHERE id = ?""", bankkonto);
+	}
+
+	/** Eine gelesene Datei in einem Import zur Prüfung, in einem neuen Konto ({@link #bankkonto}). */
+	private static void kontoimportDatei(UUID id) {
+		UUID bankkonto = UUID.randomUUID();
+		bankkonto(bankkonto);
+		UUID kontoimport = UUID.randomUUID();
+		jdbc.update("""
+				INSERT INTO kontoimport (id, haushalt_id, bankkonto_id, zustand, fehlversuche, letzte_aenderung_am, version,
+				    angelegt_am, geaendert_am)
+				SELECT ?, haushalt_id, id, 'PRUEFEN', 0, now(), 0, now(), now() FROM bankkonto WHERE id = ?""",
+				kontoimport, bankkonto);
+		jdbc.update("""
+				INSERT INTO kontoimport_datei (id, haushalt_id, kontoimport_id, name, groesse, pruefsumme, format, ergebnis,
+				    leseversuche, version, angelegt_am, geaendert_am)
+				SELECT ?, haushalt_id, id, 'Umsatzanzeige.csv', 1, repeat('a', 64), 'CSV', 'GELESEN', 1, 0, now(), now()
+				FROM kontoimport WHERE id = ?""", id, kontoimport);
 	}
 
 	/** Wie {@link #vertrag}, im Schema von V14 (Altdaten vor den Prüfungen). */
