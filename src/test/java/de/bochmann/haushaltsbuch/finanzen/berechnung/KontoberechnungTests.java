@@ -75,6 +75,40 @@ class KontoberechnungTests {
 						"spec-anfangsbestand-november-kommt-dazu.json", "spec-ausgleich-februar-fehlt.json");
 	}
 
+	/**
+	 * KS-9: Die Abweichung vom Kontostand laut Auszug sind die Buchungen von Hand, getrennt nach bis zum Stand (auch an
+	 * einem Tag ohne Auszug) und danach; importierte zählen nicht.
+	 */
+	@Test
+	void abweichungVomAuszugTrenntBuchungenVonHandAmStand() {
+		LocalDate stand = LocalDate.of(2026, 12, 20);
+		List<Kontobuchung> buchungen = List.of(
+				new Kontobuchung(LocalDate.of(2026, 12, 18), new BigDecimal("-92.00"), Buchungsherkunft.IMPORT),
+				new Kontobuchung(LocalDate.of(2026, 12, 19), new BigDecimal("-39.90"), Buchungsherkunft.VON_HAND),
+				new Kontobuchung(LocalDate.of(2026, 11, 15), new BigDecimal("10.00"), Buchungsherkunft.VON_HAND),
+				new Kontobuchung(stand, new BigDecimal("-1.00"), Buchungsherkunft.VON_HAND),
+				new Kontobuchung(LocalDate.of(2026, 12, 21), new BigDecimal("-42.00"), Buchungsherkunft.VON_HAND));
+
+		assertThat(Kontoberechnung.abweichungVomAuszug(buchungen, stand))
+				.isEqualTo(new AbweichungVomAuszug(new BigDecimal("-30.90"), new BigDecimal("-42.00")));
+	}
+
+	@Test
+	void abweichungVomAuszugOhneBuchungenAufEinerSeiteLeer() {
+		LocalDate stand = LocalDate.of(2026, 12, 20);
+		var davor = new Kontobuchung(LocalDate.of(2026, 12, 19), new BigDecimal("-39.90"), Buchungsherkunft.VON_HAND);
+		var danach = new Kontobuchung(LocalDate.of(2026, 12, 21), new BigDecimal("-42.00"),
+				Buchungsherkunft.VON_HAND);
+		var importiert = new Kontobuchung(LocalDate.of(2026, 12, 18), new BigDecimal("-92.00"),
+				Buchungsherkunft.IMPORT);
+
+		assertThat(Kontoberechnung.abweichungVomAuszug(List.of(davor), stand))
+				.isEqualTo(new AbweichungVomAuszug(new BigDecimal("-39.90"), null));
+		assertThat(Kontoberechnung.abweichungVomAuszug(List.of(danach), stand))
+				.isEqualTo(new AbweichungVomAuszug(null, new BigDecimal("-42.00")));
+		assertThat(Kontoberechnung.abweichungVomAuszug(List.of(importiert), stand)).isNull();
+	}
+
 	@Test
 	void berechnetKeineBerechnetenBuchungen() {
 		assertThatThrownBy(() -> new Kontobuchung(LocalDate.of(2026, 12, 1), BigDecimal.ONE,
