@@ -1,6 +1,5 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
-import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Ausgleich;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
@@ -200,7 +199,7 @@ public final class Vorschauberechnung {
 					Vorschaudatei datei = dateien.get(stelle);
 					Auszugszeitraum zeitraum = zeitraum(dateien, stelle);
 					return new Auszug(datei.name(), zeitraum.von(), zeitraum.bis(), datei.anfangssaldo(),
-							datei.endsaldo(), false, datei.format() == Dateiformat.CSV);
+							datei.endsaldo(), false);
 				})
 				.toList();
 		List<Auszug> alleAuszuege = Stream.concat(auszuege.stream(), neueAuszuege.stream()).toList();

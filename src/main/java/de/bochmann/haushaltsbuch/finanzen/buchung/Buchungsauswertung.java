@@ -7,7 +7,6 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
-import de.bochmann.haushaltsbuch.finanzen.berechnung.Monatsabdeckung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Monatsbilanz;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Salden;
@@ -17,7 +16,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -40,9 +41,13 @@ public class Buchungsauswertung implements Buchungsabfrage {
 
 	private final Kontosalden salden;
 
-	Buchungsauswertung(BuchungRepository buchungen, Kontosalden salden) {
+	/** Für den laufenden Monat der Einnahmen und Ausgaben (KO-8). */
+	private final Clock clock;
+
+	Buchungsauswertung(BuchungRepository buchungen, Kontosalden salden, Clock clock) {
 		this.buchungen = buchungen;
 		this.salden = salden;
+		this.clock = clock;
 	}
 
 	@Override
@@ -53,6 +58,7 @@ public class Buchungsauswertung implements Buchungsabfrage {
 		Map<UUID, List<Buchungszeile>> zeilen = buchungen.findZeilen(bankkontoIds).stream()
 				.collect(Collectors.groupingBy(Buchungszeile::bankkontoId));
 		Map<UUID, Salden> saldenJeKonto = salden.salden(bankkontoIds);
+		YearMonth aktuellerMonat = YearMonth.now(clock);
 		Map<UUID, Kontoauswertung> auswertungen = new HashMap<>();
 		for (UUID id : bankkontoIds) {
 			List<Buchungszeile> zeilenDesKontos = zeilen.getOrDefault(id, List.of());
@@ -62,11 +68,9 @@ public class Buchungsauswertung implements Buchungsabfrage {
 			AbweichungVomAuszug abweichung = lautAuszug == null ? null
 					: Kontoberechnung.abweichungVomAuszug(kontobuchungen(zeilenDesKontos), lautAuszug.datum());
 			List<Kontobuchung> kontobuchungen = kontobuchungen(zeilenDesKontos);
-			List<Monatsbilanz> monate = Monatsabdeckung.abgedeckteMonate(saldenDesKontos.auszuege(), werte).stream()
-					.map(monat -> Monatsabdeckung.bilanz(kontobuchungen, monat))
-					.toList();
+			Monatsbilanz monat = werte.kontostand() == null ? null : Monatsbilanz.aus(kontobuchungen, aktuellerMonat);
 			auswertungen.put(id, new Kontoauswertung(werte, zeilenDesKontos.size(),
-					saldenDesKontos.eingegebenerKontostand(), lautAuszug, abweichung, monate));
+					saldenDesKontos.eingegebenerKontostand(), lautAuszug, abweichung, monat));
 		}
 		return auswertungen;
 	}

@@ -2,8 +2,8 @@
   "beschreibung": "Beispiel der Spec (KS-5): Der Februar 2023 fehlt, der Januar endet mit 1.840,00, der März beginnt mit 1.527,60. Ausgleich −312,40 am 28.02.2023",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": "Kontoauszug_2023-01.pdf", "von": "2023-01-01", "bis": "2023-01-31", "anfangssaldo": "1500.00", "endsaldo": "1840.00", "endsaldoEingegeben": false, "csv": false },
-    { "datei": "Kontoauszug_2023-03.pdf", "von": "2023-03-01", "bis": "2023-03-31", "anfangssaldo": "1527.60", "endsaldo": "1515.20", "endsaldoEingegeben": false, "csv": false }
+    { "datei": "Kontoauszug_2023-01.pdf", "von": "2023-01-01", "bis": "2023-01-31", "anfangssaldo": "1500.00", "endsaldo": "1840.00", "endsaldoEingegeben": false },
+    { "datei": "Kontoauszug_2023-03.pdf", "von": "2023-03-01", "bis": "2023-03-31", "anfangssaldo": "1527.60", "endsaldo": "1515.20", "endsaldoEingegeben": false }
   ],
   "buchungen": [
     { "datum": "2023-01-15", "betrag": "340.00", "herkunft": "IMPORT" },

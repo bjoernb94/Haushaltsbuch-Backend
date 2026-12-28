@@ -199,7 +199,7 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
   "eingegebenerKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
   "kontostandLautAuszug": null,
   "abweichungVomAuszug": null,
-  "letzterAbgedeckterMonat": { "monat": "2026-11", "einnahmen": "2500.00", "ausgaben": "1873.40" }
+  "aktuellerMonat": { "monat": "2026-12", "einnahmen": "2500.00", "ausgaben": "1873.40" }
 }
 ```
 
@@ -213,24 +213,10 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
 | `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), aus den übernommenen Importen, sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Ohne Import leer |
 | `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat, vor der ersten Buchung (BE-6) oder beim Import (KS-3, KS-13), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). Nur, wenn er der neueste Saldo ist; `null` ohne oder, wenn ein Kontoauszug neuer ist, dann fehlt das Feld |
 | `kontostandLautAuszug` | „Kontostand laut letztem Auszug“ mit `datum` und `betrag`: Kontostand am Ende von `stand`, ohne Buchungen von Hand, die in keinem Auszug stehen, wie in der [Vorschau](#import-vorschau). `null` ohne Kontoauszug oder, wenn sich nichts berechnen lässt (KS-8) |
-| `letzterAbgedeckterMonat` | Einnahmen und Ausgaben für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 11/2026“): der letzte Monat, den die Kontoauszüge [ganz abdecken](#abgedeckter-monat), mit der Summe der Buchungen über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt) in der Währung des Kontos, ohne solche je `0`. Es zählen alle Buchungen des Monats, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. `null` ohne einen solchen Monat, die SPA zeigt dann „–“ (KO-9) |
+| `aktuellerMonat` | Einnahmen und Ausgaben für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): der laufende Kalendermonat bis heute, wie „heute“ bei den Verträgen, mit der Summe der Buchungen über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt) in der Währung des Kontos, ohne solche je `0`. Es zählen alle gespeicherten Buchungen des Monats, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt. `null` ohne Buchungen (KO-9) |
 | `abweichungVomAuszug` | für den Info-Knopf am Kontostand (KS-9): die Buchungen von Hand, um die `kontostand` von `kontostandLautAuszug` abweicht, als Summen mit Vorzeichen in der Währung des Kontos. `nichtImAuszug`: Buchungen von Hand bis einschließlich `stand`, die also in keinem Auszug stehen („Dazu kommen −39,90 € aus Buchungen, die noch in keinem Auszug stehen“), auch an Tagen ohne Auszug; `vonHandNachStand`: die nach `stand` („Dazu kommt 1 Buchung von Hand mit −42,00 €“, die Anzahl ist `buchungenVonHand`). Jede Summe `null` ohne solche Buchungen. Zusammen mit `kontostandLautAuszug.betrag` ergeben sie `kontostand`. `null` ohne `kontostandLautAuszug` oder ohne Buchungen von Hand; die SPA zeigt dann keinen Info-Knopf |
 
 Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss.
-
-### Abgedeckter Monat
-
-Ein Monat ist von den Kontoauszügen eines Kontos **ganz abgedeckt**, wenn
-
-- die Auszüge jeden seiner Tage enthalten (PDF und XML nennen ihren Zeitraum), oder
-- eine CSV Buchungen in ihm hat und es im Monat davor und im Monat danach Daten gibt (Tage eines Kontoauszugs gleich
-  welcher Art). Eine CSV reicht nur von der ersten bis zur letzten Buchung (KS-15); ob die Tage davor fehlen oder nur
-  ohne Buchung sind (Wochenende), lässt sich an ihr nicht erkennen. Ihr letzter Monat zählt deshalb erst mit Daten
-  aus dem Folgemonat, ihr erster erst mit Daten aus dem Vormonat; der erste Monat der ältesten CSV zählt nie.
-
-Ein Monat mit einem [fehlenden Zeitraum](#kontostand) ist nie abgedeckt. Buchungen von Hand zählen für die Abdeckung
-nicht. Beispiel: Umsatzanzeigen vom 05.10. bis 28.10., vom 03.11. bis 27.11. und eine ab 02.12. decken den November
-ab, Oktober und Dezember noch nicht.
 
 Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
 Keycloak nicht erreichbar beim Konto eines anderen Mitglieds: **503** `KEYCLOAK_NICHT_ERREICHBAR`.
@@ -247,7 +233,7 @@ ST-2), zum heutigen Tag berechnet. Private Konten anderer Mitglieder zählen nie
   "girokonten": { "wert": "3328.62", "waehrung": "EUR" },
   "erspartes": { "wert": "15108.50", "waehrung": "EUR" },
   "veraenderung": { "wert": "412.30", "waehrung": "EUR" },
-  "veraenderungMonat": "2026-11",
+  "veraenderungMonat": "2026-12",
   "ausgelasseneKonten": [ { "id": "…", "name": "Notgroschen", "grund": "ALTER_AUSZUG" } ],
   "aeltesterStand": { "id": "…", "name": "Notgroschen", "stand": "2026-09-10" },
   "kontenOhneBuchungen": false,
@@ -268,22 +254,17 @@ ST-2), zum heutigen Tag berechnet. Private Konten anderer Mitglieder zählen nie
   - `gesamtsaldo`: alle Konten; `null`, wenn kein Konto Buchungen hat, die SPA zeigt dann „–“.
   - `girokonten`: die Konten vom Typ `GIROKONTO`; `erspartes`: `TAGESGELD`, `FESTGELD` und `SPARKONTO`. Beide `null`
     wie `gesamtsaldo`, sonst ohne passendes Konto `0`.
-- **Veränderung im Monat** (`veraenderung`, „Veränderung 11/2026“): Einnahmen minus Ausgaben im letzten Monat
-  `veraenderungMonat`, den die Kontoauszüge aller einbezogenen Konten [ganz abdecken](#abgedeckter-monat), aus
-  Auszügen und von Hand, ohne Anfangsbestand und Ausgleich; auch sie mit dem heutigen Kurs. Umbuchungen zwischen
-  einbezogenen Konten heben sich auf. Nicht einbezogen sind Konten ohne Buchungen, Festgeld, Konten mit Hinweis auf
-  einen alten Auszug (`tageOhneNeuenAuszug`, FÜ-7), Konten ohne Kontoauszug und Konten, deren erster abgedeckter
-  Monat erst nach `veraenderungMonat` liegt. Fehlt einem einbezogenen Konto ein Monat, gilt der letzte, den alle
-  haben. Ohne einen solchen Monat sind beide `null`, die SPA zeigt „–“.
+- **Veränderung im Monat** (`veraenderung`, „Veränderung 12/2026“): Einnahmen minus Ausgaben im laufenden
+  Kalendermonat `veraenderungMonat` bis heute, also die Summe von `aktuellerMonat` der einbezogenen Konten, mit dem
+  heutigen Kurs. Umbuchungen zwischen einbezogenen Konten heben sich auf. Nicht einbezogen sind Konten ohne Buchungen,
+  Festgeld und Konten mit Hinweis auf einen alten Auszug (`tageOhneNeuenAuszug`, FÜ-7), denn bei ihnen fehlt der
+  Monat sicher; Konten nur mit Buchungen von Hand zählen mit. `veraenderungMonat` ist `null` ohne ein Konto mit
+  Buchungen, `veraenderung` außerdem, wenn kein Konto mitzählt; die SPA zeigt dann „–“.
 - **`ausgelasseneKonten`:** die Konten mit Buchungen, die nicht in `veraenderung` zählen, für den Info-Text, nach
-  Name; leer ohne `veraenderungMonat`. Ein Konto, das nur wegen eines fehlenden Kurses fehlt, steht nicht darin, das
-  sagt `unvollstaendig`. Je Konto nennt `grund` den ersten zutreffenden in dieser Reihenfolge, damit der Info-Text
-  sagt, warum es fehlt:
+  Name. Ein Konto, das nur wegen eines fehlenden Kurses fehlt, steht nicht darin, das sagt `unvollstaendig`. Je Konto
+  nennt `grund` den ersten zutreffenden in dieser Reihenfolge, damit der Info-Text sagt, warum es fehlt:
   - `FESTGELD`: Festgeld zählt nie mit.
-  - `OHNE_KONTOAUSZUG`: nur Buchungen von Hand, noch kein Kontoauszug.
   - `ALTER_AUSZUG`: Hinweis auf einen alten Auszug (`tageOhneNeuenAuszug`, FÜ-7).
-  - `MONAT_NICHT_ABGEDECKT`: Die Auszüge decken `veraenderungMonat` nicht ganz ab, weil sie erst später beginnen oder
-    noch keinen ganzen Monat abdecken.
 - **`aeltesterStand`:** das Konto mit dem ältesten `stand` für den Satz „Die Konten haben unterschiedliche Stände, der
   älteste ist vom …“; nur, wenn die Konten mit Buchungen und Kontoauszug verschiedene Stände haben, sonst `null`.
   Konten ohne Kontoauszug zählen dafür nicht.

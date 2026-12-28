@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Kennzahlen der Finanzübersicht und der Startseite ({@code GET /api/finanzen/uebersicht}), die Zwischensumme je Bank
  * und die neuen Felder am Konto (FÜ-3, FÜ-4, FÜ-6, FÜ-7, FÜ-13, KO-8, KO-9, ST-1, ST-2). Die Rechnung im Einzelnen
- * prüfen {@code FinanzuebersichtTests} und {@code MonatsabdeckungTests}; hier zählt, dass Buchungen, Importe, Kurse und
+ * prüfen {@code FinanzuebersichtTests} und {@code MonatsbilanzTests}; hier zählt, dass Buchungen, Importe, Kurse und
  * Sichtbarkeit richtig ankommen.
  */
 @IntegrationTest
@@ -48,7 +48,9 @@ class FinanzuebersichtControllerTests {
 	/** Wie das {@code Clock}-Bean, das in Tests die echte Zeit hat. */
 	private static final LocalDate HEUTE = LocalDate.now(ZoneId.of("Europe/Berlin"));
 
-	private static final YearMonth VORMONAT = YearMonth.from(HEUTE).minusMonths(1);
+	private static final YearMonth MONAT = YearMonth.from(HEUTE);
+
+	private static final YearMonth VORMONAT = MONAT.minusMonths(1);
 
 	private static final YearMonth VORVORMONAT = VORMONAT.minusMonths(1);
 
@@ -120,13 +122,19 @@ class FinanzuebersichtControllerTests {
 
 	/** Eine Buchung aus einem Auszug. */
 	private void importiert(TestHaushalt als, String kontoId, String betrag, LocalDate datum) {
+		gebucht(als, kontoId, betrag, datum, "IMPORT");
+	}
+
+	/** Eine Buchung mit {@code herkunft} {@code IMPORT} oder {@code VON_HAND}. */
+	private void gebucht(TestHaushalt als, String kontoId, String betrag, LocalDate datum, String herkunft) {
 		Timestamp jetzt = Timestamp.from(Instant.now());
+		boolean vonHand = herkunft.equals("VON_HAND");
 		jdbc.sql("""
-				INSERT INTO buchung (id, haushalt_id, bankkonto_id, datum, betrag, name_laut_bank, herkunft, version,
-				    angelegt_am, geaendert_am)
-				VALUES (?, ?, ?, ?, ?, 'Bank', 'IMPORT', 0, ?, ?)""")
+				INSERT INTO buchung (id, haushalt_id, bankkonto_id, datum, betrag, name, name_laut_bank, herkunft,
+				    version, angelegt_am, geaendert_am)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)""")
 				.params(UUID.randomUUID(), als.haushaltId(), UUID.fromString(kontoId), datum, new BigDecimal(betrag),
-						jetzt, jetzt)
+						vonHand ? "Bäcker" : null, vonHand ? null : "Bank", herkunft, jetzt, jetzt)
 				.update();
 	}
 
@@ -194,9 +202,9 @@ class FinanzuebersichtControllerTests {
 				.andExpect(jsonPath("$.gesamtsaldo.waehrung").value("EUR"))
 				.andExpect(jsonPath("$.girokonten.wert").value("3184.50"))
 				.andExpect(jsonPath("$.erspartes.wert").value("90.91"))
-				// 2.199,50 € + 100 USD / 1,10; das alte Girokonto zählt nicht (FÜ-7).
-				.andExpect(jsonPath("$.veraenderung.wert").value("2290.41"))
-				.andExpect(jsonPath("$.veraenderungMonat").value(VORMONAT.toString()))
+				// Im laufenden Monat nichts gebucht; das alte Girokonto zählt nicht (FÜ-7).
+				.andExpect(jsonPath("$.veraenderung.wert").value("0.00"))
+				.andExpect(jsonPath("$.veraenderungMonat").value(MONAT.toString()))
 				.andExpect(jsonPath("$.ausgelasseneKonten[*].id", contains(alt)))
 				.andExpect(jsonPath("$.ausgelasseneKonten[0].name").value("Altes Girokonto"))
 				.andExpect(jsonPath("$.ausgelasseneKonten[0].grund").value("ALTER_AUSZUG"))
@@ -232,24 +240,48 @@ class FinanzuebersichtControllerTests {
 				.andExpect(jsonPath("$[1].bankkonten[2].kontostandUmgerechnet.wert").value("90.91"))
 				.andExpect(jsonPath("$[1].bankkonten[2].kontostandUmgerechnet.waehrung").value("EUR"));
 
-		// KO-8: Einnahmen und Ausgaben des letzten ganz abgedeckten Monats.
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", giro).with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat.monat").value(VORMONAT.toString()))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat.einnahmen").value("2500.00"))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat.ausgaben").value("300.50"))
+				.andExpect(jsonPath("$.aktuellerMonat.monat").value(MONAT.toString()))
+				.andExpect(jsonPath("$.aktuellerMonat.einnahmen").value("0.00"))
 				.andExpect(jsonPath("$.kontostandUmgerechnet").value(nullValue()))
 				.andExpect(jsonPath("$.tageOhneNeuenAuszug").value(nullValue()));
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", dollar).with(haushalt.anmeldung()))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat.einnahmen").value("100.00"))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat.ausgaben").value("0.00"))
 				.andExpect(jsonPath("$.kontostandUmgerechnet.wert").value("90.91"));
-		// KO-9: Eine CSV allein deckt keinen ganzen Monat ab; ohne Buchungen ebenso nicht.
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", alt).with(haushalt.anmeldung()))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat").value(nullValue()))
 				.andExpect(jsonPath("$.tageOhneNeuenAuszug").value(100));
+		// KO-9: ohne Buchungen keine Einnahmen und Ausgaben.
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", leer).with(haushalt.anmeldung()))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat").value(nullValue()));
+				.andExpect(jsonPath("$.aktuellerMonat").value(nullValue()));
+	}
+
+	/**
+	 * KO-8, FÜ-3: Einnahmen und Ausgaben im laufenden Kalendermonat, aus Auszügen und von Hand, auch wenn kein Auszug
+	 * den Monat ganz enthält; der Vormonat zählt nicht.
+	 */
+	@Test
+	void laufenderMonat() throws Exception {
+		String giro = konto("Haushaltskonto", "GIROKONTO", "EUR");
+		auszug(giro, "CSV", VORMONAT.atDay(20), MONAT.atDay(1));
+		importiert(giro, "999.00", VORMONAT.atDay(20));
+		importiert(giro, "2500.00", MONAT.atDay(1));
+		importiert(giro, "-300.50", MONAT.atDay(1));
+		String bargeld = konto("Bargeld", "GIROKONTO", "EUR");
+		gebucht(haushalt, bargeld, "-20.00", MONAT.atDay(1), "VON_HAND");
+
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", giro).with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.aktuellerMonat.monat").value(MONAT.toString()))
+				.andExpect(jsonPath("$.aktuellerMonat.einnahmen").value("2500.00"))
+				.andExpect(jsonPath("$.aktuellerMonat.ausgaben").value("300.50"));
+		// Nur von Hand gebucht: zählt auf dem Konto und in der Veränderung mit.
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", bargeld).with(haushalt.anmeldung()))
+				.andExpect(jsonPath("$.aktuellerMonat.einnahmen").value("0.00"))
+				.andExpect(jsonPath("$.aktuellerMonat.ausgaben").value("20.00"));
+		uebersicht(haushalt)
+				.andExpect(jsonPath("$.veraenderung.wert").value("2179.50"))
+				.andExpect(jsonPath("$.veraenderungMonat").value(MONAT.toString()))
+				.andExpect(jsonPath("$.ausgelasseneKonten", empty()));
 	}
 
 	/**

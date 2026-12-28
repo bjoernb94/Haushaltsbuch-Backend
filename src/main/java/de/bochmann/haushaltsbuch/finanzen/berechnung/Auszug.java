@@ -17,11 +17,9 @@ import java.util.Objects;
  * @param endsaldo Kontostand am Ende von {@code bis}, wenn die Datei ihn nennt oder der Nutzer ihn eingegeben hat
  * @param endsaldoEingegeben ob {@code endsaldo} vom Nutzer stammt (KS-3, KS-13); ein Saldo eines Auszugs am selben
  *        Tag oder später ersetzt ihn (KS-12)
- * @param csv ob der Auszug aus einer CSV stammt: Dann ergibt sich sein Zeitraum aus den Buchungen (KS-15), und ein
- *        Monat am Rand gilt nur mit Daten im Monat davor und danach als abgedeckt ({@link Monatsabdeckung})
  */
 public record Auszug(@Nullable String datei, LocalDate von, LocalDate bis, @Nullable BigDecimal anfangssaldo,
-		@Nullable BigDecimal endsaldo, boolean endsaldoEingegeben, boolean csv) {
+		@Nullable BigDecimal endsaldo, boolean endsaldoEingegeben) {
 
 	public Auszug {
 		Objects.requireNonNull(von, "von");
@@ -37,8 +35,8 @@ public record Auszug(@Nullable String datei, LocalDate von, LocalDate bis, @Null
 	}
 
 	/** Ohne Salden, z.&nbsp;B. eine CSV ohne Saldo. */
-	public static Auszug ohneSaldo(@Nullable String datei, LocalDate von, LocalDate bis, boolean csv) {
-		return new Auszug(datei, von, bis, null, null, false, csv);
+	public static Auszug ohneSaldo(@Nullable String datei, LocalDate von, LocalDate bis) {
+		return new Auszug(datei, von, bis, null, null, false);
 	}
 
 	public Auszugszeitraum zeitraum() {
@@ -47,7 +45,7 @@ public record Auszug(@Nullable String datei, LocalDate von, LocalDate bis, @Null
 
 	/** Derselbe Auszug mit einem Endsaldo, den der Nutzer eingegeben hat. */
 	public Auszug mitEingegebenemEndsaldo(BigDecimal betrag) {
-		return new Auszug(datei, von, bis, anfangssaldo, betrag, true, csv);
+		return new Auszug(datei, von, bis, anfangssaldo, betrag, true);
 	}
 
 }
