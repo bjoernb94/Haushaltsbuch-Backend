@@ -116,6 +116,25 @@ public final class Kontoberechnung {
 	}
 
 	/**
+	 * Die Buchungen von Hand, um die der Kontostand vom {@linkplain #standLautAuszuegen Kontostand laut Auszügen} am
+	 * Stand abweicht, getrennt nach bis zum Stand und danach (KS-9).
+	 *
+	 * @return {@code null} ohne Buchungen von Hand
+	 */
+	public static @Nullable AbweichungVomAuszug abweichungVomAuszug(List<Kontobuchung> buchungen, LocalDate stand) {
+		List<Kontobuchung> vonHand = buchungen.stream()
+				.filter(buchung -> buchung.herkunft() == Buchungsherkunft.VON_HAND)
+				.toList();
+		if (vonHand.isEmpty()) {
+			return null;
+		}
+		List<Kontobuchung> danach = vonHand.stream().filter(buchung -> buchung.datum().isAfter(stand)).toList();
+		List<Kontobuchung> bisDahin = vonHand.stream().filter(buchung -> !buchung.datum().isAfter(stand)).toList();
+		return new AbweichungVomAuszug(bisDahin.isEmpty() ? null : Geld.normiert(summe(bisDahin.stream())),
+				danach.isEmpty() ? null : Geld.normiert(summe(danach.stream())));
+	}
+
+	/**
 	 * Ein Auszug mit Saldo oder der bekannte Kontostand, als Auszug über seinen Tag ohne Anfangssaldo.
 	 *
 	 * @param endsaldoEingegeben ob der Endsaldo vom Nutzer stammt

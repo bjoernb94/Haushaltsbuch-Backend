@@ -6,6 +6,7 @@ import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontotyp;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importstand;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Kontoauswertung;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Kontoinhalt;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.AbweichungVomAuszug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
@@ -48,7 +49,8 @@ public record BankkontoDetailsAntwort(
 		@Nullable LocalDate ersterBuchungstag,
 		List<AbgedeckterZeitraumAntwort> abgedeckteZeitraeume,
 		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand,
-		@Nullable KontostandLautAuszugAntwort kontostandLautAuszug) {
+		@Nullable KontostandLautAuszugAntwort kontostandLautAuszug,
+		@Nullable KontoAbweichungVomAuszugAntwort abweichungVomAuszug) {
 
 	/** @param vornamen wie bei {@link BankkontoAntwort#aus} */
 	public static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importe,
@@ -60,6 +62,10 @@ public record BankkontoDetailsAntwort(
 		KontostandAm lautAuszug = auswertung.kontostandLautAuszug();
 		var kontostandLautAuszug = lautAuszug == null ? null : new KontostandLautAuszugAntwort(lautAuszug.datum(),
 				Geld.fuerAusgabe(lautAuszug.betrag(), bankkonto.getWaehrung().nachkommastellen()));
+		AbweichungVomAuszug abweichung = auswertung.abweichungVomAuszug();
+		int stellen = bankkonto.getWaehrung().nachkommastellen();
+		var abweichungVomAuszug = abweichung == null ? null : new KontoAbweichungVomAuszugAntwort(
+				fuerAusgabe(abweichung.nichtImAuszug(), stellen), fuerAusgabe(abweichung.vonHandNachStand(), stellen));
 		return new BankkontoDetailsAntwort(konto.id(), konto.version(), konto.bank(), konto.name(), konto.kontotyp(),
 				konto.waehrung(), konto.iban(), konto.zinssatz(), konto.inhaberId(), konto.inhaberVorname(),
 				konto.sichtbarFuerHaushalt(), konto.bearbeitbar(), konto.kontostand(), konto.stand(),
@@ -67,7 +73,11 @@ public record BankkontoDetailsAntwort(
 				inhalt.anzahlBuchungen(),
 				bankkonto.getBuchungsstand(), auswertung.werte().ersterBuchungstag(),
 				auswertung.werte().abgedeckteZeitraeume().stream().map(AbgedeckterZeitraumAntwort::aus).toList(),
-				eingegebenerKontostand, kontostandLautAuszug);
+				eingegebenerKontostand, kontostandLautAuszug, abweichungVomAuszug);
+	}
+
+	private static @Nullable BigDecimal fuerAusgabe(@Nullable BigDecimal betrag, int nachkommastellen) {
+		return betrag == null ? null : Geld.fuerAusgabe(betrag, nachkommastellen);
 	}
 
 }

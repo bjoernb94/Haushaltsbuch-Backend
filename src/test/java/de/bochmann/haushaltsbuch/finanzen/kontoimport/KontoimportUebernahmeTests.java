@@ -184,6 +184,7 @@ class KontoimportUebernahmeTests {
 				.andExpect(jsonPath("$.kontostandLautAuszug.datum").value("2026-11-28"))
 				.andExpect(jsonPath("$.kontostandLautAuszug.betrag")
 						.value((String) JsonPath.read(vorschau, "$.kontostandLautAuszug")))
+				.andExpect(jsonPath("$.abweichungVomAuszug").value(nullValue()))
 				.andExpect(jsonPath("$.buchungenVonHand").value(0))
 				.andExpect(jsonPath("$.anzahlBuchungen").value(8))
 				.andExpect(jsonPath("$.buchungsstand").value(stand + 1))
@@ -287,6 +288,29 @@ class KontoimportUebernahmeTests {
 		kontoAbrufen()
 				.andExpect(jsonPath("$.kontostand.wert").value("1791.36"))
 				.andExpect(jsonPath("$.eingegebenerKontostand").value(nullValue()));
+	}
+
+	/**
+	 * KS-9: Behaltene Buchungen von Hand, die nicht im Auszug stehen, und solche nach dem Stand trennen den Kontostand
+	 * vom Kontostand laut Auszug; zusammen ergeben sie den Unterschied.
+	 */
+	@Test
+	void abweichungVomAuszugNenntDieBuchungenVonHand() throws Exception {
+		String kiosk = buchungVonHand("3.33", "2026-11-15", "Kiosk", null, "250.00");
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		uebernehmen(haushalt, buchungsstand(), """
+				, "nichtGefunden": [{"buchungId": "%s", "auswahl": "BEHALTEN"}]""".formatted(kiosk))
+				.andExpect(status().isOk());
+		buchungVonHand("1.00", "2026-11-30", "Kaffee", null, null);
+
+		kontoAbrufen()
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.kontostand.wert").value("1787.03"))
+				.andExpect(jsonPath("$.kontostandLautAuszug.betrag").value("1791.36"))
+				.andExpect(jsonPath("$.abweichungVomAuszug.nichtImAuszug").value("-3.33"))
+				.andExpect(jsonPath("$.abweichungVomAuszug.vonHandNachStand").value("-1.00"))
+				.andExpect(jsonPath("$.buchungenVonHand").value(1));
 	}
 
 	/**

@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.buchung;
 
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Buchungsabfrage;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Kontoauswertung;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.AbweichungVomAuszug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
@@ -54,8 +55,11 @@ public class Buchungsauswertung implements Buchungsabfrage {
 			List<Buchungszeile> zeilenDesKontos = zeilen.getOrDefault(id, List.of());
 			Salden saldenDesKontos = saldenJeKonto.get(id);
 			Kontowerte werte = werte(zeilenDesKontos, saldenDesKontos);
+			KontostandAm lautAuszug = lautAuszug(zeilenDesKontos, werte);
+			AbweichungVomAuszug abweichung = lautAuszug == null ? null
+					: Kontoberechnung.abweichungVomAuszug(kontobuchungen(zeilenDesKontos), lautAuszug.datum());
 			auswertungen.put(id, new Kontoauswertung(werte, zeilenDesKontos.size(),
-					saldenDesKontos.eingegebenerKontostand(), lautAuszug(zeilenDesKontos, werte)));
+					saldenDesKontos.eingegebenerKontostand(), lautAuszug, abweichung));
 		}
 		return auswertungen;
 	}
