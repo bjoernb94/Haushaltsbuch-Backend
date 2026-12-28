@@ -81,7 +81,7 @@ public final class Monatsabdeckung {
 				einnahmen = einnahmen.add(buchung.betrag());
 			}
 			else {
-				ausgaben = ausgaben.add(buchung.betrag());
+				ausgaben = ausgaben.subtract(buchung.betrag());
 			}
 		}
 		return new Monatsbilanz(monat, Geld.normiert(einnahmen), Geld.normiert(ausgaben));

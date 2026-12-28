@@ -89,7 +89,7 @@ class MonatsabdeckungTests {
 		Monatsbilanz bilanz = Monatsabdeckung.bilanz(buchungen, monat("2026-11"));
 
 		assertThat(bilanz).isEqualTo(new Monatsbilanz(monat("2026-11"), new BigDecimal("2500.00"),
-				new BigDecimal("-50.00")));
+				new BigDecimal("50.00")));
 		assertThat(bilanz.veraenderung()).isEqualByComparingTo("2450.00");
 	}
 

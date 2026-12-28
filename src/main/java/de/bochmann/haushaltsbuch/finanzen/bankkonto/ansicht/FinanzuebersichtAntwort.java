@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.bankkonto.ansicht;
 import de.bochmann.haushaltsbuch.finanzen.bank.BankAntwort;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonto;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontotyp;
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.kennzahlen.Auslassungsgrund;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.kennzahlen.Finanzuebersicht;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.kennzahlen.Umrechnung;
 import de.bochmann.haushaltsbuch.shared.geld.Betrag;
@@ -32,8 +33,8 @@ record FinanzuebersichtAntwort(
 		@Nullable LocalDate kursVom,
 		List<StartseitenkontoAntwort> startseite) {
 
-	/** Ein Konto, das nicht in der Veränderung zählt; nur was der Info-Text braucht. */
-	record AusgelassenesKontoAntwort(UUID id, String name) {
+	/** Ein Konto, das nicht in der Veränderung zählt, mit seinem Grund; nur was der Info-Text braucht. */
+	record AusgelassenesKontoAntwort(UUID id, String name, Auslassungsgrund grund) {
 	}
 
 	/** Das Konto mit dem ältesten Stand für den Info-Text am Gesamtsaldo. */
@@ -70,7 +71,8 @@ record FinanzuebersichtAntwort(
 		return new FinanzuebersichtAntwort(uebersicht.gesamtsaldo(), uebersicht.girokonten(), uebersicht.erspartes(),
 				uebersicht.veraenderung(), uebersicht.veraenderungMonat(),
 				uebersicht.ausgelassene().stream()
-						.map(konto -> new AusgelassenesKontoAntwort(konto.getId(), konto.getName()))
+						.map(ausgelassen -> new AusgelassenesKontoAntwort(ausgelassen.konto().getId(),
+								ausgelassen.konto().getName(), ausgelassen.grund()))
 						.toList(),
 				aeltester == null ? null : new AeltesterStandAntwort(aeltester.konto().getId(),
 						aeltester.konto().getName(), aeltester.stand()),

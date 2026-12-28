@@ -51,13 +51,13 @@ class FinanzuebersichtTests {
 			return new Konto(name, kontotyp, waehrung, kontostand, stand, tage, monate);
 		}
 
-		/** Je Monat die Veränderung als Einnahme; die Auszüge reichen vom ersten bis zum letzten Monat. */
+		/** Je Monat die Veränderung, positiv als Einnahme, sonst als Ausgabe; die Auszüge reichen vom ersten bis zum letzten Monat. */
 		Konto abgedeckt(String... monateUndBetraege) {
 			List<Monatsbilanz> liste = new ArrayList<>();
 			for (int i = 0; i < monateUndBetraege.length; i += 2) {
 				BigDecimal betrag = new BigDecimal(monateUndBetraege[i + 1]);
 				liste.add(new Monatsbilanz(YearMonth.parse(monateUndBetraege[i]),
-						betrag.signum() > 0 ? betrag : BigDecimal.ZERO, betrag.signum() > 0 ? BigDecimal.ZERO : betrag));
+						betrag.signum() > 0 ? betrag : BigDecimal.ZERO, betrag.signum() > 0 ? BigDecimal.ZERO : betrag.negate()));
 			}
 			LocalDate letzterTag = liste.isEmpty() ? stand : liste.getLast().monat().atEndOfMonth();
 			return new Konto(name, kontotyp, waehrung, kontostand, stand == null ? letzterTag : stand,
@@ -208,8 +208,9 @@ class FinanzuebersichtTests {
 		}
 
 		/**
-		 * Ausgelassen: Festgeld, Konten mit Hinweis auf einen alten Auszug, Konten ohne Auszug und solche, deren Auszüge
-		 * erst später beginnen; Konten ohne Buchungen zählen ohnehin nicht.
+		 * Ausgelassen, je mit Grund: Festgeld, Konten mit Hinweis auf einen alten Auszug, Konten ohne Auszug und solche,
+		 * deren Auszüge den Monat nicht ganz abdecken (erst später oder noch keinen ganzen Monat); Konten ohne Buchungen
+		 * zählen ohnehin nicht.
 		 */
 		@Test
 		void ausgelasseneKonten() {
@@ -225,8 +226,12 @@ class FinanzuebersichtTests {
 
 			assertThat(uebersicht.veraenderungMonat()).isEqualTo(YearMonth.parse("2026-11"));
 			assertThat(uebersicht.veraenderung()).isEqualTo(eur("-30.00"));
-			assertThat(uebersicht.ausgelassene())
-					.containsExactly("Anlage", "Notgroschen", "Bargeld", "Neues Konto", "Erste CSV");
+			assertThat(uebersicht.ausgelassene()).containsExactly(
+					new Finanzuebersicht.Ausgelassen<>("Anlage", Auslassungsgrund.FESTGELD),
+					new Finanzuebersicht.Ausgelassen<>("Notgroschen", Auslassungsgrund.ALTER_AUSZUG),
+					new Finanzuebersicht.Ausgelassen<>("Bargeld", Auslassungsgrund.OHNE_KONTOAUSZUG),
+					new Finanzuebersicht.Ausgelassen<>("Neues Konto", Auslassungsgrund.MONAT_NICHT_ABGEDECKT),
+					new Finanzuebersicht.Ausgelassen<>("Erste CSV", Auslassungsgrund.MONAT_NICHT_ABGEDECKT));
 		}
 
 		/** Fehlt einem Konto ein Monat, gilt der letzte, den alle haben. */
