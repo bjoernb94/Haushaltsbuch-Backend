@@ -33,7 +33,7 @@
 	<properties>
 		<java.version>25</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
-		<springdoc-openapi.version>3.3.0</springdoc-openapi.version>
+		<springdoc-openapi.version>3.3.1</springdoc-openapi.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<kontoauszug-import.version>0.2.0</kontoauszug-import.version>
 		<!-- Boot setzt eine ältere Kotlin-Standardbibliothek als die, mit der die Kontoauszug-Bibliothek gebaut ist (ADR 0043). -->
