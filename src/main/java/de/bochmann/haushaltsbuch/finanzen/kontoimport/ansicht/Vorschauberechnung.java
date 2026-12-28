@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -46,7 +47,8 @@ import java.util.stream.Stream;
  *   weder ihre Zeilen noch ihr Zeitraum und Saldo, ihre Zeilen gelten als schon vorhanden. Ausgelassen wird nur eine
  *   solche Datei.</li>
  *   <li><b>Nicht gefundene Buchungen</b> (PR-10, KS-11): Buchungen von Hand, die danach noch in keinem Auszug stehen,
- *   an einem Tag, den ein Auszug abdeckt, alte oder neue. Gelöschte zählen nicht mehr.</li>
+ *   an einem Tag, den ein Auszug abdeckt, alte oder neue. Gelöschte zählen nicht mehr. Steht ihre Dublette auf
+ *   „Beide behalten“, fehlt sie hier: Darüber hat der Nutzer schon entschieden.</li>
  *   <li><b>Kontostand laut Auszug</b> (PR-10): am letzten Tag mit Auszug nach dem Import, ohne Buchungen von Hand,
  *   die in keinem Auszug stehen; für den Info-Knopf, wenn er vom Kontostand danach abweicht.</li>
  *   <li><b>Abweichung vom Auszug</b> (PR-10): der Unterschied und wie viele Buchungen von Hand ohne Auszug außer
@@ -144,6 +146,8 @@ final class Vorschauberechnung {
 		List<Kontobuchung> neue = new ArrayList<>();
 		int schonVorhanden = 0;
 		Map<Integer, LocalDate> zusammengefuehrt = new HashMap<>();
+		// Buchungen von Hand, deren Dublette „Beide behalten“ ist: Der Nutzer hat über sie schon entschieden.
+		Set<Integer> beideBehalten = new HashSet<>();
 		List<Vorschaudatei.Zeile> neueZeilen = new ArrayList<>();
 		List<List<Integer>> neueInDateien = new ArrayList<>();
 		Map<Dublettenabgleich.Stelle, Integer> neueJeStelle = new HashMap<>();
@@ -180,6 +184,9 @@ final class Vorschauberechnung {
 					}
 				}
 				else {
+					dublette.map(d -> d.gegenstueck().buchung())
+							.filter(buchung -> buchungen.get(buchung).herkunft() == Buchungsherkunft.VON_HAND)
+							.ifPresent(beideBehalten::add);
 					neue.add(new Kontobuchung(zeile.datum(), zeile.betrag(), Buchungsherkunft.IMPORT));
 					neueJeStelle.put(new Dublettenabgleich.Stelle(stelle, position), neueZeilen.size());
 					neueZeilen.add(zeile);
@@ -197,8 +204,8 @@ final class Vorschauberechnung {
 				.toList();
 		List<Auszug> alleAuszuege = Stream.concat(auszuege.stream(), neueAuszuege.stream()).toList();
 
-		List<Vorschau.NichtGefunden> nichtGefunden = nichtGefunden(buchungen, zusammengefuehrt, alleAuszuege,
-				eingaben.nichtGefunden());
+		List<Vorschau.NichtGefunden> nichtGefunden = nichtGefunden(buchungen, zusammengefuehrt, beideBehalten,
+				alleAuszuege, eingaben.nichtGefunden());
 		Set<UUID> geloescht = nichtGefunden.stream()
 				.filter(buchung -> buchung.auswahl() == NichtGefundenAuswahl.LOESCHEN)
 				.map(Vorschau.NichtGefunden::buchung)
@@ -419,17 +426,19 @@ final class Vorschauberechnung {
 
 	/**
 	 * Buchungen von Hand, die nach dem Import in keinem Auszug stehen, an einem Tag mit Auszug; nach Tag, dann in der
-	 * Reihenfolge, in der sie angelegt wurden.
+	 * Reihenfolge, in der sie angelegt wurden. Ohne die mit einer Dublette auf „Beide behalten“: Jede Buchung von Hand
+	 * bekommt in einem Import nur eine Frage, und „Beide behalten“ behält sie schon.
 	 */
 	private static List<Vorschau.NichtGefunden> nichtGefunden(List<Bestandsbuchung> buchungen,
-			Map<Integer, LocalDate> zusammengefuehrt, List<Auszug> auszuege, List<NichtGefundenEingabe> eingaben) {
+			Map<Integer, LocalDate> zusammengefuehrt, Set<Integer> beideBehalten, List<Auszug> auszuege,
+			List<NichtGefundenEingabe> eingaben) {
 		Map<UUID, NichtGefundenAuswahl> auswahl = new HashMap<>();
 		eingaben.forEach(eingabe -> auswahl.put(eingabe.buchung(), eingabe.auswahl()));
 		List<Vorschau.NichtGefunden> ergebnis = new ArrayList<>();
 		for (int stelle = 0; stelle < buchungen.size(); stelle++) {
 			Bestandsbuchung buchung = buchungen.get(stelle);
 			if (buchung.herkunft() != Buchungsherkunft.VON_HAND || zusammengefuehrt.containsKey(stelle)
-					|| auszuege.stream().noneMatch(auszug -> enthaelt(auszug.zeitraum(), buchung.datum()))) {
+					|| beideBehalten.contains(stelle) || auszuege.stream().noneMatch(auszug -> enthaelt(auszug.zeitraum(), buchung.datum()))) {
 				continue;
 			}
 			ergebnis.add(new Vorschau.NichtGefunden(buchung.id(), buchung.datum(), buchung.betrag(), buchung.name(),

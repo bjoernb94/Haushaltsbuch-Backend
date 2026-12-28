@@ -41,6 +41,9 @@ Leerzeichen, und nicht jede Datei hat einen Saldo. Welche Datei dann zählt, ent
   ein Ausgleich aus, der Kontostand bleibt richtig. Damit es bei überlappenden Auszügen einer bleibt, zählt die
   Saldenkette aus [0050](0050-salden-der-auszuege-als-kette.md) beim Rückwärtsrechnen die schon gesetzten Ausgleiche
   mit.
+- Eine Buchung von Hand, deren Dublette auf „Beide behalten“ steht, gilt als behalten und steht nicht zusätzlich
+  unter „nicht gefunden“ ([#352](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/352)): Jede Buchung von
+  Hand bekommt in einem Import nur eine Frage. Beim nächsten Import ist sie eine Buchung von Hand wie andere.
 - Die Übernahme ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) nimmt dieselben Treffer und
   dieselbe Auswahl, statt neu zu entscheiden.
 - Die Fälle stehen als Dateien in `src/test/resources/finanzen/vorschau`.
