@@ -49,6 +49,9 @@ import java.util.stream.Stream;
  *   an einem Tag, den ein Auszug abdeckt, alte oder neue. Gelöschte zählen nicht mehr.</li>
  *   <li><b>Kontostand laut Auszug</b> (PR-10): am letzten Tag mit Auszug nach dem Import, ohne Buchungen von Hand,
  *   die in keinem Auszug stehen; für den Info-Knopf, wenn er vom Kontostand danach abweicht.</li>
+ *   <li><b>Abweichung vom Auszug</b> (PR-10): der Unterschied und wie viele Buchungen von Hand ohne Auszug außer
+ *   den nicht gefundenen dazu gehören. <b>Kontostand bleibt:</b> Die Dateien enden vor dem bisherigen Stand, und der
+ *   Kontostand ändert sich nicht.</li>
  *   <li><b>Kontostand-Frage</b> (KS-3): wenn keine Datei einen Saldo hat und keiner bekannt ist. Gefragt wird nach dem
  *   Kontostand am Tag der letzten gelesenen Buchung; er wird zum eingegebenen Endsaldo der neuesten Datei.</li>
  *   <li><b>Kontostand-Vergleich</b> (KS-13): wenn ein Saldo bekannt ist und die neueste Datei keinen hat und nach ihm
@@ -258,6 +261,9 @@ final class Vorschauberechnung {
 		LocalDate stand = nachher.stand();
 		BigDecimal lautAuszug = offen || stand == null ? null
 				: Kontoberechnung.standLautAuszuegen(alle, nachher, stand);
+		BigDecimal danach = offen ? null : nachher.kontostand();
+		LocalDate bis = mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).bis())
+				.max(Comparator.naturalOrder()).orElse(null);
 
 		List<Vorschau.Ausgelassen> ausgelassen = ausgelassen(dateien, vorher, nachher);
 		Uebernahmeplan plan = new Uebernahmeplan(
@@ -276,13 +282,44 @@ final class Vorschauberechnung {
 		Vorschau vorschau = new Vorschau(neue.size(), schonVorhanden,
 				mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).von()).min(Comparator.naturalOrder())
 						.orElse(null),
-				mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).bis()).max(Comparator.naturalOrder())
-						.orElse(null),
-				offen ? null : nachher.kontostand(), stand, lautAuszug,
+				bis, danach, stand, lautAuszug, abweichung(alle, danach, lautAuszug, nichtGefunden),
+				kontostandBleibt(vorher, danach, bis),
 				(int) dateien.stream().filter(datei -> datei.ergebnis().gelesen()).count(), dateien.size(), frage,
 				ausgelassen, dubletten(buchungen, dateien, abgleich, auswahlJeDatei, eingabeJeDatei), nichtGefunden,
 				ergaenzt(vorher, nachher, offen), jahre(dateien, ausgelassen));
 		return new Berechnung(vorschau, plan);
+	}
+
+	/**
+	 * Was der Info-Knopf an „Kontostand danach“ nennt (PR-10): den Unterschied zum Stand laut Auszug und wie viele
+	 * Buchungen von Hand dazu gehören, die nicht unter „nicht gefunden“ stehen (nach dem Stand oder an Tagen ohne
+	 * Auszug). {@code null} ohne Unterschied.
+	 */
+	private static Vorschau.@Nullable AbweichungVomAuszug abweichung(List<Kontobuchung> alle,
+			@Nullable BigDecimal danach, @Nullable BigDecimal lautAuszug, List<Vorschau.NichtGefunden> nichtGefunden) {
+		if (danach == null || lautAuszug == null) {
+			return null;
+		}
+		BigDecimal betrag = Geld.normiert(danach.subtract(lautAuszug));
+		if (betrag.signum() == 0) {
+			return null;
+		}
+		long vonHand = alle.stream().filter(buchung -> buchung.herkunft() == Buchungsherkunft.VON_HAND).count();
+		long behalten = nichtGefunden.stream()
+				.filter(buchung -> buchung.auswahl() == NichtGefundenAuswahl.BEHALTEN)
+				.count();
+		return new Vorschau.AbweichungVomAuszug(betrag, (int) (vonHand - behalten));
+	}
+
+	/**
+	 * Der heutige Kontostand bleibt, weil die Dateien vor dem bisherigen Stand enden: Das Konto hatte einen
+	 * Kontostand, und nach dem Import ist er derselbe.
+	 */
+	private static boolean kontostandBleibt(Kontowerte vorher, @Nullable BigDecimal danach, @Nullable LocalDate bis) {
+		BigDecimal bisher = vorher.kontostand();
+		LocalDate bisherStand = vorher.stand();
+		return danach != null && bisher != null && bis != null && bisherStand != null && bis.isBefore(bisherStand)
+				&& danach.compareTo(bisher) == 0;
 	}
 
 	private static Auszugsbuchung auszugsbuchung(Vorschaudatei.Zeile zeile) {

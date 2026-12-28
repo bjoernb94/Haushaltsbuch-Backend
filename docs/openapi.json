@@ -7529,6 +7529,20 @@
         },
         "required" : [ "bis", "von" ]
       },
+      "AbweichungVomAuszugAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "weitereVonHand" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "betrag", "weitereVonHand" ]
+      },
       "AnmeldungAnfrage" : {
         "type" : "object",
         "properties" : {
@@ -9046,6 +9060,13 @@
       "KontoimportVorschauAntwort" : {
         "type" : "object",
         "properties" : {
+          "abweichungVomAuszug" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/AbweichungVomAuszugAntwort"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "ausgelassen" : {
             "type" : "array",
             "items" : {
@@ -9101,6 +9122,9 @@
               "type" : "null"
             } ]
           },
+          "kontostandBleibt" : {
+            "type" : "boolean"
+          },
           "kontostandDanach" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
@@ -9132,7 +9156,7 @@
             "format" : "date"
           }
         },
-        "required" : [ "ausgelassen", "bankkontoId", "bis", "buchungsstand", "dateienGelesen", "dateienGesamt", "dubletten", "ergaenzt", "id", "jahre", "kontostand", "kontostandDanach", "kontostandLautAuszug", "neueBuchungen", "nichtGefunden", "schonVorhanden", "stand", "von" ]
+        "required" : [ "abweichungVomAuszug", "ausgelassen", "bankkontoId", "bis", "buchungsstand", "dateienGelesen", "dateienGesamt", "dubletten", "ergaenzt", "id", "jahre", "kontostand", "kontostandBleibt", "kontostandDanach", "kontostandLautAuszug", "neueBuchungen", "nichtGefunden", "schonVorhanden", "stand", "von" ]
       },
       "KontostandLautAuszugAntwort" : {
         "type" : "object",

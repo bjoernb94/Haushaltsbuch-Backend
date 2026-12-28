@@ -42,6 +42,8 @@
     "kontostandDanach": "1960.00",
     "stand": "2026-12-02",
     "kontostandLautAuszug": "1960.00",
+    "abweichungVomAuszug": null,
+    "kontostandBleibt": false,
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": null,

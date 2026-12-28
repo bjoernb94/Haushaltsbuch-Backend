@@ -26,6 +26,8 @@
     "kontostandDanach": null,
     "stand": "2026-12-18",
     "kontostandLautAuszug": null,
+    "abweichungVomAuszug": null,
+    "kontostandBleibt": false,
     "dateienGelesen": 1,
     "dateienGesamt": 1,
     "kontostand": { "art": "FRAGE", "datum": "2026-12-18", "berechnet": null, "fehltVon": null, "fehltBis": null, "antwortPflicht": true, "antwort": null, "betrag": null, "beantwortet": false },

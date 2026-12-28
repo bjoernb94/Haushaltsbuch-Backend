@@ -29,6 +29,8 @@ record Vorschau(
 		@Nullable BigDecimal kontostandDanach,
 		@Nullable LocalDate stand,
 		@Nullable BigDecimal kontostandLautAuszug,
+		@Nullable AbweichungVomAuszug abweichungVomAuszug,
+		boolean kontostandBleibt,
 		int dateienGelesen,
 		int dateienGesamt,
 		@Nullable Kontostandfrage kontostand,
@@ -44,6 +46,15 @@ record Vorschau(
 		nichtGefunden = List.copyOf(nichtGefunden);
 		ergaenzt = List.copyOf(ergaenzt);
 		jahre = List.copyOf(jahre);
+	}
+
+	/**
+	 * Warum der Kontostand danach vom Kontostand laut Auszug abweicht.
+	 *
+	 * @param betrag Kontostand danach minus Kontostand laut Auszug, nie 0
+	 * @param weitereVonHand Buchungen von Hand, die in keinem Auszug stehen und nicht unter „nicht gefunden“
+	 */
+	record AbweichungVomAuszug(BigDecimal betrag, int weitereVonHand) {
 	}
 
 	record Kontostandfrage(

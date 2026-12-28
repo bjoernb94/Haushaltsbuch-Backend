@@ -27,6 +27,8 @@ public record KontoimportVorschauAntwort(
 		@Nullable BigDecimal kontostandDanach,
 		@Nullable LocalDate stand,
 		@Nullable BigDecimal kontostandLautAuszug,
+		@Nullable AbweichungVomAuszugAntwort abweichungVomAuszug,
+		boolean kontostandBleibt,
 		int dateienGelesen,
 		int dateienGesamt,
 		@Nullable KontostandfrageAntwort kontostand,
@@ -51,7 +53,10 @@ public record KontoimportVorschauAntwort(
 		return new KontoimportVorschauAntwort(kontoimport.getId(), konto.id(), konto.buchungsstand(),
 				vorschau.neueBuchungen(), vorschau.schonVorhanden(), vorschau.von(), vorschau.bis(),
 				betrag(vorschau.kontostandDanach(), waehrung), vorschau.stand(),
-				betrag(vorschau.kontostandLautAuszug(), waehrung), vorschau.dateienGelesen(), vorschau.dateienGesamt(),
+				betrag(vorschau.kontostandLautAuszug(), waehrung),
+				vorschau.abweichungVomAuszug() == null ? null
+						: AbweichungVomAuszugAntwort.aus(vorschau.abweichungVomAuszug(), waehrung),
+				vorschau.kontostandBleibt(), vorschau.dateienGelesen(), vorschau.dateienGesamt(),
 				vorschau.kontostand() == null ? null : KontostandfrageAntwort.aus(vorschau.kontostand(), waehrung),
 				vorschau.ausgelassen().stream()
 						.map(datei -> AusgelasseneDateiAntwort.aus(datei, dateien.get(datei.datei())))

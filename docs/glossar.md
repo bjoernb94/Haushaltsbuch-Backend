@@ -122,7 +122,7 @@ eigenen Begriff.
 | Treffer | Wie sicher eine Dublette ist: eindeutig, unsicher von Hand oder unsicher schon importiert | `finanzen.kontoimport.ansicht.Treffer` | `treffer` (`EINDEUTIG`, `UNSICHER_VON_HAND`, `UNSICHER_SCHON_IMPORTIERT`) | – (berechnet) | – |
 | Gegenstück | Wozu eine gelesene Buchung eine Dublette ist: eine Buchung des Kontos oder eine Buchung einer anderen Datei des Imports | `Dublettenabgleich.Gegenstueck` | `gegenstueck` | – (berechnet) | – |
 | Nicht gefundene Buchung | Buchung von Hand, die in den Auszügen fehlt, die ihren Tag abdecken; der Nutzer behält oder löscht sie beim Import (KS-11) | Auswahl `finanzen.kontoimport.NichtGefundenAuswahl` (`BEHALTEN`, `LOESCHEN`) | `nichtGefunden` in der Vorschau (`NichtGefundeneBuchungAntwort`) | `kontoimport_nicht_gefunden` | „Nicht im Auszug gefundene Buchungen“, „Behalten“, „Beim Import löschen“ |
-| Kontostand laut Auszug | Kontostand am Stand, wie ihn die Auszüge ergeben, ohne Buchungen von Hand, die in keinem Auszug stehen | `Kontoberechnung.standLautAuszuegen` | `kontostandLautAuszug` in der Vorschau, beim Vergleich `kontostand.berechnet` | – (berechnet) | Info-Knopf an „Kontostand danach“ |
+| Kontostand laut Auszug | Kontostand am Stand, wie ihn die Auszüge ergeben, ohne Buchungen von Hand, die in keinem Auszug stehen | `Kontoberechnung.standLautAuszuegen` | `kontostandLautAuszug` in der Vorschau, beim Vergleich `kontostand.berechnet`; der Unterschied in `abweichungVomAuszug` (`AbweichungVomAuszugAntwort`) | – (berechnet) | Info-Knopf an „Kontostand danach“ |
 
 ## Geplante Module
 
