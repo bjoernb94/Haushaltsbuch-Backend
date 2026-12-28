@@ -1623,6 +1623,177 @@
       }
     },
     "/api/finanzen/bankkonten/{bankkontoId}/importe" : {
+      "get" : {
+        "operationId" : "kontoimporteAuflisten",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "bankkontoId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UebernommenerImportAntwort"
+                  }
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      },
       "post" : {
         "operationId" : "kontoimportAnlegen",
         "parameters" : [ {
@@ -2543,34 +2714,6 @@
               }
             },
             "description" : "Not Found: NICHT_GEFUNDEN.",
-            "headers" : {
-              "Sitzung-Max-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Max-Rest"
-              },
-              "Sitzung-Rest" : {
-                "$ref" : "#/components/headers/Sitzung-Rest"
-              }
-            }
-          },
-          "409" : {
-            "content" : {
-              "application/problem+json" : {
-                "schema" : {
-                  "allOf" : [ {
-                    "$ref" : "#/components/schemas/Problem"
-                  }, {
-                    "type" : "object",
-                    "properties" : {
-                      "code" : {
-                        "type" : "string",
-                        "enum" : [ "IMPORT_NICHT_AENDERBAR" ]
-                      }
-                    }
-                  } ]
-                }
-              }
-            },
-            "description" : "Conflict: IMPORT_NICHT_AENDERBAR.",
             "headers" : {
               "Sitzung-Max-Rest" : {
                 "$ref" : "#/components/headers/Sitzung-Max-Rest"
@@ -3630,6 +3773,204 @@
         },
         "security" : [ {
           "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Finanzen" ]
+      }
+    },
+    "/api/finanzen/importe/{id}/loeschvorschau" : {
+      "get" : {
+        "operationId" : "kontoimportLoeschvorschauAbrufen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KontoimportLoeschvorschauAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KEIN_ZUGRIFF", "NUR_FUER_INHABER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: KEIN_ZUGRIFF, NUR_FUER_INHABER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "IMPORT_NICHT_AENDERBAR" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: IMPORT_NICHT_AENDERBAR.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
           "session" : [ ]
         } ],
         "tags" : [ "Finanzen" ]
@@ -8982,6 +9323,33 @@
           }
         }
       },
+      "KontoimportLoeschvorschauAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "einzigerImport" : {
+            "type" : "boolean"
+          },
+          "geloeschteBuchungen" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "kontostandNachher" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Betrag"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kontostandVorher" : {
+            "$ref" : "#/components/schemas/Betrag"
+          },
+          "wiederhergestellteBuchungen" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "einzigerImport", "geloeschteBuchungen", "kontostandNachher", "kontostandVorher", "wiederhergestellteBuchungen" ]
+      },
       "KontoimportNichtGefundenEntscheidung" : {
         "type" : "object",
         "properties" : {
@@ -9691,6 +10059,39 @@
       "Treffer" : {
         "type" : "string",
         "enum" : [ "EINDEUTIG", "UNSICHER_VON_HAND", "UNSICHER_SCHON_IMPORTIERT" ]
+      },
+      "UebernommenerImportAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "bis" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "buchungen" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "dateien" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dateiname" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "uebernommenAm" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "von" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "bis", "buchungen", "dateien", "dateiname", "id", "uebernommenAm", "von" ]
       },
       "Unterbrechungsart" : {
         "type" : "string",

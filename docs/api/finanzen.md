@@ -5,7 +5,7 @@ Datenformate, Methoden und `version`), steht in der [API](../api.md).
 
 Komponente `FINANZUEBERSICHT`. Datumsangaben und Beträge im Format aus
 [Geldbeträge und Datum](../api.md#geldbeträge-und-datum). Die Fachbegriffe und ihre Namen in Code, API und Datenbank
-stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, KO-…, BE-…, BU-…, KB-…, IM-…, LE-…) stammen aus
+stehen im [Glossar](../glossar.md#finanzen). Die Anforderungen (KA-…, FÜ-…, HR-…, KS-…, KO-…, BE-…, BU-…, KB-…, IM-…, LE-…, PR-…, IL-…) stammen aus
 der [Spec der Finanzübersicht](https://claude.ai/artifact/LfNRm15WWtE31wg5cuLRfj).
 
 ## Fehlercodes
@@ -290,7 +290,8 @@ der November mit +350,00&nbsp;€ dazu, sind es 650,00&nbsp;€ am 31.10.; der K
 Salden kommen aus den Auszügen (Anfangs- und Endsaldo), vom Nutzer in der Vorschau (Kontostand-Frage und -Vergleich,
 gespeichert als Endsaldo der neuesten Datei) und vor der ersten Buchung (BE-6). Ein Saldo aus einem Auszug am
 selben Tag oder später ersetzt einen eingegebenen (KS-12); ein eingegebener, der neuer ist als jeder Auszug, bleibt
-(KS-13). Der Anfangsbestand wird vom neuesten Saldo zurückgerechnet, Ausgleiche eingeschlossen.
+(KS-13). Der ersetzte bleibt gespeichert und zählt wieder, wenn der [Import gelöscht](#import-löschen) wird
+([ADR 0053](../entscheidungen/0053-import-als-ganzes-loeschen.md)). Der Anfangsbestand wird vom neuesten Saldo zurückgerechnet, Ausgleiche eingeschlossen.
 
 - **Ausgleich** (KS-5, KS-13, KS-16): Die Auszüge werden nach Beginn durchgegangen; jeder Saldo wird mit dem Stand
   an seinem Tag verglichen, dem Saldo davor plus den Buchungen aus Auszügen dazwischen. Den Unterschied gleicht ein
@@ -546,8 +547,9 @@ für beide Endpunkte.
 ## Kontoimport
 
 Kontoauszüge eines Bankkontos hochladen, im Hintergrund lesen und die [Vorschau](#import-vorschau) prüfen
-(„Kontoauszüge importieren“ und „Import prüfen“) und [übernehmen](#import-übernehmen). Einen Import darf anlegen und ändern, wer das
-Konto bearbeiten darf ([Sichtbarkeit](#sichtbarkeit)); beim sichtbaren Konto eines anderen Mitglieds **403**
+(„Kontoauszüge importieren“ und „Import prüfen“) und [übernehmen](#import-übernehmen); übernommene Importe
+[auflisten](#importe-auflisten) und als Ganzes [löschen](#import-löschen). Einen Import darf anlegen, ändern und
+löschen, wer das Konto bearbeiten darf ([Sichtbarkeit](#sichtbarkeit)); beim sichtbaren Konto eines anderen Mitglieds **403**
 `NUR_FUER_INHABER`, auch beim Abrufen. Unbekannte ID, Import oder Konto eines anderen Haushalts, privates Konto eines
 anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
 
@@ -563,7 +565,7 @@ letzten Änderung, mit ihren Dateien; Abrufen zählt nicht als Änderung.
 | `LESEN` | das Backend liest die Dateien, eine nach der anderen; die SPA fragt den Fortschritt alle 2 Sekunden ab ([ADR 0048](../entscheidungen/0048-fortschritt-des-kontoimports-abfragen.md)) | verwerfen; lesen ändert nichts |
 | `PRUEFEN` | alle Dateien gelesen, die [Vorschau](#import-vorschau) ist bereit | Vorschau abrufen, Entscheidungen speichern, übernehmen, Datei hochladen und entfernen (zurück zu `HOCHLADEN`), verwerfen |
 | `FEHLGESCHLAGEN` | das Lesen ist dreimal an etwas außerhalb der Dateien gescheitert; „Erneut versuchen“ | Datei hochladen und entfernen (zurück zu `HOCHLADEN`), lesen, verwerfen |
-| `UEBERNOMMEN` | die Buchungen und Salden stehen im Konto, Dateien und gelesene Buchungen sind gelöscht | nichts |
+| `UEBERNOMMEN` | die Buchungen und Salden stehen im Konto, Dateien und gelesene Buchungen sind gelöscht | [löschen](#import-löschen) |
 
 Was nicht erlaubt ist: **409** `IMPORT_NICHT_AENDERBAR`. Wer eine Datei hinzufügt oder entfernt, nachdem gelesen
 wurde, muss wieder [lesen](#dateien-lesen); gelesene Dateien behalten ihr Ergebnis, nur neue werden gelesen. Von den
@@ -883,16 +885,17 @@ Alles geschieht in einer Transaktion, ein Fehler mittendrin lässt Konto und Imp
   mehrere; eine auf „Zusammenführen“ gestellte [Dublette](#dubletten) wird keine neue Buchung, sondern steht auch im
   Auszug ihrer Datei.
 - Eine Buchung von Hand, mit der eine Dublette zusammengeführt wird, ist danach eine aus dem Auszug: Sie behält Name
-  und Betrag, Tag, Name laut Bank und Verwendungszweck kommen aus dem Auszug. Tag und Verwendungszweck von Hand
-  bleiben gespeichert (IL-4). Eine schon importierte Buchung bleibt, wie sie ist.
+  und Betrag, Tag, Name laut Bank und Verwendungszweck kommen aus dem Auszug. Tag, Name und Verwendungszweck von Hand
+  bleiben gespeichert, damit das [Löschen des Imports](#import-löschen) sie wiederherstellt (IL-4). Eine schon importierte Buchung bleibt, wie sie ist.
 - [Nicht gefundene Buchungen](#nicht-gefundene-buchungen) auf `LOESCHEN` sind gelöscht.
 - Anfangs- und Endsaldo jeder einbezogenen Datei sind Salden des Kontos ([Kontostand](#kontostand)), ein in der
   Vorschau eingegebener Betrag als Endsaldo der neuesten Datei. Ein eingegebener Kontostand am selben Tag wie ein
-  Saldo aus einem Auszug oder davor fällt weg (KS-12).
+  Saldo aus einem Auszug oder davor zählt nicht mehr (KS-12).
 - Die hochgeladenen Dateien und die gelesenen Buchungen sind gelöscht. Es bleiben Name, Größe und Ergebnis jeder
   Datei und von jedem Auszug sein Zeitraum (`abgedeckteZeitraeume`), bei einer CSV ohne Zeitraum der ihrer Buchungen.
   Ausgelassene Dateien haben danach keinen Auszug.
-- Der Import ist `UEBERNOMMEN`, der `buchungsstand` des Kontos steigt. Ein neuer Import lässt sich anlegen (LE-5).
+- Der Import ist `UEBERNOMMEN` mit dem Zeitpunkt der Übernahme, der `buchungsstand` des Kontos steigt. Ein neuer
+  Import lässt sich anlegen (LE-5).
 
 Antwort (Schema `KontoimportUebernahmeAntwort`):
 
@@ -925,4 +928,75 @@ von Hand während der Übernahme wartet auf sie.
 ### Import verwerfen
 
 `DELETE /api/finanzen/importe/{id}` (CSRF-Token nötig) → **204**, auch während gelesen wird (LE-3). Der Import und
-seine Dateien sind gelöscht. **409** `IMPORT_NICHT_AENDERBAR`: schon übernommen.
+seine Dateien sind gelöscht. Einen übernommenen Import löscht derselbe Endpunkt mit seinen Buchungen
+([Import löschen](#import-löschen)).
+
+### Importe auflisten
+
+`GET /api/finanzen/bankkonten/{bankkontoId}/importe` → **200** mit den übernommenen Importen des Kontos, der neueste
+zuerst (IL-1, Schema `UebernommenerImportAntwort`). Die Liste ist vollständig, „Ältere Importe anzeigen“ (IL-2) blendet
+nur die SPA ein; es sind wenige im Jahr. Offene Importe fehlen, ohne Importe ist sie leer.
+
+```json
+[
+  {
+    "id": "8c1d…", "uebernommenAm": "2026-12-20T09:30:00Z", "dateiname": "Umsatzanzeige.csv", "dateien": 1,
+    "buchungen": 1210, "von": "2026-01-02", "bis": "2026-11-28"
+  }
+]
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `uebernommenAm` | wann der Import übernommen wurde, das Datum der Rückfrage „Import vom 20.12.2026 löschen?“ |
+| `dateiname` | der Name der Datei, wenn genau eine zählt; sonst `null`, dann nennt die SPA `dateien` |
+| `dateien` | Dateien, deren Auszug im Konto zählt; ausgelassene und unlesbare fehlen |
+| `buchungen` | Buchungen, die jetzt in den Auszügen des Imports stehen, auch zusammengeführte und solche, die schon vorher im Konto standen; jede einmal. Weicht deshalb von `buchungen` der [Übernahme](#import-übernehmen) ab und sinkt, wenn ein Import gelöscht wird, mit dem er sich überschneidet |
+| `von`, `bis` | erster und letzter Tag seiner Auszüge, beide eingeschlossen; Lücken dazwischen zeigt `abgedeckteZeitraeume` am [Konto](#bankkonto-abrufen) |
+
+### Import löschen
+
+`DELETE /api/finanzen/importe/{id}` (CSRF-Token nötig, ohne `version`) → **204**: löscht einen übernommenen Import als
+Ganzes, sofort (IL-3). In einer Transaktion, wie bei der [Übernahme](#import-übernehmen) mit gesperrtem Konto
+([ADR 0053](../entscheidungen/0053-import-als-ganzes-loeschen.md)):
+
+- Buchungen, die in keinem anderen Import stehen, sind gelöscht, mit ihren eigenen Namen (IL-7). Steht eine auch in
+  einem anderen Import, bleibt sie (IL-5).
+- Eine Buchung von Hand, die bei der Übernahme zusammengeführt wurde, ist wieder eine von Hand, mit Tag, Name und
+  Verwendungszweck von Hand (IL-4), sobald sie in keinem Import mehr steht.
+- Die Salden seiner Auszüge sind gelöscht, auch ein bei diesem Import eingegebener Kontostand (IL-7). Ein
+  eingegebener Kontostand, den sie ersetzt haben (KS-12), zählt wieder.
+- Bleiben Buchungen, aber weder ein Auszug noch ein Kontostand vor der ersten Buchung, wird der Kontostand am Tag vor
+  der ersten verbliebenen Buchung zu diesem (BE-6, `eingegebenerKontostand`). Bleibt keine Buchung, hat das Konto
+  keinen Kontostand mehr.
+- Kontostand, `stand`, Anfangsbestand und Ausgleiche werden neu berechnet (IL-6). Der Kontostand ändert sich nur,
+  wenn der Import den neuesten Saldo hatte. Dateien und Auszüge sind gelöscht, der `buchungsstand` steigt; die
+  [Vorschau](#import-vorschau) eines offenen Imports am Konto ist danach veraltet (`VORSCHAU_VERALTET`). Hatte das
+  Konto keinen anderen Import, lässt sich die IBAN wieder ändern (KB-8).
+
+Buchungen von Hand, die bei der Übernahme auf „Beim Import löschen“ standen (KS-11), kommen nicht zurück.
+
+Die Rückfrage („5 Buchungen werden für alle in deinem Haushalt gelöscht, 2 von Hand erfasste bleiben. Dein
+Kontostand ändert sich dadurch von 2.480,50&nbsp;€ auf 3.780,65&nbsp;€.“) holt die SPA vorher mit
+`GET /api/finanzen/importe/{id}/loeschvorschau`, das nichts ändert und genauso rechnet (Schema
+`KontoimportLoeschvorschauAntwort`):
+
+```json
+{
+  "geloeschteBuchungen": 5,
+  "wiederhergestellteBuchungen": 2,
+  "kontostandVorher": { "wert": "2480.50", "waehrung": "EUR" },
+  "kontostandNachher": { "wert": "3780.65", "waehrung": "EUR" },
+  "einzigerImport": false
+}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `geloeschteBuchungen` | Buchungen, die gelöscht werden |
+| `wiederhergestellteBuchungen` | zusammengeführte Buchungen von Hand, die bleiben und wieder von Hand sind |
+| `kontostandVorher`, `kontostandNachher` | Kontostand jetzt und danach; sind sie gleich, zeigt die SPA „Dein Kontostand bleibt gleich.“ `kontostandNachher` ist `null`, wenn das Konto danach keinen Kontostand hat |
+| `einzigerImport` | es ist der einzige übernommene Import des Kontos: „Danach gibt es für dieses Konto keinen Auszug mehr.“ |
+
+**409** `IMPORT_NICHT_AENDERBAR` bei der Vorschau eines offenen Imports: Den [verwirft](#import-verwerfen) man.
+**403** und **404** wie beim [Kontoimport](#kontoimport) für alle drei Endpunkte.

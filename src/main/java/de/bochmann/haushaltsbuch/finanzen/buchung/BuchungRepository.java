@@ -59,6 +59,17 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 				suche.betragsmuster(), suche.datum() != null, suche.datumsmuster());
 	}
 
+	/** Die Buchungen, die in einem der Auszüge stehen, mit allen ihren Auszügen. */
+	@Query("select distinct b from Buchung b join fetch b.kontoauszuege where b.bankkontoId = :bankkontoId and b.id in"
+			+ " (select i.id from Buchung i join i.kontoauszuege a where i.bankkontoId = :bankkontoId"
+			+ " and a in :kontoauszugIds)")
+	List<Buchung> findInAuszuegen(UUID bankkontoId, Collection<UUID> kontoauszugIds);
+
+	/** Wie viele Buchungen in einem der Auszüge stehen; eine in mehreren zählt einmal. */
+	@Query("select count(distinct b.id) from Buchung b join b.kontoauszuege a where b.bankkontoId = :bankkontoId"
+			+ " and a in :kontoauszugIds")
+	long countInAuszuegen(UUID bankkontoId, Collection<UUID> kontoauszugIds);
+
 	@Query("select b from Buchung b where b.bankkontoId in :bankkontoIds"
 			+ " order by b.bankkontoId, b.datum, b.angelegtAm, b.id")
 	List<Buchung> findFuerExport(Collection<UUID> bankkontoIds);

@@ -267,7 +267,8 @@ class KontoimportUebernahmeTests {
 
 	/**
 	 * KS-11: „Beim Import löschen“ löscht die Buchung von Hand mit der Übernahme. Der Kontostand vor der ersten
-	 * Buchung fällt weg, weil der Saldo des Auszugs ihn ersetzt (KS-12).
+	 * Buchung zählt nicht mehr, weil der Saldo des Auszugs ihn ersetzt (KS-12); gespeichert bleibt er für das Löschen
+	 * des Imports (ADR 0053).
 	 */
 	@Test
 	void nichtGefundeneBuchungWirdGeloescht() throws Exception {
@@ -284,7 +285,7 @@ class KontoimportUebernahmeTests {
 				.query(Long.class).single()).isZero();
 		assertThat(anzahl("buchung")).isEqualTo(8);
 		assertThat(jdbc.sql("SELECT count(*) FROM bankkonto_saldo WHERE haushalt_id = ? AND quelle = 'EINGABE'")
-				.param(haushalt.haushaltId()).query(Long.class).single()).isZero();
+				.param(haushalt.haushaltId()).query(Long.class).single()).isOne();
 		kontoAbrufen()
 				.andExpect(jsonPath("$.kontostand.wert").value("1791.36"))
 				.andExpect(jsonPath("$.eingegebenerKontostand").value(nullValue()));

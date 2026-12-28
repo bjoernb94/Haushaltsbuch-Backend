@@ -1,7 +1,8 @@
 # 0052 Alle Salden eines Kontos in einer Tabelle
 
 **Status:** angenommen, 2026-12-27 ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)); ersetzt
-in [0045](0045-kontostand-aus-bekanntem-kontostand.md) den einen bekannten Kontostand je Konto
+in [0045](0045-kontostand-aus-bekanntem-kontostand.md) den einen bekannten Kontostand je Konto; „KS-12 beim
+Speichern“ ersetzt durch [0053](0053-import-als-ganzes-loeschen.md): Ersetzte Salden bleiben gespeichert
 
 ## Kontext
 

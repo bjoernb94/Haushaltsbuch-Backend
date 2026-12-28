@@ -65,6 +65,9 @@ public class Kontoimport extends FachEntity {
 	@Column(name = "letzte_aenderung_am", nullable = false)
 	private Instant letzteAenderungAm;
 
+	@Column(name = "uebernommen_am")
+	private Instant uebernommenAm;
+
 	@Enumerated(EnumType.STRING)
 	@Column(name = "kontostand_antwort", length = 40)
 	private Kontostandantwort kontostandAntwort;
@@ -178,6 +181,7 @@ public class Kontoimport extends FachEntity {
 		vorschauPruefen();
 		zustand = Importzustand.UEBERNOMMEN;
 		letzteAenderungAm = jetzt;
+		uebernommenAm = jetzt;
 		kontostandAntwort = null;
 		kontostandBetrag = null;
 		dateiauswahl.clear();
@@ -185,9 +189,14 @@ public class Kontoimport extends FachEntity {
 		nichtGefunden.clear();
 	}
 
-	/** @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} nach der Übernahme */
-	public void verwerfenPruefen() {
-		if (zustand == Importzustand.UEBERNOMMEN) {
+	/**
+	 * Vor der Vorschau beim Löschen: Nur einen übernommenen Import gibt es im Konto (IL-3); einen offenen verwirft
+	 * man.
+	 *
+	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} vor der Übernahme
+	 */
+	public void loeschenPruefen() {
+		if (!isUebernommen()) {
 			throw KontoimportException.nichtAenderbar(getId(), zustand);
 		}
 	}
@@ -246,6 +255,15 @@ public class Kontoimport extends FachEntity {
 
 	Instant getLetzteAenderungAm() {
 		return letzteAenderungAm;
+	}
+
+	/** {@code null} vor der Übernahme. */
+	public @Nullable Instant getUebernommenAm() {
+		return uebernommenAm;
+	}
+
+	public boolean isUebernommen() {
+		return zustand == Importzustand.UEBERNOMMEN;
 	}
 
 	public @Nullable Kontostandantwort getKontostandAntwort() {

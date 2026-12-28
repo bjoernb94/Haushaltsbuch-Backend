@@ -68,6 +68,27 @@ public final class Kontoauszugdateien {
 		return ohne.toString().getBytes(StandardCharsets.ISO_8859_1);
 	}
 
+	/**
+	 * Ein Auszug derselben IBAN wie {@link #GIRO} vom 20.11. bis 10.12.2026: Er überschneidet sich mit ihm am 20. und
+	 * 28.11. und hat am 05.12. eine neue Buchung (Miete, −50,00). Endsaldo 1.741,36.
+	 */
+	public static byte[] giroDezember() {
+		String text = new String(datei(GIRO), StandardCharsets.ISO_8859_1);
+		String kopf = text.substring(0, text.indexOf("Buchung;Wertstellungsdatum"))
+				.replace("Zeitraum;01.11.2026 - 30.11.2026", "Zeitraum;20.11.2026 - 10.12.2026")
+				.replace("Saldo;2.000,00;EUR", "Saldo;1.741,36;EUR");
+		String buchungen = String.join("\n",
+				"Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Referenz;Saldo;Währung;"
+						+ "Betrag;Währung",
+				"05.12.2026;05.12.2026;Vermieter GmbH;Dauerauftrag / Terminueberweisung;Miete Dezember;;1.741,36;EUR;"
+						+ "-50,00;EUR",
+				"28.11.2026;28.11.2026;Musterbank Depot;Wertpapierkauf;Sparplan ETF Depot 0000000001;;1.791,36;EUR;"
+						+ "-100,00;EUR",
+				"20.11.2026;20.11.2026;Jörg Müller;Echtzeitüberweisung;Danke fürs Auslegen;;1.891,36;EUR;25,00;EUR",
+				"");
+		return (kopf + buchungen).getBytes(StandardCharsets.ISO_8859_1);
+	}
+
 	/** {@link #GIRO} mit ersetztem Text, z.&nbsp;B. einer anderen Währung; im Zeichensatz der ING (ISO-8859-1). */
 	public static byte[] giroMit(String alt, String neu) {
 		String text = new String(datei(GIRO), StandardCharsets.ISO_8859_1);

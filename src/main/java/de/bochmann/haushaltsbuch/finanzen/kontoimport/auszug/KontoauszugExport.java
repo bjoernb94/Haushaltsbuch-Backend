@@ -23,10 +23,12 @@ import java.util.stream.Collectors;
 class KontoauszugExport implements Exportquelle {
 
 	private static final Beschreibung BESCHREIBUNG = new Beschreibung(
-			"deine importierten Kontoauszüge mit Dateiname und Zeitraum (von, bis), je Import (kontoimport_id); die"
-					+ " Datei selbst ist nach dem Import gelöscht",
+			"deine importierten Kontoauszüge mit Dateiname und Zeitraum (von, bis), je Import (kontoimport_id) mit dem"
+					+ " Zeitpunkt, an dem du ihn übernommen hast (uebernommen_am); die Datei selbst ist nach dem Import"
+					+ " gelöscht",
 			"your imported bank statements with file name (datei) and period (von, bis: from, to), per import"
-					+ " (kontoimport_id); the file itself is deleted after the import");
+					+ " (kontoimport_id) with the time you confirmed it (uebernommen_am); the file itself is deleted after"
+					+ " the import");
 
 	private final Bankkonten bankkonten;
 
@@ -43,10 +45,10 @@ class KontoauszugExport implements Exportquelle {
 		List<List<Object>> zeilen = konten.isEmpty() ? List.of()
 				: repository.findFuerExport(konten, Importzustand.UEBERNOMMEN).stream()
 						.map(auszug -> Arrays.<Object>asList(auszug.id(), auszug.bankkontoId(), auszug.kontoimportId(),
-								auszug.datei(), auszug.von(), auszug.bis()))
+								auszug.datei(), auszug.von(), auszug.bis(), auszug.uebernommenAm()))
 						.toList();
 		return List.of(new Exportdatei("kontoauszuege", BESCHREIBUNG,
-				List.of("id", "bankkonto_id", "kontoimport_id", "datei", "von", "bis"), zeilen));
+				List.of("id", "bankkonto_id", "kontoimport_id", "datei", "von", "bis", "uebernommen_am"), zeilen));
 	}
 
 }

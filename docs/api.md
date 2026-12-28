@@ -42,8 +42,10 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `DELETE /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
 | `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}/loeschvorschau` | `FINANZUEBERSICHT` | Kontostand vor und nach dem Löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
 | `POST /api/finanzen/bankkonten/{bankkontoId}/importe` | `FINANZUEBERSICHT` | Kontoimport anlegen, siehe [Finanzen](api/finanzen.md#import-anlegen) |
+| `GET /api/finanzen/bankkonten/{bankkontoId}/importe` | `FINANZUEBERSICHT` | übernommene Importe eines Kontos, siehe [Finanzen](api/finanzen.md#importe-auflisten) |
 | `GET /api/finanzen/importe/{id}` | `FINANZUEBERSICHT` | Kontoimport mit Fortschritt abrufen, siehe [Finanzen](api/finanzen.md#import-abrufen) |
-| `DELETE /api/finanzen/importe/{id}` | `FINANZUEBERSICHT` | Kontoimport verwerfen, siehe [Finanzen](api/finanzen.md#import-verwerfen) |
+| `DELETE /api/finanzen/importe/{id}` | `FINANZUEBERSICHT` | offenen Kontoimport verwerfen oder übernommenen löschen, siehe [Finanzen](api/finanzen.md#import-verwerfen) und [Import löschen](api/finanzen.md#import-löschen) |
+| `GET /api/finanzen/importe/{id}/loeschvorschau` | `FINANZUEBERSICHT` | was das Löschen eines übernommenen Imports bewirkt, siehe [Finanzen](api/finanzen.md#import-löschen) |
 | `POST /api/finanzen/importe/{id}/dateien` | `FINANZUEBERSICHT` | Kontoauszug-Datei hochladen, siehe [Finanzen](api/finanzen.md#datei-hochladen) |
 | `DELETE /api/finanzen/importe/{id}/dateien/{dateiId}` | `FINANZUEBERSICHT` | Datei entfernen, siehe [Finanzen](api/finanzen.md#datei-entfernen) |
 | `POST /api/finanzen/importe/{id}/lesen` | `FINANZUEBERSICHT` | Dateien im Hintergrund lesen, siehe [Finanzen](api/finanzen.md#dateien-lesen) |

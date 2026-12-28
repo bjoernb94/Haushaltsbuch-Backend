@@ -33,8 +33,8 @@ import java.net.URI;
 import java.util.UUID;
 
 /**
- * Kontoauszüge zu einem Bankkonto hochladen, lesen lassen, die Vorschau entscheiden und übernehmen (Komponente
- * {@code FINANZUEBERSICHT}; Spec IM, LE, PR).
+ * Kontoauszüge zu einem Bankkonto hochladen, lesen lassen, die Vorschau entscheiden und übernehmen, einen
+ * übernommenen Import wieder löschen (Komponente {@code FINANZUEBERSICHT}; Spec IM, LE, PR, IL).
  * Alles nur für Konten, die der Nutzer bearbeiten darf: Ein sichtbares Konto eines anderen Mitglieds ergibt 403
  * {@value NurFuerInhaberException#CODE}, ein Konto oder Import, den er nicht sieht, 404. Abrufen:
  * {@code ansicht.KontoimportAnsichtController}. Ablauf und Zustände:
@@ -60,11 +60,13 @@ class KontoimportController {
 		return ResponseEntity.created(URI.create("/api/finanzen/importe/" + angelegt.id())).body(angelegt);
 	}
 
-	/** Ohne {@code version}: Verworfen wird auch, während der Job liest und den Import dabei ändert. */
+	/**
+	 * Verwirft einen offenen Import (LE-3) oder löscht einen übernommenen als Ganzes (IL-3). Ohne {@code version}:
+	 * Verworfen wird auch, während der Job liest und den Import dabei ändert; gelöscht wird sofort (IL-3).
+	 */
 	@DeleteMapping("/api/finanzen/importe/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
-	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
 	void kontoimportVerwerfen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
 		service.verwerfen(id, nutzerId);
 	}

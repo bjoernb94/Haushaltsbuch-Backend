@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -65,6 +66,16 @@ public class Kontoauszuege implements Auszugsabfrage {
 	/** Bei der Übernahme der Auszug einer Datei, die nicht zählt, z.&nbsp;B. einer ausgelassenen (PR-11). */
 	public void verwerfen(UUID dateiId) {
 		repository.findByDateiId(dateiId).ifPresent(repository::delete);
+	}
+
+	/** Die IDs der Auszüge eines Imports, beim übernommenen die, die im Konto zählen. */
+	public Set<UUID> idsZuImport(UUID kontoimportId) {
+		return Set.copyOf(repository.findIdsZuImport(kontoimportId));
+	}
+
+	/** Die Auszüge der übernommenen Importe eines Kontos, nach Import und Zeitraum (IL-1). */
+	public List<ImportierterAuszug> importierte(UUID bankkontoId) {
+		return repository.findImportierte(bankkontoId, Importzustand.UEBERNOMMEN);
 	}
 
 	@Override
