@@ -38,6 +38,8 @@
     "kontostandDanach": "1850.00",
     "stand": "2026-11-30",
     "kontostandLautAuszug": "1850.00",
+    "abweichungVomAuszug": null,
+    "kontostandBleibt": false,
     "dateienGelesen": 2,
     "dateienGesamt": 2,
     "kontostand": null,

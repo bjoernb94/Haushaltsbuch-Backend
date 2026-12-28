@@ -244,6 +244,9 @@ class KontoimportVorschauTests {
 				.andExpect(jsonPath("$.kontostandDanach").value("1788.03"))
 				.andExpect(jsonPath("$.stand").value("2026-11-28"))
 				.andExpect(jsonPath("$.kontostandLautAuszug").value("1791.36"))
+				.andExpect(jsonPath("$.abweichungVomAuszug.betrag").value("-3.33"))
+				.andExpect(jsonPath("$.abweichungVomAuszug.weitereVonHand").value(0))
+				.andExpect(jsonPath("$.kontostandBleibt").value(false))
 				.andExpect(jsonPath("$.nichtGefunden", hasSize(1)))
 				.andExpect(jsonPath("$.nichtGefunden[0].id").value(buchung))
 				.andExpect(jsonPath("$.nichtGefunden[0].datum").value("2026-11-15"))
@@ -257,6 +260,7 @@ class KontoimportVorschauTests {
 				""".formatted(buchung))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.kontostandDanach").value("1791.36"))
+				.andExpect(jsonPath("$.abweichungVomAuszug").value(nullValue()))
 				.andExpect(jsonPath("$.nichtGefunden[0].auswahl").value("LOESCHEN"));
 
 		assertThat(anzahl("buchung")).isOne();
