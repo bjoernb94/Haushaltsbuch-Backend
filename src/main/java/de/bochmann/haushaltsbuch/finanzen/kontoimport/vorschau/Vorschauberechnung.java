@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Ausgleich;
@@ -69,7 +69,7 @@ import java.util.stream.Stream;
  *   Zeitraum, neuestes Jahr zuerst; Dateien ohne Tag zuletzt.</li>
  * </ul>
  */
-final class Vorschauberechnung {
+public final class Vorschauberechnung {
 
 	private Vorschauberechnung() {
 	}
@@ -81,12 +81,12 @@ final class Vorschauberechnung {
 	 * @param kontostandAntwort gespeicherte Antwort auf den Kontostand-Vergleich
 	 * @param kontostandBetrag gespeicherter eingegebener Kontostand
 	 */
-	record Eingaben(@Nullable Kontostandantwort kontostandAntwort, @Nullable BigDecimal kontostandBetrag,
+	public record Eingaben(@Nullable Kontostandantwort kontostandAntwort, @Nullable BigDecimal kontostandBetrag,
 			List<Dateieingabe> dateien, List<NichtGefundenEingabe> nichtGefunden) {
 
 		static final Eingaben KEINE = new Eingaben(null, null, List.of(), List.of());
 
-		Eingaben {
+		public Eingaben {
 			dateien = List.copyOf(dateien);
 			nichtGefunden = List.copyOf(nichtGefunden);
 		}
@@ -94,19 +94,19 @@ final class Vorschauberechnung {
 	}
 
 	/** @param auswahl {@code null}: die Voreinstellung */
-	record Dateieingabe(int datei, @Nullable Dateiauswahl auswahl, List<Vorschau.Einzeln> einzeln) {
+	public record Dateieingabe(int datei, @Nullable Dateiauswahl auswahl, List<Vorschau.Einzeln> einzeln) {
 
-		Dateieingabe {
+		public Dateieingabe {
 			einzeln = List.copyOf(einzeln);
 		}
 
 	}
 
-	record NichtGefundenEingabe(UUID buchung, NichtGefundenAuswahl auswahl) {
+	public record NichtGefundenEingabe(UUID buchung, NichtGefundenAuswahl auswahl) {
 	}
 
 	/** Die Vorschau und was die Übernahme danach speichert. */
-	record Berechnung(Vorschau vorschau, Uebernahmeplan plan) {
+	public record Berechnung(Vorschau vorschau, Uebernahmeplan plan) {
 	}
 
 	/**
@@ -121,7 +121,7 @@ final class Vorschauberechnung {
 	}
 
 	/** Wie {@link #berechnen}, mit dem Plan für die Übernahme aus derselben Rechnung. */
-	static Berechnung mitPlan(List<Bestandsbuchung> buchungen, List<Auszug> auszuege,
+	public static Berechnung mitPlan(List<Bestandsbuchung> buchungen, List<Auszug> auszuege,
 			@Nullable KontostandAm bekannterKontostand, List<Vorschaudatei> dateien, Eingaben eingaben) {
 		Kontowerte vorher = Kontoberechnung.werte(buchungen.stream().map(Bestandsbuchung::kontobuchung).toList(),
 				auszuege, bekannterKontostand);

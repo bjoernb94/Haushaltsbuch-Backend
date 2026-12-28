@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;

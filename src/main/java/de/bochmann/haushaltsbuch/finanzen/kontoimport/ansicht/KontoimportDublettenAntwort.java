@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Vorschau;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 
 import java.util.List;

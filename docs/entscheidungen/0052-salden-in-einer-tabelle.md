@@ -37,7 +37,7 @@ danach nicht mit ihr überein.
 - **KS-12 beim Speichern:** Die Übernahme löscht eingegebene Salden am Tag des neuesten Saldos aus einem Auszug oder
   davor. Ein neuerer eingegebener bleibt (KS-13). „Konto bearbeiten“ korrigiert den eingegebenen nur, wenn er der
   neueste ist (KB-7).
-- **Ein Plan aus der Vorschau:** `finanzen.kontoimport.ansicht.Vorschauberechnung` liefert neben der Vorschau einen
+- **Ein Plan aus der Vorschau:** `finanzen.kontoimport.vorschau.Vorschauberechnung` liefert neben der Vorschau einen
   `Uebernahmeplan`: neue Buchungen mit ihren Dateien, Zusammenführungen mit Buchungen von Hand, Zuordnungen schon
   vorhandener Buchungen, zu löschende Buchungen und die Salden je Datei. `finanzen.buchung.Buchungsuebernahme` setzt
   die Buchungen um, `Kontosalden.auszuegeUebernehmen` die Salden. Es gibt keine zweite Rechnung, die von der Vorschau abweichen könnte.

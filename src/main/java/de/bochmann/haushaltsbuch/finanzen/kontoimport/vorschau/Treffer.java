@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 /**
  * Wie sicher eine gelesene Buchung schon im Konto steht (Spec „Dubletten“); Regeln: {@link Dublettenabgleich},

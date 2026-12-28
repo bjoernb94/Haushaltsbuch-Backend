@@ -102,8 +102,10 @@ vertraege
   │   └── bearbeitung     erfassen, ändern, löschen, Löschvorschau
   ├── saldo               Saldo, Repository, Fassade Kontosalden (Salden lesen und ändern), Export
   ├── kontoimport         Kontoimport mit Dateien, Repositories, Verfall, Leseauftraege für den Job
-  │   ├── ansicht         GET Import mit Fortschritt
-  │   ├── bearbeitung     anlegen, Dateien hochladen und entfernen, lesen, verwerfen
+  │   ├── ansicht         GET Import mit Fortschritt, Vorschau, Dubletten, Importe und Löschvorschau: Services,
+  │   │                   Controller, Antworten
+  │   ├── bearbeitung     anlegen, Dateien hochladen und entfernen, lesen, entscheiden, übernehmen, verwerfen
+  │   ├── vorschau        Vorschau und Übernahmeplan berechnen, Dubletten suchen (Vorschauberechnung), ohne Spring
   │   ├── auszug          gelesene Auszüge
   │   └── lesen           Job und Anbindung der Bibliothek
   └── berechnung          Kontostand, Zeiträume und abgedeckte Monate ohne Spring
@@ -115,7 +117,8 @@ vertraege
   `buchung` und `kontoimport` nutzen `saldo` über `Kontosalden`, `finanzen.kontoimport.auszug` setzt
   `finanzen.saldo.Auszugsabfrage` um; `saldo` kennt weder `buchung` noch `kontoimport`;
   `finanzen.kontoimport.lesen` → `kontoimport` und `finanzen.kontoimport.auszug`, die beiden kennen sich nicht
-  (gelöscht wird per Kaskade in der Datenbank).
+  (gelöscht wird per Kaskade in der Datenbank); `finanzen.kontoimport.ansicht` und `finanzen.kontoimport.bearbeitung`
+  → `finanzen.kontoimport.vorschau`, die keines der beiden kennt.
 - Teile eines Aggregats (z.&nbsp;B. `VertragPreis` in `vertrag_preis`) bleiben im Paket der Entity, weil
   sie nur über sie geladen und geändert werden; eigene Pakete hießen, ihre Felder `public` zu machen. Getter, die
   `ansicht` für Antworten braucht, und ändernde Methoden, die `bearbeitung` aufruft, sind `public`. Ein Teil, den

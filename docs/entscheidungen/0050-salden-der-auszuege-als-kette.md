@@ -31,7 +31,7 @@ gegenseitig aus, und keiner sagt, welche Datei nicht passt.
 - **Fehlende Zeiträume:** Nennen beide Auszüge an einer Lücke einen Saldo, fehlen deren Tage genau dann, wenn die
   Salden abweichen. Sonst lässt sich nichts berechnen (KS-8), und es fehlen die ganzen leeren Kalendermonate dazwischen
   (KS-14).
-- **Vorschau ohne Speichern:** `finanzen.kontoimport.ansicht.Vorschauberechnung` rechnet das Konto einmal mit und
+- **Vorschau ohne Speichern:** `finanzen.kontoimport.vorschau.Vorschauberechnung` rechnet das Konto einmal mit und
   einmal ohne die Dateien des Imports, ohne Spring; ergänzt ist, was sich dabei ändert.
 
 ## Folgen

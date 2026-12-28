@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Vorschau;
 
 import java.util.UUID;
 

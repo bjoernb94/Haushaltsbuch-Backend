@@ -14,7 +14,7 @@ Leerzeichen, und nicht jede Datei hat einen Saldo. Welche Datei dann zählt, ent
 
 ## Entscheidung
 
-- **Abgleich ohne Auswahl:** `finanzen.kontoimport.ansicht.Dublettenabgleich` sucht die Treffer, ohne Spring und
+- **Abgleich ohne Auswahl:** `finanzen.kontoimport.vorschau.Dublettenabgleich` sucht die Treffer, ohne Spring und
   unabhängig von der Auswahl des Nutzers. Die Auswahl bestimmt nur, was aus einem Treffer wird
   (`Vorschauberechnung`). So bleiben Treffer stabil, während der Nutzer wählt.
 - **Rangfolge der Dateien:** Die Dateien werden nacheinander abgeglichen, jede mit dem Konto und mit den Zeilen der
