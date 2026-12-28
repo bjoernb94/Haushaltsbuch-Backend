@@ -19,7 +19,8 @@ import java.util.UUID;
 
 /**
  * Ein Bankkonto mit den gespeicherten Angaben und den berechneten ({@code kontostand}, {@code stand},
- * {@code buchungenVonHand}, ADR 0014). Bedeutung der Felder: {@code docs/api/finanzen.md}, Abschnitt „Antwort“.
+ * {@code buchungenVonHand}, {@code tageOhneNeuenAuszug}, ADR 0014). Bedeutung der Felder:
+ * {@code docs/api/finanzen.md}, Abschnitt „Antwort“.
  */
 public record BankkontoAntwort(
 		UUID id,
@@ -35,8 +36,10 @@ public record BankkontoAntwort(
 		boolean sichtbarFuerHaushalt,
 		boolean bearbeitbar,
 		@Nullable Betrag kontostand,
+		@Nullable Betrag kontostandUmgerechnet,
 		@Nullable LocalDate stand,
 		int buchungenVonHand,
+		@Nullable Integer tageOhneNeuenAuszug,
 		@Nullable OffenerImportAntwort offenerImport) {
 
 	/**
@@ -44,9 +47,12 @@ public record BankkontoAntwort(
 	 *
 	 * @param vornamen Vornamen der Inhaber, die der Nutzer nicht ist ({@link Inhabervornamen}); nur für Konten, die er
 	 *        nicht bearbeiten darf, gefragt
+	 * @param kontostandUmgerechnet der Kontostand in der Haushaltswährung, nur bei einer anderen Währung des Kontos
+	 * @param tageOhneNeuenAuszug aus {@link Kontotyp#tageOhneNeuenAuszug}
 	 */
 	public static BankkontoAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importe,
-			UUID nutzerId, Map<UUID, String> vornamen) {
+			UUID nutzerId, Map<UUID, String> vornamen, @Nullable Betrag kontostandUmgerechnet,
+			@Nullable Integer tageOhneNeuenAuszug) {
 		boolean bearbeitbar = SichtbareBankkonten.bearbeitbar(bankkonto, nutzerId);
 		BigDecimal zinssatz = bankkonto.getZinssatz() == null ? null
 				: bankkonto.getZinssatz().setScale(2, RoundingMode.UNNECESSARY);
@@ -56,8 +62,8 @@ public record BankkontoAntwort(
 		return new BankkontoAntwort(bankkonto.getId(), bankkonto.getVersion(), BankAntwort.aus(bankkonto.bank()),
 				bankkonto.getName(), bankkonto.getKontotyp(), bankkonto.getWaehrung(), bankkonto.getIban(), zinssatz,
 				bankkonto.getInhaber(), bearbeitbar ? null : vornamen.get(bankkonto.getInhaber()),
-				bankkonto.isSichtbarFuerHaushalt(), bearbeitbar, kontostand, werte.stand(),
-				werte.buchungenVonHand(), OffenerImportAntwort.aus(importe.offenerImport()));
+				bankkonto.isSichtbarFuerHaushalt(), bearbeitbar, kontostand, kontostandUmgerechnet, werte.stand(),
+				werte.buchungenVonHand(), tageOhneNeuenAuszug, OffenerImportAntwort.aus(importe.offenerImport()));
 	}
 
 }

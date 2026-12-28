@@ -135,8 +135,10 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
   "sichtbarFuerHaushalt": false,
   "bearbeitbar": true,
   "kontostand": null,
+  "kontostandUmgerechnet": null,
   "stand": null,
   "buchungenVonHand": 0,
+  "tageOhneNeuenAuszug": null,
   "offenerImport": { "id": "8c1d2e3f-4a5b-4c6d-9e7f-0a1b2c3d4e5f", "zustand": "LESEN" }
 }
 ```
@@ -150,8 +152,10 @@ weitere Felder, siehe [Bankkonto abrufen](#bankkonto-abrufen):
 | `sichtbarFuerHaushalt` | ob andere Mitglieder ein eigenes Konto sehen; gemeinsame sind immer `true` |
 | `bearbeitbar` | ob der Nutzer das Konto und seine Buchungen ändern und löschen darf: eigene und gemeinsame Konten (HR-1, HR-2). `false` beim sichtbaren Konto eines anderen Mitglieds (HR-3); die SPA zeigt es nur zum Ansehen, ohne „Buchung erfassen“, „Importieren“ und „Konto bearbeiten“ |
 | `kontostand` | Anfangsbestand plus alle Buchungen, siehe [Kontostand](#kontostand) (Schema `Betrag`, in der Währung des Kontos); `null` ohne Buchungen, dann zeigt die SPA „–“ und „Noch keine Buchungen“ (FÜ-8) |
+| `kontostandUmgerechnet` | `kontostand` in der Haushaltswährung mit dem heutigen Kurs der EZB, gerundet (FÜ-6, „umgerechnet 1.328,50 €“; Schema `Betrag`). Nur, wenn die Währung des Kontos eine andere ist; sonst `null`, ebenso ohne Buchungen und ohne Kurs (EZB nicht erreichbar und nichts im Cache). Ein Konto mit `kontostand` in einer anderen Währung und `kontostandUmgerechnet` `null` fehlt also in den Summen (FÜ-13, [Kennzahlen](#kennzahlen)) |
 | `stand` | Tag, bis zu dem der letzte Kontoauszug reicht (KS-9); `null` ohne Kontoauszug, die SPA zeigt dann „–“ (BE-6) |
 | `buchungenVonHand` | Anzahl der Buchungen von Hand nach `stand` („+ 1 Buchung von Hand“); ohne Kontoauszug alle Buchungen von Hand |
+| `tageOhneNeuenAuszug` | Tage von `stand` bis heute, wenn sie die Grenze des Kontotyps überschreiten (FÜ-7, gelb „Seit 104 Tagen kein neuer Auszug“): mehr als 35 bei `GIROKONTO`, mehr als 100 bei `TAGESGELD` und `SPARKONTO`, bei `FESTGELD` nie. Sonst `null`, auch ohne Kontoauszug |
 | `offenerImport` | der [Kontoimport](#kontoimport), der noch nicht übernommen ist (höchstens einer, LE-5), mit seinem [Zustand](#zustände); `null` ohne. Damit führt „Importieren“ zum laufenden Import, statt einen neuen anzulegen |
 
 ## Bankkonten auflisten
@@ -163,13 +167,17 @@ Liste. Die Banken stehen alphabetisch nach `name` (ohne Groß- und Kleinschreibu
 ```json
 [
   { "bank": { "schluessel": "DEUTSCHE_BANK", "name": "Deutsche Bank", "lesbareFormate": [] },
+    "zwischensumme": null,
     "bankkonten": [ { "id": "…", "name": "Gehalt", "…": "…" } ] },
   { "bank": { "schluessel": "ING", "name": "ING", "lesbareFormate": ["CSV", "PDF"] },
+    "zwischensumme": { "wert": "4857.12", "waehrung": "EUR" },
     "bankkonten": [ { "id": "…", "name": "Haushaltskonto", "…": "…" }, { "id": "…", "name": "Rücklagen", "…": "…" } ] }
 ]
 ```
 
-Jedes Konto wie in der [Antwort](#antwort). Keycloak nicht erreichbar, während ein Konto eines anderen Mitglieds den
+Jedes Konto wie in der [Antwort](#antwort). `zwischensumme` ist die Summe der Kontostände der Bank in der
+Haushaltswährung, gerechnet wie der Gesamtsaldo der [Kennzahlen](#kennzahlen), erst ab zwei Konten mit Buchungen
+(FÜ-4); sonst `null`. Fehlt ein Kurs, fehlt das Konto darin wie dort. Keycloak nicht erreichbar, während ein Konto eines anderen Mitglieds den
 Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbarkeit)).
 
 ## Bankkonto abrufen
@@ -190,7 +198,8 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
   "abgedeckteZeitraeume": [],
   "eingegebenerKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
   "kontostandLautAuszug": null,
-  "abweichungVomAuszug": null
+  "abweichungVomAuszug": null,
+  "letzterAbgedeckterMonat": { "monat": "2026-11", "einnahmen": "2500.00", "ausgaben": "-1873.40" }
 }
 ```
 
@@ -204,12 +213,86 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
 | `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), aus den übernommenen Importen, sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Ohne Import leer |
 | `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat, vor der ersten Buchung (BE-6) oder beim Import (KS-3, KS-13), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). Nur, wenn er der neueste Saldo ist; `null` ohne oder, wenn ein Kontoauszug neuer ist, dann fehlt das Feld |
 | `kontostandLautAuszug` | „Kontostand laut letztem Auszug“ mit `datum` und `betrag`: Kontostand am Ende von `stand`, ohne Buchungen von Hand, die in keinem Auszug stehen, wie in der [Vorschau](#import-vorschau). `null` ohne Kontoauszug oder, wenn sich nichts berechnen lässt (KS-8) |
+| `letzterAbgedeckterMonat` | Einnahmen und Ausgaben für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 11/2026“): der letzte Monat, den die Kontoauszüge [ganz abdecken](#abgedeckter-monat), mit der Summe der Buchungen über 0 (`einnahmen`) und unter 0 (`ausgaben`, mit Minuszeichen) in der Währung des Kontos, ohne solche je `0`. Es zählen alle Buchungen des Monats, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. `null` ohne einen solchen Monat, die SPA zeigt dann „–“ (KO-9) |
 | `abweichungVomAuszug` | für den Info-Knopf am Kontostand (KS-9): die Buchungen von Hand, um die `kontostand` von `kontostandLautAuszug` abweicht, als Summen mit Vorzeichen in der Währung des Kontos. `nichtImAuszug`: Buchungen von Hand bis einschließlich `stand`, die also in keinem Auszug stehen („Dazu kommen −39,90 € aus Buchungen, die noch in keinem Auszug stehen“), auch an Tagen ohne Auszug; `vonHandNachStand`: die nach `stand` („Dazu kommt 1 Buchung von Hand mit −42,00 €“, die Anzahl ist `buchungenVonHand`). Jede Summe `null` ohne solche Buchungen. Zusammen mit `kontostandLautAuszug.betrag` ergeben sie `kontostand`. `null` ohne `kontostandLautAuszug` oder ohne Buchungen von Hand; die SPA zeigt dann keinen Info-Knopf |
 
 Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss.
 
+### Abgedeckter Monat
+
+Ein Monat ist von den Kontoauszügen eines Kontos **ganz abgedeckt**, wenn
+
+- die Auszüge jeden seiner Tage enthalten (PDF und XML nennen ihren Zeitraum), oder
+- eine CSV Buchungen in ihm hat und es im Monat davor und im Monat danach Daten gibt (Tage eines Kontoauszugs gleich
+  welcher Art). Eine CSV reicht nur von der ersten bis zur letzten Buchung (KS-15); ob die Tage davor fehlen oder nur
+  ohne Buchung sind (Wochenende), lässt sich an ihr nicht erkennen. Ihr letzter Monat zählt deshalb erst mit Daten
+  aus dem Folgemonat, ihr erster erst mit Daten aus dem Vormonat; der erste Monat der ältesten CSV zählt nie.
+
+Ein Monat mit einem [fehlenden Zeitraum](#kontostand) ist nie abgedeckt. Buchungen von Hand zählen für die Abdeckung
+nicht. Beispiel: Umsatzanzeigen vom 05.10. bis 28.10., vom 03.11. bis 27.11. und eine ab 02.12. decken den November
+ab, Oktober und Dezember noch nicht.
+
 Unbekannte ID, Konto eines anderen Haushalts oder privates Konto eines anderen Mitglieds: **404** `NICHT_GEFUNDEN`.
 Keycloak nicht erreichbar beim Konto eines anderen Mitglieds: **503** `KEYCLOAK_NICHT_ERREICHBAR`.
+
+## Kennzahlen
+
+`GET /api/finanzen/uebersicht` → **200** mit den Kennzahlen über alle Konten, die der Nutzer sehen darf
+([Sichtbarkeit](#sichtbarkeit)), für den Kopf der Finanzübersicht (FÜ-3) und die Kachel auf der Startseite (ST-1,
+ST-2), zum heutigen Tag berechnet. Private Konten anderer Mitglieder zählen nie mit:
+
+```json
+{
+  "gesamtsaldo": { "wert": "18437.12", "waehrung": "EUR" },
+  "girokonten": { "wert": "3328.62", "waehrung": "EUR" },
+  "erspartes": { "wert": "15108.50", "waehrung": "EUR" },
+  "veraenderung": { "wert": "412.30", "waehrung": "EUR" },
+  "veraenderungMonat": "2026-11",
+  "ausgelasseneKonten": [ { "id": "…", "name": "Notgroschen" } ],
+  "aeltesterStand": { "id": "…", "name": "Notgroschen", "stand": "2026-09-10" },
+  "kontenOhneBuchungen": false,
+  "umgerechnet": true,
+  "unvollstaendig": false,
+  "kursVom": "2026-12-22",
+  "startseite": [
+    { "id": "…", "name": "Notgroschen", "bank": { "schluessel": "ING", "name": "ING", "lesbareFormate": ["CSV", "PDF"] },
+      "kontotyp": "TAGESGELD", "kontostand": { "wert": "5000.00", "waehrung": "EUR" },
+      "kontostandUmgerechnet": null, "stand": "2026-09-10", "tageOhneNeuenAuszug": 109 }
+  ]
+}
+```
+
+- **Summen** in der Haushaltswährung: jedes Konto mit seinem `kontostand`, in einer anderen Währung mit dem heutigen
+  Kurs der EZB umgerechnet, ungerundet; gerundet wird erst die Summe
+  ([ADR 0033](../entscheidungen/0033-summen-in-der-haushaltswaehrung.md)). Konten ohne Buchungen zählen nicht (FÜ-8).
+  - `gesamtsaldo`: alle Konten; `null`, wenn kein Konto Buchungen hat, die SPA zeigt dann „–“.
+  - `girokonten`: die Konten vom Typ `GIROKONTO`; `erspartes`: `TAGESGELD`, `FESTGELD` und `SPARKONTO`. Beide `null`
+    wie `gesamtsaldo`, sonst ohne passendes Konto `0`.
+- **Veränderung im Monat** (`veraenderung`, „Veränderung 11/2026“): Einnahmen minus Ausgaben im letzten Monat
+  `veraenderungMonat`, den die Kontoauszüge aller einbezogenen Konten [ganz abdecken](#abgedeckter-monat), aus
+  Auszügen und von Hand, ohne Anfangsbestand und Ausgleich; auch sie mit dem heutigen Kurs. Umbuchungen zwischen
+  einbezogenen Konten heben sich auf. Nicht einbezogen sind Konten ohne Buchungen, Festgeld, Konten mit Hinweis auf
+  einen alten Auszug (`tageOhneNeuenAuszug`, FÜ-7), Konten ohne Kontoauszug und Konten, deren erster abgedeckter
+  Monat erst nach `veraenderungMonat` liegt. Fehlt einem einbezogenen Konto ein Monat, gilt der letzte, den alle
+  haben. Ohne einen solchen Monat sind beide `null`, die SPA zeigt „–“.
+- **`ausgelasseneKonten`:** die Konten mit Buchungen, die nicht in `veraenderung` zählen, für den Info-Text, nach
+  Name; leer ohne `veraenderungMonat`. Ein Konto, das nur wegen eines fehlenden Kurses fehlt, steht nicht darin, das
+  sagt `unvollstaendig`.
+- **`aeltesterStand`:** das Konto mit dem ältesten `stand` für den Satz „Die Konten haben unterschiedliche Stände, der
+  älteste ist vom …“; nur, wenn die Konten mit Buchungen und Kontoauszug verschiedene Stände haben, sonst `null`.
+  Konten ohne Kontoauszug zählen dafür nicht.
+- **`kontenOhneBuchungen`:** `true`, wenn ein Konto keine Buchungen hat („Konten ohne Buchungen zählen noch nicht
+  mit.“).
+- **`umgerechnet`**, **`unvollstaendig`**, **`kursVom`:** wie bei der
+  [Übersicht der Verträge](vertraege.md#übersicht-der-verträge), für alle Summen dieser Antwort zusammen. Fehlt ein
+  Kurs, fehlt das Konto in jeder Summe, die übrigen zählen (FÜ-13).
+- **`startseite`:** höchstens vier Konten für die Kachel (ST-2), nur mit den Angaben, die sie zeigt; die Felder wie in
+  der [Antwort](#antwort). Zuerst die Konten mit Hinweis auf einen alten Auszug, die mit den meisten Tagen zuerst;
+  dann die im Minus, die niedrigsten zuerst; dann die übrigen mit Buchungen, die höchsten zuerst; zuletzt die ohne
+  Buchungen. Verglichen wird in der Haushaltswährung, ein Konto ohne Kurs steht am Ende seiner Gruppe, bei Gleichstand
+  nach Name.
+- Ohne Konten: alle Beträge und `veraenderungMonat`, `aeltesterStand` und `kursVom` `null`, die Listen leer, die
+  Kennzeichen `false`.
 
 ## Bankkonto ändern
 

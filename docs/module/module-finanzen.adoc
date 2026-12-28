@@ -3,7 +3,9 @@
 |Base package
 |`de.bochmann.haushaltsbuch.finanzen`
 |Bean references
-|* `d.b.h.a.Identitaetsanbieter` (in Anmeldung)
+|* `d.b.h.s.fachdaten.HaushaltKontext` (in Shared)
+* `d.b.h.s.wechselkurse.Wechselkurse` (in Shared)
+* `d.b.h.a.Identitaetsanbieter` (in Anmeldung)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
 |===

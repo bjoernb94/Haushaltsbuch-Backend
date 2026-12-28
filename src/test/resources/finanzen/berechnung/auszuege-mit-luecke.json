@@ -2,10 +2,10 @@
   "beschreibung": "Überlappende und aneinandergrenzende Auszüge werden ein Zeitraum, eine Lücke trennt zwei; der Stand ist das Ende des letzten. Ohne Salden fehlt der ganze leere Monat dazwischen (KS-14)",
   "bekannterKontostand": { "datum": "2023-03-31", "betrag": "1527.60" },
   "auszuege": [
-    { "datei": null, "von": "2023-03-01", "bis": "2023-03-31", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false },
-    { "datei": null, "von": "2023-01-01", "bis": "2023-01-20", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false },
-    { "datei": null, "von": "2023-01-15", "bis": "2023-01-25", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false },
-    { "datei": null, "von": "2023-01-26", "bis": "2023-01-31", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false }
+    { "datei": null, "von": "2023-03-01", "bis": "2023-03-31", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false },
+    { "datei": null, "von": "2023-01-01", "bis": "2023-01-20", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false },
+    { "datei": null, "von": "2023-01-15", "bis": "2023-01-25", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false },
+    { "datei": null, "von": "2023-01-26", "bis": "2023-01-31", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false }
   ],
   "buchungen": [
     { "datum": "2023-01-02", "betrag": "40.00", "herkunft": "IMPORT" },

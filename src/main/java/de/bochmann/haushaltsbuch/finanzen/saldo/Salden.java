@@ -67,7 +67,7 @@ public record Salden(List<Auszug> auszuege, @Nullable KontostandAm bekannterKont
 				.map(auszug -> {
 					Saldo endsaldo = ende.get(auszug.id());
 					return new Auszug(auszug.datei(), auszug.von(), auszug.bis(), betrag(anfang.get(auszug.id())),
-							betrag(endsaldo), endsaldo != null && endsaldo.isEingegeben());
+							betrag(endsaldo), endsaldo != null && endsaldo.isEingegeben(), auszug.csv());
 				})
 				.toList();
 		return new Salden(mitSalden, bekannt, neuester(gueltige)

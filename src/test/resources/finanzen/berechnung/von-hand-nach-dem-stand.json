@@ -2,7 +2,7 @@
   "beschreibung": "KS-9, KS-10: Eine Buchung von Hand nach dem letzten Auszug zählt sofort, ändert Stand und Anfangsbestand nicht",
   "bekannterKontostand": { "datum": "2026-12-18", "betrag": "1528.62" },
   "auszuege": [
-    { "datei": null, "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false }
+    { "datei": null, "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false }
   ],
   "buchungen": [
     { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },

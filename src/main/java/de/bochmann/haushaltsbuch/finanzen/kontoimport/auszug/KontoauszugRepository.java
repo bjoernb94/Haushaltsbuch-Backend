@@ -27,7 +27,7 @@ interface KontoauszugRepository extends Repository<Kontoauszug, UUID> {
 	 * Datei.
 	 */
 	@Query("select new de.bochmann.haushaltsbuch.finanzen.saldo.UebernommenerAuszug("
-			+ "a.id, k.bankkontoId, d.name, a.von, a.bis)"
+			+ "a.id, k.bankkontoId, d.name, a.von, a.bis, d.format)"
 			+ " from Kontoauszug a, KontoimportDatei d, Kontoimport k"
 			+ " where a.dateiId = d.id and d.kontoimportId = k.id and k.bankkontoId in :bankkontoIds"
 			+ " and k.zustand = :zustand and a.von is not null"

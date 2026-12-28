@@ -2,7 +2,7 @@
   "beschreibung": "Ohne bekannten Kontostand gibt es keinen Anfangsbestand und keine Grenze; der Kontostand ist die Summe",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": null, "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false }
+    { "datei": null, "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false }
   ],
   "buchungen": [
     { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },

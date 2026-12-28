@@ -2,8 +2,8 @@
   "beschreibung": "Zwei Auszüge überschneiden sich, jede Buchung zählt einmal: Der Anfangssaldo des späteren passt nicht zum Stand an seinem Vortag. Ausgleich an diesem Tag mit der früheren Datei, danach gilt der spätere",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": "Umsatzanzeige_2.csv", "von": "2026-11-15", "bis": "2026-11-30", "anfangssaldo": "1960.00", "endsaldo": "1860.00", "endsaldoEingegeben": false },
-    { "datei": "Umsatzanzeige_1.csv", "von": "2026-11-05", "bis": "2026-11-20", "anfangssaldo": "2000.00", "endsaldo": "1950.00", "endsaldoEingegeben": false }
+    { "datei": "Umsatzanzeige_2.csv", "von": "2026-11-15", "bis": "2026-11-30", "anfangssaldo": "1960.00", "endsaldo": "1860.00", "endsaldoEingegeben": false, "csv": true },
+    { "datei": "Umsatzanzeige_1.csv", "von": "2026-11-05", "bis": "2026-11-20", "anfangssaldo": "2000.00", "endsaldo": "1950.00", "endsaldoEingegeben": false, "csv": true }
   ],
   "buchungen": [
     { "datum": "2026-11-05", "betrag": "-50.00", "herkunft": "IMPORT" },

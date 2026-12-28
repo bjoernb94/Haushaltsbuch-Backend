@@ -91,9 +91,11 @@ vertraege
   finanzen
   ├── bank                Bankkatalog (Bank, Banken, Dateiformat), BankAntwort
   ├── bankkonto           Bankkonto, Repository, Bankkontoregeln, SichtbareBankkonten, Fassade Bankkonten
-  │   ├── ansicht         GET Liste und Konto: BankkontoAnsicht, Controller, Antworten, Vornamen der Inhaber
+  │   ├── ansicht         GET Liste, Konto und Kennzahlen: BankkontoAnsicht, Controller, Antworten, Vornamen
+  │   │                   der Inhaber
   │   ├── bearbeitung     POST, PUT, DELETE und Bankauswahl: BankkontoService, Controller, Anfragen
   │   ├── inhalt          was Buchungen und Importe am Konto ändern (Kontoinhalt), Schnittstellen dafür
+  │   ├── kennzahlen      Kennzahlen über alle Konten (Finanzuebersicht) und Umrechnung, ohne Spring
   │   └── iban            Iban (Feldregel), Ibans
   ├── buchung             Buchung, Repositories, Auswertung für das Konto, Übernahme aus dem Import, Export
   │   ├── ansicht         GET Liste nach Monaten mit Summen und Suche (Buchungsliste)
@@ -104,10 +106,11 @@ vertraege
   │   ├── bearbeitung     anlegen, Dateien hochladen und entfernen, lesen, verwerfen
   │   ├── auszug          gelesene Auszüge
   │   └── lesen           Job und Anbindung der Bibliothek
-  └── berechnung          Kontostand und Zeiträume ohne Spring
+  └── berechnung          Kontostand, Zeiträume und abgedeckte Monate ohne Spring
   ```
 
   Weitere Richtungen: `finanzen.bankkonto.ansicht` und `finanzen.bankkonto.bearbeitung` → `inhalt`/`iban`;
+  `finanzen.bankkonto.ansicht` → `finanzen.bankkonto.kennzahlen` → `inhalt`, `berechnung`;
   `buchung` und `kontoimport` nutzen `bankkonto` über `Bankkonten` und setzen die Schnittstellen in `inhalt` um;
   `buchung` und `kontoimport` nutzen `saldo` über `Kontosalden`, `finanzen.kontoimport.auszug` setzt
   `finanzen.saldo.Auszugsabfrage` um; `saldo` kennt weder `buchung` noch `kontoimport`;

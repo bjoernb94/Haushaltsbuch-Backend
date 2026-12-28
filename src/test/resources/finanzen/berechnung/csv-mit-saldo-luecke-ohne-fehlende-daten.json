@@ -2,8 +2,8 @@
   "beschreibung": "Zwei CSV mit Saldo und Tagen ohne Buchung dazwischen: Die Salden passen, also fehlt nichts und es gibt keinen Ausgleich",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": "Umsatzanzeige_11.csv", "von": "2026-11-05", "bis": "2026-11-20", "anfangssaldo": "2000.00", "endsaldo": "1950.00", "endsaldoEingegeben": false },
-    { "datei": "Umsatzanzeige_12.csv", "von": "2026-12-03", "bis": "2026-12-20", "anfangssaldo": "1950.00", "endsaldo": "2050.00", "endsaldoEingegeben": false }
+    { "datei": "Umsatzanzeige_11.csv", "von": "2026-11-05", "bis": "2026-11-20", "anfangssaldo": "2000.00", "endsaldo": "1950.00", "endsaldoEingegeben": false, "csv": true },
+    { "datei": "Umsatzanzeige_12.csv", "von": "2026-12-03", "bis": "2026-12-20", "anfangssaldo": "1950.00", "endsaldo": "2050.00", "endsaldoEingegeben": false, "csv": true }
   ],
   "buchungen": [
     { "datum": "2026-11-05", "betrag": "-50.00", "herkunft": "IMPORT" },

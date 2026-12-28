@@ -2,8 +2,8 @@
   "beschreibung": "Zwischen zwei CSV ohne Saldo sind Oktober und November ganz leer (KS-14): Der Unterschied zum eingegebenen Kontostand steht am letzten fehlenden Tag",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": "Umsatzanzeige_09.csv", "von": "2026-09-03", "bis": "2026-09-28", "anfangssaldo": null, "endsaldo": "1200.00", "endsaldoEingegeben": true },
-    { "datei": "Umsatzanzeige_12.csv", "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": "1600.00", "endsaldoEingegeben": true }
+    { "datei": "Umsatzanzeige_09.csv", "von": "2026-09-03", "bis": "2026-09-28", "anfangssaldo": null, "endsaldo": "1200.00", "endsaldoEingegeben": true, "csv": true },
+    { "datei": "Umsatzanzeige_12.csv", "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": "1600.00", "endsaldoEingegeben": true, "csv": true }
   ],
   "buchungen": [
     { "datum": "2026-09-03", "betrag": "200.00", "herkunft": "IMPORT" },
