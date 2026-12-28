@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.bearbeitung;
 import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsruecknahme;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsuebernahme;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Importbuchungen;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
@@ -54,7 +55,7 @@ import java.util.stream.Collectors;
 
 /**
  * Kontoimporte anlegen, Dateien hochladen und entfernen, das Lesen starten, Entscheidungen der Vorschau speichern, den
- * Import übernehmen oder verwerfen (IM, LE, PR); abrufen: {@code ansicht.KontoimportAnsicht}, Vorschau:
+ * Import übernehmen oder verwerfen und einen übernommenen löschen (IM, LE, PR, IL); abrufen: {@code ansicht.KontoimportAnsicht}, Vorschau:
  * {@code ansicht.KontoimportVorschau}. Zugriff
  * wie beim Buchen ({@code finanzen.bankkonto.Bankkonten#bearbeitbares}): nur wer das Konto bearbeiten darf, sonst 403
  * {@code NUR_FUER_INHABER}; ein Konto, das der Nutzer nicht sieht, ergibt wie ein fremder Import 404. Jede Änderung
@@ -80,11 +81,13 @@ class KontoimportService {
 
 	private final Kontosalden salden;
 
+	private final Buchungsruecknahme ruecknahme;
+
 	private final Clock clock;
 
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
 			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Kontoauszuege kontoauszuege,
-			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Clock clock) {
+			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Buchungsruecknahme ruecknahme, Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.dateien = dateien;
@@ -93,6 +96,7 @@ class KontoimportService {
 		this.kontoauszuege = kontoauszuege;
 		this.buchungsuebernahme = buchungsuebernahme;
 		this.salden = salden;
+		this.ruecknahme = ruecknahme;
 		this.clock = clock;
 	}
 
@@ -347,16 +351,25 @@ class KontoimportService {
 	}
 
 	/**
-	 * Verwirft den Import mit allen Dateien und Auszügen (LE-3), in jedem Zustand außer nach der Übernahme, auch
-	 * während gelesen wird: Der Job findet ihn dann nicht mehr.
-	 *
-	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} nach der Übernahme
+	 * Verwirft einen offenen Import mit allen Dateien und Auszügen (LE-3), auch während gelesen wird: Der Job findet
+	 * ihn dann nicht mehr. Einen übernommenen löscht es als Ganzes (IL-3 bis IL-7): Was seine Übernahme an Buchungen
+	 * und Salden gespeichert hat, nimmt {@code finanzen.buchung.Buchungsruecknahme} zurück, dann gehen Dateien und
+	 * Auszüge mit dem Import. Die Zeile des Kontos bleibt dabei gesperrt, wie bei der Übernahme, und der
+	 * Buchungsstand steigt, damit die Vorschau eines offenen Imports am Konto veraltet (PR-12).
 	 */
 	@Transactional
 	void verwerfen(UUID id, UUID nutzerId) {
 		Kontoimport kontoimport = gesperrt(id, nutzerId);
-		kontoimport.verwerfenPruefen();
+		if (!kontoimport.isUebernommen()) {
+			repository.delete(kontoimport);
+			return;
+		}
+		Kontobezug konto = bankkonten.zumBuchen(kontoimport.getBankkontoId(), nutzerId);
+		ruecknahme.zuruecknehmen(konto.id(), kontoauszuege.idsZuImport(kontoimport.getId()));
+		// Buchungen und Salden zuerst, die Datenbank löscht den Rest per Kaskade.
+		repository.flush();
 		repository.delete(kontoimport);
+		bankkonten.buchungsstandErhoehen(konto.id());
 	}
 
 	private Kontoimport gesperrt(UUID id, UUID nutzerId) {

@@ -10,7 +10,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -57,6 +57,21 @@ public class Kontosalden {
 		return ergebnis;
 	}
 
+	/**
+	 * Die Salden, wie sie ohne diese Auszüge wären, für die Vorschau beim Löschen eines Imports (IL-6): Ihre Salden
+	 * fallen weg, und ein eingegebener, den nur sie ersetzt haben, zählt wieder (KS-12).
+	 *
+	 * @param bankkontoId wie bei {@link #salden(UUID)}
+	 * @param kontoauszugIds übernommene Auszüge des Kontos
+	 */
+	public Salden saldenOhne(UUID bankkontoId, Set<UUID> kontoauszugIds) {
+		List<UebernommenerAuszug> uebrige = auszuege.uebernommene(List.of(bankkontoId)).stream()
+				.filter(auszug -> !kontoauszugIds.contains(auszug.id()))
+				.toList();
+		return Salden.aus(uebrige, repository.findByBankkontoIdInOrderByBankkontoIdAscDatumAscIdAsc(
+				List.of(bankkontoId)));
+	}
+
 	/** Ob das Konto einen Saldo hat; ohne fragt die erste Buchung nach dem Kontostand davor (BE-6). */
 	public boolean vorhanden(UUID bankkontoId) {
 		return repository.existsByBankkontoId(bankkontoId);
@@ -78,7 +93,10 @@ public class Kontosalden {
 	 * @throws IllegalStateException ohne eingegebenen Kontostand; das prüft der Aufrufer vorher
 	 */
 	public void eingegebenenKorrigieren(UUID bankkontoId, BigDecimal betrag) {
-		Salden.neuester(repository.findByBankkontoId(bankkontoId))
+		Set<UUID> uebernommene = auszuege.uebernommene(List.of(bankkontoId)).stream()
+				.map(UebernommenerAuszug::id)
+				.collect(Collectors.toSet());
+		Salden.neuester(Salden.gueltige(repository.findByBankkontoId(bankkontoId), uebernommene))
 				.filter(Saldo::isEingegeben)
 				.orElseThrow(() -> new IllegalStateException("Bank account %s has no entered balance."
 						.formatted(bankkontoId)))
@@ -87,8 +105,8 @@ public class Kontosalden {
 
 	/**
 	 * Speichert die Salden der übernommenen Auszüge: den Anfangssaldo am Tag vor dem Auszug, den Endsaldo an seinem
-	 * letzten Tag. Danach fällt jeder eingegebene Saldo weg, den ein Saldo aus einem Auszug am selben Tag oder später
-	 * ersetzt (KS-12).
+	 * letzten Tag. Ein eingegebener Saldo, den einer davon ersetzt (KS-12), bleibt gespeichert und zählt nur nicht
+	 * mehr ({@link Salden}), damit er nach dem Löschen des Imports wieder gilt (ADR 0053).
 	 */
 	public void auszuegeUebernehmen(UUID bankkontoId, List<Auszugssalden> auszugssalden) {
 		for (Auszugssalden auszug : auszugssalden) {
@@ -101,19 +119,16 @@ public class Kontosalden {
 						auszug.endsaldo(), auszug.endsaldoEingegeben() ? Saldoquelle.EINGABE : Saldoquelle.AUSZUG));
 			}
 		}
-		ersetzteEingabenLoeschen(bankkontoId);
 	}
 
-	private void ersetzteEingabenLoeschen(UUID bankkontoId) {
-		List<Saldo> alle = repository.findByBankkontoId(bankkontoId);
-		Optional<LocalDate> letzterAusAuszug = alle.stream()
-				.filter(saldo -> !saldo.isEingegeben())
-				.map(Saldo::getDatum)
-				.max(LocalDate::compareTo);
-		letzterAusAuszug.ifPresent(letzter -> alle.stream()
-				.filter(Saldo::isEingegeben)
-				.filter(saldo -> !saldo.getDatum().isAfter(letzter))
-				.forEach(repository::delete));
+	/**
+	 * Beim Löschen eines Imports (IL-6, IL-7): die Salden seiner Auszüge, auch einen dort eingegebenen Endsaldo. Ein
+	 * eingegebener Saldo, den sie ersetzt haben, zählt danach von selbst wieder.
+	 */
+	public void auszuegeEntfernen(UUID bankkontoId, Set<UUID> kontoauszugIds) {
+		repository.findByBankkontoId(bankkontoId).stream()
+				.filter(saldo -> saldo.getKontoauszugId() != null && kontoauszugIds.contains(saldo.getKontoauszugId()))
+				.forEach(repository::delete);
 	}
 
 }

@@ -32,7 +32,7 @@ import java.util.UUID;
  * <b>Auszüge:</b> Eine Buchung aus einem Auszug kennt alle Kontoauszüge, in denen sie steht, auch mehrere (Spec
  * „Zuordnung zum Import“); damit lässt sich ein Import später rückgängig machen. Eine Buchung von Hand, die beim Import
  * zusammengeführt wird ({@link #zusammenfuehren}), steht danach in einem Auszug und behält ihre ursprünglichen Angaben
- * (IL-4).
+ * (IL-4), bis das Löschen des Imports sie wiederherstellt ({@link #auszuegeEntfernen}).
  * <p>
  * Konto und Auszüge stehen als ID da, weil Bankkonto und Kontoauszug in ihren Paketen bleiben; gelöscht werden die
  * Buchungen mit dem Konto, die Zuordnungen auch mit dem Auszug, in der Datenbank per Kaskade (KB-6).
@@ -78,6 +78,9 @@ public class Buchung extends FachEntity {
 	@Column(name = "urspruenglicher_verwendungszweck", length = VERWENDUNGSZWECK)
 	private String urspruenglicherVerwendungszweck;
 
+	@Column(name = "urspruenglicher_name", length = NAME)
+	private String urspruenglicherName;
+
 	protected Buchung() {
 	}
 
@@ -113,7 +116,8 @@ public class Buchung extends FachEntity {
 
 	/**
 	 * Führt eine Buchung von Hand mit einer gleich hohen aus einem Auszug zusammen (PR-4): Sie behält ihren Namen und
-	 * übernimmt Tag und Text aus dem Auszug; Tag und Verwendungszweck von Hand bleiben gespeichert (IL-4).
+	 * übernimmt Tag und Text aus dem Auszug; Tag, Name und Verwendungszweck von Hand bleiben gespeichert (IL-4), der
+	 * Name, weil der Nutzer ihn danach leeren kann (BU-4).
 	 */
 	void zusammenfuehren(Auszugsbuchung buchung, UUID kontoauszugId) {
 		if (herkunft != Buchungsherkunft.VON_HAND) {
@@ -124,11 +128,42 @@ public class Buchung extends FachEntity {
 		}
 		this.urspruenglichesDatum = datum;
 		this.urspruenglicherVerwendungszweck = verwendungszweck;
+		this.urspruenglicherName = name;
 		this.herkunft = Buchungsherkunft.IMPORT;
 		this.datum = buchung.datum();
 		this.nameLautBank = buchung.nameLautBank();
 		this.verwendungszweck = buchung.verwendungszweck();
 		this.kontoauszuege.add(kontoauszugId);
+	}
+
+	/**
+	 * Beim Löschen eines Imports (IL-4, IL-5): Die Buchung steht nicht mehr in diesen Auszügen. Steht sie danach in
+	 * keinem mehr, ist eine zusammengeführte wieder eine Buchung von Hand mit Tag, Name und Verwendungszweck von Hand;
+	 * jede andere löscht der Aufrufer stattdessen.
+	 *
+	 * @throws IllegalStateException wenn sie danach in keinem Auszug steht und nicht zusammengeführt war
+	 */
+	void auszuegeEntfernen(Set<UUID> kontoauszugIds) {
+		kontoauszuege.removeAll(kontoauszugIds);
+		if (!kontoauszuege.isEmpty()) {
+			return;
+		}
+		if (urspruenglichesDatum == null) {
+			throw new IllegalStateException("Booking %s is in no statement and was not merged.".formatted(getId()));
+		}
+		this.herkunft = Buchungsherkunft.VON_HAND;
+		this.datum = urspruenglichesDatum;
+		this.verwendungszweck = urspruenglicherVerwendungszweck;
+		this.name = Objects.requireNonNull(urspruenglicherName, "A merged booking keeps its name by hand.");
+		this.nameLautBank = null;
+		this.urspruenglichesDatum = null;
+		this.urspruenglicherVerwendungszweck = null;
+		this.urspruenglicherName = null;
+	}
+
+	/** Ob die Buchung beim Import mit einer von Hand zusammengeführt wurde (IL-4). */
+	public boolean isZusammengefuehrt() {
+		return urspruenglichesDatum != null;
 	}
 
 	/** Ersetzt alle Angaben einer Buchung von Hand (BU-2). */
@@ -191,6 +226,10 @@ public class Buchung extends FachEntity {
 
 	public @Nullable String getUrspruenglicherVerwendungszweck() {
 		return urspruenglicherVerwendungszweck;
+	}
+
+	public @Nullable String getUrspruenglicherName() {
+		return urspruenglicherName;
 	}
 
 	/** Der eigene Name, sonst der laut Bank; {@code null}, wenn die Bank keinen nennt. */

@@ -13,12 +13,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Einen Kontoimport und seine Vorschau abrufen (Komponente {@code FINANZUEBERSICHT}); nur für Konten, die der Nutzer
- * bearbeiten darf, sonst 403 {@value NurFuerInhaberException#CODE} oder 404. Anlegen, Dateien, Lesen, Entscheidungen
- * und Verwerfen: {@code bearbeitung.KontoimportController}.
+ * Einen Kontoimport und seine Vorschau abrufen, die übernommenen Importe eines Kontos auflisten und die Rückfrage vor
+ * dem Löschen berechnen (Komponente {@code FINANZUEBERSICHT}); nur für Konten, die der Nutzer bearbeiten darf, sonst
+ * 403 {@value NurFuerInhaberException#CODE} oder 404. Anlegen, Dateien, Lesen, Entscheidungen, Verwerfen und Löschen:
+ * {@code bearbeitung.KontoimportController}.
  */
 @RestController
 @Tag(name = "Finanzen")
@@ -49,6 +51,21 @@ class KontoimportAnsichtController {
 	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
 	KontoimportVorschauAntwort kontoimportVorschauAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
 		return vorschau.abrufen(id, nutzerId);
+	}
+
+	/** Die übernommenen Importe, der neueste zuerst und vollständig (IL-1, IL-2). */
+	@GetMapping("/api/finanzen/bankkonten/{bankkontoId}/importe")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
+	List<UebernommenerImportAntwort> kontoimporteAuflisten(@NutzerId UUID nutzerId, @PathVariable UUID bankkontoId) {
+		return ansicht.auflisten(bankkontoId, nutzerId);
+	}
+
+	/** Für die Rückfrage vor dem Löschen eines übernommenen Imports (IL-3); ändert nichts. */
+	@GetMapping("/api/finanzen/importe/{id}/loeschvorschau")
+	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NurFuerInhaberException.CODE)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
+	KontoimportLoeschvorschauAntwort kontoimportLoeschvorschauAbrufen(@NutzerId UUID nutzerId, @PathVariable UUID id) {
+		return ansicht.loeschvorschau(id, nutzerId);
 	}
 
 	/** Die einzelnen Dubletten einer Datei; die SPA lädt sie erst beim Aufklappen. */

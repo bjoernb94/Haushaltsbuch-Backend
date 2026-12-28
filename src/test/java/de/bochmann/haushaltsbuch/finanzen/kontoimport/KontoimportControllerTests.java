@@ -116,8 +116,11 @@ class KontoimportControllerTests {
 				.with(als.anmeldung()));
 	}
 
+	/** Nach der Übernahme mit ihrem Zeitpunkt, wie die Datenbank ihn verlangt. */
 	private void zustandSetzen(String id, String zustand) {
-		jdbc.sql("UPDATE kontoimport SET zustand = ? WHERE id = ?").params(zustand, UUID.fromString(id)).update();
+		jdbc.sql("UPDATE kontoimport SET zustand = ?, uebernommen_am = CASE WHEN ? = 'UEBERNOMMEN' THEN now() END"
+						+ " WHERE id = ?")
+				.params(zustand, zustand, UUID.fromString(id)).update();
 	}
 
 	private long anzahl(String tabelle) {
@@ -313,14 +316,12 @@ class KontoimportControllerTests {
 				.andExpect(jsonPath("$.offenerImport").isEmpty());
 	}
 
+	/** Einen übernommenen Import löscht man nur als Ganzes ({@code KontoimportLoeschenTests}). */
 	@Test
-	void uebernommenerImportNichtVerwerfbar() throws Exception {
+	void uebernommenerImportNichtAenderbar() throws Exception {
 		String id = angelegt(haushalt, konto);
 		zustandSetzen(id, "UEBERNOMMEN");
 
-		verwerfen(haushalt, id)
-				.andExpect(status().isConflict())
-				.andExpect(jsonPath("$.code").value("IMPORT_NICHT_AENDERBAR"));
 		hochladen(haushalt, id, "umsaetze.csv", datei(GIRO))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("IMPORT_NICHT_AENDERBAR"));

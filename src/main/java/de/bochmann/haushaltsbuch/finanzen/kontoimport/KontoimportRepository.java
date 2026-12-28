@@ -40,6 +40,15 @@ public interface KontoimportRepository extends Repository<Kontoimport, UUID> {
 		return existsOffenen(bankkontoId, Importzustand.UEBERNOMMEN);
 	}
 
+	/** Die übernommenen Importe eines Kontos, der neueste zuerst (IL-1). */
+	@Query("select k from Kontoimport k where k.bankkontoId = :bankkontoId and k.zustand = :uebernommen"
+			+ " order by k.uebernommenAm desc, k.id desc")
+	List<Kontoimport> findUebernommene(UUID bankkontoId, Importzustand uebernommen);
+
+	default List<Kontoimport> findUebernommene(UUID bankkontoId) {
+		return findUebernommene(bankkontoId, Importzustand.UEBERNOMMEN);
+	}
+
 	@Query("select new de.bochmann.haushaltsbuch.finanzen.kontoimport.Importzeile(k.bankkontoId, k.id, k.zustand)"
 			+ " from Kontoimport k where k.bankkontoId in :bankkontoIds")
 	List<Importzeile> findZeilen(Collection<UUID> bankkontoIds);

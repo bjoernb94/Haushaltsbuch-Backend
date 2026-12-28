@@ -64,6 +64,7 @@ erDiagram
         uuid geaendert_von "NULL"
         date urspruengliches_datum "NULL"
         varchar(500) urspruenglicher_verwendungszweck "NULL"
+        varchar(200) urspruenglicher_name "NULL"
     }
     buchung_kontoauszug {
         uuid buchung_id PK, FK
@@ -127,6 +128,7 @@ erDiagram
         uuid geaendert_von "NULL"
         varchar(40) kontostand_antwort "NULL"
         numeric kontostand_betrag "(19,2), NULL"
+        timestamptz uebernommen_am "NULL"
     }
     kontoimport_datei {
         uuid id PK
@@ -326,6 +328,8 @@ jede neue und geänderte Zeile schon.
 | `buchung` | `buchung_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `buchung` | `buchung_urspruenglich_nur_import` | `CHECK ((((herkunft)::text = 'IMPORT'::text) OR (urspruengliches_datum IS NULL))) NOT VALID` |
 | `buchung` | `buchung_urspruenglich_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NOT NULL) OR (urspruenglicher_verwendungszweck IS NULL))) NOT VALID` |
+| `buchung` | `buchung_urspruenglicher_name_nicht_leer` | `CHECK ((btrim((urspruenglicher_name)::text) <> ''::text)) NOT VALID` |
+| `buchung` | `buchung_urspruenglicher_name_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NULL) = (urspruenglicher_name IS NULL))) NOT VALID` |
 | `buchung` | `buchung_urspruenglicher_verwendungszweck_nicht_leer` | `CHECK ((btrim((urspruenglicher_verwendungszweck)::text) <> ''::text)) NOT VALID` |
 | `buchung` | `buchung_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `buchung` | `buchung_von_hand_betrag_nicht_null` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (betrag <> (0)::numeric)))` |
@@ -338,6 +342,7 @@ jede neue und geänderte Zeile schon.
 | `kontoauszug_zeile` | `kontoauszug_zeile_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kontoauszug_zeile` | `kontoauszug_zeile_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `kontoimport` | `kontoimport_fehlversuche_nicht_negativ` | `CHECK ((fehlversuche >= 0))` |
+| `kontoimport` | `kontoimport_uebernommen_am_nur_uebernommen` | `CHECK ((((zustand)::text = 'UEBERNOMMEN'::text) = (uebernommen_am IS NOT NULL))) NOT VALID` |
 | `kontoimport_datei` | `kontoimport_datei_groesse_positiv` | `CHECK ((groesse > 0))` |
 | `kontoimport_datei` | `kontoimport_datei_leseversuche_nicht_negativ` | `CHECK ((leseversuche >= 0))` |
 | `kontoimport_datei` | `kontoimport_datei_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |

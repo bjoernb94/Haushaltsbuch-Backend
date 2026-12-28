@@ -61,7 +61,8 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0049](0049-themen-nach-lesen-und-aendern.md)       | Große Themen nach Lesen und Ändern teilen           | angenommen |
 | [0050](0050-salden-der-auszuege-als-kette.md)      | Salden der Auszüge als Kette prüfen                 | angenommen, Übergangsregel bei Überschneidung ersetzt durch [0051](0051-dubletten-beim-kontoimport.md) |
 | [0051](0051-dubletten-beim-kontoimport.md)          | Dubletten beim Kontoimport nach Rangfolge der Dateien erkennen | angenommen |
-| [0052](0052-salden-in-einer-tabelle.md)             | Alle Salden eines Kontos in einer Tabelle           | angenommen |
+| [0052](0052-salden-in-einer-tabelle.md)             | Alle Salden eines Kontos in einer Tabelle           | angenommen, KS-12 beim Speichern ersetzt durch [0053](0053-import-als-ganzes-loeschen.md) |
+| [0053](0053-import-als-ganzes-loeschen.md)          | Einen übernommenen Import als Ganzes löschen        | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

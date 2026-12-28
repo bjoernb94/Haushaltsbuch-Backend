@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Migrationen V15, V16 (#192), V23 (#318), V24 (#320), V27 (#324) und V28 (#325): Die Datenbank lehnt als letzte
+ * Migrationen V15, V16 (#192), V23 (#318), V24 (#320), V27 (#324), V28 (#325) und V29 (#326): Die Datenbank lehnt als letzte
  * Absicherung ab, was gegen eine einfache Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
  * Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V14, Altdaten per SQL, dann der Rest. Die
  * Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
@@ -147,8 +147,10 @@ class DatenbankregelnMigrationTests {
 			buchung_verwendungszweck_nicht_leer       | UPDATE buchung SET verwendungszweck = ' ' WHERE id = ?
 			buchung_von_hand_mit_name                 | UPDATE buchung SET name = NULL WHERE id = ?
 			buchung_urspruenglich_nur_zusammengefuehrt | UPDATE buchung SET herkunft = 'IMPORT', urspruenglicher_verwendungszweck = 'alt' WHERE id = ?
-			buchung_urspruenglicher_verwendungszweck_nicht_leer | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum, urspruenglicher_verwendungszweck = ' ' WHERE id = ?
-			buchung_urspruenglich_nur_import          | UPDATE buchung SET urspruengliches_datum = datum WHERE id = ?
+			buchung_urspruenglicher_verwendungszweck_nicht_leer | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum, urspruenglicher_name = name, urspruenglicher_verwendungszweck = ' ' WHERE id = ?
+			buchung_urspruenglich_nur_import          | UPDATE buchung SET urspruengliches_datum = datum, urspruenglicher_name = name WHERE id = ?
+			buchung_urspruenglicher_name_nur_zusammengefuehrt | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum WHERE id = ?
+			buchung_urspruenglicher_name_nicht_leer   | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum, urspruenglicher_name = ' ' WHERE id = ?
 			buchung_von_hand_ohne_name_laut_bank      | UPDATE buchung SET name_laut_bank = 'REWE' WHERE id = ?
 			buchung_von_hand_betrag_nicht_null        | UPDATE buchung SET betrag = 0 WHERE id = ?
 			bankkonto_saldo_einer_ohne_auszug_je_konto | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
@@ -167,6 +169,7 @@ class DatenbankregelnMigrationTests {
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', textBlock = """
 			kontoimport_einzelauswahl_position_nicht_negativ | INSERT INTO kontoimport_einzelauswahl (kontoimport_id, kontoimport_datei_id, position, auswahl) SELECT kontoimport_id, id, -1, 'ZUSAMMENFUEHREN' FROM kontoimport_datei WHERE id = ?
+			kontoimport_uebernommen_am_nur_uebernommen | UPDATE kontoimport SET zustand = 'UEBERNOMMEN' WHERE id = (SELECT kontoimport_id FROM kontoimport_datei WHERE id = ?)
 			""")
 	void lehntVerstossImKontoimportAb(String regel, String sql) {
 		UUID id = UUID.randomUUID();
@@ -203,7 +206,7 @@ class DatenbankregelnMigrationTests {
 	void saldoUndZuordnungGehenMitDemAuszug() {
 		UUID auszug = UUID.randomUUID();
 		UUID buchung = kontoauszug(auszug);
-		jdbc.update("UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum,"
+		jdbc.update("UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum, urspruenglicher_name = name,"
 				+ " urspruenglicher_verwendungszweck = verwendungszweck, verwendungszweck = NULL WHERE id = ?", buchung);
 		jdbc.update("INSERT INTO buchung_kontoauszug (buchung_id, kontoauszug_id) VALUES (?, ?)", buchung, auszug);
 

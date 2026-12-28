@@ -20,6 +20,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -77,6 +78,16 @@ public class Buchungsauswertung implements Buchungsabfrage {
 	 */
 	public Kontogrundlage grundlage(UUID bankkontoId) {
 		return new Kontogrundlage(buchungen.findBestand(bankkontoId), salden.salden(bankkontoId));
+	}
+
+	/**
+	 * Wie viele Buchungen eines Kontos in den Auszügen stehen, für die Liste „Importe“ (IL-1); eine in mehreren zählt
+	 * einmal.
+	 *
+	 * @param bankkontoId wie bei {@link #grundlage}
+	 */
+	public long anzahlInAuszuegen(UUID bankkontoId, Set<UUID> kontoauszugIds) {
+		return kontoauszugIds.isEmpty() ? 0 : buchungen.countInAuszuegen(bankkontoId, kontoauszugIds);
 	}
 
 	/** Die Werte eines Kontos; dieselbe Rechnung für Antworten, Prüfungen und die Vorschau beim Löschen. */
