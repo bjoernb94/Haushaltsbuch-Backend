@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Buchungen von Hand, die in den Auszügen fehlen (PR-10): Behalten ist voreingestellt, Löschen rechnet sofort mit. Wer eine unsichere Dublette mit „Beide behalten“ entscheidet, findet die Buchung von Hand hier wieder",
+  "beschreibung": "Buchungen von Hand, die in den Auszügen fehlen (PR-10): Behalten ist voreingestellt, Löschen rechnet sofort mit. Steht eine unsichere Dublette auf „Beide behalten“, fehlt ihre Buchung von Hand hier, auch mit gespeichertem Löschen (#352); sie zählt unter den weiteren Buchungen von Hand",
   "konto": {
     "bekannterKontostand": null,
     "auszuege": [],
@@ -36,6 +36,7 @@
       }
     ],
     "nichtGefunden": [
+      { "buchung": "00000000-0000-0000-0000-000000000001", "auswahl": "LOESCHEN" },
       { "buchung": "00000000-0000-0000-0000-000000000002", "auswahl": "LOESCHEN" },
       { "buchung": "00000000-0000-0000-0000-000000000009", "auswahl": "LOESCHEN" }
     ]
@@ -48,7 +49,7 @@
     "kontostandDanach": "908.50",
     "stand": "2026-12-31",
     "kontostandLautAuszug": "958.00",
-    "abweichungVomAuszug": { "betrag": "-49.50", "weitereVonHand": 0 },
+    "abweichungVomAuszug": { "betrag": "-49.50", "weitereVonHand": 1 },
     "kontostandBleibt": false,
     "dateienGelesen": 1,
     "dateienGesamt": 1,
@@ -81,7 +82,6 @@
     ],
     "nichtGefunden": [
       { "buchung": "00000000-0000-0000-0000-000000000003", "datum": "2026-12-01", "betrag": "-7.50", "name": "Kaffee", "verwendungszweck": null, "auswahl": "BEHALTEN" },
-      { "buchung": "00000000-0000-0000-0000-000000000001", "datum": "2026-12-05", "betrag": "-42.00", "name": "Konzertkarten", "verwendungszweck": null, "auswahl": "BEHALTEN" },
       { "buchung": "00000000-0000-0000-0000-000000000002", "datum": "2026-12-08", "betrag": "-15.00", "name": "Kino", "verwendungszweck": "mit Anna", "auswahl": "LOESCHEN" }
     ],
     "ergaenzt": [

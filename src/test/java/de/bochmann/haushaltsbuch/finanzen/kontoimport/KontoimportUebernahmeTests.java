@@ -323,6 +323,47 @@ class KontoimportUebernahmeTests {
 				.andExpect(jsonPath("$.buchungenVonHand").value(0));
 	}
 
+	/**
+	 * #352: „Beide behalten“ bei einer Dublette einer Buchung von Hand hat über sie schon entschieden. Sie steht nicht
+	 * unter „nicht gefunden“, ein gespeichertes „Beim Import löschen“ wirkt nicht, und nach der Übernahme stehen beide
+	 * im Konto; den Unterschied zum Auszug nennt {@code weitereVonHand}.
+	 */
+	@Test
+	void beideBehaltenFragtNichtNochEinmalNachDerBuchungVonHand() throws Exception {
+		String strom = buchungVonHand("85.00", "2026-11-03", "Strom", "Abschlag", "250.00");
+		String datei = hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		String dubletten = mockMvc.perform(get("/api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten",
+						importId, datei).with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+		assertThat(JsonPath.<String>read(dubletten, "$.dubletten[0].gegenstueck.buchungId")).isEqualTo(strom);
+		int position = JsonPath.read(dubletten, "$.dubletten[0].position");
+		String entscheidungen = """
+				"dateien": [{"dateiId": "%s", "auswahl": "ZUSAMMENFUEHREN",
+				             "einzeln": [{"position": %d, "auswahl": "BEIDE_BEHALTEN"}]}],
+				"nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"}]""".formatted(datei, position, strom);
+		mockMvc.perform(put("/api/finanzen/importe/{id}/entscheidungen", importId).with(csrf())
+						.with(haushalt.anmeldung())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{" + entscheidungen + "}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.nichtGefunden").isEmpty())
+				.andExpect(jsonPath("$.abweichungVomAuszug.betrag").value("-85.00"))
+				.andExpect(jsonPath("$.abweichungVomAuszug.weitereVonHand").value(1));
+		String vorschau = vorschau();
+
+		uebernehmen(haushalt, buchungsstand(), ", " + entscheidungen)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.buchungen").value(8));
+
+		assertThat(jdbc.sql("SELECT herkunft FROM buchung WHERE id = ?").param(UUID.fromString(strom))
+				.query(String.class).single()).isEqualTo("VON_HAND");
+		assertThat(anzahl("buchung")).isEqualTo(9);
+		kontoAbrufen()
+				.andExpect(jsonPath("$.kontostand.wert").value((String) JsonPath.read(vorschau, "$.kontostandDanach")));
+	}
+
 	/** KS-3: Eine offene Kontostand-Frage ist ein Feldfehler, kein halber Import. */
 	@Test
 	void offeneKontostandFrageIstFeldfehler() throws Exception {
