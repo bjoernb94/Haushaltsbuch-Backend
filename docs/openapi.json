@@ -8089,6 +8089,9 @@
       "AusgelassenesKontoAntwort" : {
         "type" : "object",
         "properties" : {
+          "grund" : {
+            "$ref" : "#/components/schemas/Auslassungsgrund"
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -8097,7 +8100,11 @@
             "type" : "string"
           }
         },
-        "required" : [ "id", "name" ]
+        "required" : [ "grund", "id", "name" ]
+      },
+      "Auslassungsgrund" : {
+        "type" : "string",
+        "enum" : [ "FESTGELD", "OHNE_KONTOAUSZUG", "ALTER_AUSZUG", "MONAT_NICHT_ABGEDECKT" ]
       },
       "BankAntwort" : {
         "type" : "object",

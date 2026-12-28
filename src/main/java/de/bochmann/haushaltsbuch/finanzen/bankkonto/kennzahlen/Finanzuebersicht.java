@@ -40,8 +40,8 @@ import java.util.stream.Collectors;
  * @param erspartes Summe von Tagesgeld, Festgeld und Sparkonten; wie {@code girokonten}
  * @param veraenderung in {@code veraenderungMonat}; {@code null} ohne einen solchen Monat
  * @param veraenderungMonat der Monat der Veränderung; {@code null} ohne
- * @param ausgelassene Konten mit Buchungen, die nicht in der Veränderung zählen, in der Reihenfolge der übergebenen;
- *        leer ohne {@code veraenderungMonat}
+ * @param ausgelassene Konten mit Buchungen, die nicht in der Veränderung zählen, mit ihrem Grund, in der Reihenfolge
+ *        der übergebenen; leer ohne {@code veraenderungMonat}
  * @param aeltesterStand das Konto mit dem ältesten Stand, wenn die Konten mit Buchungen und Auszug verschiedene Stände
  *        haben; sonst {@code null}
  * @param kontenOhneBuchungen ob ein Konto keine Buchungen hat und deshalb nicht mitzählt
@@ -56,7 +56,7 @@ public record Finanzuebersicht<T>(
 		@Nullable Betrag erspartes,
 		@Nullable Betrag veraenderung,
 		@Nullable YearMonth veraenderungMonat,
-		List<T> ausgelassene,
+		List<Ausgelassen<T>> ausgelassene,
 		@Nullable AeltesterStand<T> aeltesterStand,
 		boolean kontenOhneBuchungen,
 		boolean umgerechnet,
@@ -98,6 +98,10 @@ public record Finanzuebersicht<T>(
 			return auswertung.werte().stand();
 		}
 
+	}
+
+	/** Ein Konto, das nicht in der Veränderung zählt, und warum. */
+	public record Ausgelassen<T>(T konto, Auslassungsgrund grund) {
 	}
 
 	/** Das Konto mit dem ältesten Stand und dieser Tag. */
@@ -162,7 +166,7 @@ public record Finanzuebersicht<T>(
 		return umrechnung.<Eintrag<?>>summe(konten, Eintrag::waehrung, Eintrag::kontostand);
 	}
 
-	private record Veraenderung<T>(YearMonth monat, Betrag betrag, List<T> ausgelassene) {
+	private record Veraenderung<T>(YearMonth monat, Betrag betrag, List<Ausgelassen<T>> ausgelassene) {
 	}
 
 	private static <T> @Nullable Veraenderung<T> veraenderung(List<Eintrag<T>> mitBuchungen, Umrechnung umrechnung) {
@@ -198,13 +202,30 @@ public record Finanzuebersicht<T>(
 				summe = summe.add(umrechnung.fuerSumme(konto.waehrung(),
 						monateJeKonto.get(konto).get(monat).veraenderung()).orElse(Geld.NULL));
 			}
-			List<T> ausgelassene = mitBuchungen.stream()
+			List<Ausgelassen<T>> ausgelassene = mitBuchungen.stream()
 					.filter(konto -> !einbezogen.contains(konto))
-					.map(Eintrag::konto)
+					.map(konto -> new Ausgelassen<>(konto.konto(), grund(konto)))
 					.toList();
 			return new Veraenderung<>(monat, new Betrag(summe, umrechnung.ziel()).gerundet(), ausgelassene);
 		}
 		return null;
+	}
+
+	/**
+	 * Warum ein Konto nicht einbezogen ist: der erste Filter der Kandidaten in {@link #veraenderung}, an dem es
+	 * scheitert; besteht es alle, deckt es den gefundenen Monat nicht ab.
+	 */
+	private static Auslassungsgrund grund(Eintrag<?> konto) {
+		if (konto.kontotyp() == Kontotyp.FESTGELD) {
+			return Auslassungsgrund.FESTGELD;
+		}
+		if (konto.auswertung().werte().abgedeckteZeitraeume().isEmpty()) {
+			return Auslassungsgrund.OHNE_KONTOAUSZUG;
+		}
+		if (konto.tageOhneNeuenAuszug() != null) {
+			return Auslassungsgrund.ALTER_AUSZUG;
+		}
+		return Auslassungsgrund.MONAT_NICHT_ABGEDECKT;
 	}
 
 	/** Ob der erste Monat, den das Konto ganz abdeckt, erst nach {@code monat} liegt; ohne einen immer. */

@@ -199,6 +199,7 @@ class FinanzuebersichtControllerTests {
 				.andExpect(jsonPath("$.veraenderungMonat").value(VORMONAT.toString()))
 				.andExpect(jsonPath("$.ausgelasseneKonten[*].id", contains(alt)))
 				.andExpect(jsonPath("$.ausgelasseneKonten[0].name").value("Altes Girokonto"))
+				.andExpect(jsonPath("$.ausgelasseneKonten[0].grund").value("ALTER_AUSZUG"))
 				.andExpect(jsonPath("$.aeltesterStand.id").value(alt))
 				.andExpect(jsonPath("$.aeltesterStand.name").value("Altes Girokonto"))
 				.andExpect(jsonPath("$.aeltesterStand.stand").value(HEUTE.minusDays(100).toString()))
@@ -236,7 +237,7 @@ class FinanzuebersichtControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.letzterAbgedeckterMonat.monat").value(VORMONAT.toString()))
 				.andExpect(jsonPath("$.letzterAbgedeckterMonat.einnahmen").value("2500.00"))
-				.andExpect(jsonPath("$.letzterAbgedeckterMonat.ausgaben").value("-300.50"))
+				.andExpect(jsonPath("$.letzterAbgedeckterMonat.ausgaben").value("300.50"))
 				.andExpect(jsonPath("$.kontostandUmgerechnet").value(nullValue()))
 				.andExpect(jsonPath("$.tageOhneNeuenAuszug").value(nullValue()));
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", dollar).with(haushalt.anmeldung()))
