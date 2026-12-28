@@ -2,6 +2,8 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dublettenauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Treffer;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Vorschau;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.jspecify.annotations.Nullable;
 

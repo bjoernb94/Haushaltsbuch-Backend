@@ -24,8 +24,8 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorscha
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportUebernahmeAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportVorschauAntwort;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontostandfrageAntwort;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.Kontostandfrageart;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.Uebernahmeplan;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Kontostandfrageart;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Uebernahmeplan;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.Kontoauszuege;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Auszugssalden;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;

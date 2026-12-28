@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
@@ -22,10 +22,10 @@ import java.util.Optional;
  * @param von wie gelesen; bei einer CSV der Tag der ersten Buchung (KS-15)
  * @param zeilen die gelesenen Buchungen in der Reihenfolge des Auszugs; ihre Stelle ist die {@code position}
  */
-record Vorschaudatei(String name, @Nullable Dateiformat format, Dateiergebnis ergebnis, @Nullable LocalDate von,
+public record Vorschaudatei(String name, @Nullable Dateiformat format, Dateiergebnis ergebnis, @Nullable LocalDate von,
 		@Nullable LocalDate bis, @Nullable BigDecimal anfangssaldo, @Nullable BigDecimal endsaldo, List<Zeile> zeilen) {
 
-	Vorschaudatei {
+	public Vorschaudatei {
 		Objects.requireNonNull(name, "name");
 		Objects.requireNonNull(ergebnis, "ergebnis");
 		zeilen = List.copyOf(zeilen);
@@ -45,14 +45,14 @@ record Vorschaudatei(String name, @Nullable Dateiformat format, Dateiergebnis er
 
 	}
 
-	static Vorschaudatei gelesen(String name, @Nullable Dateiformat format, GelesenerAuszug auszug) {
+	public static Vorschaudatei gelesen(String name, @Nullable Dateiformat format, GelesenerAuszug auszug) {
 		return new Vorschaudatei(name, format, Dateiergebnis.GELESEN, auszug.von(), auszug.bis(),
 				auszug.anfangssaldo(), auszug.endsaldo(), auszug.zeilen().stream()
 				.map(zeile -> new Zeile(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck()))
 				.toList());
 	}
 
-	static Vorschaudatei ausgelassen(String name, @Nullable Dateiformat format, Dateiergebnis ergebnis) {
+	public static Vorschaudatei ausgelassen(String name, @Nullable Dateiformat format, Dateiergebnis ergebnis) {
 		return new Vorschaudatei(name, format, ergebnis, null, null, null, null, List.of());
 	}
 

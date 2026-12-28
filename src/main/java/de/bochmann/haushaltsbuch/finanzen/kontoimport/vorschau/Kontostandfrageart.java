@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
+package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 /** Welche Frage nach dem Kontostand die Vorschau stellt; Bedeutung: {@code docs/api/finanzen.md}, „Import-Vorschau“. */
 public enum Kontostandfrageart {
