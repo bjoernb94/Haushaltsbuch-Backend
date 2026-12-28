@@ -2,7 +2,7 @@
   "beschreibung": "Beispiel der Spec, Dezember importiert: Kontostand 1.528,62 am 18.12., Buchungen +528,62, Anfangsbestand 1.000,00 am 30.11.",
   "bekannterKontostand": { "datum": "2026-12-18", "betrag": "1528.62" },
   "auszuege": [
-    { "datei": null, "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": false }
+    { "datei": null, "von": "2026-12-01", "bis": "2026-12-18", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false }
   ],
   "buchungen": [
     { "datum": "2026-12-01", "betrag": "2500.00", "herkunft": "IMPORT" },

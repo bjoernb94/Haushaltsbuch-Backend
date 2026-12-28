@@ -3,7 +3,7 @@
   "konto": {
     "bekannterKontostand": null,
     "auszuege": [
-      { "datei": "Umsatzanzeige_alt.csv", "von": "2026-11-01", "bis": "2026-11-30", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false, "csv": true }
+      { "datei": "Umsatzanzeige_alt.csv", "von": "2026-11-01", "bis": "2026-11-30", "anfangssaldo": null, "endsaldo": null, "endsaldoEingegeben": false }
     ],
     "buchungen": [
       { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-11-30", "betrag": "-10.00", "herkunft": "IMPORT", "name": null, "nameLautBank": "Bäckerei", "verwendungszweck": "Kartenzahlung" }

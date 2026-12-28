@@ -8104,7 +8104,7 @@
       },
       "Auslassungsgrund" : {
         "type" : "string",
-        "enum" : [ "FESTGELD", "OHNE_KONTOAUSZUG", "ALTER_AUSZUG", "MONAT_NICHT_ABGEDECKT" ]
+        "enum" : [ "FESTGELD", "ALTER_AUSZUG" ]
       },
       "BankAntwort" : {
         "type" : "object",
@@ -8449,6 +8449,13 @@
               "type" : "null"
             } ]
           },
+          "aktuellerMonat" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/MonatsbilanzAntwort"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "anzahlBuchungen" : {
             "type" : "integer",
             "format" : "int64"
@@ -8519,13 +8526,6 @@
           "kontotyp" : {
             "$ref" : "#/components/schemas/Kontotyp"
           },
-          "letzterAbgedeckterMonat" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/MonatsbilanzAntwort"
-            }, {
-              "type" : "null"
-            } ]
-          },
           "name" : {
             "type" : "string"
           },
@@ -8562,7 +8562,7 @@
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           }
         },
-        "required" : [ "abgedeckteZeitraeume", "abweichungVomAuszug", "anzahlBuchungen", "bank", "bearbeitbar", "buchungenVonHand", "buchungsstand", "eingegebenerKontostand", "ersterBuchungstag", "iban", "ibanAenderbar", "id", "inhaberId", "inhaberVorname", "kontostand", "kontostandLautAuszug", "kontostandUmgerechnet", "kontotyp", "letzterAbgedeckterMonat", "name", "offenerImport", "sichtbarFuerHaushalt", "stand", "tageOhneNeuenAuszug", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
+        "required" : [ "abgedeckteZeitraeume", "abweichungVomAuszug", "aktuellerMonat", "anzahlBuchungen", "bank", "bearbeitbar", "buchungenVonHand", "buchungsstand", "eingegebenerKontostand", "ersterBuchungstag", "iban", "ibanAenderbar", "id", "inhaberId", "inhaberVorname", "kontostand", "kontostandLautAuszug", "kontostandUmgerechnet", "kontotyp", "name", "offenerImport", "sichtbarFuerHaushalt", "stand", "tageOhneNeuenAuszug", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
       },
       "BerechneteBuchungAntwort" : {
         "type" : "object",

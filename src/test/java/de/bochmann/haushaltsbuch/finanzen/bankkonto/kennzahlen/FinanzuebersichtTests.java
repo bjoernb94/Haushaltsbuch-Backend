@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -35,41 +34,38 @@ class FinanzuebersichtTests {
 		return new Umrechnung(Waehrung.EUR, KURSE);
 	}
 
+	/** Der laufende Monat der Tests. */
+	private static final YearMonth MONAT = YearMonth.parse("2026-12");
+
 	/** Ein Konto für die Tests, aufgebaut mit {@link #mit}. */
 	private record Konto(String name, Kontotyp kontotyp, Waehrung waehrung, @Nullable BigDecimal kontostand,
-			@Nullable LocalDate stand, @Nullable Integer tageOhneNeuenAuszug, List<Monatsbilanz> monate) {
+			@Nullable LocalDate stand, @Nullable Integer tageOhneNeuenAuszug, BigDecimal imMonat) {
 
 		Konto mitStand(String stand) {
-			return new Konto(name, kontotyp, waehrung, kontostand, LocalDate.parse(stand), tageOhneNeuenAuszug, monate);
+			return new Konto(name, kontotyp, waehrung, kontostand, LocalDate.parse(stand), tageOhneNeuenAuszug,
+					imMonat);
 		}
 
 		Konto inWaehrung(Waehrung andere) {
-			return new Konto(name, kontotyp, andere, kontostand, stand, tageOhneNeuenAuszug, monate);
+			return new Konto(name, kontotyp, andere, kontostand, stand, tageOhneNeuenAuszug, imMonat);
 		}
 
 		Konto alt(int tage) {
-			return new Konto(name, kontotyp, waehrung, kontostand, stand, tage, monate);
+			return new Konto(name, kontotyp, waehrung, kontostand, stand, tage, imMonat);
 		}
 
-		/** Je Monat die Veränderung, positiv als Einnahme, sonst als Ausgabe; die Auszüge reichen vom ersten bis zum letzten Monat. */
-		Konto abgedeckt(String... monateUndBetraege) {
-			List<Monatsbilanz> liste = new ArrayList<>();
-			for (int i = 0; i < monateUndBetraege.length; i += 2) {
-				BigDecimal betrag = new BigDecimal(monateUndBetraege[i + 1]);
-				liste.add(new Monatsbilanz(YearMonth.parse(monateUndBetraege[i]),
-						betrag.signum() > 0 ? betrag : BigDecimal.ZERO, betrag.signum() > 0 ? BigDecimal.ZERO : betrag.negate()));
-			}
-			LocalDate letzterTag = liste.isEmpty() ? stand : liste.getLast().monat().atEndOfMonth();
-			return new Konto(name, kontotyp, waehrung, kontostand, stand == null ? letzterTag : stand,
-					tageOhneNeuenAuszug, liste);
+		/** Die Veränderung im laufenden Monat, positiv als Einnahme, sonst als Ausgabe. */
+		Konto imMonat(String betrag) {
+			return new Konto(name, kontotyp, waehrung, kontostand, stand, tageOhneNeuenAuszug, new BigDecimal(betrag));
 		}
 
 		Finanzuebersicht.Eintrag<String> eintrag(Umrechnung umrechnung) {
-			List<Auszugszeitraum> zeitraeume = stand == null ? List.of()
-					: List.of(new Auszugszeitraum(monate.isEmpty() ? stand : monate.getFirst().monat().atDay(1),
-							stand));
+			List<Auszugszeitraum> zeitraeume = stand == null ? List.of() : List.of(new Auszugszeitraum(stand, stand));
 			var werte = new Kontowerte(kontostand, stand, 0, null, null, null, zeitraeume, List.of(), List.of());
-			var auswertung = new Kontoauswertung(werte, kontostand == null ? 0 : 1, null, null, null, monate);
+			Monatsbilanz monat = kontostand == null ? null : new Monatsbilanz(MONAT,
+					imMonat.signum() > 0 ? imMonat : BigDecimal.ZERO,
+					imMonat.signum() > 0 ? BigDecimal.ZERO : imMonat.negate());
+			var auswertung = new Kontoauswertung(werte, kontostand == null ? 0 : 1, null, null, null, monat);
 			return Finanzuebersicht.Eintrag.aus(name, name, kontotyp, waehrung, auswertung, tageOhneNeuenAuszug,
 					umrechnung);
 		}
@@ -78,7 +74,7 @@ class FinanzuebersichtTests {
 
 	private static Konto mit(String name, Kontotyp kontotyp, @Nullable String kontostand) {
 		return new Konto(name, kontotyp, Waehrung.EUR, kontostand == null ? null : new BigDecimal(kontostand), null,
-				null, List.of());
+				null, BigDecimal.ZERO);
 	}
 
 	private static Finanzuebersicht<String> uebersicht(Konto... konten) {
@@ -195,75 +191,57 @@ class FinanzuebersichtTests {
 	@Nested
 	class Veraenderung {
 
+		/** Im laufenden Monat, wie auf der Seite jedes Kontos. */
 		@Test
-		void letzterMonatAllerKonten() {
-			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").abgedeckt("2026-10", "100", "2026-11", "-30");
-			var tagesgeld = mit("Rücklagen", Kontotyp.TAGESGELD, "1.00").abgedeckt("2026-10", "5", "2026-11", "50");
+		void laufenderMonatAllerKonten() {
+			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").imMonat("-30");
+			var tagesgeld = mit("Rücklagen", Kontotyp.TAGESGELD, "1.00").imMonat("50");
 
 			var uebersicht = uebersicht(giro, tagesgeld);
 
-			assertThat(uebersicht.veraenderungMonat()).isEqualTo(YearMonth.parse("2026-11"));
+			assertThat(uebersicht.veraenderungMonat()).isEqualTo(MONAT);
 			assertThat(uebersicht.veraenderung()).isEqualTo(eur("20.00"));
 			assertThat(uebersicht.ausgelassene()).isEmpty();
 		}
 
 		/**
-		 * Ausgelassen, je mit Grund: Festgeld, Konten mit Hinweis auf einen alten Auszug, Konten ohne Auszug und solche,
-		 * deren Auszüge den Monat nicht ganz abdecken (erst später oder noch keinen ganzen Monat); Konten ohne Buchungen
-		 * zählen ohnehin nicht.
+		 * Ausgelassen, je mit Grund: Festgeld und Konten mit Hinweis auf einen alten Auszug. Konten nur mit Buchungen von
+		 * Hand zählen mit, Konten ohne Buchungen ohnehin nicht.
 		 */
 		@Test
 		void ausgelasseneKonten() {
-			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").abgedeckt("2026-10", "100", "2026-11", "-30");
-			var festgeld = mit("Anlage", Kontotyp.FESTGELD, "1.00").abgedeckt("2026-11", "7");
-			var alt = mit("Notgroschen", Kontotyp.TAGESGELD, "1.00").abgedeckt("2026-08", "3").alt(104);
-			var vonHand = mit("Bargeld", Kontotyp.GIROKONTO, "1.00");
-			var spaeter = mit("Neues Konto", Kontotyp.GIROKONTO, "1.00").abgedeckt("2026-12", "9");
-			var ohneMonat = mit("Erste CSV", Kontotyp.GIROKONTO, "1.00").mitStand("2026-12-20");
+			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").imMonat("-30");
+			var festgeld = mit("Anlage", Kontotyp.FESTGELD, "1.00").imMonat("7");
+			var alt = mit("Notgroschen", Kontotyp.TAGESGELD, "1.00").imMonat("3").alt(104);
+			var vonHand = mit("Bargeld", Kontotyp.GIROKONTO, "1.00").imMonat("12");
 			var leer = mit("Leer", Kontotyp.GIROKONTO, null);
 
-			var uebersicht = uebersicht(giro, festgeld, alt, vonHand, spaeter, ohneMonat, leer);
+			var uebersicht = uebersicht(giro, festgeld, alt, vonHand, leer);
 
-			assertThat(uebersicht.veraenderungMonat()).isEqualTo(YearMonth.parse("2026-11"));
-			assertThat(uebersicht.veraenderung()).isEqualTo(eur("-30.00"));
+			assertThat(uebersicht.veraenderungMonat()).isEqualTo(MONAT);
+			assertThat(uebersicht.veraenderung()).isEqualTo(eur("-18.00"));
 			assertThat(uebersicht.ausgelassene()).containsExactly(
 					new Finanzuebersicht.Ausgelassen<>("Anlage", Auslassungsgrund.FESTGELD),
-					new Finanzuebersicht.Ausgelassen<>("Notgroschen", Auslassungsgrund.ALTER_AUSZUG),
-					new Finanzuebersicht.Ausgelassen<>("Bargeld", Auslassungsgrund.OHNE_KONTOAUSZUG),
-					new Finanzuebersicht.Ausgelassen<>("Neues Konto", Auslassungsgrund.MONAT_NICHT_ABGEDECKT),
-					new Finanzuebersicht.Ausgelassen<>("Erste CSV", Auslassungsgrund.MONAT_NICHT_ABGEDECKT));
+					new Finanzuebersicht.Ausgelassen<>("Notgroschen", Auslassungsgrund.ALTER_AUSZUG));
 		}
 
-		/** Fehlt einem Konto ein Monat, gilt der letzte, den alle haben. */
+		/** Zählt kein Konto, fehlt der Betrag; Monat und Gründe bleiben für den Info-Text. */
 		@Test
-		void lueckeFuehrtZuFruehseremMonat() {
-			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").abgedeckt("2026-09", "10", "2026-10", "20");
-			var tagesgeld = mit("Rücklagen", Kontotyp.TAGESGELD, "1.00").abgedeckt("2026-09", "1", "2026-11", "2");
-
-			var uebersicht = uebersicht(giro, tagesgeld);
-
-			assertThat(uebersicht.veraenderungMonat()).isEqualTo(YearMonth.parse("2026-09"));
-			assertThat(uebersicht.veraenderung()).isEqualTo(eur("11.00"));
-		}
-
-		@Test
-		void ohneAbgedecktenMonat() {
-			var uebersicht = uebersicht(mit("Bargeld", Kontotyp.GIROKONTO, "1.00"),
-					mit("Anlage", Kontotyp.FESTGELD, "1.00").abgedeckt("2026-11", "7"));
+		void keinKontoZaehlt() {
+			var uebersicht = uebersicht(mit("Anlage", Kontotyp.FESTGELD, "1.00").imMonat("7"));
 
 			assertThat(uebersicht.veraenderung()).isNull();
-			assertThat(uebersicht.veraenderungMonat()).isNull();
-			assertThat(uebersicht.ausgelassene()).isEmpty();
+			assertThat(uebersicht.veraenderungMonat()).isEqualTo(MONAT);
+			assertThat(uebersicht.ausgelassene())
+					.containsExactly(new Finanzuebersicht.Ausgelassen<>("Anlage", Auslassungsgrund.FESTGELD));
 		}
 
 		/** Auch die Veränderung mit dem heutigen Kurs; ohne Kurs fehlt das Konto. */
 		@Test
 		void fremdwaehrungUndOhneKurs() {
-			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").abgedeckt("2026-11", "100");
-			var dollar = mit("Dollar", Kontotyp.GIROKONTO, "1.00").inWaehrung(Waehrung.USD)
-					.abgedeckt("2026-11", "-10.01");
-			var franken = mit("Franken", Kontotyp.GIROKONTO, "-1.00").inWaehrung(Waehrung.CHF)
-					.abgedeckt("2026-11", "40");
+			var giro = mit("Haushaltskonto", Kontotyp.GIROKONTO, "1.00").imMonat("100");
+			var dollar = mit("Dollar", Kontotyp.GIROKONTO, "1.00").inWaehrung(Waehrung.USD).imMonat("-10.01");
+			var franken = mit("Franken", Kontotyp.GIROKONTO, "-1.00").inWaehrung(Waehrung.CHF).imMonat("40");
 
 			var uebersicht = uebersicht(giro, dollar, franken);
 

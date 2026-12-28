@@ -8,8 +8,6 @@ package de.bochmann.haushaltsbuch.finanzen.bankkonto.kennzahlen;
 public enum Auslassungsgrund {
 
 	FESTGELD,
-	OHNE_KONTOAUSZUG,
-	ALTER_AUSZUG,
-	MONAT_NICHT_ABGEDECKT
+	ALTER_AUSZUG
 
 }

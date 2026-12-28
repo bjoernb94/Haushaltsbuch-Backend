@@ -2,7 +2,7 @@
   "beschreibung": "Der Endsaldo einer Datei passt nicht zu ihren Buchungen (KS-16): Ausgleich −12,50 am letzten Tag der Datei",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": "Kontoauszug_2024-08.pdf", "von": "2024-08-01", "bis": "2024-08-31", "anfangssaldo": "1000.00", "endsaldo": "987.50", "endsaldoEingegeben": false, "csv": false }
+    { "datei": "Kontoauszug_2024-08.pdf", "von": "2024-08-01", "bis": "2024-08-31", "anfangssaldo": "1000.00", "endsaldo": "987.50", "endsaldoEingegeben": false }
   ],
   "buchungen": [
     { "datum": "2024-08-05", "betrag": "100.00", "herkunft": "IMPORT" },
