@@ -34,6 +34,7 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 | `POST /api/finanzen/bankkonten`   | `FINANZUEBERSICHT` | Bankkonto anlegen, siehe [Finanzen](api/finanzen.md#bankkonto-anlegen) |
 | `GET /api/finanzen/bankkonten`    | `FINANZUEBERSICHT` | Bankkonten nach Bank, siehe [Finanzen](api/finanzen.md#bankkonten-auflisten) |
 | `GET /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto abrufen, siehe [Finanzen](api/finanzen.md#bankkonto-abrufen) |
+| `GET /api/finanzen/uebersicht`    | `FINANZUEBERSICHT` | Kennzahlen für Finanzübersicht und Startseite, siehe [Finanzen](api/finanzen.md#kennzahlen) |
 | `PUT /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto ändern, siehe [Finanzen](api/finanzen.md#bankkonto-ändern) |
 | `DELETE /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto löschen, siehe [Finanzen](api/finanzen.md#bankkonto-löschen) |
 | `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchungen nach Monaten, mit Suche, siehe [Finanzen](api/finanzen.md#buchungen-auflisten) |

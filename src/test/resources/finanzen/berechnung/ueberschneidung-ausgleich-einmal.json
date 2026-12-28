@@ -2,8 +2,8 @@
   "beschreibung": "Zwei gleiche Auszüge überschneiden sich ganz, eine Buchung steht doppelt im Konto (Beide behalten): Ein Ausgleich am Ende des ersten hält den Kontostand richtig. Rückwärts gerechnet zählt er mit, der zweite Auszug ergibt keinen weiteren",
   "bekannterKontostand": null,
   "auszuege": [
-    { "datei": "Umsatzanzeige.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false },
-    { "datei": "Umsatzanzeige_Kopie.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false }
+    { "datei": "Umsatzanzeige.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false, "csv": true },
+    { "datei": "Umsatzanzeige_Kopie.csv", "von": "2026-11-05", "bis": "2026-11-28", "anfangssaldo": "2000.00", "endsaldo": "1850.00", "endsaldoEingegeben": false, "csv": true }
   ],
   "buchungen": [
     { "datum": "2026-11-05", "betrag": "-50.00", "herkunft": "IMPORT" },

@@ -75,7 +75,7 @@ Komponente gemeint, die Kennzahlen heißen „Übersicht der Verträge“. Codes
 
 ## Finanzen
 
-Im Code gibt es bisher Bankkonten und Banken (#318), Buchungen und den bekannten Kontostand (#320), die Liste der Buchungen (#321). Die übrigen Namen
+Im Code gibt es bisher Bankkonten und Banken (#318), Buchungen und den bekannten Kontostand (#320), die Liste der Buchungen (#321), die Kennzahlen (#327). Die übrigen Namen
 sind festgelegt und können sich bei der Umsetzung noch ändern; Routen der SPA sind geplant. Bargeld und Kreditkarten gehören nicht zum Bankkonto und bekommen später einen
 eigenen Begriff.
 
@@ -107,6 +107,10 @@ eigenen Begriff.
 | Kennzeichen | Label einer Buchung in der Liste: von Hand erfasst, noch nicht im Auszug oder automatisch berechnet | `Buchungskennzeichen` | `kennzeichen` (`VON_HAND_ERFASST`, `NOCH_NICHT_IM_AUSZUG`, `AUTOMATISCH_BERECHNET`) | – (berechnet) | „von Hand erfasst“, „noch nicht im Auszug“, „automatisch berechnet“ |
 | Berechnungsgrund | Woraus ein Anfangsbestand oder Ausgleich berechnet ist, für den Info-Knopf ([Berechnete Buchungen](api/finanzen.md#berechnete-buchungen)) | `Berechnungsgrund`, `BerechneteBuchungAntwort` | `berechnung.grund` | – (berechnet) | Info-Knopf am Label „automatisch berechnet“ |
 | Stand | Tag, bis zu dem der letzte Kontoauszug eines Bankkontos reicht; nicht der Tag des Imports | `Kontowerte.stand` (`LocalDate`) | `stand` | – (berechnet) | „Stand: …“ |
+| Hinweis auf alten Auszug | Seit dem Stand sind mehr Tage vergangen, als der Kontotyp erlaubt: 35 beim Girokonto, 100 bei Tagesgeld und Sparkonto, beim Festgeld nie | `Kontotyp.tageOhneNeuenAuszug` | `tageOhneNeuenAuszug` | – (berechnet) | „Seit 104 Tagen kein neuer Auszug“ |
+| abgedeckter Monat | Monat, den die Kontoauszüge eines Kontos ganz abdecken; bei CSV mit Daten im Monat davor und danach ([Abgedeckter Monat](api/finanzen.md#abgedeckter-monat)) | `finanzen.berechnung.Monatsabdeckung`, mit Einnahmen und Ausgaben `Monatsbilanz` | am Konto `letzterAbgedeckterMonat` (`einnahmen`, `ausgaben`) | – (berechnet) | „Einnahmen 11/2026“, „Ausgaben 11/2026“ |
+| Kennzahlen der Finanzübersicht | Summen über alle sichtbaren Bankkonten in der Haushaltswährung: Gesamtsaldo, Girokonten, Erspartes (Tagesgeld, Festgeld, Sparkonten) und Veränderung im Monat ([Kennzahlen](api/finanzen.md#kennzahlen)) | `finanzen.bankkonto.kennzahlen.Finanzuebersicht`, umgerechnet mit `Umrechnung`, `FinanzuebersichtAntwort` | `GET /api/finanzen/uebersicht` (`gesamtsaldo`, `girokonten`, `erspartes`, `veraenderung`) | – (berechnet) | Kopf der Finanzübersicht, „Gesamtsaldo“, „Girokonten“, „Erspartes“, „Veränderung 11/2026“; Kachel auf der Startseite |
+| Zwischensumme | Summe der Kontostände einer Bank in der Haushaltswährung, ab zwei Konten mit Buchungen | `Finanzuebersicht.zwischensumme` | `zwischensumme` in `GET /api/finanzen/bankkonten` | – (berechnet) | Betrag im Kopf der Bank |
 | Kontoauszug | Eine gelesene Datei (PDF, CSV oder XML) eines Bankkontos mit Zeitraum und Salden; nach der Übernahme nur noch der Zeitraum, die Salden stehen am Konto | `finanzen.kontoimport.auszug.Kontoauszug`, gelesen `GelesenerAuszug`, übernommen `finanzen.saldo.UebernommenerAuszug` | am Konto `abgedeckteZeitraeume` | `kontoauszug` | „Kontoauszüge importieren“ |
 | Zuordnung zum Auszug | In welchen Kontoauszügen eine Buchung aus dem Import steht, auch mehreren | `Buchung.kontoauszuege` | – | `buchung_kontoauszug` | – |
 | Übernahme | Speichert, was die Vorschau eines Imports zeigt: Buchungen, Salden, Zuordnungen; danach ist der Import `UEBERNOMMEN` | `KontoimportService.uebernehmen`, `finanzen.kontoimport.ansicht.Uebernahmeplan`, `finanzen.buchung.Buchungsuebernahme`, `Kontosalden.auszuegeUebernehmen` | `/api/finanzen/importe/{id}/uebernahme`, `KontoimportUebernahme`, `KontoimportUebernahmeAntwort` | – | „1.210 Buchungen importieren“ |

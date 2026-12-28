@@ -7,6 +7,8 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Monatsabdeckung;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Monatsbilanz;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Salden;
 import org.jspecify.annotations.Nullable;
@@ -59,8 +61,12 @@ public class Buchungsauswertung implements Buchungsabfrage {
 			KontostandAm lautAuszug = lautAuszug(zeilenDesKontos, werte);
 			AbweichungVomAuszug abweichung = lautAuszug == null ? null
 					: Kontoberechnung.abweichungVomAuszug(kontobuchungen(zeilenDesKontos), lautAuszug.datum());
+			List<Kontobuchung> kontobuchungen = kontobuchungen(zeilenDesKontos);
+			List<Monatsbilanz> monate = Monatsabdeckung.abgedeckteMonate(saldenDesKontos.auszuege(), werte).stream()
+					.map(monat -> Monatsabdeckung.bilanz(kontobuchungen, monat))
+					.toList();
 			auswertungen.put(id, new Kontoauswertung(werte, zeilenDesKontos.size(),
-					saldenDesKontos.eingegebenerKontostand(), lautAuszug, abweichung));
+					saldenDesKontos.eingegebenerKontostand(), lautAuszug, abweichung, monate));
 		}
 		return auswertungen;
 	}

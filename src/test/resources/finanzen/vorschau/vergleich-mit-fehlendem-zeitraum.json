@@ -3,7 +3,7 @@
   "konto": {
     "bekannterKontostand": null,
     "auszuege": [
-      { "datei": "Umsatzanzeige_09.csv", "von": "2026-09-03", "bis": "2026-09-28", "anfangssaldo": null, "endsaldo": "1200.00", "endsaldoEingegeben": true }
+      { "datei": "Umsatzanzeige_09.csv", "von": "2026-09-03", "bis": "2026-09-28", "anfangssaldo": null, "endsaldo": "1200.00", "endsaldoEingegeben": true, "csv": true }
     ],
     "buchungen": [
       { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-09-03", "betrag": "200.00", "herkunft": "IMPORT", "name": null, "nameLautBank": "Bank 1", "verwendungszweck": null },

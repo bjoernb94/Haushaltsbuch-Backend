@@ -39,8 +39,10 @@ public record BankkontoDetailsAntwort(
 		boolean sichtbarFuerHaushalt,
 		boolean bearbeitbar,
 		@Nullable Betrag kontostand,
+		@Nullable Betrag kontostandUmgerechnet,
 		@Nullable LocalDate stand,
 		int buchungenVonHand,
+		@Nullable Integer tageOhneNeuenAuszug,
 		@Nullable OffenerImportAntwort offenerImport,
 		boolean waehrungAenderbar,
 		boolean ibanAenderbar,
@@ -50,12 +52,15 @@ public record BankkontoDetailsAntwort(
 		List<AbgedeckterZeitraumAntwort> abgedeckteZeitraeume,
 		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand,
 		@Nullable KontostandLautAuszugAntwort kontostandLautAuszug,
-		@Nullable KontoAbweichungVomAuszugAntwort abweichungVomAuszug) {
+		@Nullable KontoAbweichungVomAuszugAntwort abweichungVomAuszug,
+		@Nullable MonatsbilanzAntwort letzterAbgedeckterMonat) {
 
-	/** @param vornamen wie bei {@link BankkontoAntwort#aus} */
-	public static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importe,
-			Kontoinhalt inhalt, UUID nutzerId, Map<UUID, String> vornamen) {
-		var konto = BankkontoAntwort.aus(bankkonto, auswertung, importe, nutzerId, vornamen);
+	/** Die übrigen Parameter wie bei {@link BankkontoAntwort#aus}. */
+	static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importe,
+			Kontoinhalt inhalt, UUID nutzerId, Map<UUID, String> vornamen, @Nullable Betrag kontostandUmgerechnet,
+			@Nullable Integer tageOhneNeuenAuszug) {
+		var konto = BankkontoAntwort.aus(bankkonto, auswertung, importe, nutzerId, vornamen, kontostandUmgerechnet,
+				tageOhneNeuenAuszug);
 		KontostandAm eingegeben = auswertung.eingegebenerKontostand();
 		var eingegebenerKontostand = eingegeben == null ? null : new EingegebenerKontostandAntwort(eingegeben.datum(),
 				Geld.fuerAusgabe(eingegeben.betrag(), bankkonto.getWaehrung().nachkommastellen()));
@@ -68,12 +73,14 @@ public record BankkontoDetailsAntwort(
 				fuerAusgabe(abweichung.nichtImAuszug(), stellen), fuerAusgabe(abweichung.vonHandNachStand(), stellen));
 		return new BankkontoDetailsAntwort(konto.id(), konto.version(), konto.bank(), konto.name(), konto.kontotyp(),
 				konto.waehrung(), konto.iban(), konto.zinssatz(), konto.inhaberId(), konto.inhaberVorname(),
-				konto.sichtbarFuerHaushalt(), konto.bearbeitbar(), konto.kontostand(), konto.stand(),
-				konto.buchungenVonHand(), konto.offenerImport(), inhalt.waehrungAenderbar(), inhalt.ibanAenderbar(),
+				konto.sichtbarFuerHaushalt(), konto.bearbeitbar(), konto.kontostand(), konto.kontostandUmgerechnet(),
+				konto.stand(), konto.buchungenVonHand(), konto.tageOhneNeuenAuszug(), konto.offenerImport(),
+				inhalt.waehrungAenderbar(), inhalt.ibanAenderbar(),
 				inhalt.anzahlBuchungen(),
 				bankkonto.getBuchungsstand(), auswertung.werte().ersterBuchungstag(),
 				auswertung.werte().abgedeckteZeitraeume().stream().map(AbgedeckterZeitraumAntwort::aus).toList(),
-				eingegebenerKontostand, kontostandLautAuszug, abweichungVomAuszug);
+				eingegebenerKontostand, kontostandLautAuszug, abweichungVomAuszug,
+				MonatsbilanzAntwort.aus(auswertung.letzterAbgedeckterMonat(), stellen));
 	}
 
 	private static @Nullable BigDecimal fuerAusgabe(@Nullable BigDecimal betrag, int nachkommastellen) {

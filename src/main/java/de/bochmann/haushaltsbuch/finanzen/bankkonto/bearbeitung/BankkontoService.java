@@ -83,7 +83,7 @@ class BankkontoService {
 		var bankkonto = new Bankkonto(angaben, nutzerId);
 		pruefen(bankkonto, ibanVergeben, List.of());
 		repository.save(bankkonto);
-		return BankkontoAntwort.aus(bankkonto, Kontoauswertung.LEER, Importstand.LEER, nutzerId, Map.of());
+		return BankkontoAntwort.aus(bankkonto, Kontoauswertung.LEER, Importstand.LEER, nutzerId, Map.of(), null, null);
 	}
 
 	/**
@@ -133,7 +133,7 @@ class BankkontoService {
 		}
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		repository.flush();
-		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, importstand, inhalt, nutzerId, Map.of());
+		return ansicht.details(bankkonto, auswertung, importstand, nutzerId, Map.of());
 	}
 
 	/**
