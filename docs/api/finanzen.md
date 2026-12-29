@@ -22,6 +22,7 @@ Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
 | `IMPORT_OHNE_DATEIEN` | 409 | Lesen ohne hochgeladene Datei, siehe [Dateien lesen](#dateien-lesen) |
 | `DATEI_LEER`       | 400    | hochgeladene Datei ohne Inhalt, siehe [Datei hochladen](#datei-hochladen) |
 | `IMPORT_ZU_GROSS`  | 413    | alle Dateien eines Imports zusammen über 100&nbsp;MB, siehe [Datei hochladen](#datei-hochladen) |
+| `DATEIEN_IM_HAUSHALT_ZU_GROSS` | 413 | alle Dateien der offenen Importe des Haushalts zusammen über 500&nbsp;MB, siehe [Datei hochladen](#datei-hochladen) |
 | `VORSCHAU_VERALTET` | 409   | das Konto hat sich seit der Vorschau geändert, siehe [Import übernehmen](#import-übernehmen) |
 | `KEINE_NEUEN_BUCHUNGEN` | 409 | der Import brächte keine neue Buchung, siehe [Import übernehmen](#import-übernehmen) |
 
@@ -704,6 +705,9 @@ ist.
 - **400** `DATEI_LEER`: Datei ohne Inhalt. **400** `ANFRAGE_UNGUELTIG`: Teil `datei` fehlt oder hat keinen Namen.
 - **413** `DATEI_ZU_GROSS`: über 10&nbsp;MB (IM-10).
 - **413** `IMPORT_ZU_GROSS`: alle Dateien des Imports zusammen über 100&nbsp;MB.
+- **413** `DATEIEN_IM_HAUSHALT_ZU_GROSS`: alle Dateien der Importe des Haushalts, die nicht `UEBERNOMMEN` sind,
+  zusammen über 500&nbsp;MB, dieser Import eingeschlossen. Übernommene zählen nicht, ihr Inhalt ist gelöscht. Sind
+  beide Summen zu groß, kommt `IMPORT_ZU_GROSS`.
 - **409** `IMPORT_NICHT_AENDERBAR`: in `LESEN` oder `UEBERNOMMEN`.
 
 ### Datei entfernen
@@ -933,8 +937,9 @@ hinzu oder entfernt eine, sind sie verworfen, die nächste Vorschau beginnt neu.
 | `dateien[].einzeln` | einzelne Dubletten, die abweichen sollen: `position` (Pflicht, ab 0, `NotNull`, `PositiveOrZero`) und `auswahl` (`ZUSAMMENFUEHREN` oder `BEIDE_BEHALTEN`, `NotNull`). Bei „für alle“ schickt die SPA die Datei ohne `einzeln`, sonst bleiben die einzelnen. Eine Stelle ohne Dublette zählt nicht; `null` wie leer, ein Eintrag `null` nicht (`NotNull` an `dateien[i].einzeln[j]`) |
 | `nichtGefunden` | je [nicht gefundener Buchung](#nicht-gefundene-buchungen) `buchungId` und `auswahl` (`BEHALTEN` oder `LOESCHEN`), beide Pflicht (`NotNull`); fehlt eine, gilt `BEHALTEN`. Eine Buchung, die nicht dort steht, zählt nicht; `null` wie leer, ein Eintrag `null` nicht (`NotNull` an `nichtGefunden[i]`) |
 
-Gibt es eine Datei, eine einzelne Dublette oder eine Buchung doppelt, gilt die letzte. **409** `IMPORT_NICHT_AENDERBAR`
-außer in `PRUEFEN`.
+Gespeichert wird nur, was es im Import gibt: Dateien des Imports, Positionen, die der gelesene Auszug der Datei hat,
+und Buchungen von Hand des Kontos. Alles andere fällt ohne Fehler weg. Gibt es eine Datei, eine einzelne Dublette oder
+eine Buchung doppelt, gilt die letzte. **409** `IMPORT_NICHT_AENDERBAR` außer in `PRUEFEN`.
 
 ### Import übernehmen
 

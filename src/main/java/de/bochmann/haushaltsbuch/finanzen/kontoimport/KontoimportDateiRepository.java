@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport;
 
+import de.bochmann.haushaltsbuch.finanzen.bankkonto.inhalt.Importzustand;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -7,7 +8,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Wie {@link KontoimportRepository}: nur über den Import, dessen Zugriff der Aufrufer geprüft hat. */
+/**
+ * Wie {@link KontoimportRepository}: nur über den Import, dessen Zugriff der Aufrufer geprüft hat, oder über den ganzen
+ * Haushalt.
+ */
 public interface KontoimportDateiRepository extends Repository<KontoimportDatei, UUID> {
 
 	KontoimportDatei save(KontoimportDatei datei);
@@ -23,5 +27,14 @@ public interface KontoimportDateiRepository extends Repository<KontoimportDatei,
 
 	@Query("select coalesce(sum(d.groesse), 0) from KontoimportDatei d where d.kontoimportId = :kontoimportId")
 	long sumGroesse(UUID kontoimportId);
+
+	/** Über die offenen Importe des Haushalts; übernommene haben keinen Inhalt mehr. */
+	@Query("select coalesce(sum(d.groesse), 0) from KontoimportDatei d, Kontoimport k"
+			+ " where k.id = d.kontoimportId and k.zustand <> :uebernommen")
+	long sumGroesseOffener(Importzustand uebernommen);
+
+	default long sumGroesseOffener() {
+		return sumGroesseOffener(Importzustand.UEBERNOMMEN);
+	}
 
 }

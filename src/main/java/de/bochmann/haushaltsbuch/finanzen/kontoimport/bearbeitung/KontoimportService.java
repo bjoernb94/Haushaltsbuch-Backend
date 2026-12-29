@@ -3,6 +3,9 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.bearbeitung;
 import de.bochmann.haushaltsbuch.finanzen.bank.Banken;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Bankkonten;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsruecknahme;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsuebernahme;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Importbuchungen;
@@ -85,14 +88,16 @@ class KontoimportService {
 
 	private final Buchungsruecknahme ruecknahme;
 
+	private final Buchungsauswertung buchungsauswertung;
+
 	private final Clock clock;
 
 	private final TransactionTemplate transaktion;
 
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
 			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Kontoauszuege kontoauszuege,
-			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Buchungsruecknahme ruecknahme, Clock clock,
-			PlatformTransactionManager transaktionen) {
+			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Buchungsruecknahme ruecknahme,
+			Buchungsauswertung buchungsauswertung, Clock clock, PlatformTransactionManager transaktionen) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.dateien = dateien;
@@ -102,6 +107,7 @@ class KontoimportService {
 		this.buchungsuebernahme = buchungsuebernahme;
 		this.salden = salden;
 		this.ruecknahme = ruecknahme;
+		this.buchungsauswertung = buchungsauswertung;
 		this.clock = clock;
 		this.transaktion = new TransactionTemplate(transaktionen);
 	}
@@ -129,7 +135,8 @@ class KontoimportService {
 
 	/**
 	 * Fügt eine Datei hinzu; nach dem Lesen oder einem Fehler geht der Import zurück zu {@code HOCHLADEN}
-	 * ({@link Kontoimport#dateienAendern}). Den Inhalt prüft erst der Job.
+	 * ({@link Kontoimport#dateienAendern}). Den Inhalt prüft erst der Job. Die Grenze je Haushalt prüft es unter der
+	 * Sperre dieses Imports; zwei gleichzeitige Uploads in verschiedene Importe können sie um eine Datei überschreiten.
 	 *
 	 * @param name wie vom Browser geschickt, bereinigt mit {@link Dateinamen}
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR}, Fehler aus {@link Dateigrenzen#pruefen} oder
@@ -139,14 +146,14 @@ class KontoimportService {
 	KontoimportDateiAntwort dateiHinzufuegen(UUID id, String name, long groesse, Inhalt inhalt, UUID nutzerId) {
 		Kontoimport kontoimport = gesperrt(id, nutzerId);
 		kontoimport.dateienAendern(clock.instant());
-		Dateigrenzen.pruefen(id, groesse, dateien.sumGroesse(id));
+		Dateigrenzen.pruefen(id, groesse, dateien.sumGroesse(id), dateien.sumGroesseOffener());
 		String bereinigt = Dateinamen.bereinigt(name);
 		if (bereinigt == null) {
 			throw KontoimportException.ohneDateinamen(id);
 		}
 		byte[] bytes = inhalt.lesen();
 		// Die Größe kommt vom Client; maßgeblich ist, was angekommen ist.
-		Dateigrenzen.pruefen(id, bytes.length, dateien.sumGroesse(id));
+		Dateigrenzen.pruefen(id, bytes.length, dateien.sumGroesse(id), dateien.sumGroesseOffener());
 		KontoimportDatei datei = dateien.save(new KontoimportDatei(id, bereinigt, bytes.length, pruefsumme(bytes)));
 		inhalte.save(new Dateiinhalt(datei.getId(), bytes));
 		return KontoimportDateiAntwort.aus(datei);
@@ -196,7 +203,9 @@ class KontoimportService {
 	/**
 	 * Speichert die Eingaben aus der Vorschau und liefert die neu berechnete; am Konto ändert sich nichts. Was eine
 	 * Eingabe bewirkt, entscheidet die Vorschau ({@code ansicht.Vorschauberechnung}). Eingaben zu Dateien, die nicht
-	 * zum Import gehören, zählen nicht; gibt es eine Datei oder Buchung doppelt, gilt die letzte.
+	 * zum Import gehören, zählen nicht, ebenso Positionen, die es im Auszug der Datei nicht gibt, und Buchungen, die
+	 * keine Buchungen von Hand des Kontos sind; gespeichert werden sie nicht. Gibt es eine Datei oder Buchung doppelt,
+	 * gilt die letzte.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
 	 * @throws UngueltigeEingabeException {@code Nachkommastellen} am Betrag, wenn die Währung weniger hat
@@ -319,7 +328,8 @@ class KontoimportService {
 	}
 
 	/**
-	 * Ersetzt die gespeicherten Eingaben der Vorschau; der Aufrufer hat den Import gesperrt und das Konto geprüft.
+	 * Ersetzt die gespeicherten Eingaben der Vorschau; der Aufrufer hat den Import gesperrt und das Konto geprüft. Was
+	 * es im Import nicht gibt, fällt still weg wie bei {@link #entscheiden}, damit niemand die Tabellen füllt.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}
 	 * @throws UngueltigeEingabeException {@code Nachkommastellen} am Betrag, wenn die Währung weniger hat
@@ -335,13 +345,18 @@ class KontoimportService {
 			throw new UngueltigeEingabeException(verstoesse, "Balance for import %s has too many decimals."
 					.formatted(id));
 		}
-		Set<UUID> dateienDesImports = dateien.findByKontoimport(id).stream()
+		List<UUID> dateienDesImports = dateien.findByKontoimport(id).stream()
 				.map(KontoimportDatei::getId)
-				.collect(Collectors.toSet());
+				.toList();
+		Map<UUID, Integer> zeilenJeDatei = new HashMap<>();
+		dateienDesImports.forEach(dateiId -> zeilenJeDatei.put(dateiId, 0));
+		kontoauszuege.zuDateien(dateienDesImports).forEach((dateiId, auszug) -> zeilenJeDatei.put(dateiId,
+				auszug.zeilen().size()));
 		Map<UUID, Dateiauswahl> dateiauswahl = new HashMap<>();
 		List<Einzelauswahl> einzeln = new ArrayList<>();
 		for (KontoimportDateiEntscheidung datei : liste(entscheidungen.dateien())) {
-			if (!dateienDesImports.contains(datei.dateiId())) {
+			Integer zeilen = zeilenJeDatei.get(datei.dateiId());
+			if (zeilen == null) {
 				continue;
 			}
 			einzeln.removeIf(auswahl -> auswahl.dateiId().equals(datei.dateiId()));
@@ -349,12 +364,22 @@ class KontoimportService {
 			if (datei.auswahl() != null) {
 				dateiauswahl.put(datei.dateiId(), datei.auswahl());
 			}
-			liste(datei.einzeln()).forEach(dublette -> einzeln.add(new Einzelauswahl(datei.dateiId(),
-					dublette.position(), dublette.auswahl())));
+			liste(datei.einzeln()).stream()
+					.filter(dublette -> dublette.position() < zeilen)
+					.forEach(dublette -> einzeln.add(new Einzelauswahl(datei.dateiId(), dublette.position(),
+							dublette.auswahl())));
 		}
 		Map<UUID, NichtGefundenAuswahl> nichtGefunden = new HashMap<>();
-		liste(entscheidungen.nichtGefunden()).forEach(buchung -> nichtGefunden.put(buchung.buchungId(),
-				buchung.auswahl()));
+		List<KontoimportNichtGefundenEntscheidung> buchungen = liste(entscheidungen.nichtGefunden());
+		if (!buchungen.isEmpty()) {
+			Set<UUID> vonHand = buchungsauswertung.grundlage(konto.id()).buchungen().stream()
+					.filter(buchung -> buchung.herkunft() == Buchungsherkunft.VON_HAND)
+					.map(Bestandsbuchung::id)
+					.collect(Collectors.toSet());
+			buchungen.stream()
+					.filter(buchung -> vonHand.contains(buchung.buchungId()))
+					.forEach(buchung -> nichtGefunden.put(buchung.buchungId(), buchung.auswahl()));
+		}
 		kontoimport.entscheiden(new Vorschaueingaben(entscheidungen.kontostandAntwort(), betrag, dateiauswahl, einzeln,
 				nichtGefunden), clock.instant());
 	}
