@@ -432,7 +432,8 @@ Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
       ]
     }
   ],
-  "naechsterMonat": "2026-09"
+  "naechsterMonat": "2026-09",
+  "weitereTreffer": false
 }
 ```
 
@@ -443,6 +444,7 @@ Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
 | `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7) |
 | `monate[].buchungen` | neueste zuerst, bei gleichem Tag die zuletzt angelegte; Anfangsbestand und Ausgleich nach den gespeicherten ihres Tages |
 | `naechsterMonat` | `monat` für die nächste Seite; `null` auf der letzten und bei einer Suche |
+| `weitereTreffer` | `true`, wenn eine Suche mehr als 200 Treffer hat und nur die neuesten 200 kommen (siehe Suche); ohne Suche immer `false` |
 
 Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
 
@@ -474,7 +476,10 @@ passt. Die SPA übersetzt die Eingabe des Nutzers in diese Formen, das Backend w
 | `datum` | Anfang des Datums `JJJJ-MM-TT`: `2026` das Jahr, `2026-12` den Monat, `2026-1` Oktober bis Dezember, `2026-12-18` den Tag. Form: das Jahr, danach Teile von Monat und Tag |
 
 Anfangsbestand und Ausgleich haben keinen Text und werden nur über `betrag` und `datum` gefunden. Bei einer Suche
-kommen alle Treffer auf einmal, `monat` gilt nicht, und die Summen beziehen sich nur auf die Treffer. Leere Parameter
+kommen die Treffer auf einmal, höchstens die neuesten 200 gespeicherten Buchungen, `monat` gilt nicht, und die Summen
+beziehen sich nur auf die gelieferten Treffer. Gibt es mehr, ist `weitereTreffer` `true`; der älteste gelieferte Monat
+kann dann unvollständig sein, und der Anfangsbestand fehlt, weil er vor allen Buchungen liegt. Der Anfangsbestand zählt
+nicht zu den 200. Geblättert wird in Treffern nicht, die SPA bittet um eine genauere Suche. Leere Parameter
 zählen nicht; ohne jeden wird geblättert. Ein Wert in anderer Form, auch `monat`: **400** `ANFRAGE_UNGUELTIG`.
 
 ### Berechnete Buchungen

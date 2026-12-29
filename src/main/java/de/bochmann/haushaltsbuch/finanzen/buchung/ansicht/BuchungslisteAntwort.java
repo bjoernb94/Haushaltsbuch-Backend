@@ -13,7 +13,7 @@ import java.util.List;
  * @param waehrung die Währung aller Beträge, einmal für die ganze Liste
  */
 public record BuchungslisteAntwort(Waehrung waehrung, List<BuchungsmonatAntwort> monate,
-		@Nullable YearMonth naechsterMonat) {
+		@Nullable YearMonth naechsterMonat, boolean weitereTreffer) {
 
 	public BuchungslisteAntwort {
 		monate = List.copyOf(monate);
