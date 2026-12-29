@@ -7,8 +7,6 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsruecknahme;
-import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsuebernahme;
-import de.bochmann.haushaltsbuch.finanzen.buchung.Importbuchungen;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiinhalt;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.DateiinhaltRepository;
@@ -30,8 +28,6 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontostandfrageAnt
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Kontostandfrageart;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Uebernahmeplan;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.Kontoauszuege;
-import de.bochmann.haushaltsbuch.finanzen.saldo.Auszugssalden;
-import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
@@ -55,7 +51,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -82,9 +77,7 @@ class KontoimportService {
 
 	private final Kontoauszuege kontoauszuege;
 
-	private final Buchungsuebernahme buchungsuebernahme;
-
-	private final Kontosalden salden;
+	private final Importuebernahme importuebernahme;
 
 	private final Buchungsruecknahme ruecknahme;
 
@@ -96,7 +89,7 @@ class KontoimportService {
 
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
 			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Kontoauszuege kontoauszuege,
-			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Buchungsruecknahme ruecknahme,
+			Importuebernahme importuebernahme, Buchungsruecknahme ruecknahme,
 			Buchungsauswertung buchungsauswertung, Clock clock, PlatformTransactionManager transaktionen) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
@@ -104,8 +97,7 @@ class KontoimportService {
 		this.inhalte = inhalte;
 		this.vorschau = vorschau;
 		this.kontoauszuege = kontoauszuege;
-		this.buchungsuebernahme = buchungsuebernahme;
-		this.salden = salden;
+		this.importuebernahme = importuebernahme;
 		this.ruecknahme = ruecknahme;
 		this.buchungsauswertung = buchungsauswertung;
 		this.clock = clock;
@@ -202,7 +194,7 @@ class KontoimportService {
 
 	/**
 	 * Speichert die Eingaben aus der Vorschau und liefert die neu berechnete; am Konto ändert sich nichts. Was eine
-	 * Eingabe bewirkt, entscheidet die Vorschau ({@code ansicht.Vorschauberechnung}). Eingaben zu Dateien, die nicht
+	 * Eingabe bewirkt, entscheidet die Vorschau ({@code vorschau.Vorschauberechnung}). Eingaben zu Dateien, die nicht
 	 * zum Import gehören, zählen nicht, ebenso Positionen, die es im Auszug der Datei nicht gibt, und Buchungen, die
 	 * keine Buchungen von Hand des Kontos sind; gespeichert werden sie nicht. Gibt es eine Datei oder Buchung doppelt,
 	 * gilt die letzte.
@@ -223,9 +215,10 @@ class KontoimportService {
 	 * Übernimmt den Import (PR-7, PR-12) in zwei Transaktionen. Die erste speichert die mitgeschickten Entscheidungen
 	 * wie {@link #entscheiden}; sie bleiben gespeichert, auch wenn die Übernahme danach abgelehnt wird, damit die neu
 	 * berechnete Vorschau sie zeigt. Die zweite sperrt Import und Konto erneut, prüft Zustand, Buchungsstand und
-	 * Vorschau und speichert, was sie berechnet ({@code ansicht.Uebernahmeplan}). Die Zeile des Kontos bleibt darin
-	 * gesperrt, damit zwei Übernahmen und Buchungen nacheinander laufen. Jede Exception in der zweiten rollt sie ganz
-	 * zurück und lässt Konto und Import unverändert. Bucht jemand zwischen den beiden, fällt das am Buchungsstand auf.
+	 * Vorschau und speichert mit {@link Importuebernahme}, was sie berechnet ({@code vorschau.Uebernahmeplan}). Die
+	 * Zeile des Kontos bleibt darin gesperrt, damit zwei Übernahmen und Buchungen nacheinander laufen. Jede Exception
+	 * in der zweiten rollt sie ganz zurück und lässt Konto und Import unverändert. Bucht jemand zwischen den beiden,
+	 * fällt das am Buchungsstand auf.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}, {@code VORSCHAU_VERALTET}
 	 *         bei einem anderen Buchungsstand, {@code KEINE_NEUEN_BUCHUNGEN} ohne neue Buchung (PR-14)
@@ -255,47 +248,7 @@ class KontoimportService {
 			throw KontoimportException.keineNeuenBuchungen(id);
 		}
 		Uebernahmeplan plan = uebernahme.plan();
-		List<KontoimportDatei> alle = uebernahme.dateien();
-		Map<UUID, UUID> auszugJeDatei = kontoauszuege.idsZuDateien(alle.stream().map(KontoimportDatei::getId)
-				.toList());
-		Function<Integer, UUID> auszug = stelle -> Objects.requireNonNull(
-				auszugJeDatei.get(alle.get(stelle).getId()), "A read file has a statement.");
-		Uebernahmeplan.EingegebenerEndsaldo eingegeben = plan.eingegebenerEndsaldo();
-		buchungsuebernahme.uebernehmen(konto.id(), new Importbuchungen(
-				plan.neue().stream()
-						.map(neu -> new Importbuchungen.Neu(neu.buchung(), neu.dateien().stream().map(auszug)
-								.collect(Collectors.toSet())))
-						.toList(),
-				plan.zusammenfuehrungen().stream()
-						.map(zusammenfuehrung -> new Importbuchungen.Zusammenfuehrung(zusammenfuehrung.buchung(),
-								zusammenfuehrung.ausAuszug(), auszug.apply(zusammenfuehrung.datei())))
-						.toList(),
-				plan.zuordnungen().stream()
-						.map(zuordnung -> new Importbuchungen.Zuordnung(zuordnung.buchung(),
-								auszug.apply(zuordnung.datei())))
-						.toList(),
-				plan.loeschen()));
-		salden.auszuegeUebernehmen(konto.id(), plan.auszuege().stream()
-				.map(datei -> {
-					boolean mitEingabe = eingegeben != null && eingegeben.datei() == datei.datei();
-					return new Auszugssalden(auszug.apply(datei.datei()), datei.zeitraum().von(),
-							datei.zeitraum().bis(), datei.anfangssaldo(),
-							mitEingabe ? eingegeben.betrag() : datei.endsaldo(), mitEingabe);
-				})
-				.toList());
-		Map<Integer, Uebernahmeplan.Auszugsdatei> auszugJeStelle = plan.auszuege().stream()
-				.collect(Collectors.toMap(Uebernahmeplan.Auszugsdatei::datei, Function.identity()));
-		for (int stelle = 0; stelle < alle.size(); stelle++) {
-			UUID dateiId = alle.get(stelle).getId();
-			Uebernahmeplan.Auszugsdatei datei = auszugJeStelle.get(stelle);
-			if (datei == null) {
-				kontoauszuege.verwerfen(dateiId);
-			}
-			else {
-				kontoauszuege.uebernehmen(dateiId, datei.zeitraum().von(), datei.zeitraum().bis());
-			}
-			inhalte.findByDateiId(dateiId).ifPresent(inhalte::delete);
-		}
+		importuebernahme.speichern(konto.id(), plan, uebernahme.dateien());
 		kontoimport.uebernehmen(clock.instant());
 		bankkonten.buchungsstandErhoehen(konto.id());
 		return new KontoimportUebernahmeAntwort(kontoimport.getId(), konto.id(), plan.neue().size(),
