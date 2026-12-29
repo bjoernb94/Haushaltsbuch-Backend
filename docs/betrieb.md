@@ -195,6 +195,12 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
    Admin API fehl; die Rolle deckt auch das Löschen ab (siehe [Konten und Registrierung](#konten-und-registrierung)).
    Ohne `view-realm` kann das Backend die Passwortrichtlinie und die [Sitzungsdauer](#sitzungsdauer) nicht lesen
    (siehe [Rolle `view-realm` nachtragen](#rolle-view-realm-nachtragen)).
+   Dieselben beiden Rollen gehören in den Scope des Clients: Reiter *Client scopes* →
+   `haushaltsbuch-backend-dedicated` → Reiter *Scope* → *Full scope allowed* **aus**, dann *Assign role* →
+   *Filter by clients* → `manage-users` und `view-realm` von `realm-management`. Mit *Full scope allowed* stünden
+   alle Rollen des Nutzers im Token; Keycloak hält den Schalter für veraltet und warnt bei jedem Token (siehe
+   [Full scope nachtragen](#full-scope-nachtragen)). Fehlt eine Rolle nur im Scope, fehlt sie im Token des Service
+   Accounts genauso, als wäre sie nicht zugewiesen.
 6. **Client-Scope für die Admin API:** *Clients* → `haushaltsbuch-backend` → Reiter *Client scopes* →
    *Add client scope* → `kc-admin-api` als **Optional** hinzufügen. Ab Keycloak 26.8.2 lehnt die Admin API Tokens
    ohne diesen Scope mit 401 ab. Das Backend fordert ihn nur für den Service Account an (`scope: kc-admin-api` an der
@@ -280,6 +286,30 @@ $K get-roles -r haushaltsbuch --uusername service-account-haushaltsbuch-backend 
 
 Die Ausgabe muss `view-realm` enthalten. Ein Neustart ist nicht nötig, das nächste Token des Service Accounts hat die
 Rolle (spätestens nach dessen Ablauf, Standard 5 Minuten).
+
+### Full scope nachtragen
+
+Für eine bestehende Instanz nach dem Update auf v0.4.0 (Schritt 5 oben, ohne Admin-Konsole); der Import schaltet *Full scope allowed* nur in neuen Realms aus. Solange der Schalter an ist, steht
+im Log von Keycloak bei jedem Token *„Client 'haushaltsbuch-backend' in the realm 'haushaltsbuch' has 'Full scope
+allowed' switch enabled“*; das Backend funktioniert trotzdem. Die Befehle tragen zuerst die beiden Rollen in den
+Scope ein und schalten erst dann den Schalter aus, damit dem Service Account keine Rolle fehlt. Wie oben im
+Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort `admin`:
+
+```bash
+set -a; . ./.env; set +a
+K="podman compose exec keycloak /opt/keycloak/bin/kcadm.sh"
+$K config credentials --server http://localhost:8080 --realm master --user admin --password "$KEYCLOAK_ADMIN_PASSWORD"
+CID=$($K get clients -r haushaltsbuch -q clientId=haushaltsbuch-backend --fields id --format csv --noquotes)
+RID=$($K get clients -r haushaltsbuch -q clientId=realm-management --fields id --format csv --noquotes)
+ROLLEN="[$($K get clients/$RID/roles/manage-users -r haushaltsbuch --fields id,name),$($K get clients/$RID/roles/view-realm -r haushaltsbuch --fields id,name)]"
+$K create clients/$CID/scope-mappings/clients/$RID -r haushaltsbuch -b "$ROLLEN"
+$K update clients/$CID -r haushaltsbuch -s fullScopeAllowed=false
+$K get clients/$CID/scope-mappings/clients/$RID -r haushaltsbuch --fields name --format csv --noquotes
+```
+
+Die Ausgabe muss `manage-users` und `view-realm` enthalten. Ein Neustart ist nicht nötig, das nächste Token des
+Service Accounts hat nur noch diese Rollen (spätestens nach Ablauf des alten, Standard 5 Minuten). Scheitert danach
+die Registrierung oder fehlt die Passwortrichtlinie, fehlt eine der beiden Rollen im Scope.
 
 ### Konten und Registrierung
 
