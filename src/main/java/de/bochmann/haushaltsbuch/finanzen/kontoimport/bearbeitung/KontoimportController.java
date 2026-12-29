@@ -79,6 +79,7 @@ class KontoimportController {
 	@Fehlerantwort(status = HttpStatus.CONFLICT, code = KontoimportException.IMPORT_NICHT_AENDERBAR)
 	@Fehlerantwort(status = HttpStatus.CONTENT_TOO_LARGE, code = Probleme.DATEI_ZU_GROSS)
 	@Fehlerantwort(status = HttpStatus.CONTENT_TOO_LARGE, code = KontoimportException.IMPORT_ZU_GROSS)
+	@Fehlerantwort(status = HttpStatus.CONTENT_TOO_LARGE, code = KontoimportException.DATEIEN_IM_HAUSHALT_ZU_GROSS)
 	KontoimportDateiAntwort kontoimportDateiHochladen(@NutzerId UUID nutzerId, @PathVariable UUID id,
 			@RequestPart("datei") MultipartFile datei) {
 		return service.dateiHinzufuegen(id, datei.getOriginalFilename(), datei.getSize(), () -> inhalt(datei),

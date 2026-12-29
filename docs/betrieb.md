@@ -475,9 +475,10 @@ Nutzer laden Kontoauszüge hoch ([API](api/finanzen.md#kontoimport)); ein Job li
 7 Tage niemand geändert und nicht übernommen hat. Die Dateien liegen in der App-Datenbank (`kontoimport_dateiinhalt`),
 nicht im Dateisystem.
 
-- **Größe:** höchstens 10&nbsp;MB je Datei und 100&nbsp;MB je Import; das Backend nimmt Anfragen bis 11&nbsp;MB an
-  (`spring.servlet.multipart`). Ein Reverse Proxy davor muss das auch: nginx nimmt ohne `client_max_body_size` nur
-  1&nbsp;MB an und antwortet sonst selbst mit 413.
+- **Größe:** höchstens 10&nbsp;MB je Datei, 100&nbsp;MB je Import und 500&nbsp;MB in allen offenen Importen eines
+  Haushalts (`finanzen.kontoimport.bearbeitung.Dateigrenzen`, fest im Code); das Backend nimmt Anfragen bis
+  11&nbsp;MB an (`spring.servlet.multipart`). Ein Reverse Proxy davor muss das auch: nginx nimmt ohne
+  `client_max_body_size` nur 1&nbsp;MB an und antwortet sonst selbst mit 413.
 - Scheitert ein Versuch nicht an einer Datei, steht im Log *„Lesen im Kontoimport `<ID>` gescheitert.“* mit der
   Ursache; nach drei Versuchen zeigt die SPA den Fehlschlag, und der Nutzer versucht es erneut.
 - Eine Datei, an der das Backend abstürzt (z.&nbsp;B. zu wenig Speicher bei einem großen PDF), liest es nach dem

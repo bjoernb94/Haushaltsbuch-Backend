@@ -3117,14 +3117,14 @@
                     "properties" : {
                       "code" : {
                         "type" : "string",
-                        "enum" : [ "DATEI_ZU_GROSS", "IMPORT_ZU_GROSS" ]
+                        "enum" : [ "DATEIEN_IM_HAUSHALT_ZU_GROSS", "DATEI_ZU_GROSS", "IMPORT_ZU_GROSS" ]
                       }
                     }
                   } ]
                 }
               }
             },
-            "description" : "Content Too Large: DATEI_ZU_GROSS, IMPORT_ZU_GROSS.",
+            "description" : "Content Too Large: DATEIEN_IM_HAUSHALT_ZU_GROSS, DATEI_ZU_GROSS, IMPORT_ZU_GROSS.",
             "headers" : {
               "Sitzung-Max-Rest" : {
                 "$ref" : "#/components/headers/Sitzung-Max-Rest"

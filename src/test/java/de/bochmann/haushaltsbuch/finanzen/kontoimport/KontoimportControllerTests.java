@@ -248,6 +248,30 @@ class KontoimportControllerTests {
 		hochladen(haushalt, id, "drei.csv", new byte[10]).andExpect(status().isCreated());
 	}
 
+	/**
+	 * Höchstens 500 MB in allen offenen Importen des Haushalts, weil er beliebig viele Konten haben kann; übernommene
+	 * zählen nicht, ihr Inhalt ist gelöscht.
+	 */
+	@Test
+	void dateienImHaushaltZuGrossAbgelehnt() throws Exception {
+		String uebernommen = angelegt(haushalt, konto);
+		groesseSetzen(hochgeladen(uebernommen, "alt.csv", datei(GIRO)), Dateigrenzen.JE_HAUSHALT.toBytes());
+		zustandSetzen(uebernommen, "UEBERNOMMEN");
+		String offen = angelegt(haushalt, kontoAnlegen(haushalt, "ING", null, Testibans.deutsch(Testibans.ING, 4711)));
+		groesseSetzen(hochgeladen(offen, "eins.csv", datei(GIRO)), Dateigrenzen.JE_HAUSHALT.toBytes() - 10);
+		String id = angelegt(haushalt, kontoAnlegen(haushalt, "ING", null, Testibans.deutsch(Testibans.ING, 4712)));
+
+		hochladen(haushalt, id, "zwei.csv", new byte[11])
+				.andExpect(status().isContentTooLarge())
+				.andExpect(jsonPath("$.code").value("DATEIEN_IM_HAUSHALT_ZU_GROSS"));
+		hochladen(haushalt, id, "drei.csv", new byte[10]).andExpect(status().isCreated());
+	}
+
+	private void groesseSetzen(String dateiId, long groesse) {
+		jdbc.sql("UPDATE kontoimport_datei SET groesse = ? WHERE id = ?").params(groesse, UUID.fromString(dateiId))
+				.update();
+	}
+
 	@Test
 	void lesenStarten() throws Exception {
 		String id = angelegt(haushalt, konto);

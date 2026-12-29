@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen.Testlesen;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
@@ -62,17 +63,34 @@ class KontoimportVorschauTests {
 	@BeforeEach
 	void importAnlegen() throws Exception {
 		haushalt = TestHaushalt.anlegen(haushaltService, Komponente.FINANZUEBERSICHT);
-		konto = JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten").with(csrf())
+		konto = kontoAnlegen(GIRO_IBAN);
+		importId = JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten/{id}/importe", konto).with(csrf())
+						.with(haushalt.anmeldung()))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString(), "$.id");
+	}
+
+	private String kontoAnlegen(String iban) throws Exception {
+		return JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten").with(csrf())
 						.with(haushalt.anmeldung())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"bankSchluessel": "ING", "bankName": null, "name": "Haushaltskonto",
 								 "kontotyp": "GIROKONTO", "waehrung": "EUR", "iban": "%s", "zinssatz": null}
-								""".formatted(GIRO_IBAN)))
+								""".formatted(iban)))
 				.andExpect(status().isCreated())
 				.andReturn().getResponse().getContentAsString(), "$.id");
-		importId = JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten/{id}/importe", konto).with(csrf())
-						.with(haushalt.anmeldung()))
+	}
+
+	/** Am 15.11.2026, im Zeitraum des Auszugs {@code GIRO}. */
+	private String buchungVonHand(String bankkontoId) throws Exception {
+		return JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten/{id}/buchungen", bankkontoId)
+						.with(csrf()).with(haushalt.anmeldung())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"richtung": "AUSGABE", "betrag": "3.33", "datum": "2026-11-15", "name": "Kiosk",
+								 "verwendungszweck": null, "kontostandDavor": "250.00"}
+								"""))
 				.andExpect(status().isCreated())
 				.andReturn().getResponse().getContentAsString(), "$.id");
 	}
@@ -225,15 +243,7 @@ class KontoimportVorschauTests {
 	 */
 	@Test
 	void nichtGefundeneBuchungBehaltenOderLoeschen() throws Exception {
-		String buchung = JsonPath.read(mockMvc.perform(post("/api/finanzen/bankkonten/{id}/buchungen", konto)
-						.with(csrf()).with(haushalt.anmeldung())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("""
-								{"richtung": "AUSGABE", "betrag": "3.33", "datum": "2026-11-15", "name": "Kiosk",
-								 "verwendungszweck": null, "kontostandDavor": "250.00"}
-								"""))
-				.andExpect(status().isCreated())
-				.andReturn().getResponse().getContentAsString(), "$.id");
+		String buchung = buchungVonHand(konto);
 		hochladen("Umsatzanzeige.csv", datei(GIRO));
 		lesen();
 
@@ -264,6 +274,46 @@ class KontoimportVorschauTests {
 				.andExpect(jsonPath("$.nichtGefunden[0].auswahl").value("LOESCHEN"));
 
 		assertThat(anzahl("buchung")).isOne();
+	}
+
+	/**
+	 * Positionen, die der Auszug der Datei nicht hat, und Buchungen, die keine Buchungen von Hand des Kontos sind,
+	 * zählen nicht und werden nicht gespeichert, damit niemand die Tabellen füllt.
+	 */
+	@Test
+	void unbekannteEingabenNichtGespeichert() throws Exception {
+		String buchung = buchungVonHand(konto);
+		String andereBuchung = buchungVonHand(kontoAnlegen(Testibans.deutsch(Testibans.ING, 4711)));
+		String datei = hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		String erwartet = entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null,
+				 "dateien": [{"dateiId": "%s", "auswahl": "BEIDE_BEHALTEN",
+				              "einzeln": [{"position": 7, "auswahl": "ZUSAMMENFUEHREN"}]}],
+				 "nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"}]}
+				""".formatted(datei, buchung))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+
+		entscheiden(haushalt, """
+				{"kontostandAntwort": null, "kontostandBetrag": null,
+				 "dateien": [{"dateiId": "%s", "auswahl": "BEIDE_BEHALTEN",
+				              "einzeln": [{"position": 7, "auswahl": "ZUSAMMENFUEHREN"},
+				                          {"position": 8, "auswahl": "ZUSAMMENFUEHREN"},
+				                          {"position": 100000, "auswahl": "BEIDE_BEHALTEN"}]}],
+				 "nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"},
+				                   {"buchungId": "%s", "auswahl": "LOESCHEN"},
+				                   {"buchungId": "%s", "auswahl": "BEHALTEN"}]}
+				""".formatted(datei, buchung, andereBuchung, UUID.randomUUID()))
+				.andExpect(status().isOk())
+				.andExpect(result -> assertThat(result.getResponse().getContentAsString()).isEqualTo(erwartet));
+
+		assertThat(jdbc.sql("SELECT position FROM kontoimport_einzelauswahl WHERE kontoimport_id = ?")
+				.param(UUID.fromString(importId)).query(Integer.class).list()).containsExactly(7);
+		assertThat(jdbc.sql("SELECT buchung_id FROM kontoimport_nicht_gefunden WHERE kontoimport_id = ?")
+				.param(UUID.fromString(importId)).query(UUID.class).list()).containsExactly(UUID.fromString(buchung));
+		vorschau(haushalt).andExpect(result -> assertThat(result.getResponse().getContentAsString())
+				.isEqualTo(erwartet));
 	}
 
 	@Test

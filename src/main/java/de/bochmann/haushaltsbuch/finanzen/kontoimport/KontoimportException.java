@@ -25,6 +25,8 @@ public class KontoimportException extends RuntimeException {
 
 	public static final String IMPORT_ZU_GROSS = "IMPORT_ZU_GROSS";
 
+	public static final String DATEIEN_IM_HAUSHALT_ZU_GROSS = "DATEIEN_IM_HAUSHALT_ZU_GROSS";
+
 	public static final String VORSCHAU_VERALTET = "VORSCHAU_VERALTET";
 
 	public static final String KEINE_NEUEN_BUCHUNGEN = "KEINE_NEUEN_BUCHUNGEN";
@@ -77,6 +79,12 @@ public class KontoimportException extends RuntimeException {
 	public static KontoimportException importZuGross(UUID kontoimportId, DataSize grenze) {
 		return new KontoimportException(HttpStatus.CONTENT_TOO_LARGE, IMPORT_ZU_GROSS,
 				"Files of import %s would exceed %s.".formatted(kontoimportId, grenze));
+	}
+
+	public static KontoimportException dateienImHaushaltZuGross(UUID kontoimportId, DataSize grenze) {
+		return new KontoimportException(HttpStatus.CONTENT_TOO_LARGE, DATEIEN_IM_HAUSHALT_ZU_GROSS,
+				"Files of open imports in the household of import %s would exceed %s.".formatted(kontoimportId,
+						grenze));
 	}
 
 	public static KontoimportException vorschauVeraltet(UUID kontoimportId) {
