@@ -11,7 +11,9 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht.Vertragsuebersi
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.text.Collator;
 import java.time.Clock;
@@ -20,6 +22,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -50,12 +53,20 @@ public class VertragAnsicht {
 
 	private final Clock clock;
 
+	private final TransactionTemplate lesetransaktion;
+
 	VertragAnsicht(VertragRepository repository, HaushaltKontext haushaltKontext, Wechselkurse wechselkurse,
-			Clock clock) {
+			Clock clock, PlatformTransactionManager transaktionen) {
 		this.repository = repository;
 		this.haushaltKontext = haushaltKontext;
 		this.wechselkurse = wechselkurse;
 		this.clock = clock;
+		this.lesetransaktion = new TransactionTemplate(transaktionen);
+		this.lesetransaktion.setReadOnly(true);
+	}
+
+	/** Was {@link #uebersicht} aus der Datenbank braucht, in einer Lesetransaktion gelesen. */
+	private record Gelesen(List<Vertragsuebersicht.Eintrag<VertragAntwort>> eintraege, Waehrung haushaltswaehrung) {
 	}
 
 	/**
@@ -75,21 +86,24 @@ public class VertragAnsicht {
 
 	/**
 	 * Kennzahlen für Startseite und Vertragsseite; passt zur {@link #auflisten Liste}, weil es sie auswertet. Die Summen
-	 * stehen in der Währung des Haushalts, umgerechnet mit den Kursen der EZB ({@link Wechselkurse}).
+	 * stehen in der Währung des Haushalts, umgerechnet mit den Kursen der EZB ({@link Wechselkurse}). Erst liest sie in
+	 * einer Lesetransaktion die Verträge, dann rechnet sie ohne Transaktion um: Bei leerem Cache wartet sie auf die
+	 * EZB und soll dabei keine Verbindung aus dem Pool halten.
 	 */
-	@Transactional(readOnly = true)
 	public VertragsuebersichtAntwort uebersicht() {
 		// Ein Stichtag für Liste und Jahr, auch um Mitternacht an Silvester.
 		var berechnung = berechnung();
 		var heute = berechnung.heute();
-		var haushaltswaehrung = haushaltKontext.waehrung();
+		Gelesen gelesen = Objects.requireNonNull(lesetransaktion.execute(status -> new Gelesen(eintraege(berechnung),
+				haushaltKontext.waehrung())));
+		var haushaltswaehrung = gelesen.haushaltswaehrung();
 		// Je Währung eine Abfrage für das ganze Jahr, erst wenn ein Vertrag in ihr umgerechnet wird.
 		var reihen = new EnumMap<Waehrung, Kursreihe>(Waehrung.class);
 		Vertragsuebersicht.Kurse kurse = (waehrung, tag) -> reihen.computeIfAbsent(waehrung,
 				quelle -> wechselkurse.kurse(quelle, haushaltswaehrung, heute.withDayOfYear(1),
 						heute.withMonth(12).withDayOfMonth(31))).am(tag);
 		return VertragsuebersichtAntwort.aus(
-				Vertragsuebersicht.aus(eintraege(berechnung), heute, haushaltswaehrung, kurse), heute.getYear());
+				Vertragsuebersicht.aus(gelesen.eintraege(), heute, haushaltswaehrung, kurse), heute.getYear());
 	}
 
 	/**
