@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.bearbeitung;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontostandbetrag;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -18,6 +19,6 @@ import java.util.List;
 record KontoimportEntscheidungen(
 		@Nullable Kontostandantwort kontostandAntwort,
 		@Kontostandbetrag @Nullable String kontostandBetrag,
-		@Nullable List<@Valid KontoimportDateiEntscheidung> dateien,
-		@Nullable List<@Valid KontoimportNichtGefundenEntscheidung> nichtGefunden) {
+		@Nullable List<@NotNull @Valid KontoimportDateiEntscheidung> dateien,
+		@Nullable List<@NotNull @Valid KontoimportNichtGefundenEntscheidung> nichtGefunden) {
 }

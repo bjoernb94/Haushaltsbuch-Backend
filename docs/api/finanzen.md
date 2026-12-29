@@ -922,11 +922,11 @@ hinzu oder entfernt eine, sind sie verworfen, die nächste Vorschau beginnt neu.
 |---|---|
 | `kontostandAntwort` | beim Vergleich `JA` (der berechnete Betrag stimmt) oder `NEIN` (in der Banking-App steht etwas anderes); `null`: keine Antwort. Bei der Frage ohne Bedeutung |
 | `kontostandBetrag` | bei der Frage der eingegebene Kontostand, beim Vergleich der Betrag aus der Banking-App; der zählt nur mit `NEIN`. Dezimal-String, auch negativ (**400** `Dezimalzahl`, `Digits` mit 17 Vor- und 2 Nachkommastellen, `Nachkommastellen` der Währung) |
-| `dateien` | je Datei die Auswahl bei [Dubletten](#dubletten); fehlt eine Datei, gilt die Voreinstellung. Fehlt das Feld oder ist es `null`, wie leer |
+| `dateien` | je Datei die Auswahl bei [Dubletten](#dubletten); fehlt eine Datei, gilt die Voreinstellung. Fehlt das Feld oder ist es `null`, wie leer; ein Eintrag `null` nicht (`NotNull` an `dateien[i]`) |
 | `dateien[].dateiId` | Pflicht (`NotNull`); eine Datei, die nicht zum Import gehört, zählt nicht |
 | `dateien[].auswahl` | `ZUSAMMENFUEHREN`, `BEIDE_BEHALTEN` oder `AUSLASSEN`; `null`: die Voreinstellung |
-| `dateien[].einzeln` | einzelne Dubletten, die abweichen sollen: `position` (Pflicht, ab 0, `NotNull`, `PositiveOrZero`) und `auswahl` (`ZUSAMMENFUEHREN` oder `BEIDE_BEHALTEN`, `NotNull`). Bei „für alle“ schickt die SPA die Datei ohne `einzeln`, sonst bleiben die einzelnen. Eine Stelle ohne Dublette zählt nicht; `null` wie leer |
-| `nichtGefunden` | je [nicht gefundener Buchung](#nicht-gefundene-buchungen) `buchungId` und `auswahl` (`BEHALTEN` oder `LOESCHEN`), beide Pflicht (`NotNull`); fehlt eine, gilt `BEHALTEN`. Eine Buchung, die nicht dort steht, zählt nicht; `null` wie leer |
+| `dateien[].einzeln` | einzelne Dubletten, die abweichen sollen: `position` (Pflicht, ab 0, `NotNull`, `PositiveOrZero`) und `auswahl` (`ZUSAMMENFUEHREN` oder `BEIDE_BEHALTEN`, `NotNull`). Bei „für alle“ schickt die SPA die Datei ohne `einzeln`, sonst bleiben die einzelnen. Eine Stelle ohne Dublette zählt nicht; `null` wie leer, ein Eintrag `null` nicht (`NotNull` an `dateien[i].einzeln[j]`) |
+| `nichtGefunden` | je [nicht gefundener Buchung](#nicht-gefundene-buchungen) `buchungId` und `auswahl` (`BEHALTEN` oder `LOESCHEN`), beide Pflicht (`NotNull`); fehlt eine, gilt `BEHALTEN`. Eine Buchung, die nicht dort steht, zählt nicht; `null` wie leer, ein Eintrag `null` nicht (`NotNull` an `nichtGefunden[i]`) |
 
 Gibt es eine Datei, eine einzelne Dublette oder eine Buchung doppelt, gilt die letzte. **409** `IMPORT_NICHT_AENDERBAR`
 außer in `PRUEFEN`.

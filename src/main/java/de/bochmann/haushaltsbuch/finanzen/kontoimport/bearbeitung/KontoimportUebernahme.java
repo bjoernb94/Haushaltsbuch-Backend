@@ -19,8 +19,8 @@ record KontoimportUebernahme(
 		@NotNull Long buchungsstand,
 		@Nullable Kontostandantwort kontostandAntwort,
 		@Kontostandbetrag @Nullable String kontostandBetrag,
-		@Nullable List<@Valid KontoimportDateiEntscheidung> dateien,
-		@Nullable List<@Valid KontoimportNichtGefundenEntscheidung> nichtGefunden) {
+		@Nullable List<@NotNull @Valid KontoimportDateiEntscheidung> dateien,
+		@Nullable List<@NotNull @Valid KontoimportNichtGefundenEntscheidung> nichtGefunden) {
 
 	KontoimportEntscheidungen entscheidungen() {
 		return new KontoimportEntscheidungen(kontostandAntwort, kontostandBetrag, dateien, nichtGefunden);

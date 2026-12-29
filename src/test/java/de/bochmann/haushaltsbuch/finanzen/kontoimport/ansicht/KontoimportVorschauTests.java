@@ -425,6 +425,22 @@ class KontoimportVorschauTests {
 		vorschau(haushalt).andExpect(jsonPath("$.kontostand.betrag").value(nullValue()));
 	}
 
+	/** Ein Eintrag {@code null} in einer Liste ist ein Feldfehler, keine 500. */
+	@Test
+	void leereEintraegeAbgelehnt() throws Exception {
+		String datei = hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		entscheiden(haushalt, """
+				{"dateien": [null, {"dateiId": "%s", "einzeln": [null]}], "nichtGefunden": [null]}
+				""".formatted(datei))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder", hasSize(3)))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'dateien[0]')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'dateien[1].einzeln[0]')].code").value("NotNull"))
+				.andExpect(jsonPath("$.felder[?(@.feld == 'nichtGefunden[0]')].code").value("NotNull"));
+	}
+
 	@Test
 	void importEinesAnderenHaushaltsNichtGefunden() throws Exception {
 		String datei = hochladen("Umsatzanzeige.csv", datei(GIRO));
