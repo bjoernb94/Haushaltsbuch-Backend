@@ -289,11 +289,12 @@ Rolle (spätestens nach dessen Ablauf, Standard 5 Minuten).
 
 ### Full scope nachtragen
 
-Für eine bestehende Instanz nach dem Update auf v0.4.0 (Schritt 5 oben, ohne Admin-Konsole); der Import schaltet *Full scope allowed* nur in neuen Realms aus. Solange der Schalter an ist, steht
-im Log von Keycloak bei jedem Token *„Client 'haushaltsbuch-backend' in the realm 'haushaltsbuch' has 'Full scope
-allowed' switch enabled“*; das Backend funktioniert trotzdem. Die Befehle tragen zuerst die beiden Rollen in den
-Scope ein und schalten erst dann den Schalter aus, damit dem Service Account keine Rolle fehlt. Wie oben im
-Verzeichnis des Betriebspakets bzw. lokal im Repo mit dem Passwort `admin`:
+Für eine bestehende Instanz nach dem Update auf v0.4.0 (Schritt 5 oben, ohne Admin-Konsole); der Import schaltet *Full
+scope allowed* nur in neuen Realms aus. Solange der Schalter an ist, steht im Log von Keycloak bei jedem Token
+*„Client 'haushaltsbuch-backend' in the realm 'haushaltsbuch' has 'Full scope allowed' switch enabled“*; das Backend
+funktioniert trotzdem. Die Befehle tragen zuerst die beiden Rollen in den Scope ein und schalten erst dann den
+Schalter aus, damit dem Service Account keine Rolle fehlt. Wie oben im Verzeichnis des Betriebspakets bzw. lokal im
+Repo mit dem Passwort `admin`:
 
 ```bash
 set -a; . ./.env; set +a
