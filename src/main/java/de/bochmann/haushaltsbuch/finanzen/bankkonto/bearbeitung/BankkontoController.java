@@ -43,9 +43,11 @@ class BankkontoController {
 		this.service = service;
 	}
 
+	/** Legen zwei gleichzeitig dieselbe IBAN an, verletzt der zweite {@code bankkonto_iban_eindeutig}: 409. */
 	@PostMapping
 	// für die OpenAPI-Beschreibung; den Status setzt ResponseEntity
 	@ResponseStatus(HttpStatus.CREATED)
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = Probleme.KONFLIKT)
 	ResponseEntity<BankkontoAntwort> bankkontoAnlegen(@NutzerId UUID nutzerId,
 			@Valid @RequestBody BankkontoAnfrage anfrage) {
 		BankkontoAntwort bankkonto = service.anlegen(anfrage, nutzerId);
@@ -55,11 +57,13 @@ class BankkontoController {
 	}
 
 	/**
-	 * Ersetzt alle Angaben; veraltete {@code version}: 409, sichtbares eigenes Konto eines anderen Mitglieds: 403
-	 * {@code NUR_FUER_INHABER}, sonst nicht sichtbar: 404.
+	 * Ersetzt alle Angaben; veraltete {@code version} oder gleichzeitig vergebene IBAN wie beim Anlegen: 409,
+	 * sichtbares eigenes Konto eines anderen Mitglieds: 403 {@code NUR_FUER_INHABER}, sonst nicht sichtbar: 404.
 	 */
 	@PutMapping("/{id}")
 	@Fehlerantwort(status = HttpStatus.FORBIDDEN, code = NUR_FUER_INHABER)
+	// auch ohne Versionsprüfung möglich: gleichzeitig vergebene IBAN
+	@Fehlerantwort(status = HttpStatus.CONFLICT, code = Probleme.KONFLIKT)
 	BankkontoDetailsAntwort bankkontoAendern(@NutzerId UUID nutzerId, @PathVariable UUID id,
 			@Valid @RequestBody BankkontoAenderung aenderung) {
 		return service.aendern(id, aenderung, nutzerId);
