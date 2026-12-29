@@ -536,4 +536,23 @@ class KontoimportVorschauTests {
 				.andExpect(jsonPath("$.code").value("NUR_FUER_INHABER"));
 	}
 
+	/**
+	 * Einen Import auf dem privaten Konto eines anderen Mitglieds gibt es für den Nutzer nicht, auch nicht die
+	 * Dubletten einer Datei, die es im Import gibt.
+	 */
+	@Test
+	void importAufPrivatemKontoEinesAnderenMitgliedsNichtGefunden() throws Exception {
+		String dateiId = hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		var anderes = haushalt.weiteresMitglied(jdbc);
+
+		vorschau(anderes)
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		dubletten(anderes, dateiId)
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		vorschau(haushalt).andExpect(status().isOk());
+	}
+
 }

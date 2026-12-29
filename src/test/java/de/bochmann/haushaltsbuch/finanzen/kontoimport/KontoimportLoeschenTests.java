@@ -387,4 +387,19 @@ class KontoimportLoeschenTests {
 		assertThat(anzahl("buchung")).isEqualTo(8);
 	}
 
+	/** Einen Import auf dem privaten Konto eines anderen Mitglieds gibt es für den Nutzer nicht. */
+	@Test
+	void importAufPrivatemKontoEinesAnderenMitgliedsNichtGefunden() throws Exception {
+		String importId = uebernommen("Umsatzanzeige.csv", datei(GIRO));
+		var anderes = haushalt.weiteresMitglied(jdbc);
+
+		auflisten(anderes).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		loeschvorschau(anderes, importId).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		loeschen(anderes, importId).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		assertThat(anzahl("kontoimport")).isOne();
+		assertThat(anzahl("buchung")).isEqualTo(8);
+	}
+
 }
