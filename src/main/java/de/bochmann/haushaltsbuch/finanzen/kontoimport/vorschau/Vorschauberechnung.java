@@ -13,7 +13,7 @@ import de.bochmann.haushaltsbuch.finanzen.buchung.Auszugsbuchung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dublettenauswahl;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandbestaetigung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import org.jspecify.annotations.Nullable;
@@ -71,7 +71,7 @@ public final class Vorschauberechnung {
 	 * @param kontostandAntwort gespeicherte Antwort auf den Kontostand-Vergleich
 	 * @param kontostandBetrag gespeicherter eingegebener Kontostand
 	 */
-	public record Eingaben(@Nullable Kontostandantwort kontostandAntwort, @Nullable BigDecimal kontostandBetrag,
+	public record Eingaben(@Nullable Kontostandbestaetigung kontostandAntwort, @Nullable BigDecimal kontostandBetrag,
 			List<Dateieingabe> dateien, List<NichtGefundenEingabe> nichtGefunden) {
 
 		static final Eingaben KEINE = new Eingaben(null, null, List.of(), List.of());

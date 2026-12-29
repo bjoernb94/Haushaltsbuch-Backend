@@ -16,7 +16,7 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDatei;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportDateiRepository;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportException;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.KontoimportRepository;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandbestaetigung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Vorschaueingaben;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht.KontoimportAntwort;
@@ -269,7 +269,7 @@ class KontoimportService {
 				verstoesse.add(new Verstoss("kontostandBetrag", "NotNull"));
 			}
 		}
-		else if (frage.antwort() == Kontostandantwort.NEIN && frage.betrag() == null) {
+		else if (frage.antwort() == Kontostandbestaetigung.NEIN && frage.betrag() == null) {
 			verstoesse.add(new Verstoss("kontostandBetrag", "NotNull"));
 		}
 		else if (frage.antwortPflicht() && frage.antwort() == null) {

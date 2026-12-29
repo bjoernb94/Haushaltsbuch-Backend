@@ -70,7 +70,7 @@ public class Kontoimport extends FachEntity {
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "kontostand_antwort", length = 40)
-	private Kontostandantwort kontostandAntwort;
+	private Kontostandbestaetigung kontostandAntwort;
 
 	@Column(name = "kontostand_betrag", precision = 19, scale = Geld.NACHKOMMASTELLEN)
 	private BigDecimal kontostandBetrag;
@@ -266,7 +266,7 @@ public class Kontoimport extends FachEntity {
 		return zustand == Importzustand.UEBERNOMMEN;
 	}
 
-	public @Nullable Kontostandantwort getKontostandAntwort() {
+	public @Nullable Kontostandbestaetigung getKontostandAntwort() {
 		return kontostandAntwort;
 	}
 

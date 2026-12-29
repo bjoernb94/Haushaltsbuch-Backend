@@ -6,7 +6,7 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontoberechnung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandbestaetigung;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import org.jspecify.annotations.Nullable;
 
@@ -105,13 +105,13 @@ final class Kontostandfrage {
 		Optional<Auszugszeitraum> luecke = ohneAntwort.fehlendeZeitraeume().stream()
 				.filter(zeitraum -> zeitraum.bis().isAfter(letzterSaldo))
 				.reduce((erster, zweiter) -> zweiter);
-		Kontostandantwort antwort = eingaben.kontostandAntwort();
+		Kontostandbestaetigung antwort = eingaben.kontostandAntwort();
 		BigDecimal betrag = eingaben.kontostandBetrag();
 		BigDecimal eingegeben = null;
-		if (antwort == Kontostandantwort.JA) {
+		if (antwort == Kontostandbestaetigung.JA) {
 			eingegeben = berechnet;
 		}
-		else if (antwort == Kontostandantwort.NEIN) {
+		else if (antwort == Kontostandbestaetigung.NEIN) {
 			eingegeben = betrag;
 		}
 		return new Ergebnis(new Vorschau.Kontostandfrage(Kontostandfrageart.VERGLEICH, tag, berechnet,
