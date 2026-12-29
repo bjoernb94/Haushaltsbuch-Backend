@@ -309,8 +309,7 @@ erDiagram
 ## Regeln in der Datenbank
 
 Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-validierung.md)): `CHECK` und
-`UNIQUE` über mehrere Spalten. `NOT VALID`: Bestehende Zeilen wurden beim Anlegen der Regel nicht geprüft,
-jede neue und geänderte Zeile schon.
+`UNIQUE` über mehrere Spalten.
 
 | Tabelle | Name | Regel |
 |---------|------|-------|
@@ -321,50 +320,50 @@ jede neue und geänderte Zeile schon.
 | `bankkonto` | `bankkonto_iban_eindeutig` | `UNIQUE (haushalt_id, iban)` |
 | `bankkonto` | `bankkonto_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `bankkonto` | `bankkonto_zinssatz_bereich` | `CHECK (((zinssatz >= (0)::numeric) AND (zinssatz <= (100)::numeric)))` |
-| `bankkonto_saldo` | `bankkonto_saldo_art_mit_auszug` | `CHECK (((kontoauszug_id IS NULL) = (art IS NULL))) NOT VALID` |
-| `bankkonto_saldo` | `bankkonto_saldo_auszug_mit_auszug` | `CHECK ((((quelle)::text <> 'AUSZUG'::text) OR (kontoauszug_id IS NOT NULL))) NOT VALID` |
-| `bankkonto_saldo` | `bankkonto_saldo_eingabe_nur_endsaldo` | `CHECK ((((quelle)::text <> 'EINGABE'::text) OR (art IS NULL) OR ((art)::text = 'ENDSALDO'::text))) NOT VALID` |
+| `bankkonto_saldo` | `bankkonto_saldo_art_mit_auszug` | `CHECK (((kontoauszug_id IS NULL) = (art IS NULL)))` |
+| `bankkonto_saldo` | `bankkonto_saldo_auszug_mit_auszug` | `CHECK ((((quelle)::text <> 'AUSZUG'::text) OR (kontoauszug_id IS NOT NULL)))` |
+| `bankkonto_saldo` | `bankkonto_saldo_eingabe_nur_endsaldo` | `CHECK ((((quelle)::text <> 'EINGABE'::text) OR (art IS NULL) OR ((art)::text = 'ENDSALDO'::text)))` |
 | `buchung` | `buchung_name_laut_bank_nicht_leer` | `CHECK ((btrim((name_laut_bank)::text) <> ''::text))` |
 | `buchung` | `buchung_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
-| `buchung` | `buchung_urspruenglich_nur_import` | `CHECK ((((herkunft)::text = 'IMPORT'::text) OR (urspruengliches_datum IS NULL))) NOT VALID` |
-| `buchung` | `buchung_urspruenglich_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NOT NULL) OR (urspruenglicher_verwendungszweck IS NULL))) NOT VALID` |
-| `buchung` | `buchung_urspruenglicher_name_nicht_leer` | `CHECK ((btrim((urspruenglicher_name)::text) <> ''::text)) NOT VALID` |
-| `buchung` | `buchung_urspruenglicher_name_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NULL) = (urspruenglicher_name IS NULL))) NOT VALID` |
-| `buchung` | `buchung_urspruenglicher_verwendungszweck_nicht_leer` | `CHECK ((btrim((urspruenglicher_verwendungszweck)::text) <> ''::text)) NOT VALID` |
+| `buchung` | `buchung_urspruenglich_nur_import` | `CHECK ((((herkunft)::text = 'IMPORT'::text) OR (urspruengliches_datum IS NULL)))` |
+| `buchung` | `buchung_urspruenglich_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NOT NULL) OR (urspruenglicher_verwendungszweck IS NULL)))` |
+| `buchung` | `buchung_urspruenglicher_name_nicht_leer` | `CHECK ((btrim((urspruenglicher_name)::text) <> ''::text))` |
+| `buchung` | `buchung_urspruenglicher_name_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NULL) = (urspruenglicher_name IS NULL)))` |
+| `buchung` | `buchung_urspruenglicher_verwendungszweck_nicht_leer` | `CHECK ((btrim((urspruenglicher_verwendungszweck)::text) <> ''::text))` |
 | `buchung` | `buchung_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `buchung` | `buchung_von_hand_betrag_nicht_null` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (betrag <> (0)::numeric)))` |
-| `buchung` | `buchung_von_hand_mit_name` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name IS NOT NULL))) NOT VALID` |
+| `buchung` | `buchung_von_hand_mit_name` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name IS NOT NULL)))` |
 | `buchung` | `buchung_von_hand_ohne_name_laut_bank` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name_laut_bank IS NULL)))` |
-| `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
+| `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kontoauszug` | `kontoauszug_einer_je_datei` | `UNIQUE (haushalt_id, kontoimport_datei_id)` |
 | `kontoauszug` | `kontoauszug_zeitraum_geordnet` | `CHECK ((bis >= von))` |
 | `kontoauszug` | `kontoauszug_zeitraum_vollstaendig` | `CHECK (((von IS NULL) = (bis IS NULL)))` |
 | `kontoauszug_zeile` | `kontoauszug_zeile_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kontoauszug_zeile` | `kontoauszug_zeile_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `kontoimport` | `kontoimport_fehlversuche_nicht_negativ` | `CHECK ((fehlversuche >= 0))` |
-| `kontoimport` | `kontoimport_uebernommen_am_nur_uebernommen` | `CHECK ((((zustand)::text = 'UEBERNOMMEN'::text) = (uebernommen_am IS NOT NULL))) NOT VALID` |
+| `kontoimport` | `kontoimport_uebernommen_am_nur_uebernommen` | `CHECK ((((zustand)::text = 'UEBERNOMMEN'::text) = (uebernommen_am IS NOT NULL)))` |
 | `kontoimport_datei` | `kontoimport_datei_groesse_positiv` | `CHECK ((groesse > 0))` |
 | `kontoimport_datei` | `kontoimport_datei_leseversuche_nicht_negativ` | `CHECK ((leseversuche >= 0))` |
 | `kontoimport_datei` | `kontoimport_datei_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kontoimport_datei` | `kontoimport_datei_pruefsumme_hex` | `CHECK (((pruefsumme)::text ~ '^[0-9a-f]{64}$'::text))` |
 | `kontoimport_dateiinhalt` | `kontoimport_dateiinhalt_einer_je_datei` | `UNIQUE (haushalt_id, kontoimport_datei_id)` |
 | `kontoimport_einzelauswahl` | `kontoimport_einzelauswahl_position_nicht_negativ` | `CHECK (("position" >= 0))` |
-| `vertrag` | `vertrag_anbieter_nicht_leer` | `CHECK ((btrim((anbieter)::text) <> ''::text)) NOT VALID` |
-| `vertrag` | `vertrag_anteil_prozent_bereich` | `CHECK (((anteil_prozent > (0)::numeric) AND (anteil_prozent <= (100)::numeric))) NOT VALID` |
-| `vertrag` | `vertrag_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text)) NOT VALID` |
-| `vertrag` | `vertrag_kuendigungsfrist_nicht_negativ` | `CHECK ((kuendigungsfrist_monate >= 0)) NOT VALID` |
-| `vertrag` | `vertrag_laufzeitende_nach_beginn` | `CHECK ((laufzeitende >= beginn)) NOT VALID` |
-| `vertrag` | `vertrag_nicht_kuendbar_ohne_frist` | `CHECK ((kuendbar OR ((verlaengerung IS NULL) AND (kuendigungsfrist_monate IS NULL)))) NOT VALID` |
-| `vertrag` | `vertrag_notiz_nicht_leer` | `CHECK ((btrim((notiz)::text) <> ''::text)) NOT VALID` |
-| `vertrag` | `vertrag_preissteigerung_betrag_positiv` | `CHECK ((preissteigerung_betrag > (0)::numeric)) NOT VALID` |
-| `vertrag` | `vertrag_preissteigerung_ein_wert` | `CHECK ( CASE WHEN (preissteigerung_art IS NULL) THEN ((preissteigerung_prozent IS NULL) AND (preissteigerung_betrag IS NULL)) ELSE ((preissteigerung_prozent IS NULL) <> (preissteigerung_betrag IS NULL)) END) NOT VALID` |
-| `vertrag` | `vertrag_preissteigerung_prozent_bereich` | `CHECK (((preissteigerung_prozent > (0)::numeric) AND (preissteigerung_prozent <= (100)::numeric))) NOT VALID` |
-| `vertrag` | `vertrag_preissteigerung_vollstaendig` | `CHECK ((((preissteigerung_art IS NULL) = (preissteigerung_rhythmus IS NULL)) AND ((preissteigerung_art IS NULL) = (preissteigerung_naechste_am IS NULL)))) NOT VALID` |
-| `vertrag` | `vertrag_vertragsnummer_nicht_leer` | `CHECK ((btrim((vertragsnummer)::text) <> ''::text)) NOT VALID` |
-| `vertrag_einmalkosten` | `vertrag_einmalkosten_betrag_positiv` | `CHECK ((betrag > (0)::numeric)) NOT VALID` |
-| `vertrag_einmalkosten` | `vertrag_einmalkosten_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text)) NOT VALID` |
+| `vertrag` | `vertrag_anbieter_nicht_leer` | `CHECK ((btrim((anbieter)::text) <> ''::text))` |
+| `vertrag` | `vertrag_anteil_prozent_bereich` | `CHECK (((anteil_prozent > (0)::numeric) AND (anteil_prozent <= (100)::numeric)))` |
+| `vertrag` | `vertrag_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text))` |
+| `vertrag` | `vertrag_kuendigungsfrist_nicht_negativ` | `CHECK ((kuendigungsfrist_monate >= 0))` |
+| `vertrag` | `vertrag_laufzeitende_nach_beginn` | `CHECK ((laufzeitende >= beginn))` |
+| `vertrag` | `vertrag_nicht_kuendbar_ohne_frist` | `CHECK ((kuendbar OR ((verlaengerung IS NULL) AND (kuendigungsfrist_monate IS NULL))))` |
+| `vertrag` | `vertrag_notiz_nicht_leer` | `CHECK ((btrim((notiz)::text) <> ''::text))` |
+| `vertrag` | `vertrag_preissteigerung_betrag_positiv` | `CHECK ((preissteigerung_betrag > (0)::numeric))` |
+| `vertrag` | `vertrag_preissteigerung_ein_wert` | `CHECK ( CASE WHEN (preissteigerung_art IS NULL) THEN ((preissteigerung_prozent IS NULL) AND (preissteigerung_betrag IS NULL)) ELSE ((preissteigerung_prozent IS NULL) <> (preissteigerung_betrag IS NULL)) END)` |
+| `vertrag` | `vertrag_preissteigerung_prozent_bereich` | `CHECK (((preissteigerung_prozent > (0)::numeric) AND (preissteigerung_prozent <= (100)::numeric)))` |
+| `vertrag` | `vertrag_preissteigerung_vollstaendig` | `CHECK ((((preissteigerung_art IS NULL) = (preissteigerung_rhythmus IS NULL)) AND ((preissteigerung_art IS NULL) = (preissteigerung_naechste_am IS NULL))))` |
+| `vertrag` | `vertrag_vertragsnummer_nicht_leer` | `CHECK ((btrim((vertragsnummer)::text) <> ''::text))` |
+| `vertrag_einmalkosten` | `vertrag_einmalkosten_betrag_positiv` | `CHECK ((betrag > (0)::numeric))` |
+| `vertrag_einmalkosten` | `vertrag_einmalkosten_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text))` |
 | `vertrag_kategorie` | `vertrag_kategorie_check` | `CHECK (((schluessel IS NULL) <> (name IS NULL)))` |
-| `vertrag_kategorie` | `vertrag_kategorie_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text)) NOT VALID` |
-| `vertrag_preis` | `vertrag_preis_betrag_positiv` | `CHECK ((betrag > (0)::numeric)) NOT VALID` |
+| `vertrag_kategorie` | `vertrag_kategorie_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `vertrag_preis` | `vertrag_preis_betrag_positiv` | `CHECK ((betrag > (0)::numeric))` |
 | `vertrag_preis` | `vertrag_preis_vertrag_id_gueltig_ab_key` | `UNIQUE (vertrag_id, gueltig_ab)` |
-| `vertrag_unterbrechung` | `vertrag_unterbrechung_bis_nicht_vor_von` | `CHECK ((bis >= von)) NOT VALID` |
+| `vertrag_unterbrechung` | `vertrag_unterbrechung_bis_nicht_vor_von` | `CHECK ((bis >= von))` |

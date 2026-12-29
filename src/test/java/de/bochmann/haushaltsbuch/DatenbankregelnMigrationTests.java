@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -15,44 +16,48 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Migrationen V15, V16 (#192), V23 (#318), V24 (#320), V27 (#324), V28 (#325) und V29 (#326): Die Datenbank lehnt als letzte
- * Absicherung ab, was gegen eine einfache Regel verstößt (ADR 0024). Bestehende Zeilen prüft sie nicht ({@code NOT VALID}), erst, wenn sie geändert werden. Ohne
- * Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V14, Altdaten per SQL, dann der Rest. Die
- * Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
+ * Migrationen V15, V16 (#192), V23 (#318), V24 (#320), V27 (#324), V28 (#325), V29 (#326) und V30 (#374): Die Datenbank
+ * lehnt als letzte Absicherung ab, was gegen eine einfache Regel verstößt (ADR 0024), seit V30 auch für bestehende
+ * Zeilen. Ohne Spring: eine eigene Datenbank im gemeinsamen Container, mit allen Migrationen samt den Testmigrationen.
+ * Die Prüfungen laufen gegen das neueste Schema (seit V19 Beträge ohne Währung).
  */
 class DatenbankregelnMigrationTests {
 
 	private static final UUID SONSTIGES = UUID.fromString("df419f96-28b5-4851-88c2-4634032072e6");
-
-	private static final UUID ALT_UNGUELTIG = UUID.randomUUID();
 
 	private static JdbcTemplate jdbc;
 
 	@BeforeAll
 	static void migrieren() {
 		DataSource datenbank = TestcontainersConfiguration.neueDatenbank("datenbankregeln");
-		migrieren(datenbank, "14");
-		jdbc = new JdbcTemplate(datenbank);
-		vertragV14(ALT_UNGUELTIG);
-		jdbc.update("UPDATE vertrag SET anbieter = ' ', kuendigungsfrist_monate = -1 WHERE id = ?", ALT_UNGUELTIG);
-		jdbc.update("INSERT INTO vertrag_unterbrechung (id, vertrag_id, von, bis, art)"
-				+ " VALUES (gen_random_uuid(), ?, '2025-06-01', '2025-05-01', 'KUENDIGUNG')", ALT_UNGUELTIG);
 		migrieren(datenbank, "latest");
+		jdbc = new JdbcTemplate(datenbank);
 	}
 
+	/**
+	 * Keine Regel bleibt {@code NOT VALID}, in keinem Modul: Sie gilt dann auch für die bestehenden Zeilen, und eine
+	 * neue ohne {@code VALIDATE} fällt hier auf.
+	 */
 	@Test
-	void bestehendeVerstoesseHaltenDieMigrationNichtAuf() {
-		assertThat(jdbc.queryForObject("SELECT anbieter FROM vertrag WHERE id = ?", String.class, ALT_UNGUELTIG))
-				.isEqualTo(" ");
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM vertrag_unterbrechung WHERE vertrag_id = ?", Long.class,
-				ALT_UNGUELTIG)).isOne();
+	void alleRegelnGeltenFuerBestehendeZeilen() {
+		assertThat(jdbc.queryForList("""
+				SELECT c.conrelid::regclass || '.' || c.conname FROM pg_constraint c
+				JOIN pg_namespace n ON n.oid = c.connamespace
+				WHERE n.nspname = current_schema() AND NOT c.convalidated""", String.class)).isEmpty();
 	}
 
-	/** Wie beim nächsten Speichern durch die Anwendung: Die geänderte Zeile muss alle Regeln erfüllen. */
+	/** Altdaten mit einem Verstoß halten V30 auf, statt still gültig zu werden; die Meldung nennt die Regel. */
 	@Test
-	void bestehenderVerstossFaelltBeimAendernAuf() {
-		assertThatThrownBy(() -> jdbc.update("UPDATE vertrag SET notiz = 'neu' WHERE id = ?", ALT_UNGUELTIG))
-				.isInstanceOf(DataIntegrityViolationException.class)
+	void bestehenderVerstossHaeltDieMigrationAuf() {
+		DataSource datenbank = TestcontainersConfiguration.neueDatenbank("datenbankregeln_altdaten");
+		migrieren(datenbank, "14");
+		JdbcTemplate altdaten = new JdbcTemplate(datenbank);
+		UUID id = UUID.randomUUID();
+		vertragV14(altdaten, id);
+		altdaten.update("UPDATE vertrag SET anbieter = ' ' WHERE id = ?", id);
+		migrieren(datenbank, "29");
+
+		assertThatThrownBy(() -> migrieren(datenbank, "latest")).isInstanceOf(FlywayException.class)
 				.hasMessageContaining("vertrag_anbieter_nicht_leer");
 	}
 
@@ -332,13 +337,13 @@ class DatenbankregelnMigrationTests {
 	}
 
 	/** Wie {@link #vertrag}, im Schema von V14 (Altdaten vor den Prüfungen). */
-	private static void vertragV14(UUID id) {
-		jdbc.update("""
+	private static void vertragV14(JdbcTemplate altdaten, UUID id) {
+		altdaten.update("""
 						INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
 						    zahlweise, kuendbar, beginn, erinnerung_sonderkuendigung)
 						VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'MONATLICH', true, '2025-01-01', true)""",
 				id, SONSTIGES);
-		jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag_wert, betrag_waehrung)"
+		altdaten.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag_wert, betrag_waehrung)"
 				+ " VALUES (?, '2025-01-01', 9.99, 'EUR')", id);
 	}
 
