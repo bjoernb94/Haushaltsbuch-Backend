@@ -119,7 +119,8 @@ Leere Texte werden `null` (siehe [Texte](../api.md#texte)). Inhaber und Sichtbar
 Ob Bank und IBAN zusammenpassen, prüft nur das Backend beim Speichern, damit die Bankleitzahlen nicht in der SPA
 stehen. Für IBANs aus anderen Ländern kennt der Bankkatalog keine Bankleitzahlen; sie werden nur auf die Prüfsumme
 geprüft, auch bei einer bekannten Bank. Ist die IBAN schon vergeben, entfällt die Prüfung der Bank. Legen zwei
-gleichzeitig dieselbe IBAN an, antwortet das Backend dem zweiten mit **409** `KONFLIKT`.
+gleichzeitig dieselbe IBAN an, antwortet das Backend dem zweiten mit **409** `KONFLIKT`, sonst gilt `IbanVergeben`
+(**400**).
 
 ## Antwort
 
@@ -323,8 +324,9 @@ Die eigene IBAN ist nicht `IbanVergeben`. Inhaber und Sichtbarkeit bleiben, wie 
 | `kontostand` mit eingegebenem Kontostand | `NotNull` an `kontostand` |
 | `kontostand` mit höchstens so vielen Nachkommastellen wie die `waehrung` | `Nachkommastellen` an `kontostand`, `parameter.stellen` |
 
-Veraltete `version`: **409** `KONFLIKT`. Sichtbares eigenes Konto eines anderen Mitglieds: **403**
-`NUR_FUER_INHABER`. Sonst nicht sichtbar: **404** `NICHT_GEFUNDEN`.
+Veraltete `version`: **409** `KONFLIKT`, ebenso eine gleichzeitig vergebene IBAN wie beim
+[Anlegen](#bankkonto-anlegen). Sichtbares eigenes Konto eines anderen Mitglieds: **403** `NUR_FUER_INHABER`. Sonst
+nicht sichtbar: **404** `NICHT_GEFUNDEN`.
 
 ## Bankkonto löschen
 
