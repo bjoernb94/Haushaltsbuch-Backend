@@ -9480,7 +9480,11 @@
           "einzeln" : {
             "type" : [ "array", "null" ],
             "items" : {
-              "$ref" : "#/components/schemas/KontoimportDublettenEntscheidung"
+              "$ref" : "#/components/schemas/KontoimportDublettenEntscheidung",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             }
           }
         },
@@ -9536,7 +9540,11 @@
           "dateien" : {
             "type" : [ "array", "null" ],
             "items" : {
-              "$ref" : "#/components/schemas/KontoimportDateiEntscheidung"
+              "$ref" : "#/components/schemas/KontoimportDateiEntscheidung",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             }
           },
           "kontostandAntwort" : {
@@ -9565,7 +9573,11 @@
           "nichtGefunden" : {
             "type" : [ "array", "null" ],
             "items" : {
-              "$ref" : "#/components/schemas/KontoimportNichtGefundenEntscheidung"
+              "$ref" : "#/components/schemas/KontoimportNichtGefundenEntscheidung",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             }
           }
         }
@@ -9632,7 +9644,11 @@
           "dateien" : {
             "type" : [ "array", "null" ],
             "items" : {
-              "$ref" : "#/components/schemas/KontoimportDateiEntscheidung"
+              "$ref" : "#/components/schemas/KontoimportDateiEntscheidung",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             }
           },
           "kontostandAntwort" : {
@@ -9661,7 +9677,11 @@
           "nichtGefunden" : {
             "type" : [ "array", "null" ],
             "items" : {
-              "$ref" : "#/components/schemas/KontoimportNichtGefundenEntscheidung"
+              "$ref" : "#/components/schemas/KontoimportNichtGefundenEntscheidung",
+              "x-regeln" : [ {
+                "code" : "NotNull",
+                "parameter" : { }
+              } ]
             }
           }
         },

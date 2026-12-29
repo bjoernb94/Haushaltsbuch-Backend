@@ -246,6 +246,21 @@ class KontoimportUebernahmeTests {
 	 * PR-12: Hat sich das Konto seit der Vorschau geändert, wird nichts übernommen; die mitgeschickten Entscheidungen
 	 * bleiben, damit die neue Vorschau sie zeigt.
 	 */
+	/** Ein Eintrag {@code null} in einer Liste ist ein Feldfehler, keine 500. */
+	@Test
+	void leererEintragAbgelehnt() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		uebernehmen(haushalt, buchungsstand(), """
+				, "nichtGefunden": [null]""")
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.felder[0].feld").value("nichtGefunden[0]"))
+				.andExpect(jsonPath("$.felder[0].code").value("NotNull"));
+
+		assertThat(zustand()).isEqualTo("PRUEFEN");
+	}
+
 	@Test
 	void veralteteVorschauUebernimmtNichts() throws Exception {
 		String kiosk = buchungVonHand("3.33", "2026-11-15", "Kiosk", null, "250.00");
