@@ -43,6 +43,10 @@ spring:
         # Zeitstempel (Instant) unabhängig von der Zeitzone des Servers in UTC speichern.
         jdbc:
           time_zone: UTC
+        # Lazy Sammlungen und Referenzen für bis zu 100 Besitzer in einer Abfrage laden statt einzeln je Besitzer,
+        # z. B. die Kontoauszüge jeder Buchung im Datenexport (#373). Ein join fetch ist nur noch nötig, wo eine
+        # Abfrage nach der Sammlung filtert.
+        default_batch_fetch_size: 100
   flyway:
     locations: classpath:db/migration
   modulith:

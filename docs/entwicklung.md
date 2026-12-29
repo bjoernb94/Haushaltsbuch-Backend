@@ -658,6 +658,12 @@ Migration anzupassen.
 Die Namen eingebetteter Werte bildet Hibernate aus Feldname und Komponente
 (`ImplicitNamingStrategyComponentPathImpl`), daher passen mehrere Beträge in eine Tabelle.
 
+Lazy Sammlungen (`@ElementCollection`, `@OneToMany`) lädt Hibernate gebündelt für bis zu 100 Besitzer
+(`default_batch_fetch_size` in `application.yml`): Wer über eine Liste von Entities läuft und ihre Sammlungen liest,
+erzeugt keine Abfrage je Entity. Ein `join fetch` lohnt sich nur, wenn die Abfrage nach der Sammlung filtert
+(z.&nbsp;B. `finanzen.buchung.BuchungRepository.findInAuszuegen`); bei großen Mengen vervielfacht es die Zeilen.
+Die Zahl der Abfragen prüft ein Test über die Hibernate-Statistik, z.&nbsp;B. `BuchungExportTests`.
+
 Migrationen nur für Tests liegen in `src/test/resources/db/migration` mit Versionen ab 1000.
 
 Eine Migration, die bestehende Daten umschreibt, bekommt einen Test ohne Spring mit eigener Datenbank im

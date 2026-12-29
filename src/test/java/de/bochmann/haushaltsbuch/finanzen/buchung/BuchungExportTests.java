@@ -4,6 +4,9 @@ import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.shared.export.Exportdatei;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,6 +18,8 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +45,9 @@ class BuchungExportTests {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private EntityManagerFactory entityManagerFactory;
 
 	private final UUID haushalt = UUID.randomUUID();
 
@@ -99,6 +107,39 @@ class BuchungExportTests {
 		assertThat(gepackt(buchungen)).isLessThan(10_000_000);
 	}
 
+	/**
+	 * Die Kontoauszüge der Buchungen lädt Hibernate gebündelt ({@code default_batch_fetch_size}), nicht mit einer
+	 * Abfrage je Buchung (#373). Die Statistik ist nur in diesem Test an, im gemeinsamen Kontext.
+	 */
+	@Test
+	void liestDieKontoauszuegeAllerBuchungenMitWenigenAbfragen() {
+		UUID eigenes = bankkonto(nutzer, false);
+		UUID ersterAuszug = kontoauszug(eigenes);
+		UUID zweiterAuszug = kontoauszug(eigenes);
+		for (int i = 0; i < 50; i++) {
+			UUID buchung = buchung(eigenes, LocalDate.of(2026, 12, 1).plusDays(i % 28), BigDecimal.valueOf(-i - 1),
+					null, "Händler " + i, null, "IMPORT");
+			zuordnen(buchung, ersterAuszug);
+			if (i % 2 == 0) {
+				zuordnen(buchung, zweiterAuszug);
+			}
+		}
+		Statistics statistik = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+		statistik.clear();
+		statistik.setStatisticsEnabled(true);
+		List<Exportdatei> dateien;
+		try {
+			dateien = dateien();
+		}
+		finally {
+			statistik.setStatisticsEnabled(false);
+		}
+
+		assertThat(dateien.get(1).zeilen()).hasSize(75);
+		assertThat(statistik.getCollectionStatistics(Buchung.class.getName() + ".kontoauszuege").getFetchCount())
+				.isPositive().isLessThanOrEqualTo(5);
+	}
+
 	private List<Exportdatei> dateien() {
 		return HaushaltKontext.fuer(haushalt, () -> transaktion.execute(status -> export.dateien(haushalt, nutzer)));
 	}
@@ -122,6 +163,40 @@ class BuchungExportTests {
 				.params(id, haushalt, Testibans.deutsch(Testibans.ING, kontonummer++), inhaber, sichtbar)
 				.update();
 		return id;
+	}
+
+	/** Ein übernommener Kontoauszug in einem eigenen Import, wie die Übernahme ihn hinterlässt. */
+	private UUID kontoauszug(UUID bankkonto) {
+		UUID importId = UUID.randomUUID();
+		UUID dateiId = UUID.randomUUID();
+		UUID auszugId = UUID.randomUUID();
+		Timestamp jetzt = Timestamp.from(Instant.now());
+		jdbc.sql("""
+				INSERT INTO kontoimport (id, haushalt_id, bankkonto_id, zustand, fehlversuche, letzte_aenderung_am,
+				    version, angelegt_am, geaendert_am, uebernommen_am)
+				VALUES (?, ?, ?, 'UEBERNOMMEN', 0, ?, 0, ?, ?, ?)""")
+				.params(importId, haushalt, bankkonto, jetzt, jetzt, jetzt, jetzt)
+				.update();
+		jdbc.sql("""
+				INSERT INTO kontoimport_datei (id, haushalt_id, kontoimport_id, name, groesse, pruefsumme, format,
+				    ergebnis, leseversuche, version, angelegt_am, geaendert_am)
+				VALUES (?, ?, ?, 'Auszug.csv', 1, ?, 'CSV', 'GELESEN', 1, 0, ?, ?)""")
+				.params(dateiId, haushalt, importId, "0".repeat(64), jetzt, jetzt)
+				.update();
+		jdbc.sql("""
+				INSERT INTO kontoauszug (id, haushalt_id, kontoimport_datei_id, von, bis, version, angelegt_am,
+				    geaendert_am)
+				VALUES (?, ?, ?, ?, ?, 0, ?, ?)""")
+				.params(auszugId, haushalt, dateiId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), jetzt,
+						jetzt)
+				.update();
+		return auszugId;
+	}
+
+	private void zuordnen(UUID buchung, UUID kontoauszug) {
+		jdbc.sql("INSERT INTO buchung_kontoauszug (buchung_id, kontoauszug_id) VALUES (?, ?)")
+				.params(buchung, kontoauszug)
+				.update();
 	}
 
 	private UUID buchung(UUID bankkonto, LocalDate datum, BigDecimal betrag, String name, String nameLautBank,
