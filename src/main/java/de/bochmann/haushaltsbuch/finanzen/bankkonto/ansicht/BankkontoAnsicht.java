@@ -20,7 +20,8 @@ import de.bochmann.haushaltsbuch.shared.wechselkurse.Kurs;
 import de.bochmann.haushaltsbuch.shared.wechselkurse.Wechselkurse;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -30,14 +31,21 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Bankkonten zum Ansehen: die Liste der Finanzübersicht, ihre Kennzahlen und ein Konto mit allem, was „Konto
  * bearbeiten“ braucht. Was das Konto enthält (Buchungen, Importe), fragt sie über {@code inhalt} ab; sichtbar ist,
  * was {@link SichtbareBankkonten} liefert. Beträge in der Haushaltswährung rechnet sie mit dem heutigen Kurs der EZB
  * um ({@link Umrechnung}), „heute“ aus der {@link Clock}.
+ * <p>
+ * Jede Ansicht hat zwei Schritte: Erst liest sie in einer Lesetransaktion alles aus der Datenbank, danach fragt sie
+ * ohne Transaktion Keycloak ({@link Inhabervornamen}) und die EZB ({@link Wechselkurse}) und baut die Antwort. So hält
+ * keine Anfrage eine Verbindung aus dem Pool, während sie auf einen der Dienste wartet. Die Konten sind im zweiten
+ * Schritt nicht mehr an die Session gebunden; die Antwort braucht nur ihre Spalten.
  */
 @Service
 public class BankkontoAnsicht {
@@ -60,8 +68,11 @@ public class BankkontoAnsicht {
 
 	private final Clock clock;
 
+	private final TransactionTemplate lesetransaktion;
+
 	BankkontoAnsicht(SichtbareBankkonten sichtbare, Buchungsabfrage buchungen, Importabfrage importe,
-			Inhabervornamen inhabervornamen, HaushaltKontext haushaltKontext, Wechselkurse wechselkurse, Clock clock) {
+			Inhabervornamen inhabervornamen, HaushaltKontext haushaltKontext, Wechselkurse wechselkurse, Clock clock,
+			PlatformTransactionManager transaktionen) {
 		this.sichtbare = sichtbare;
 		this.buchungen = buchungen;
 		this.importe = importe;
@@ -69,6 +80,23 @@ public class BankkontoAnsicht {
 		this.haushaltKontext = haushaltKontext;
 		this.wechselkurse = wechselkurse;
 		this.clock = clock;
+		this.lesetransaktion = new TransactionTemplate(transaktionen);
+		this.lesetransaktion.setReadOnly(true);
+	}
+
+	/**
+	 * Was die Ansicht eines Kontos aus der Datenbank braucht, gelesen in der Transaktion des Aufrufers. Mit
+	 * {@link #details(Kontodaten, UUID)} wird daraus nach der Transaktion die Antwort.
+	 *
+	 * @param haushaltswaehrung die Währung des Haushalts, in die {@code umgerechnet} umrechnet
+	 */
+	public record Kontodaten(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importstand,
+			Waehrung haushaltswaehrung) {
+	}
+
+	/** Wie {@link Kontodaten}, für alle sichtbaren Konten in der Reihenfolge von {@link #sortiert}. */
+	private record Kontenliste(List<Bankkonto> bankkonten, Map<UUID, Kontoauswertung> auswertungen,
+			Map<UUID, Importstand> importstaende, Waehrung haushaltswaehrung) {
 	}
 
 	/**
@@ -77,14 +105,18 @@ public class BankkontoAnsicht {
 	 *
 	 * @throws KeycloakNichtErreichbarException wie bei {@link Inhabervornamen#anderer}
 	 */
-	@Transactional(readOnly = true)
 	List<BankMitBankkontenAntwort> jeBank(UUID nutzerId) {
-		Stichtag stichtag = stichtag();
-		List<Bankkonto> bankkonten = sortiert(sichtbare.alle(nutzerId));
-		List<UUID> ids = bankkonten.stream().map(Bankkonto::getId).toList();
-		Map<UUID, Kontoauswertung> auswertungen = buchungen.auswerten(ids);
-		Map<UUID, Importstand> importstaende = importe.stand(ids);
+		Kontenliste gelesen = lesen(() -> {
+			List<Bankkonto> bankkonten = sortiert(sichtbare.alle(nutzerId));
+			List<UUID> ids = bankkonten.stream().map(Bankkonto::getId).toList();
+			return new Kontenliste(bankkonten, buchungen.auswerten(ids), importe.stand(ids),
+					haushaltKontext.waehrung());
+		});
+		List<Bankkonto> bankkonten = gelesen.bankkonten();
+		Map<UUID, Kontoauswertung> auswertungen = gelesen.auswertungen();
+		Map<UUID, Importstand> importstaende = gelesen.importstaende();
 		Map<UUID, String> vornamen = inhabervornamen.anderer(bankkonten, nutzerId);
+		Stichtag stichtag = stichtag(gelesen.haushaltswaehrung());
 		Map<String, Bank> banken = new LinkedHashMap<>();
 		Map<String, List<Finanzuebersicht.Eintrag<BankkontoAntwort>>> jeBank = new LinkedHashMap<>();
 		for (Bankkonto bankkonto : bankkonten) {
@@ -112,13 +144,15 @@ public class BankkontoAnsicht {
 	 * Die Kennzahlen über alle sichtbaren Konten für den Kopf der Finanzübersicht und die Kachel der Startseite (FÜ-3,
 	 * ST-1, ST-2). Braucht keine Vornamen und damit kein Keycloak.
 	 */
-	@Transactional(readOnly = true)
 	FinanzuebersichtAntwort uebersicht(UUID nutzerId) {
-		Stichtag stichtag = stichtag();
-		List<Bankkonto> bankkonten = sortiert(sichtbare.alle(nutzerId));
-		Map<UUID, Kontoauswertung> auswertungen = buchungen.auswerten(bankkonten.stream().map(Bankkonto::getId)
-				.toList());
-		List<Finanzuebersicht.Eintrag<Bankkonto>> eintraege = bankkonten.stream()
+		Kontenliste gelesen = lesen(() -> {
+			List<Bankkonto> bankkonten = sortiert(sichtbare.alle(nutzerId));
+			return new Kontenliste(bankkonten, buchungen.auswerten(bankkonten.stream().map(Bankkonto::getId).toList()),
+					Map.of(), haushaltKontext.waehrung());
+		});
+		Map<UUID, Kontoauswertung> auswertungen = gelesen.auswertungen();
+		Stichtag stichtag = stichtag(gelesen.haushaltswaehrung());
+		List<Finanzuebersicht.Eintrag<Bankkonto>> eintraege = gelesen.bankkonten().stream()
 				.map(bankkonto -> eintrag(bankkonto, auswertungen.getOrDefault(bankkonto.getId(),
 						Kontoauswertung.LEER), stichtag, bankkonto))
 				.toList();
@@ -130,25 +164,32 @@ public class BankkontoAnsicht {
 	 * @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines}
 	 * @throws KeycloakNichtErreichbarException wie bei {@link Inhabervornamen#anderer}
 	 */
-	@Transactional(readOnly = true)
 	BankkontoDetailsAntwort abrufen(UUID id, UUID nutzerId) {
-		return details(sichtbare.eines(id, nutzerId), nutzerId);
+		return details(lesen(() -> kontodaten(sichtbare.eines(id, nutzerId))), nutzerId);
 	}
 
-	/** Das Konto mit allem, was „Konto bearbeiten“ braucht; liest Buchungen und Importe neu. */
-	public BankkontoDetailsAntwort details(Bankkonto bankkonto, UUID nutzerId) {
-		return details(bankkonto, auswertung(bankkonto), importstand(bankkonto), nutzerId,
-				inhabervornamen.anderer(List.of(bankkonto), nutzerId));
+	/** Für {@link #details(Kontodaten, UUID)}; liest Buchungen und Importe neu, in der Transaktion des Aufrufers. */
+	public Kontodaten kontodaten(Bankkonto bankkonto) {
+		return kontodaten(bankkonto, auswertung(bankkonto), importstand(bankkonto));
+	}
+
+	/** Wie {@link #kontodaten(Bankkonto)} mit schon gelesenen Buchungen und Importen. */
+	public Kontodaten kontodaten(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importstand) {
+		return new Kontodaten(bankkonto, auswertung, importstand, haushaltKontext.waehrung());
 	}
 
 	/**
-	 * Wie {@link #details(Bankkonto, UUID)} mit schon gelesenen Buchungen und Importen.
+	 * Das Konto mit allem, was „Konto bearbeiten“ braucht. Fragt Keycloak und die EZB, daher nach der Transaktion
+	 * aufrufen, in der {@code daten} gelesen wurden.
 	 *
-	 * @param vornamen wie bei {@link BankkontoAntwort#aus}
+	 * @throws KeycloakNichtErreichbarException wie bei {@link Inhabervornamen#anderer}
 	 */
-	public BankkontoDetailsAntwort details(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importstand,
-			UUID nutzerId, Map<UUID, String> vornamen) {
-		Stichtag stichtag = stichtag();
+	public BankkontoDetailsAntwort details(Kontodaten daten, UUID nutzerId) {
+		Bankkonto bankkonto = daten.bankkonto();
+		Kontoauswertung auswertung = daten.auswertung();
+		Importstand importstand = daten.importstand();
+		Map<UUID, String> vornamen = inhabervornamen.anderer(List.of(bankkonto), nutzerId);
+		Stichtag stichtag = stichtag(daten.haushaltswaehrung());
 		return BankkontoDetailsAntwort.aus(bankkonto, auswertung, importstand, Kontoinhalt.aus(auswertung, importstand),
 				nutzerId, vornamen, umgerechnet(bankkonto, auswertung, stichtag),
 				tageOhneNeuenAuszug(bankkonto, auswertung, stichtag));
@@ -168,9 +209,14 @@ public class BankkontoAnsicht {
 	private record Stichtag(LocalDate heute, Umrechnung umrechnung) {
 	}
 
-	private Stichtag stichtag() {
+	/** Der erste Schritt einer Ansicht. */
+	private <T> T lesen(Supplier<T> lesen) {
+		return Objects.requireNonNull(lesetransaktion.execute(status -> lesen.get()));
+	}
+
+	/** Fragt die EZB erst beim Umrechnen, daher nur außerhalb einer Transaktion umrechnen. */
+	private Stichtag stichtag(Waehrung haushaltswaehrung) {
 		LocalDate heute = LocalDate.now(clock);
-		Waehrung haushaltswaehrung = haushaltKontext.waehrung();
 		// Je Währung eine Abfrage, erst wenn ein Konto in ihr umgerechnet wird.
 		Map<Waehrung, Optional<Kurs>> kurse = new EnumMap<>(Waehrung.class);
 		return new Stichtag(heute, new Umrechnung(haushaltswaehrung, waehrung -> kurse.computeIfAbsent(waehrung,

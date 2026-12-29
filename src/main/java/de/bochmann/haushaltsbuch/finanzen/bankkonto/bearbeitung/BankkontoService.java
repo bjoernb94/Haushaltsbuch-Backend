@@ -24,13 +24,16 @@ import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -62,12 +65,15 @@ class BankkontoService {
 
 	private final Buchungsabfrage buchungen;
 
+	private final TransactionTemplate transaktion;
+
 	BankkontoService(SichtbareBankkonten sichtbare, BankkontoRepository repository, BankkontoAnsicht ansicht,
-			Buchungsabfrage buchungen) {
+			Buchungsabfrage buchungen, PlatformTransactionManager transaktionen) {
 		this.sichtbare = sichtbare;
 		this.repository = repository;
 		this.ansicht = ansicht;
 		this.buchungen = buchungen;
+		this.transaktion = new TransactionTemplate(transaktionen);
 	}
 
 	/**
@@ -90,7 +96,8 @@ class BankkontoService {
 	 * Ersetzt alle Angaben mit denselben Prüfungen wie beim Anlegen (KB-1). Eine gesperrte Währung oder IBAN (KB-4,
 	 * KB-8, {@link Kontoinhalt}) darf sich nicht ändern. Inhaber und Sichtbarkeit bleiben (#15). Ein eingegebener
 	 * Kontostand (KB-7) bekommt den neuen Betrag, sein Tag bleibt; das erhöht den Buchungsstand, nicht die Version.
-	 * Die Zeile bleibt gesperrt, damit keine Buchung dazwischen den Kontostand anlegt oder entfernt.
+	 * Die Zeile bleibt gesperrt, damit keine Buchung dazwischen den Kontostand anlegt oder entfernt. Die Antwort
+	 * entsteht erst nach dem Commit, weil sie bei leerem Cache die EZB fragt.
 	 *
 	 * @throws NichtGefundenException wie bei {@link SichtbareBankkonten#eines}
 	 * @throws NurFuerInhaberException wie bei {@link SichtbareBankkonten#bearbeitbares}
@@ -99,8 +106,14 @@ class BankkontoService {
 	 *         Angabe, die sich ändern soll, und an {@code kontostand} ohne eingegebenen Kontostand, mit
 	 *         {@code NotNull} an {@code kontostand}, wenn es einen gibt
 	 */
-	@Transactional
 	BankkontoDetailsAntwort aendern(UUID id, BankkontoAenderung aenderung, UUID nutzerId) {
+		BankkontoAnsicht.Kontodaten daten = Objects.requireNonNull(transaktion.execute(status -> speichern(id,
+				aenderung, nutzerId)));
+		return ansicht.details(daten, nutzerId);
+	}
+
+	/** Der Teil von {@link #aendern} in der Transaktion; liefert, was die Antwort braucht. */
+	private BankkontoAnsicht.Kontodaten speichern(UUID id, BankkontoAenderung aenderung, UUID nutzerId) {
 		Bankkonto bankkonto = sichtbare.bearbeitbaresGesperrt(id, nutzerId);
 		bankkonto.versionPruefen(aenderung.version());
 		Kontoauswertung auswertung = ansicht.auswertung(bankkonto);
@@ -129,11 +142,11 @@ class BankkontoService {
 			buchungen.eingegebenenKontostandKorrigieren(id, kontostand);
 			// Schreibt alles, auch die neue Version, und leert den Persistenzkontext: Die Antwort liest neu.
 			repository.buchungsstandErhoehen(id);
-			return ansicht.details(sichtbare.eines(id, nutzerId), nutzerId);
+			return ansicht.kontodaten(sichtbare.eines(id, nutzerId));
 		}
 		// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 		repository.flush();
-		return ansicht.details(bankkonto, auswertung, importstand, nutzerId, Map.of());
+		return ansicht.kontodaten(bankkonto, auswertung, importstand);
 	}
 
 	/**

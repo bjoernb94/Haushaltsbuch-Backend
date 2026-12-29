@@ -16,10 +16,13 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -629,6 +632,28 @@ class BankkontoControllerTests {
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(jsonPath("$.code").value("KEYCLOAK_NICHT_ERREICHBAR"));
+	}
+
+	/**
+	 * Auf Keycloak warten Liste und Kontoseite ohne offene Transaktion, damit ein langsames Keycloak keine Verbindung
+	 * aus dem Pool belegt.
+	 */
+	@Test
+	void keycloakOhneOffeneTransaktion() throws Exception {
+		var anderes = haushalt.weiteresMitglied(jdbc);
+		List<Boolean> transaktionOffen = new CopyOnWriteArrayList<>();
+		when(identitaetsanbieter.vornameLesen(anderes.nutzerId())).thenAnswer(aufruf -> {
+			transaktionOffen.add(TransactionSynchronizationManager.isActualTransactionActive());
+			return Optional.of("Erika");
+		});
+		String id = JsonPath.read(angelegt(anderes, girokonto(ING_IBAN)), "$.id");
+		freigeben(id, false);
+
+		mockMvc.perform(get("/api/finanzen/bankkonten").with(haushalt.anmeldung()))
+				.andExpect(jsonPath("$[0].bankkonten[0].inhaberVorname").value("Erika"));
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", id).with(haushalt.anmeldung()))
+				.andExpect(jsonPath("$.inhaberVorname").value("Erika"));
+		assertThat(transaktionOffen).containsExactly(false, false);
 	}
 
 	@Test
