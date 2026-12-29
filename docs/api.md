@@ -13,6 +13,10 @@ Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 
 ## Endpunkte
 
+Pfade nennen Ressourcen. Aktionen ohne eigene Ressource sind `POST` auf ein Verb unter der Ressource: bisher
+`POST /api/finanzen/importe/{id}/lesen` (Lesen starten) und `POST /api/sitzung/verlaengern`. Weitere gibt es nur, wenn
+sich kein Substantiv anbietet.
+
 | Endpunkt                          | Zugriff         | Beschreibung                                    |
 |-----------------------------------|-----------------|-------------------------------------------------|
 | `POST /api/registrierung`         | öffentlich      | Konto in Keycloak und Nutzer anlegen            |
@@ -460,7 +464,8 @@ Moduls (siehe oben).
 - **Methoden:** `GET` liest, `POST` legt an (**201** mit `Location`-Header und dem angelegten
   Objekt), `PUT` ändert mit dem ganzen Objekt (**200** mit dem geänderten Objekt), `DELETE` löscht
   (**204**). Kein `PATCH`. Ausnahme: Berechnungen ohne Speichern mit Formularwerten im Body (z.&nbsp;B.
-  `POST /api/vertraege/vorschau`) antworten mit **200** ohne `Location`.
+  `POST /api/vertraege/vorschau`) antworten mit **200** ohne `Location`, ebenso Aktionen auf ein Verb
+  (siehe [Endpunkte](#endpunkte)).
 - **IDs:** UUIDs im Standardformat als String, z.&nbsp;B. `7cb7a2b8-38a6-432d-8546-03b3d74f76ec`, im Pfad
   wie im JSON. Eine ID in anderem Format ergibt **400** `ANFRAGE_UNGUELTIG`, eine unbekannte oder fremde
   ID **404** `NICHT_GEFUNDEN`. Pfade liegen unter dem Pfad des Moduls (siehe [Komponenten](#komponenten)).
