@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.finanzen.bank.Bank;
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -129,13 +130,13 @@ class AuszugleserTests {
 	/** Mehr als die Spalte der Buchung fasst. */
 	@Test
 	void zuLangerVerwendungszweckIstNichtLesbar() {
-		assertThat(lesen(giroMit("Abschlag Strom Vertrag 4711", "x".repeat(Auszugleser.VERWENDUNGSZWECK + 1)),
+		assertThat(lesen(giroMit("Abschlag Strom Vertrag 4711", "x".repeat(Buchung.VERWENDUNGSZWECK + 1)),
 				GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
 	}
 
 	@Test
 	void zuLangerNameIstNichtLesbar() {
-		assertThat(lesen(giroMit("Stadtwerke Musterstadt GmbH", "x".repeat(Auszugleser.NAME + 1)), GIROKONTO)
+		assertThat(lesen(giroMit("Stadtwerke Musterstadt GmbH", "x".repeat(Buchung.NAME + 1)), GIROKONTO)
 				.ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
 	}
 
