@@ -6,7 +6,7 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dublettenauswahl;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandbestaetigung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.NichtGefundenAuswahl;
 import org.jspecify.annotations.Nullable;
 
@@ -64,7 +64,7 @@ public record Vorschau(
 			@Nullable LocalDate fehltVon,
 			@Nullable LocalDate fehltBis,
 			boolean antwortPflicht,
-			@Nullable Kontostandantwort antwort,
+			@Nullable Kontostandbestaetigung antwort,
 			@Nullable BigDecimal betrag,
 			boolean beantwortet) {
 	}

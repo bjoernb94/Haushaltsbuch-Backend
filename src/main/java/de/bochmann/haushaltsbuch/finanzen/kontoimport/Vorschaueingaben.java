@@ -18,7 +18,7 @@ import java.util.UUID;
  * @param nichtGefunden je Buchung von Hand, die in den Auszügen fehlt
  */
 public record Vorschaueingaben(
-		@Nullable Kontostandantwort kontostandAntwort,
+		@Nullable Kontostandbestaetigung kontostandAntwort,
 		@Nullable BigDecimal kontostandBetrag,
 		Map<UUID, Dateiauswahl> dateien,
 		List<Einzelauswahl> einzeln,

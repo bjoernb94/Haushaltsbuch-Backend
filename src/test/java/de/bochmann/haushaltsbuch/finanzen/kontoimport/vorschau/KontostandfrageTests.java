@@ -3,7 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandbestaetigung;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +69,7 @@ class KontostandfrageTests {
 		var ohneAntwort = Kontostandfrage.stellen(dateien, List.of(0), alle, auszuege, null,
 				eingaben(null, "40.00"), true);
 		var nein = Kontostandfrage.stellen(dateien, List.of(0), alle, auszuege, null,
-				eingaben(Kontostandantwort.NEIN, "40.00"), true);
+				eingaben(Kontostandbestaetigung.NEIN, "40.00"), true);
 
 		assertThat(ohneAntwort.frage()).isNotNull();
 		assertThat(ohneAntwort.frage().art()).isEqualTo(Kontostandfrageart.VERGLEICH);
@@ -83,7 +83,7 @@ class KontostandfrageTests {
 		return new Auszug("Umsaetze.csv", zeitraum.von(), zeitraum.bis(), null, null, false);
 	}
 
-	private static Vorschauberechnung.Eingaben eingaben(@Nullable Kontostandantwort antwort, @Nullable String betrag) {
+	private static Vorschauberechnung.Eingaben eingaben(@Nullable Kontostandbestaetigung antwort, @Nullable String betrag) {
 		return new Vorschauberechnung.Eingaben(antwort, betrag == null ? null : new BigDecimal(betrag), List.of(),
 				List.of());
 	}

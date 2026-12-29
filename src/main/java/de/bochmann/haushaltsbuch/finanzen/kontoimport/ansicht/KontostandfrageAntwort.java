@@ -1,6 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.ansicht;
 
-import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandantwort;
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontostandbestaetigung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Kontostandfrageart;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau.Vorschau;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -20,7 +20,7 @@ public record KontostandfrageAntwort(
 		@Nullable LocalDate fehltVon,
 		@Nullable LocalDate fehltBis,
 		boolean antwortPflicht,
-		@Nullable Kontostandantwort antwort,
+		@Nullable Kontostandbestaetigung antwort,
 		@Nullable BigDecimal betrag,
 		boolean beantwortet) {
 
