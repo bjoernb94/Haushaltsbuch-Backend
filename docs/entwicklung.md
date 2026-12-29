@@ -168,7 +168,9 @@ Muss ein Modul andere über etwas informieren, ohne von ihnen abzuhängen, verö
 (`ApplicationEventPublisher`); die anderen hören darauf ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
 Beispiel: `haushalt` veröffentlicht `HaushaltGeloescht`, wenn das letzte Mitglied sein Konto löscht, und jedes
 Fachmodul löscht darauf die Daten des Haushalts (`vertraege.vertrag.HaushaltLoeschung`); dass jedes Modul mit
-Haushaltsdaten einen solchen Listener hat, prüft `HaushaltstrennungArchitekturTests`.
+Haushaltsdaten einen solchen Listener hat, prüft `HaushaltstrennungArchitekturTests`. Bleibt der Haushalt mit anderen
+Mitgliedern, veröffentlicht es stattdessen `MitgliedEntfernt`; darauf löscht ein Modul die Daten, die dem Mitglied
+gehören (`finanzen.bankkonto.BankkontenLoeschung`: die Bankkonten, deren Inhaber es ist).
 
 - **Synchron in der Transaktion des Auslösers:** Listener mit `@EventListener`, ohne eigene Transaktion, ohne
   `@Async`, ohne `@TransactionalEventListener` oder `@ApplicationModuleListener`. Scheitert ein Listener, wird alles

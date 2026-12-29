@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 import de.bochmann.haushaltsbuch.FachmodulTest;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
+import de.bochmann.haushaltsbuch.haushalt.MitgliedEntfernt;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
@@ -11,13 +12,15 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionOperations;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Bankkonten eines gelöschten Haushalts löschen, auch private aller Mitglieder, mit Buchungen und bekanntem Kontostand
- * (Kaskade in der Datenbank).
+ * Bankkonten eines gelöschten Haushalts löschen, auch private aller Mitglieder, und die eines entfernten Mitglieds,
+ * jeweils mit Buchungen, bekanntem Kontostand und Importen (Kaskade in der Datenbank).
  */
 @FachmodulTest
 class BankkontenLoeschungTests {
@@ -58,6 +61,67 @@ class BankkontenLoeschungTests {
 			assertThat(anzahlIn(tabelle, haushalt)).as(tabelle).isZero();
 			assertThat(anzahlIn(tabelle, anderer)).as(tabelle).isOne();
 		}
+	}
+
+	/** #368: private und sichtbare Konten des Mitglieds gehen, gemeinsame und die anderer Mitglieder bleiben. */
+	@Test
+	void loeschtKontenDesEntferntenMitglieds() {
+		UUID entfernt = UUID.randomUUID();
+		UUID bleibt = UUID.randomUUID();
+		UUID privat = bankkonto(haushalt, entfernt, 1L);
+		UUID sichtbar = bankkonto(haushalt, entfernt, 2L);
+		jdbc.sql("UPDATE bankkonto SET sichtbar_fuer_haushalt = TRUE WHERE id = ?").param(sichtbar).update();
+		UUID gemeinsam = bankkonto(haushalt, entfernt, 3L);
+		jdbc.sql("UPDATE bankkonto SET inhaber_nutzer_id = NULL, sichtbar_fuer_haushalt = TRUE WHERE id = ?")
+				.param(gemeinsam).update();
+		UUID vonBleibt = bankkonto(haushalt, bleibt, 4L);
+		UUID gleicherNutzerAnderswo = bankkonto(anderer, entfernt, 5L);
+		for (UUID konto : new UUID[] {privat, sichtbar, gemeinsam, vonBleibt}) {
+			buchungKontostandUndImport(haushalt, konto);
+		}
+		buchungKontostandUndImport(anderer, gleicherNutzerAnderswo);
+
+		HaushaltKontext.fuer(haushalt, () -> transaktion.execute(status -> {
+			ereignisse.publishEvent(new MitgliedEntfernt(haushalt, entfernt));
+			return null;
+		}));
+
+		assertThat(anzahl("id = ?", privat)).isZero();
+		assertThat(anzahl("id = ?", sichtbar)).isZero();
+		for (UUID konto : new UUID[] {gemeinsam, vonBleibt, gleicherNutzerAnderswo}) {
+			assertThat(anzahl("id = ?", konto)).isOne();
+		}
+		for (String tabelle : new String[] {"buchung", "bankkonto_saldo", "kontoimport"}) {
+			assertThat(anzahlIn(tabelle, haushalt)).as(tabelle).isEqualTo(2);
+			assertThat(anzahlIn(tabelle, anderer)).as(tabelle).isOne();
+		}
+	}
+
+	/** #368: Die IBAN eines gelöschten privaten Kontos ist wieder frei, sonst bekäme jeder dauerhaft IbanVergeben. */
+	@Test
+	void ibanDesEntferntenMitgliedsIstWiederFrei() {
+		UUID entfernt = UUID.randomUUID();
+		bankkonto(haushalt, entfernt, 1L);
+		String iban = Testibans.deutsch(Testibans.ING, 1L);
+
+		HaushaltKontext.fuer(haushalt, () -> transaktion.execute(status -> {
+			ereignisse.publishEvent(new MitgliedEntfernt(haushalt, entfernt));
+			return null;
+		}));
+
+		assertThat(HaushaltKontext.fuer(haushalt, () -> repository.existsByIban(iban))).isFalse();
+		UUID neues = bankkonto(haushalt, UUID.randomUUID(), 1L);
+		assertThat(anzahl("id = ?", neues)).isOne();
+	}
+
+	private void buchungKontostandUndImport(UUID haushaltId, UUID bankkonto) {
+		buchungUndKontostand(haushaltId, bankkonto);
+		Timestamp jetzt = Timestamp.from(Instant.now());
+		jdbc.sql("""
+				INSERT INTO kontoimport (id, haushalt_id, bankkonto_id, zustand, fehlversuche, letzte_aenderung_am,
+				    version, angelegt_am, geaendert_am)
+				VALUES (gen_random_uuid(), ?, ?, 'PRUEFEN', 0, ?, 0, ?, ?)""")
+				.params(haushaltId, bankkonto, jetzt, jetzt, jetzt).update();
 	}
 
 	private void buchungUndKontostand(UUID haushaltId, UUID bankkonto) {

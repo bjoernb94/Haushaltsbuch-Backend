@@ -63,4 +63,12 @@ public interface BankkontoRepository extends Repository<Bankkonto, UUID> {
 	@Query("delete from Bankkonto b where b.haushaltId = :haushaltId")
 	int deleteAllByHaushalt(UUID haushaltId);
 
+	/**
+	 * Löscht alle Konten, deren Inhaber das Mitglied ist, private und sichtbare; gemeinsame bleiben. Der Haushalt steht
+	 * ausdrücklich in der Bedingung, wie bei {@link #deleteAllByHaushalt}.
+	 */
+	@Modifying
+	@Query("delete from Bankkonto b where b.haushaltId = :haushaltId and b.inhaber = :nutzerId")
+	int deleteAllByHaushaltUndInhaber(UUID haushaltId, UUID nutzerId);
+
 }

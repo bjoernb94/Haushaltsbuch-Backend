@@ -18,8 +18,8 @@ import java.util.UUID;
  *   <li>Passwort bei Keycloak prüfen. Scheitert das, wird nichts gelöscht; die Prüfung stellt auch sicher, dass
  *   Keycloak erreichbar ist.</li>
  *   <li>In einer Transaktion: Nutzer aus seinem Haushalt entfernen, falls er schon einen hat (war er das letzte
- *   Mitglied, löschen die Module die Daten des Haushalts, {@code HaushaltGeloescht}), und den Nutzer löschen. Scheitert etwas, wird alles
- *   zurückgerollt.</li>
+ *   Mitglied, löschen die Module die Daten des Haushalts, {@code HaushaltGeloescht}, sonst die Daten, die ihm gehören,
+ *   {@code MitgliedEntfernt}), und den Nutzer löschen. Scheitert etwas, wird alles zurückgerollt.</li>
  *   <li>Erst danach das Konto in Keycloak löschen, weil sich das nicht zurückrollen lässt: Im schlimmsten Fall bleibt
  *   nur das Konto übrig, nie Finanzdaten ohne Konto. Scheitert es, steht die Keycloak-ID im Log und die Antwort sagt
  *   es; eine erneute Anmeldung weist {@code KONTO_UNVOLLSTAENDIG} ab.</li>

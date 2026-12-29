@@ -44,6 +44,11 @@ sind dann alle Flags `false`. Den Vornamen liest das Backend bei jeder Anfrage a
 Antwortet Keycloak nicht rechtzeitig, liefern [Auflisten](#bankkonten-auflisten) und [Abrufen](#bankkonto-abrufen)
 mit einem solchen Konto **503** `KEYCLOAK_NICHT_ERREICHBAR`.
 
+Löscht ein Mitglied sein [Konto](../api.md#konto-löschen) und der Haushalt bleibt, sind alle Bankkonten, deren Inhaber
+es war, gelöscht, private und sichtbare, mit Buchungen, Salden und Importen. Die anderen Mitglieder verlieren damit
+auch die sichtbaren; gemeinsame Konten bleiben. Die IBAN eines solchen Kontos ist danach wieder frei (kein
+`IbanVergeben`).
+
 Vorerst besteht jeder Haushalt aus einer Person (HR-9): Ein neues Konto gehört immer dem, der es anlegt, und ist
 privat. Die Anfrage nimmt Inhaber und Sichtbarkeit noch nicht an; das kommt mit mehreren Mitgliedern
 ([#15](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/15)).
