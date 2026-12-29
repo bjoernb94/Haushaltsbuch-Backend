@@ -36,7 +36,9 @@ import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
 import de.bochmann.haushaltsbuch.shared.geld.Nachkommastellen;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.security.MessageDigest;
@@ -85,9 +87,12 @@ class KontoimportService {
 
 	private final Clock clock;
 
+	private final TransactionTemplate transaktion;
+
 	KontoimportService(Bankkonten bankkonten, KontoimportRepository repository, KontoimportDateiRepository dateien,
 			DateiinhaltRepository inhalte, KontoimportVorschau vorschau, Kontoauszuege kontoauszuege,
-			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Buchungsruecknahme ruecknahme, Clock clock) {
+			Buchungsuebernahme buchungsuebernahme, Kontosalden salden, Buchungsruecknahme ruecknahme, Clock clock,
+			PlatformTransactionManager transaktionen) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.dateien = dateien;
@@ -98,6 +103,7 @@ class KontoimportService {
 		this.salden = salden;
 		this.ruecknahme = ruecknahme;
 		this.clock = clock;
+		this.transaktion = new TransactionTemplate(transaktionen);
 	}
 
 	/**
@@ -205,26 +211,33 @@ class KontoimportService {
 	}
 
 	/**
-	 * Übernimmt den Import (PR-7, PR-12): speichert zuerst die mitgeschickten Entscheidungen wie
-	 * {@link #entscheiden}, prüft dann die Vorschau und speichert in derselben Transaktion, was sie berechnet
-	 * ({@code ansicht.Uebernahmeplan}). Die Zeile des Kontos bleibt gesperrt, damit zwei Übernahmen und Buchungen
-	 * nacheinander laufen. Ein Fehler beim Speichern lässt Konto und Import unverändert.
-	 * <p>
-	 * Jede Prüfung kommt vor der ersten Änderung am Konto. Deshalb bleiben die Entscheidungen auch gespeichert, wenn
-	 * die Übernahme mit {@link KontoimportException} oder einem Feldfehler abgelehnt wird: Die neu berechnete Vorschau
-	 * zeigt sie dann.
+	 * Übernimmt den Import (PR-7, PR-12) in zwei Transaktionen. Die erste speichert die mitgeschickten Entscheidungen
+	 * wie {@link #entscheiden}; sie bleiben gespeichert, auch wenn die Übernahme danach abgelehnt wird, damit die neu
+	 * berechnete Vorschau sie zeigt. Die zweite sperrt Import und Konto erneut, prüft Zustand, Buchungsstand und
+	 * Vorschau und speichert, was sie berechnet ({@code ansicht.Uebernahmeplan}). Die Zeile des Kontos bleibt darin
+	 * gesperrt, damit zwei Übernahmen und Buchungen nacheinander laufen. Jede Exception in der zweiten rollt sie ganz
+	 * zurück und lässt Konto und Import unverändert. Bucht jemand zwischen den beiden, fällt das am Buchungsstand auf.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}, {@code VORSCHAU_VERALTET}
 	 *         bei einem anderen Buchungsstand, {@code KEINE_NEUEN_BUCHUNGEN} ohne neue Buchung (PR-14)
 	 * @throws UngueltigeEingabeException wie bei {@link #entscheiden} und bei offener Kontostand-Frage
 	 */
-	@Transactional(noRollbackFor = {KontoimportException.class, UngueltigeEingabeException.class})
 	KontoimportUebernahmeAntwort uebernehmen(UUID id, KontoimportUebernahme anfrage, UUID nutzerId) {
+		transaktion.executeWithoutResult(status -> {
+			Kontoimport kontoimport = repository.findGesperrt(id).orElseThrow(() -> nichtGefunden(id));
+			Kontobezug konto = bankkonten.bearbeitbares(kontoimport.getBankkontoId(), nutzerId);
+			entscheidungenSetzen(kontoimport, konto, anfrage.entscheidungen());
+		});
+		return Objects.requireNonNull(transaktion.execute(status -> uebernahmeSpeichern(id, anfrage.buchungsstand(),
+				nutzerId)));
+	}
+
+	/** Der zweite Schritt von {@link #uebernehmen}, in einer Transaktion des Aufrufers. */
+	private KontoimportUebernahmeAntwort uebernahmeSpeichern(UUID id, long buchungsstand, UUID nutzerId) {
 		Kontoimport kontoimport = repository.findGesperrt(id).orElseThrow(() -> nichtGefunden(id));
 		Kontobezug konto = bankkonten.zumBuchen(kontoimport.getBankkontoId(), nutzerId);
-		entscheidungenSetzen(kontoimport, konto, anfrage.entscheidungen());
-		repository.flush();
-		if (konto.buchungsstand() != anfrage.buchungsstand()) {
+		kontoimport.vorschauPruefen();
+		if (konto.buchungsstand() != buchungsstand) {
 			throw KontoimportException.vorschauVeraltet(id);
 		}
 		KontoimportVorschau.Uebernahme uebernahme = vorschau.fuerUebernahme(kontoimport, konto);

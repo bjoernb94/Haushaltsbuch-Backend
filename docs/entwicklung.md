@@ -755,7 +755,8 @@ Keycloak-Zugriffe:
 - `Identitaetsanbieter` (Admin API), `KeycloakRealm` (Sitzungsdauer aus dem Realm, liefert vor jedem Test 10 Stunden)
   und `KeycloakTokenClient` (Token-Endpunkt) sind Mocks,
   `Anmeldung` ist ein Spy (arbeitet echt gegen den gemockten Token-Endpunkt, lässt sich aber
-  mit `verify`/`doThrow` steuern).
+  mit `verify`/`doThrow` steuern). Ebenso ist `Buchungsuebernahme` ein Spy, damit ein Test die Übernahme eines
+  Imports mittendrin scheitern lassen kann (`KontoimportUebernahmeTests`).
 - Der Health-Indikator `keycloakHealthIndicator` ist ein Mock und meldet vor jedem Test `UP` (`KeycloakErreichbar`).
 - MockMvc baut ein eigenes `DispatcherServlet`, das nicht alle `spring.mvc.*`-Einstellungen übernimmt;
   `MockMvcWieImBetrieb` gleicht an, worauf Tests sich verlassen (`publish-request-handled-events`).

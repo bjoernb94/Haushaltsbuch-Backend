@@ -4,9 +4,13 @@ import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsuebernahme;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen.Testlesen;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
+import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,10 +18,12 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -28,6 +34,8 @@ import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -55,6 +63,12 @@ class KontoimportUebernahmeTests {
 
 	@Autowired
 	private ApplicationContext kontext;
+
+	@Autowired
+	private Buchungsuebernahme buchungsuebernahme;
+
+	@Autowired
+	private EntityManager entityManager;
 
 	private TestHaushalt haushalt;
 
@@ -536,6 +550,37 @@ class KontoimportUebernahmeTests {
 		assertThat(anzahl("kontoimport_dateiinhalt")).isOne();
 		assertThat(anzahlOhneHaushalt("kontoauszug_zeile", "kontoauszug_id", "kontoauszug")).isEqualTo(8);
 		assertThat(buchungsstand()).isEqualTo(stand);
+	}
+
+	/**
+	 * Fertig, wenn: Auch ein Feldfehler, nachdem die Buchungen schon in der Datenbank stehen, rollt die ganze Übernahme
+	 * zurück; nur die mitgeschickten Entscheidungen bleiben gespeichert. Der Fehler kommt hier vom Spy, sonst etwa von
+	 * einer Aggregatregel der Buchung.
+	 */
+	@Test
+	void feldfehlerNachDenBuchungenAendertNurDieEntscheidungen() throws Exception {
+		String kiosk = buchungVonHand("3.33", "2026-11-15", "Kiosk", null, "250.00");
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		long salden = anzahl("bankkonto_saldo");
+		long stand = buchungsstand();
+		doAnswer(aufruf -> {
+			aufruf.callRealMethod();
+			entityManager.flush();
+			throw new UngueltigeEingabeException(List.of(new Verstoss("name", "NotNull")), "Test after the bookings.");
+		}).when(AopTestUtils.<Buchungsuebernahme>getUltimateTargetObject(buchungsuebernahme)).uebernehmen(any(), any());
+
+		uebernehmen(haushalt, stand, """
+				, "nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"}]""".formatted(kiosk))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("VALIDIERUNG"));
+
+		assertThat(zustand()).isEqualTo("PRUEFEN");
+		assertThat(anzahl("buchung")).isOne();
+		assertThat(anzahl("bankkonto_saldo")).isEqualTo(salden);
+		assertThat(anzahl("kontoimport_dateiinhalt")).isOne();
+		assertThat(buchungsstand()).isEqualTo(stand);
+		assertThat(JsonPath.<String>read(vorschau(), "$.nichtGefunden[0].auswahl")).isEqualTo("LOESCHEN");
 	}
 
 	@Test
