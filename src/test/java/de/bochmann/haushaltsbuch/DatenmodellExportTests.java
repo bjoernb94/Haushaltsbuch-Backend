@@ -217,8 +217,7 @@ class DatenmodellExportTests {
 				## Regeln in der Datenbank
 
 				Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-validierung.md)): `CHECK` und
-				`UNIQUE` über mehrere Spalten. `NOT VALID`: Bestehende Zeilen wurden beim Anlegen der Regel nicht geprüft,
-				jede neue und geänderte Zeile schon.
+				`UNIQUE` über mehrere Spalten.
 
 				| Tabelle | Name | Regel |
 				|---------|------|-------|

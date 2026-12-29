@@ -708,8 +708,10 @@ zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. 
   entfernen lässt (z.&nbsp;B. beim Löschen eines Haushalts). Verweise auf eigene Objekte (`vertrag.kategorie_id`)
   bekommen keine Kaskade: Was noch verwendet wird, soll sich nicht still mitlöschen.
 - Name `<tabelle>_<regel>`, z.&nbsp;B. `vertrag_anbieter_nicht_leer`; er steht im Log, wenn die Regel greift.
-- Neue `CHECK`s `NOT VALID`: Bestandsdaten werden nicht migriert, die Regel gilt für jede neue und geänderte Zeile.
-- Test: `DatenbankregelnMigrationTests`, je Regel ein Verstoß, den sie ablehnt.
+- Kein `NOT VALID`: Eine Regel gilt auch für die bestehenden Zeilen. Verletzt eine davon die neue Regel, bricht die
+  Migration ab ([Update](betrieb.md#update), Schritt 7), statt sie still zu korrigieren; Bestandsdaten werden nicht
+  migriert. Die Meldung nennt Regel und Tabelle.
+- Test: `DatenbankregelnMigrationTests`, je Regel ein Verstoß, den sie ablehnt, und keine Regel `NOT VALID`.
 
 ## Build und Tests
 
