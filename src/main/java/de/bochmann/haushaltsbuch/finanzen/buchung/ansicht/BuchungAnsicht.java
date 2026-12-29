@@ -13,6 +13,7 @@ import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,9 @@ import java.util.UUID;
 @Service
 class BuchungAnsicht {
 
+	/** Höchstens so viele gespeicherte Buchungen liefert eine Suche, die neuesten. */
+	static final int HOECHSTENS_TREFFER = 200;
+
 	private final Bankkonten bankkonten;
 
 	private final BuchungRepository repository;
@@ -43,7 +47,7 @@ class BuchungAnsicht {
 
 	/**
 	 * Die Buchungen eines sichtbaren Kontos nach Monaten (KO-2 bis KO-5), mit Anfangsbestand. Ohne Suche eine Seite ab
-	 * {@code monat} ({@link Buchungsliste#seite}), mit Suche alle Treffer.
+	 * {@code monat} ({@link Buchungsliste#seite}), mit Suche die neuesten {@value #HOECHSTENS_TREFFER} Treffer.
 	 *
 	 * @throws NichtGefundenException wenn der Nutzer das Konto nicht sieht
 	 */
@@ -56,15 +60,19 @@ class BuchungAnsicht {
 		List<Buchung> gespeicherte;
 		boolean mitAnfangsbestand;
 		YearMonth naechsterMonat = null;
+		boolean weitereTreffer = false;
 		if (suche.aktiv()) {
-			gespeicherte = repository.findTreffer(konto.id(), suche);
-			mitAnfangsbestand = anfangsbestand != null && suche.passt(anfangsbestand);
+			List<Buchung> treffer = repository.findTreffer(konto.id(), suche, Limit.of(HOECHSTENS_TREFFER + 1));
+			weitereTreffer = treffer.size() > HOECHSTENS_TREFFER;
+			gespeicherte = weitereTreffer ? treffer.subList(0, HOECHSTENS_TREFFER) : treffer;
+			// Der Anfangsbestand liegt vor allen Buchungen: Fehlen ältere Treffer, fehlt er auch.
+			mitAnfangsbestand = !weitereTreffer && anfangsbestand != null && suche.passt(anfangsbestand);
 		}
 		else {
 			Buchungsliste.Seite seite = Buchungsliste.seite(zeilen.stream().map(Buchungszeile::datum).toList(),
 					anfangsbestand == null ? List.of() : List.of(anfangsbestand.datum()), monat);
 			if (seite == null) {
-				return new BuchungslisteAntwort(konto.waehrung(), List.of(), null);
+				return new BuchungslisteAntwort(konto.waehrung(), List.of(), null, false);
 			}
 			gespeicherte = repository.findImZeitraum(konto.id(), seite.von(), seite.bis());
 			mitAnfangsbestand = anfangsbestand != null && seite.enthaelt(anfangsbestand.datum());
@@ -80,7 +88,7 @@ class BuchungAnsicht {
 					konto.waehrung()));
 		}
 		return new BuchungslisteAntwort(konto.waehrung(), Buchungsliste.monate(buchungen, konto.waehrung()),
-				naechsterMonat);
+				naechsterMonat, weitereTreffer);
 	}
 
 }

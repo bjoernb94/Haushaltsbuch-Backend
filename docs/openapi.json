@@ -8879,9 +8879,12 @@
           },
           "waehrung" : {
             "$ref" : "#/components/schemas/Waehrung"
+          },
+          "weitereTreffer" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "monate", "naechsterMonat", "waehrung" ]
+        "required" : [ "monate", "naechsterMonat", "waehrung", "weitereTreffer" ]
       },
       "BuchungsmonatAntwort" : {
         "type" : "object",

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung;
 
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -42,8 +43,8 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 	List<Buchung> findImZeitraum(UUID bankkontoId, LocalDate von, LocalDate bis);
 
 	/**
-	 * Die Treffer einer {@link Buchungssuche}, sortiert wie {@link #findImZeitraum}. Betrag und Datum werden als Text
-	 * verglichen, wie PostgreSQL sie schreibt: {@code 420.00} und {@code 2026-12-18}.
+	 * Die ersten {@code limit} Treffer einer {@link Buchungssuche}, sortiert wie {@link #findImZeitraum}. Betrag und
+	 * Datum werden als Text verglichen, wie PostgreSQL sie schreibt: {@code 420.00} und {@code 2026-12-18}.
 	 */
 	@Query("select b from Buchung b where b.bankkontoId = :bankkontoId and ("
 			+ " (:mitText = true and (lower(b.name) like :text escape '!' or lower(b.nameLautBank) like :text escape '!'"
@@ -52,11 +53,11 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 			+ " or (:mitDatum = true and cast(b.datum as String) like :datum))"
 			+ " order by b.datum desc, b.angelegtAm desc, b.id desc")
 	List<Buchung> findTreffer(UUID bankkontoId, boolean mitText, String text, boolean mitBetrag, String betrag,
-			boolean mitDatum, String datum);
+			boolean mitDatum, String datum, Limit limit);
 
-	default List<Buchung> findTreffer(UUID bankkontoId, Buchungssuche suche) {
+	default List<Buchung> findTreffer(UUID bankkontoId, Buchungssuche suche, Limit limit) {
 		return findTreffer(bankkontoId, suche.text() != null, suche.textmuster(), suche.betrag() != null,
-				suche.betragsmuster(), suche.datum() != null, suche.datumsmuster());
+				suche.betragsmuster(), suche.datum() != null, suche.datumsmuster(), limit);
 	}
 
 	/** Die Buchungen, die in einem der Auszüge stehen, mit allen ihren Auszügen. */

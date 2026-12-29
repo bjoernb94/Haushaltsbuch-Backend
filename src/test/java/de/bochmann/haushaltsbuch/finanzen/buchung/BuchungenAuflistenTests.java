@@ -154,7 +154,8 @@ class BuchungenAuflistenTests {
 		auflisten(konto())
 				.andExpect(jsonPath("$.waehrung").value("EUR"))
 				.andExpect(jsonPath("$.monate", hasSize(0)))
-				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty())
+				.andExpect(jsonPath("$.weitereTreffer").value(false));
 	}
 
 	/**
@@ -315,7 +316,8 @@ class BuchungenAuflistenTests {
 				.andExpect(jsonPath("$.monate", hasSize(1)))
 				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(60)))
 				.andExpect(jsonPath("$.monate[0].summe").value("-60.00"))
-				.andExpect(jsonPath("$.naechsterMonat").value(monat.minusMonths(1).toString()));
+				.andExpect(jsonPath("$.naechsterMonat").value(monat.minusMonths(1).toString()))
+				.andExpect(jsonPath("$.weitereTreffer").value(false));
 	}
 
 	// --- Suche ---
@@ -419,6 +421,33 @@ class BuchungenAuflistenTests {
 				.andExpect(jsonPath("$.naechsterMonat").value(neuester.minusMonths(3).toString()));
 	}
 
+	/**
+	 * Eine Suche liefert höchstens die neuesten 200 gespeicherten Buchungen; der Anfangsbestand zählt nicht mit und fehlt,
+	 * sobald es mehr Treffer gibt.
+	 */
+	@Test
+	void sucheHoechstens200Treffer() throws Exception {
+		String kontoId = konto();
+		YearMonth aeltester = DIESER_MONAT.minusMonths(3);
+		vonHand(kontoId, "AUSGABE", "1", aeltester.atDay(1), "Erste", null, "100");
+		importiert(kontoId, aeltester.plusMonths(1), 199);
+
+		ResultActions genau200 = auflisten(kontoId, "betrag", "1")
+				.andExpect(jsonPath("$.monate[*].buchungen[*]", hasSize(201)))
+				.andExpect(jsonPath("$.weitereTreffer").value(false))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+		assertThat(herkuenfte(genau200)).endsWith("VON_HAND", "ANFANGSBESTAND");
+
+		importiert(kontoId, aeltester.plusMonths(2), 1);
+		ResultActions mehrAls200 = auflisten(kontoId, "betrag", "1")
+				.andExpect(jsonPath("$.monate[*].buchungen[*]", hasSize(200)))
+				.andExpect(jsonPath("$.monate[*].monat", contains(aeltester.plusMonths(2).toString(),
+						aeltester.plusMonths(1).toString())))
+				.andExpect(jsonPath("$.weitereTreffer").value(true))
+				.andExpect(jsonPath("$.naechsterMonat").isEmpty());
+		assertThat(herkuenfte(mehrAls200)).containsOnly("IMPORT");
+	}
+
 	/** Die SPA übersetzt die Eingabe; was nicht passt, ist eine ungültige Anfrage. */
 	@Test
 	void ungueltigeAngaben() throws Exception {
@@ -486,6 +515,11 @@ class BuchungenAuflistenTests {
 		mockMvc.perform(put("/api/finanzen/bankkonten/{konto}/buchungen/{id}", kontoId, id).with(csrf())
 						.with(haushalt.anmeldung()).contentType(MediaType.APPLICATION_JSON).content(aenderung))
 				.andExpect(status().isOk());
+	}
+
+	private List<String> herkuenfte(ResultActions antwort) throws Exception {
+		return JsonPath.read(antwort.andReturn().getResponse().getContentAsString(),
+				"$.monate[*].buchungen[*].herkunft");
 	}
 
 	private void assertNamen(ResultActions antwort, String... erwartet) throws Exception {
