@@ -19,6 +19,12 @@ spring:
       # darf etwas größer sein. Darüber 413 DATEI_ZU_GROSS, bevor der Controller läuft.
       max-file-size: 10MB
       max-request-size: 11MB
+  task:
+    scheduling:
+      pool:
+        # Zwei Threads für die @Scheduled-Jobs: Datenexport und Verfall der Kontoimporte warten nicht, solange der
+        # Kontoimport liest (#366). Mit einem Thread liefen alle Jobs nacheinander.
+        size: 2
   mvc:
     # Das Ereignis nach jedem Request nennt die Session-ID und holt dafür die Session; das verlängert sie,
     # auch bei /actuator/** (#217). Niemand hört darauf.
@@ -139,6 +145,8 @@ haushaltsbuch:
     zeitplan: "*/2 * * * * *"
     # So oft löscht ein Job offene Importe, die 7 Tage niemand geändert hat.
     verfall-zeitplan: "0 17 * * * *"
+    # So lange darf das Lesen einer Datei dauern, danach gilt sie als zu umfangreich (#366).
+    lese-zeitlimit: 30s
   # Euro-Referenzkurse der EZB, nur im Cache (ADR 0031, Wechselkurse). Timeouts aus spring.http.clients.
   wechselkurse:
     url: https://data-api.ecb.europa.eu/service/data/EXR

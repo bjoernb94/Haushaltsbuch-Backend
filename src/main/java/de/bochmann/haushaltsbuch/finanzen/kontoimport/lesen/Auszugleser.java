@@ -55,8 +55,9 @@ final class Auszugleser {
 		try {
 			ergebnis = Kontoauszugleser.lesen(name, inhalt);
 		}
-		// Eine sehr große oder präparierte Datei darf den Job nicht beenden; die Bibliothek fängt nur Exceptions.
-		catch (StackOverflowError | OutOfMemoryError e) {
+		// Eine präparierte Datei darf den Job nicht beenden; die Bibliothek fängt nur Exceptions. Speicher und
+		// Seitenzahl begrenzt sie selbst (Grund ZU_UMFANGREICH).
+		catch (StackOverflowError e) {
 			return new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null);
 		}
 		return switch (ergebnis) {
@@ -72,6 +73,7 @@ final class Auszugleser {
 			case NICHT_LESBAR -> Dateiergebnis.NICHT_LESBAR;
 			case PASSWORT -> Dateiergebnis.PASSWORT;
 			case UNBEKANNTES_FORMAT -> Dateiergebnis.UNBEKANNTES_FORMAT;
+			case ZU_UMFANGREICH -> Dateiergebnis.ZU_UMFANGREICH;
 		};
 	}
 

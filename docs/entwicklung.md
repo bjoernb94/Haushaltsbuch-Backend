@@ -545,8 +545,14 @@ und `finanzen.kontoimport.KontoimportVerfall` (löscht unbestätigte Importe nac
 - Was an einer Eingabe scheitert, ist ein Ergebnis, kein Fehlversuch: Eine kaputte Datei bekommt ihren Grund, der
   Import läuft weiter. Auch Eingaben, an denen das Backend abstürzt, zählen je Eingabe (`KontoimportDatei.leseversuche`),
   damit eine einzelne den Auftrag nicht endlos aufhält.
+- Alle Jobs teilen sich den Scheduler mit `spring.task.scheduling.pool.size` Threads (2), damit ein langer Lauf die
+  anderen nicht aufhält. Arbeit, deren Dauer an einer fremden Eingabe hängt, bekommt zusätzlich einen eigenen Thread
+  mit Zeitlimit: `finanzen.kontoimport.lesen.ZeitbegrenztesLesen` (`haushaltsbuch.kontoimport.lese-zeitlimit`). Ein
+  Thread, der auf den Interrupt nicht reagiert, wird ersetzt; damit das nicht unbegrenzt Threads kostet, wartet der Job,
+  solange zwei hängen.
 - Der Zeitplan steht in `application.yml`. Die Test-Annotationen schalten ihn mit `-` ab, Tests rufen den Job direkt auf
-  (`DatenexportJobTests`, `LesejobTests`).
+  (`DatenexportJobTests`, `LesejobTests`). Das Zeitlimit prüft `ZeitbegrenztesLesenTests` ohne Spring, mit eigenen
+  Lesern und kurzem Limit.
 
 ## Datenexport
 
