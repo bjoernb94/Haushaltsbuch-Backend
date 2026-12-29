@@ -19,7 +19,7 @@ import java.util.stream.IntStream;
 
 /**
  * Sucht die Dubletten eines Imports (Spec „Dubletten“, ADR 0051), ohne Spring und Datenbank und ohne die Auswahl des
- * Nutzers: Die bestimmt nur, was aus einem Treffer wird ({@link Vorschauberechnung}).
+ * Nutzers: Die bestimmt nur, was aus einem Treffer wird ({@link Dateiauswahlen}, {@link Zusammenfuehrung}).
  * <ul>
  *   <li><b>Rangfolge der Dateien:</b> Die Dateien werden nacheinander abgeglichen, jede mit dem Konto und mit den
  *   Dateien vor ihr. Vorne steht eine Datei mit Saldo, dann eine CSV, dann die, die früher beginnt, dann die früher
@@ -88,13 +88,7 @@ final class Dublettenabgleich {
 	 * @param dateien alle Dateien des Imports in der Reihenfolge des Hochladens
 	 */
 	static Ergebnis abgleichen(List<Bestandsbuchung> buchungen, List<Vorschaudatei> dateien) {
-		List<Integer> rangfolge = IntStream.range(0, dateien.size()).boxed()
-				.filter(stelle -> dateien.get(stelle).zeitraum().isPresent())
-				.sorted(Comparator.comparing((Integer stelle) -> !dateien.get(stelle).mitSaldo())
-						.thenComparing(stelle -> dateien.get(stelle).format() != Dateiformat.CSV)
-						.thenComparing(stelle -> dateien.get(stelle).zeitraum().orElseThrow().von())
-						.thenComparing(Comparator.naturalOrder()))
-				.toList();
+		List<Integer> rangfolge = rangfolge(dateien);
 		Optional<LocalDate> letzterTag = rangfolge.stream()
 				.map(stelle -> dateien.get(stelle).zeitraum().orElseThrow())
 				.map(Auszugszeitraum::bis)
@@ -102,50 +96,14 @@ final class Dublettenabgleich {
 		if (letzterTag.isEmpty()) {
 			return new Ergebnis(rangfolge, Map.of());
 		}
-
-		List<Kandidat> kandidaten = new ArrayList<>();
-		for (int stelle = 0; stelle < buchungen.size(); stelle++) {
-			Bestandsbuchung buchung = buchungen.get(stelle);
-			boolean vonHand = buchung.herkunft() == Buchungsherkunft.VON_HAND;
-			if (vonHand && buchung.datum().isAfter(letzterTag.get())) {
-				continue;
-			}
-			kandidaten.add(new Kandidat(new Gegenstueck(stelle, null), buchung.datum(), buchung.betrag(), vonHand,
-					text(buchung.nameLautBank(), buchung.verwendungszweck())));
-		}
-
+		List<Kandidat> kandidaten = kandidaten(buchungen, letzterTag.get());
 		Map<Stelle, Dublette> dubletten = new HashMap<>();
 		for (int datei : rangfolge) {
 			List<Vorschaudatei.Zeile> zeilen = dateien.get(datei).zeilen();
 			boolean[] belegt = new boolean[kandidaten.size()];
 			Map<Integer, Dublette> treffer = new HashMap<>();
-			Map<Schluessel, List<Integer>> ausAuszug = new HashMap<>();
-			for (int k = 0; k < kandidaten.size(); k++) {
-				Kandidat kandidat = kandidaten.get(k);
-				if (!kandidat.vonHand()) {
-					ausAuszug.computeIfAbsent(new Schluessel(kandidat.datum(), kandidat.betrag()),
-							schluessel -> new ArrayList<>()).add(k);
-				}
-			}
-			for (boolean gleicherText : new boolean[] {true, false}) {
-				for (int position = 0; position < zeilen.size(); position++) {
-					if (treffer.containsKey(position)) {
-						continue;
-					}
-					Vorschaudatei.Zeile zeile = zeilen.get(position);
-					String text = text(zeile.name(), zeile.verwendungszweck());
-					for (int k : ausAuszug.getOrDefault(new Schluessel(zeile.datum(), zeile.betrag()), List.of())) {
-						if (!belegt[k] && (!gleicherText || kandidaten.get(k).text().equals(text))) {
-							belegt[k] = true;
-							treffer.put(position, new Dublette(gleicherText ? Treffer.EINDEUTIG
-									: Treffer.UNSICHER_SCHON_IMPORTIERT, kandidaten.get(k).gegenstueck()));
-							break;
-						}
-					}
-				}
-			}
+			ausAuszugZuordnen(zeilen, kandidaten, belegt, treffer);
 			vonHandZuordnen(zeilen, kandidaten, belegt, treffer);
-
 			for (int position = 0; position < zeilen.size(); position++) {
 				Dublette dublette = treffer.get(position);
 				if (dublette != null) {
@@ -159,6 +117,61 @@ final class Dublettenabgleich {
 			}
 		}
 		return new Ergebnis(rangfolge, dubletten);
+	}
+
+	private static List<Integer> rangfolge(List<Vorschaudatei> dateien) {
+		return IntStream.range(0, dateien.size()).boxed()
+				.filter(stelle -> dateien.get(stelle).zeitraum().isPresent())
+				.sorted(Comparator.comparing((Integer stelle) -> !dateien.get(stelle).mitSaldo())
+						.thenComparing(stelle -> dateien.get(stelle).format() != Dateiformat.CSV)
+						.thenComparing(stelle -> dateien.get(stelle).zeitraum().orElseThrow().von())
+						.thenComparing(Comparator.naturalOrder()))
+				.toList();
+	}
+
+	/** Die gespeicherten Buchungen als Gegenstücke; Buchungen von Hand nach dem letzten Tag des Imports nicht. */
+	private static List<Kandidat> kandidaten(List<Bestandsbuchung> buchungen, LocalDate letzterTag) {
+		List<Kandidat> kandidaten = new ArrayList<>();
+		for (int stelle = 0; stelle < buchungen.size(); stelle++) {
+			Bestandsbuchung buchung = buchungen.get(stelle);
+			boolean vonHand = buchung.herkunft() == Buchungsherkunft.VON_HAND;
+			if (vonHand && buchung.datum().isAfter(letzterTag)) {
+				continue;
+			}
+			kandidaten.add(new Kandidat(new Gegenstueck(stelle, null), buchung.datum(), buchung.betrag(), vonHand,
+					text(buchung.nameLautBank(), buchung.verwendungszweck())));
+		}
+		return kandidaten;
+	}
+
+	/** Gegen Buchungen aus Auszügen und Zeilen: erst mit gleichem Text, dann ohne; je Seite höchstens einmal. */
+	private static void ausAuszugZuordnen(List<Vorschaudatei.Zeile> zeilen, List<Kandidat> kandidaten,
+			boolean[] belegt, Map<Integer, Dublette> treffer) {
+		Map<Schluessel, List<Integer>> ausAuszug = new HashMap<>();
+		for (int k = 0; k < kandidaten.size(); k++) {
+			Kandidat kandidat = kandidaten.get(k);
+			if (!kandidat.vonHand()) {
+				ausAuszug.computeIfAbsent(new Schluessel(kandidat.datum(), kandidat.betrag()),
+						schluessel -> new ArrayList<>()).add(k);
+			}
+		}
+		for (boolean gleicherText : new boolean[] {true, false}) {
+			for (int position = 0; position < zeilen.size(); position++) {
+				if (treffer.containsKey(position)) {
+					continue;
+				}
+				Vorschaudatei.Zeile zeile = zeilen.get(position);
+				String text = text(zeile.name(), zeile.verwendungszweck());
+				for (int k : ausAuszug.getOrDefault(new Schluessel(zeile.datum(), zeile.betrag()), List.of())) {
+					if (!belegt[k] && (!gleicherText || kandidaten.get(k).text().equals(text))) {
+						belegt[k] = true;
+						treffer.put(position, new Dublette(gleicherText ? Treffer.EINDEUTIG
+								: Treffer.UNSICHER_SCHON_IMPORTIERT, kandidaten.get(k).gegenstueck()));
+						break;
+					}
+				}
+			}
+		}
 	}
 
 	/** Paare mit gleichem Betrag, das nächstliegende Datum zuerst; jede Seite höchstens einmal. */
