@@ -688,7 +688,7 @@ und nicht gefundenen Buchungen bleibt für die Dateien und Buchungen, die es noc
 | `dateien` | in der Reihenfolge des Hochladens |
 | `name` | Dateiname, wie hochgeladen, ohne Pfad und Steuerzeichen, höchstens 255 Zeichen |
 | `groesse` | in Byte |
-| `format` | `PDF`, `CSV` oder `XML`, sobald ein Leser die Datei erkannt hat; sonst `null` |
+| `format` | `PDF`, `CSV` oder `CAMT_053` (XML), sobald ein Leser die Datei erkannt hat; sonst `null` |
 | `ergebnis` | `null`, solange die Datei nicht gelesen ist, sonst siehe unten |
 
 | `ergebnis` | Bedeutung | SPA |
