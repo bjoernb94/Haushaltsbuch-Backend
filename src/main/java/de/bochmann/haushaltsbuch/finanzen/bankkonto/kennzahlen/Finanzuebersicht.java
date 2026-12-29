@@ -56,7 +56,7 @@ public record Finanzuebersicht<T>(
 		@Nullable LocalDate kursVom,
 		List<Eintrag<T>> startseite) {
 
-	public static final int STARTSEITE = 4;
+	public static final int STARTSEITE = 6;
 
 	/**
 	 * Ein Konto mit dem, was die Kennzahlen brauchen.

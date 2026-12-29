@@ -273,7 +273,7 @@ ST-2), zum heutigen Tag berechnet. Private Konten anderer Mitglieder zählen nie
 - **`umgerechnet`**, **`unvollstaendig`**, **`kursVom`:** wie bei der
   [Übersicht der Verträge](vertraege.md#übersicht-der-verträge), für alle Summen dieser Antwort zusammen. Fehlt ein
   Kurs, fehlt das Konto in jeder Summe, die übrigen zählen (FÜ-13).
-- **`startseite`:** höchstens vier Konten für die Kachel (ST-2), nur mit den Angaben, die sie zeigt; die Felder wie in
+- **`startseite`:** höchstens sechs Konten für die Kachel (ST-2), nur mit den Angaben, die sie zeigt; die Felder wie in
   der [Antwort](#antwort). Zuerst die Konten mit Hinweis auf einen alten Auszug, die mit den meisten Tagen zuerst;
   dann die im Minus, die niedrigsten zuerst; dann die übrigen mit Buchungen, die höchsten zuerst; zuletzt die ohne
   Buchungen. Verglichen wird in der Haushaltswährung, ein Konto ohne Kurs steht am Ende seiner Gruppe, bei Gleichstand
