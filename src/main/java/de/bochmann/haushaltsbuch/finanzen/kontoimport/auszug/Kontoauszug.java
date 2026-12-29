@@ -32,12 +32,6 @@ import java.util.UUID;
 @Table(name = "kontoauszug")
 class Kontoauszug extends FachEntity {
 
-	/** Wie {@code buchung.name}. */
-	static final int NAME = 200;
-
-	/** Wie {@code buchung.verwendungszweck}. */
-	static final int VERWENDUNGSZWECK = 500;
-
 	@Column(name = "kontoimport_datei_id", nullable = false, updatable = false)
 	private UUID dateiId;
 

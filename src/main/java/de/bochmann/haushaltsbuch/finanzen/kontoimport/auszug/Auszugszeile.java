@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug;
 
+import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -17,9 +18,9 @@ record Auszugszeile(
 		LocalDate datum,
 		@Column(name = "betrag", nullable = false, precision = 19, scale = Geld.NACHKOMMASTELLEN)
 		BigDecimal betrag,
-		@Column(name = "name", length = Kontoauszug.NAME)
+		@Column(name = "name", length = Buchung.NAME)
 		String name,
-		@Column(name = "verwendungszweck", length = Kontoauszug.VERWENDUNGSZWECK)
+		@Column(name = "verwendungszweck", length = Buchung.VERWENDUNGSZWECK)
 		String verwendungszweck) {
 
 	/** Mit den Nachkommastellen ({@link Geld#normiert}), damit dieselbe Zeile aus Datei und Datenbank gleich ist. */

@@ -20,6 +20,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import static de.bochmann.haushaltsbuch.finanzen.buchung.Buchung.NAME;
+import static de.bochmann.haushaltsbuch.finanzen.buchung.Buchung.VERWENDUNGSZWECK;
+
 /**
  * Liest eine Datei mit der Bibliothek Kontoauszug-Import und prüft das Ergebnis gegen das Konto, ohne Spring und
  * Datenbank. Nur diese Klasse ruft den Leser der Bibliothek auf (ADR 0043).
@@ -31,10 +34,6 @@ import java.util.List;
  * bleiben weit darunter: SEPA erlaubt 70 Zeichen für den Namen und 140 für den Verwendungszweck.
  */
 final class Auszugleser {
-
-	static final int NAME = 200;
-
-	static final int VERWENDUNGSZWECK = 500;
 
 	private static final LocalDate FRUEHESTENS = LocalDate.parse(PlausiblesDatum.VON);
 
