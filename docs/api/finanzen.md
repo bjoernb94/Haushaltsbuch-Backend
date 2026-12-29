@@ -949,7 +949,8 @@ Nutzer zuletzt gewählt hat, auch wenn die verzögerte Speicherung noch aussteht
 }
 ```
 
-Alles geschieht in einer Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
+Zuerst werden die Entscheidungen gespeichert, dann wird geprüft und übernommen. Die Übernahme geschieht in einer
+Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
 
 - Die neuen Buchungen kommen ins Konto (`herkunft` `IMPORT`). Jede kennt die Auszüge, in denen sie steht, auch
   mehrere; eine auf „Zusammenführen“ gestellte [Dublette](#dubletten) wird keine neue Buchung, sondern steht auch im
