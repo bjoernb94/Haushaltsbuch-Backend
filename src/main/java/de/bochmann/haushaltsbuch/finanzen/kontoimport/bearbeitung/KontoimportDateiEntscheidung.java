@@ -18,5 +18,5 @@ import java.util.UUID;
 record KontoimportDateiEntscheidung(
 		@NotNull UUID dateiId,
 		@Nullable Dateiauswahl auswahl,
-		@Valid @Nullable List<KontoimportDublettenEntscheidung> einzeln) {
+		@Nullable List<@Valid KontoimportDublettenEntscheidung> einzeln) {
 }
