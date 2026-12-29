@@ -8,4 +8,5 @@
 * `d.b.h.a.Identitaetsanbieter` (in Anmeldung)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
+* `d.b.h.h.MitgliedEntfernt` 
 |===

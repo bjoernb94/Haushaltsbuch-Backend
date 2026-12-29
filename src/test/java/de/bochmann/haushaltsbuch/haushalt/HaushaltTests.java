@@ -182,13 +182,17 @@ class HaushaltTests {
 
 		assertThat(ereignisse).contains(HaushaltGeloescht.class)
 				.matching(HaushaltGeloescht::haushaltId, haushaltId::equals);
+		assertThat(ereignisse.ofType(MitgliedEntfernt.class)).isEmpty();
 		assertThat(haushaltRepository.findById(haushaltId)).isEmpty();
 		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).isEmpty();
 		assertThat(jdbc.sql("SELECT count(*) FROM haushalt_komponente WHERE haushalt_id = ?").param(haushaltId)
 				.query(Integer.class).single()).isZero();
 	}
 
-	/** Weitere Mitglieder gibt es erst mit #15; bis dahin direkt in die Tabelle. */
+	/**
+	 * Bleibt der Haushalt, löschen die Module nur die Daten des Mitglieds ({@link MitgliedEntfernt}). Weitere
+	 * Mitglieder gibt es erst mit #15; bis dahin direkt in die Tabelle.
+	 */
 	@Test
 	void weitereMitgliederBehaltenHaushalt(AssertablePublishedEvents ereignisse) {
 		UUID nutzerId = UUID.randomUUID();
@@ -200,6 +204,8 @@ class HaushaltTests {
 		haushaltService.mitgliedEntfernen(nutzerId);
 
 		assertThat(ereignisse.ofType(HaushaltGeloescht.class)).isEmpty();
+		assertThat(ereignisse).contains(MitgliedEntfernt.class)
+				.matching(ereignis -> ereignis.haushaltId().equals(haushaltId) && ereignis.nutzerId().equals(nutzerId));
 		assertThat(haushaltRepository.findById(haushaltId)).hasValueSatisfying(haushalt -> {
 			assertThat(haushalt.getMitglieder()).containsExactly(weiteres);
 			assertThat(haushalt.getVersion()).isEqualTo(1);
@@ -212,6 +218,7 @@ class HaushaltTests {
 		haushaltService.mitgliedEntfernen(UUID.randomUUID());
 
 		assertThat(ereignisse.ofType(HaushaltGeloescht.class)).isEmpty();
+		assertThat(ereignisse.ofType(MitgliedEntfernt.class)).isEmpty();
 	}
 
 	private static void anmelden(UUID id) {

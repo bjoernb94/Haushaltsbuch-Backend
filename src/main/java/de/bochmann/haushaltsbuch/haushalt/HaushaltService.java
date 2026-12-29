@@ -117,15 +117,19 @@ public class HaushaltService {
 	/**
 	 * Entfernt den Nutzer aus seinem Haushalt, z.&nbsp;B. weil er sein Konto löscht. War er das letzte Mitglied, wird
 	 * der Haushalt gelöscht: Erst löschen die Fachmodule seine Daten ({@link HaushaltGeloescht}, synchron in dieser
-	 * Transaktion), dann der Haushalt selbst mit Mitgliedern und Komponenten. Läuft in der Transaktion des Aufrufers,
-	 * falls vorhanden; scheitert ein Modul, wird alles zurückgerollt.
+	 * Transaktion), dann der Haushalt selbst mit Mitgliedern und Komponenten. Bleiben andere Mitglieder, löschen die
+	 * Fachmodule nur die Daten, die ihm gehören ({@link MitgliedEntfernt}, ebenso synchron). Läuft in der Transaktion
+	 * des Aufrufers, falls vorhanden; scheitert ein Modul, wird alles zurückgerollt.
 	 *
 	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub}); gehört er keinem Haushalt an, passiert nichts
 	 */
 	@Transactional
 	public void mitgliedEntfernen(UUID nutzerId) {
 		haushaltRepository.findByMitglied(nutzerId).ifPresent(haushalt -> {
-			if (!haushalt.mitgliedEntfernen(nutzerId)) {
+			if (haushalt.mitgliedEntfernen(nutzerId)) {
+				ereignisse.publishEvent(new MitgliedEntfernt(haushalt.getId(), nutzerId));
+			}
+			else {
 				ereignisse.publishEvent(new HaushaltGeloescht(haushalt.getId()));
 				haushaltRepository.delete(haushalt);
 			}

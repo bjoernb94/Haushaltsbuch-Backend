@@ -1,13 +1,15 @@
 package de.bochmann.haushaltsbuch.finanzen.bankkonto;
 
 import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
+import de.bochmann.haushaltsbuch.haushalt.MitgliedEntfernt;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Löscht alle Bankkonten eines gelöschten Haushalts, auch private aller Mitglieder. Synchron in der Transaktion des
- * Löschens (ADR 0028), daher {@code @EventListener} ohne eigene Transaktion: Scheitert das Löschen, wird auch der
- * Haushalt nicht gelöscht.
+ * Löscht Bankkonten mit Buchungen, Salden und Importen (Kaskade in der Datenbank): alle eines gelöschten Haushalts,
+ * auch private aller Mitglieder, und die eines entfernten Mitglieds, private und sichtbare (#368). Synchron in der
+ * Transaktion des Auslösers (ADR 0028), daher {@code @EventListener} ohne eigene Transaktion: Scheitert das Löschen,
+ * wird auch der Haushalt oder das Mitglied nicht entfernt.
  */
 @Component
 class BankkontenLoeschung {
@@ -21,6 +23,11 @@ class BankkontenLoeschung {
 	@EventListener
 	void haushaltGeloescht(HaushaltGeloescht ereignis) {
 		repository.deleteAllByHaushalt(ereignis.haushaltId());
+	}
+
+	@EventListener
+	void mitgliedEntfernt(MitgliedEntfernt ereignis) {
+		repository.deleteAllByHaushaltUndInhaber(ereignis.haushaltId(), ereignis.nutzerId());
 	}
 
 }

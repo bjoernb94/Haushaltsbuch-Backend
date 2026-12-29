@@ -8,6 +8,7 @@ import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException.Grun
 import de.bochmann.haushaltsbuch.anmeldung.GemockteAnmeldung;
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
+import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
@@ -23,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.client.ResourceAccessException;
 
 import java.time.Instant;
@@ -75,11 +77,12 @@ class KontoLoeschungControllerTests {
 
 	private TestSitzung sitzung;
 
-	/** Registrierter Nutzer mit einem Vertrag, angemeldet. */
+	/** Registrierter Nutzer mit einem Vertrag, angemeldet; der Haushalt hat auch die Finanzübersicht. */
 	@BeforeEach
 	void setUp() throws Exception {
 		nutzerRepository.save(new Nutzer(nutzerId, Instant.now(), Sprache.DE, Format.DE_DE));
-		haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT));
+		haushaltId = haushaltService.anlegen(nutzerId, Waehrung.EUR, Set.of(Komponente.VERTRAGSUEBERSICHT,
+				Komponente.FINANZUEBERSICHT));
 		GemockteAnmeldung.nimmtAn(context, email, PASSWORT, nutzerId);
 		sitzung = TestSitzung.aus(mockMvc.perform(post("/api/anmeldung").with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
@@ -114,6 +117,35 @@ class KontoLoeschungControllerTests {
 		// Nur die Sitzung der Passwortprüfung; die aus der Anmeldung hat Keycloak mit dem Konto beendet.
 		GemockteAnmeldung.abgemeldet(context, 1);
 		mockMvc.perform(get("/api/haushalt").with(sitzung)).andExpect(status().isUnauthorized());
+	}
+
+	/**
+	 * #368: Bleibt der Haushalt mit einem weiteren Mitglied, gehen nur die Bankkonten, deren Inhaber das gelöschte
+	 * Mitglied war, private und sichtbare. Gemeinsame, die des anderen Mitglieds und die übrigen Daten des Haushalts
+	 * bleiben, und das andere Mitglied kann ein Konto mit der IBAN des gelöschten privaten anlegen.
+	 */
+	@Test
+	void weiteresMitgliedBehaeltHaushaltUndGemeinsameKonten() throws Exception {
+		var weiteres = new TestHaushalt(nutzerId, haushaltId).weiteresMitglied(jdbc);
+		bankkontoAnlegen(sitzung, 1L);
+		String sichtbar = bankkontoAnlegen(sitzung, 2L);
+		jdbc.sql("UPDATE bankkonto SET sichtbar_fuer_haushalt = TRUE WHERE id = ?").param(UUID.fromString(sichtbar))
+				.update();
+		String gemeinsam = bankkontoAnlegen(sitzung, 3L);
+		jdbc.sql("UPDATE bankkonto SET inhaber_nutzer_id = NULL, sichtbar_fuer_haushalt = TRUE WHERE id = ?")
+				.param(UUID.fromString(gemeinsam)).update();
+		String vonWeiterem = bankkontoAnlegen(weiteres.anmeldung(), 4L);
+
+		loeschen(PASSWORT).andExpect(status().isOk());
+
+		assertThat(nutzerRepository.findById(nutzerId)).isEmpty();
+		assertThat(haushaltAbfrage.haushaltVon(weiteres.nutzerId())).contains(haushaltId);
+		assertThat(vertraege()).isOne();
+		assertThat(jdbc.sql("SELECT id FROM bankkonto WHERE haushalt_id = ?").param(haushaltId)
+				.query(UUID.class).list())
+				.containsExactlyInAnyOrder(UUID.fromString(gemeinsam), UUID.fromString(vonWeiterem));
+		// Die IBAN des gelöschten privaten Kontos ist frei, sonst käme IbanVergeben statt 201.
+		bankkontoAnlegen(weiteres.anmeldung(), 1L);
 	}
 
 	/** Abbruch nach Schritt 1 der Registrierung: Auch ohne Haushalt lässt sich das Konto löschen. */
@@ -243,6 +275,19 @@ class KontoLoeschungControllerTests {
 		return mockMvc.perform(post("/api/nutzer/ich/loeschung").with(csrf()).with(sitzung)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"passwort\": \"%s\"}".formatted(passwort)));
+	}
+
+	/** Girokonto bei der ING mit der Kontonummer in der IBAN, als der angemeldete Nutzer der Anfrage. */
+	private String bankkontoAnlegen(RequestPostProcessor als, long kontonummer) throws Exception {
+		String antwort = mockMvc.perform(post("/api/finanzen/bankkonten").with(csrf()).with(als)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"bankSchluessel": "ING", "bankName": null, "name": "Konto %d",
+								 "kontotyp": "GIROKONTO", "waehrung": "EUR", "iban": "%s", "zinssatz": null}
+								""".formatted(kontonummer, Testibans.deutsch(Testibans.ING, kontonummer))))
+				.andExpect(status().isCreated())
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.read(antwort, "$.id");
 	}
 
 	private boolean datenGeloescht() {

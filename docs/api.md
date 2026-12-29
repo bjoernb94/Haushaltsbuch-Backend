@@ -724,7 +724,11 @@ endgültig, bestätigt mit seinem Passwort. `POST` statt `DELETE`, weil das Pass
 
 Das Backend prüft das Passwort bei Keycloak, löscht dann in einer Transaktion den Nutzer und, wenn er das letzte
 Mitglied war, seinen Haushalt mit allen Fachdaten (ein Nutzer ohne Haushalt, etwa in Schritt 2 der Registrierung, kann
-sein Konto ebenso löschen), und erst danach das Konto in Keycloak. Danach ist die Session in
+sein Konto ebenso löschen), und erst danach das Konto in Keycloak. Bleibt der Haushalt mit anderen Mitgliedern, löscht
+es von den Fachdaten nur die Bankkonten, deren Inhaber der Nutzer ist, private und für den Haushalt sichtbare, mit
+Buchungen, Salden und Importen ([Sichtbarkeit](api/finanzen.md#sichtbarkeit)); die anderen Mitglieder sehen die
+sichtbaren danach nicht mehr. Welche das sind, kennt die SPA aus der [Liste der Bankkonten](api/finanzen.md#bankkonten-auflisten)
+(`inhaberId`, `sichtbarFuerHaushalt`). Danach ist die Session in
 jedem Fall beendet. Antworten:
 
 - **200** `{ "kontoGeloescht": true }`: Daten und Konto sind gelöscht.
