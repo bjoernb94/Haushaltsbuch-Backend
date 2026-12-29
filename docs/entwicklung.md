@@ -878,7 +878,10 @@ Den SHA zu einem Tag liefert `gh api repos/<owner>/<repo>/commits/<tag> --jq .sh
 
 Bekannte Schwachstellen in Betriebssystem und Bibliotheken (JARs) findet Trivy (`.github/actions/image-scannen`).
 Gemeldet wird `HIGH` und `CRITICAL`, aber nur, wenn es einen Fix gibt (`--ignore-unfixed`); ein Fund ohne Ausweg
-blockierte sonst jedes Release. Das Ergebnis steht als Tabelle im Job-Summary. Gescannt wird:
+blockierte sonst jedes Release. Das Ergebnis steht als Tabelle im Job-Summary. Die Trivy-Version steht als
+`version` in der Action, weil das neueste Release von `trivy-action` (v0.36.0) noch v0.70.0 mitbringt und Ubuntu
+26.04 des Images erst Trivy 0.71.0 kennt. Dependabot hebt nur die Action an; die Version wird von Hand nachgezogen und
+fällt weg, sobald die Action eine mindestens so neue mitbringt. Gescannt wird:
 
 - im Release (`.github/workflows/release.yml`) das gebaute Image vor dem Push; ein Fund verhindert die
   Veröffentlichung. Schon veröffentlichte Tags scannt niemand nachträglich.
