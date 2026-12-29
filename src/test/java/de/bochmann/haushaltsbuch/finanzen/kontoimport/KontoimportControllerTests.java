@@ -432,6 +432,37 @@ class KontoimportControllerTests {
 		verwerfen(anderes, id).andExpect(status().isForbidden());
 	}
 
+	/**
+	 * Einen Import auf dem privaten Konto eines anderen Mitglieds gibt es für den Nutzer nicht: 404 wie bei einer
+	 * unbekannten ID, und der Import bleibt, wie er ist.
+	 */
+	@Test
+	void importAufPrivatemKontoEinesAnderenMitgliedsNichtGefunden() throws Exception {
+		var anderes = haushalt.weiteresMitglied(jdbc);
+		String id = angelegt(haushalt, konto);
+		String dateiId = hochgeladen(id, "umsaetze.csv", datei(GIRO));
+
+		nichtGefunden(anlegen(anderes, konto));
+		nichtGefunden(abrufen(anderes, id));
+		nichtGefunden(hochladen(anderes, id, "weitere.csv", datei(GIRO)));
+		nichtGefunden(dateiEntfernen(anderes, id, dateiId));
+		nichtGefunden(lesen(anderes, id));
+		nichtGefunden(mockMvc.perform(put("/api/finanzen/importe/{id}/entscheidungen", id).with(csrf())
+				.with(anderes.anmeldung()).contentType(MediaType.APPLICATION_JSON).content("{}")));
+
+		abrufen(haushalt, id)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.zustand").value("HOCHLADEN"))
+				.andExpect(jsonPath("$.dateien", hasSize(1)))
+				.andExpect(jsonPath("$.dateien[0].id").value(dateiId));
+		assertThat(anzahl("kontoimport")).isOne();
+	}
+
+	private static void nichtGefunden(ResultActions antwort) throws Exception {
+		antwort.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+	}
+
 	/** Unbestätigte Importe verfallen 7 Tage nach der letzten Änderung, übernommene nie. */
 	@Test
 	void verfallNachSiebenTagen() throws Exception {

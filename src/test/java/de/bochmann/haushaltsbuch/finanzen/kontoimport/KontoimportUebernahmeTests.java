@@ -20,18 +20,26 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.AopTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO_IBAN;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.datei;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.giroOhneSaldo;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
@@ -256,10 +264,6 @@ class KontoimportUebernahmeTests {
 		importAnlegen();
 	}
 
-	/**
-	 * PR-12: Hat sich das Konto seit der Vorschau geändert, wird nichts übernommen; die mitgeschickten Entscheidungen
-	 * bleiben, damit die neue Vorschau sie zeigt.
-	 */
 	/** Ein Eintrag {@code null} in einer Liste ist ein Feldfehler, keine 500. */
 	@Test
 	void leererEintragAbgelehnt() throws Exception {
@@ -275,6 +279,10 @@ class KontoimportUebernahmeTests {
 		assertThat(zustand()).isEqualTo("PRUEFEN");
 	}
 
+	/**
+	 * PR-12: Hat sich das Konto seit der Vorschau geändert, wird nichts übernommen; die mitgeschickten Entscheidungen
+	 * bleiben, damit die neue Vorschau sie zeigt.
+	 */
 	@Test
 	void veralteteVorschauUebernimmtNichts() throws Exception {
 		String kiosk = buchungVonHand("3.33", "2026-11-15", "Kiosk", null, "250.00");
@@ -292,6 +300,114 @@ class KontoimportUebernahmeTests {
 		assertThat(anzahl("buchung")).isEqualTo(2);
 		assertThat(anzahl("kontoimport_dateiinhalt")).isOne();
 		assertThat(JsonPath.<String>read(vorschau(), "$.nichtGefunden[0].auswahl")).isEqualTo("LOESCHEN");
+	}
+
+	/**
+	 * PR-12: Übernahme und Buchung von Hand auf demselben Konto zur selben Zeit warten aufeinander, ohne Deadlock.
+	 * Welche zuerst die Sperre bekommt, bestimmt der Test nicht; beide Ausgänge sind richtig. Entweder ist die
+	 * Übernahme gespeichert und die Buchung kommt danach, oder die Buchung kam vorher und die Übernahme scheitert mit
+	 * {@code VORSCHAU_VERALTET}. Eine Übernahme mit veralteter Vorschau gibt es nie.
+	 */
+	@Test
+	void gleichzeitigeUebernahmeUndBuchungNacheinander() throws Exception {
+		String kiosk = buchungVonHand("3.33", "2026-11-15", "Kiosk", null, "250.00");
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		long stand = buchungsstand();
+		CountDownLatch bereit = new CountDownLatch(2);
+		CountDownLatch los = new CountDownLatch(1);
+		ExecutorService threads = Executors.newFixedThreadPool(2);
+		MvcResult uebernahme;
+		String kaffee;
+		try {
+			Future<MvcResult> uebernehmen = threads.submit(() -> {
+				bereit.countDown();
+				los.await();
+				return uebernehmen(haushalt, stand, """
+						, "nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"}]""".formatted(kiosk))
+						.andReturn();
+			});
+			Future<String> buchen = threads.submit(() -> {
+				bereit.countDown();
+				los.await();
+				return buchungVonHand("1.00", "2026-11-20", "Kaffee", null, null);
+			});
+			assertThat(bereit.await(10, TimeUnit.SECONDS)).isTrue();
+			los.countDown();
+			uebernahme = uebernehmen.get(30, TimeUnit.SECONDS);
+			kaffee = buchen.get(30, TimeUnit.SECONDS);
+		}
+		finally {
+			threads.shutdownNow();
+		}
+
+		assertThat(jdbc.sql("SELECT count(*) FROM buchung WHERE id = ?").param(UUID.fromString(kaffee))
+				.query(Long.class).single()).isOne();
+		int status = uebernahme.getResponse().getStatus();
+		if (status == 200) {
+			assertThat(zustand()).isEqualTo("UEBERNOMMEN");
+			assertThat(anzahl("buchung")).isEqualTo(9);
+			assertThat(buchungsstand()).isEqualTo(stand + 2);
+		}
+		else if (status == 409) {
+			assertThat(JsonPath.<String>read(uebernahme.getResponse().getContentAsString(), "$.code"))
+					.isEqualTo("VORSCHAU_VERALTET");
+			assertThat(zustand()).isEqualTo("PRUEFEN");
+			assertThat(anzahl("buchung")).isEqualTo(2);
+			assertThat(anzahl("kontoimport_dateiinhalt")).isOne();
+			assertThat(buchungsstand()).isEqualTo(stand + 1);
+		}
+		else {
+			fail("Übernahme mit Status %d: %s", status, uebernahme.getResponse().getContentAsString());
+		}
+	}
+
+	/**
+	 * Wie {@link #gleichzeitigeUebernahmeUndBuchungNacheinander}, aber mit fester Reihenfolge: Die Buchung von Hand
+	 * kommt, während die Übernahme das Konto gesperrt hält. Sie wartet, bis die Übernahme gespeichert ist, und kommt
+	 * danach. Ohne den Spy wäre die Buchung meist schneller als die Übernahme, und dieser Fall käme nie dran.
+	 */
+	@Test
+	void buchungWartetAufDieUebernahme() throws Exception {
+		String kiosk = buchungVonHand("3.33", "2026-11-15", "Kiosk", null, "250.00");
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		long stand = buchungsstand();
+		ExecutorService thread = Executors.newSingleThreadExecutor();
+		try {
+			List<Future<String>> buchung = new ArrayList<>();
+			doAnswer(aufruf -> {
+				buchung.add(thread.submit(() -> buchungVonHand("1.00", "2026-11-20", "Kaffee", null, null)));
+				aufSperreWarten();
+				return aufruf.callRealMethod();
+			}).when(AopTestUtils.<Buchungsuebernahme>getUltimateTargetObject(buchungsuebernahme))
+					.uebernehmen(any(), any());
+
+			uebernehmen(haushalt, stand, """
+					, "nichtGefunden": [{"buchungId": "%s", "auswahl": "LOESCHEN"}]""".formatted(kiosk))
+					.andExpect(status().isOk());
+
+			buchung.getFirst().get(30, TimeUnit.SECONDS);
+		}
+		finally {
+			thread.shutdownNow();
+		}
+		assertThat(zustand()).isEqualTo("UEBERNOMMEN");
+		assertThat(anzahl("buchung")).isEqualTo(9);
+		assertThat(buchungsstand()).isEqualTo(stand + 2);
+	}
+
+	/** Bis eine andere Verbindung auf eine Sperre wartet, hier die Buchung auf die Zeile des Kontos. */
+	private void aufSperreWarten() throws InterruptedException {
+		long bis = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+		while (jdbc.sql("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()"
+						+ " AND wait_event_type = 'Lock'")
+				.query(Long.class).single() == 0) {
+			if (System.nanoTime() > bis) {
+				fail("The booking does not wait for the lock of the account.");
+			}
+			Thread.sleep(20);
+		}
 	}
 
 	/**
@@ -623,6 +739,22 @@ class KontoimportUebernahmeTests {
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("NUR_FUER_INHABER"));
 		assertThat(zustand()).isEqualTo("PRUEFEN");
+	}
+
+	/** Einen Import auf dem privaten Konto eines anderen Mitglieds gibt es für den Nutzer nicht. */
+	@Test
+	void importAufPrivatemKontoEinesAnderenMitgliedsNichtGefunden() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		var anderes = haushalt.weiteresMitglied(jdbc);
+		long stand = buchungsstand();
+
+		uebernehmen(anderes, stand, "")
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("NICHT_GEFUNDEN"));
+		assertThat(zustand()).isEqualTo("PRUEFEN");
+		assertThat(anzahl("buchung")).isZero();
+		assertThat(buchungsstand()).isEqualTo(stand);
 	}
 
 }
