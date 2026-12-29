@@ -18,6 +18,6 @@ import java.util.List;
 record KontoimportEntscheidungen(
 		@Nullable Kontostandantwort kontostandAntwort,
 		@Kontostandbetrag @Nullable String kontostandBetrag,
-		@Valid @Nullable List<KontoimportDateiEntscheidung> dateien,
-		@Valid @Nullable List<KontoimportNichtGefundenEntscheidung> nichtGefunden) {
+		@Nullable List<@Valid KontoimportDateiEntscheidung> dateien,
+		@Nullable List<@Valid KontoimportNichtGefundenEntscheidung> nichtGefunden) {
 }
