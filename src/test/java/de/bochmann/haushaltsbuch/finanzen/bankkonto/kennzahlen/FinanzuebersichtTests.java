@@ -268,7 +268,8 @@ class FinanzuebersichtTests {
 					mit("Sehr alt", Kontotyp.GIROKONTO, "1.00").alt(200),
 					mit("Tief im Minus", Kontotyp.GIROKONTO, "-500.00"));
 
-			assertThat(startseite(uebersicht)).containsExactly("Sehr alt", "Alt", "Tief im Minus", "Etwas im Minus");
+			assertThat(startseite(uebersicht))
+					.containsExactly("Sehr alt", "Alt", "Tief im Minus", "Etwas im Minus", "Viel", "Wenig");
 		}
 
 		@Test
@@ -281,7 +282,8 @@ class FinanzuebersichtTests {
 					mit("Gleich B", Kontotyp.GIROKONTO, "10.00"),
 					mit("Gleich A", Kontotyp.GIROKONTO, "10.00"));
 
-			assertThat(startseite(uebersicht)).containsExactly("Euro", "Dollar", "Gleich A", "Gleich B");
+			assertThat(startseite(uebersicht))
+					.containsExactly("Euro", "Dollar", "Gleich A", "Gleich B", "Franken", "Leer");
 		}
 
 	}
