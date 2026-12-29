@@ -9,10 +9,13 @@ import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.zip.DeflaterOutputStream;
 
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO_IBAN;
@@ -99,6 +102,22 @@ class AuszugleserTests {
 	void unbekanntesFormat() {
 		assertThat(lesen("kein Kontoauszug".getBytes(StandardCharsets.UTF_8), GIROKONTO))
 				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT, null));
+	}
+
+	/** Eine PDF, deren Datenstrom entpackt größer ist, als die Bibliothek zulässt (64 MB). */
+	@Test
+	void kompressionsbombeIstZuUmfangreich() throws IOException {
+		var pdf = new ByteArrayOutputStream();
+		pdf.write("%PDF-1.7\n1 0 obj\n<</Filter /FlateDecode>>\nstream\r\n".getBytes(StandardCharsets.US_ASCII));
+		try (var packer = new DeflaterOutputStream(pdf)) {
+			byte[] block = new byte[64 * 1024];
+			for (int i = 0; i < 1025; i++) {
+				packer.write(block);
+			}
+		}
+
+		assertThat(lesen(pdf.toByteArray(), GIROKONTO))
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null));
 	}
 
 	@Test

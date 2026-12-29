@@ -12,13 +12,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO_IBAN;
@@ -59,6 +63,9 @@ class LesejobTests {
 
 	@Autowired
 	private Leseauftraege leseauftraege;
+
+	@Autowired
+	private TaskScheduler scheduler;
 
 	private TestHaushalt haushalt;
 
@@ -277,6 +284,37 @@ class LesejobTests {
 
 		assertThat(jdbc.sql("SELECT count(*) FROM kontoauszug WHERE haushalt_id = ?").param(haushalt.haushaltId())
 				.query(Long.class).single()).isZero();
+	}
+
+	/**
+	 * Die Jobs laufen im Scheduler der Anwendung ({@code spring.task.scheduling.pool.size}). Liest der Job eine Datei
+	 * bis ans Zeitlimit, laufen Datenexport und Verfall trotzdem. Hier blockiert eine Aufgabe statt des Lesens, die
+	 * Jobs selbst laufen in Tests nicht im Takt.
+	 */
+	@Test
+	void datenexportLaeuftWaehrendEineDateiGelesenWird() throws Exception {
+		var freigabe = new CountDownLatch(1);
+		var lesenLaeuft = new CountDownLatch(1);
+		var exportGelaufen = new CountDownLatch(1);
+		try {
+			scheduler.schedule(() -> {
+				lesenLaeuft.countDown();
+				try {
+					freigabe.await(10, TimeUnit.SECONDS);
+				}
+				catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			}, Instant.now());
+			assertThat(lesenLaeuft.await(5, TimeUnit.SECONDS)).isTrue();
+
+			scheduler.schedule(exportGelaufen::countDown, Instant.now());
+
+			assertThat(exportGelaufen.await(5, TimeUnit.SECONDS)).isTrue();
+		}
+		finally {
+			freigabe.countDown();
+		}
 	}
 
 }

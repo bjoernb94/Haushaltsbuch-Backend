@@ -14,8 +14,9 @@ public enum Dateiergebnis {
 	NICHT_LESBAR,
 
 	/**
-	 * Zu umfangreich für das Backend: Beim Lesen ging der Speicher aus, oder das Backend stürzte zweimal an ihr ab. Der
-	 * Nutzer kann sie aufteilen oder einen kürzeren Zeitraum exportieren; ein anderer Versuch hilft nicht.
+	 * Zu umfangreich für das Backend: Die Datei übersteigt eine Grenze der Bibliothek beim Lesen (etwa Seiten oder
+	 * Speicher zum Entpacken), oder das Backend stürzte zweimal an ihr ab. Der Nutzer kann sie aufteilen oder einen
+	 * kürzeren Zeitraum exportieren; ein anderer Versuch hilft nicht.
 	 */
 	ZU_UMFANGREICH,
 

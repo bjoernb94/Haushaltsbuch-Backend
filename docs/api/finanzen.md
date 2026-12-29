@@ -682,7 +682,7 @@ und nicht gefundenen Buchungen bleibt für die Dateien und Buchungen, die es noc
 |---|---|---|
 | `GELESEN` | gelesen, die Buchungen kommen in die Vorschau | – |
 | `NICHT_LESBAR` | kaputt oder unplausibel (z.&nbsp;B. ein Datum vor 1900, ein Betrag mit zu vielen Nachkommastellen) | ausgelassen |
-| `ZU_UMFANGREICH` | zu groß zum Lesen: Dem Backend ging der Speicher aus, oder es brach zweimal beim Lesen ab | ausgelassen, mit dem Hinweis, die Datei aufzuteilen oder einen kürzeren Zeitraum zu exportieren |
+| `ZU_UMFANGREICH` | zu groß zum Lesen: Sie übersteigt eine Grenze beim Lesen (etwa die Seitenzahl), oder das Backend brach zweimal beim Lesen ab | ausgelassen, mit dem Hinweis, die Datei aufzuteilen oder einen kürzeren Zeitraum zu exportieren |
 | `PASSWORT` | PDF mit Passwort | ausgelassen |
 | `UNBEKANNTES_FORMAT` | kein Kontoauszug der Bank des Kontos | ausgelassen |
 | `ANDERE_WAEHRUNG` | Auszug in einer anderen Währung als das Konto (IM-9) | ausgelassen |

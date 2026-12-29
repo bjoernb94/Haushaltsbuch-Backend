@@ -481,9 +481,16 @@ nicht im Dateisystem.
 - Scheitert ein Versuch nicht an einer Datei, steht im Log *„Lesen im Kontoimport `<ID>` gescheitert.“* mit der
   Ursache; nach drei Versuchen zeigt die SPA den Fehlschlag, und der Nutzer versucht es erneut.
 - Eine Datei, an der das Backend abstürzt (z.&nbsp;B. zu wenig Speicher bei einem großen PDF), liest es nach dem
-  zweiten Versuch nicht mehr; sie gilt als zu umfangreich (`ZU_UMFANGREICH`), und der Import läuft weiter. Geht beim
-  Lesen der Speicher aus, ohne dass das Backend abstürzt, gilt sie sofort so. Häuft sich das bei normalen
-  Kontoauszügen, braucht das Backend mehr Speicher.
+  zweiten Versuch nicht mehr; sie gilt als zu umfangreich (`ZU_UMFANGREICH`), und der Import läuft weiter. Übersteigt
+  sie eine Grenze der Bibliothek (etwa Seiten oder Speicher zum Entpacken, siehe ihr README unter „Lesen“), gilt sie
+  sofort so.
+- **Zeitlimit:** Das Lesen einer Datei dauert höchstens `haushaltsbuch.kontoimport.lese-zeitlimit` (30&nbsp;s,
+  änderbar über `HAUSHALTSBUCH_KONTOIMPORT_LESEZEITLIMIT`, z.&nbsp;B. `60s`); danach gilt sie ebenfalls als zu
+  umfangreich, im Log steht *„Lesen der Datei `<ID>` nach … abgebrochen“*. Gelesen wird in einem eigenen Thread, der
+  Datenexport und der Verfall laufen währenddessen weiter (`spring.task.scheduling.pool.size`). Reagiert der Thread
+  nicht auf den Abbruch, steht *„Der Lese-Thread des Kontoimports reagiert nicht und wird ersetzt.“* im Log; hängen
+  zwei, liest der Job nichts, bis einer endet. Kommt das bei normalen Kontoauszügen vor, ist das Zeitlimit zu knapp
+  oder das Backend hat zu wenig CPU.
 
 ## Personenbezogene Daten
 
