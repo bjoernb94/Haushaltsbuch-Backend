@@ -29,6 +29,7 @@
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
       "frontchannelLogout": false,
+      "fullScopeAllowed": false,
       "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email"],
       "optionalClientScopes": ["address", "phone", "organization", "offline_access", "microprofile-jwt", "kc-admin-api"],
       "attributes": {
@@ -38,6 +39,11 @@
       }
     }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      { "client": "haushaltsbuch-backend", "roles": ["manage-users", "view-realm"] }
+    ]
+  },
   "users": [
     {
       "username": "service-account-haushaltsbuch-backend",
