@@ -25,7 +25,7 @@ class ZeitbegrenztesLesenTests {
 	private static final Duration ZEITLIMIT = Duration.ofMillis(200);
 
 	private static final Leseergebnis GELESEN = new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT,
-			Dateiformat.CSV);
+			Dateiformat.CSV, "Gelesen vom Testleser.");
 
 	/** Gibt hängende Leser am Ende frei, damit keine Threads übrig bleiben. */
 	private final AtomicBoolean freigabe = new AtomicBoolean();
@@ -53,7 +53,8 @@ class ZeitbegrenztesLesenTests {
 		});
 
 		assertThat(lesen.lesen(datei("langsam.pdf")))
-				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null));
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null,
+						"Lesen nach PT0.2S abgebrochen."));
 		assertThat(lesen.bereit()).isTrue();
 		assertThat(lesen.lesen(datei("schnell.csv"))).isEqualTo(GELESEN);
 	}

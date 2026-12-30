@@ -8,7 +8,10 @@ import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockMultipartFile;
@@ -145,10 +148,11 @@ class LesejobTests {
 				.andExpect(jsonPath("$[0].bankkonten[0].offenerImport.zustand").value("PRUEFEN"));
 	}
 
-	/** Eine kaputte Datei beendet den Import nicht; jede bekommt ihren Grund. */
+	/** Eine kaputte Datei beendet den Import nicht; jede bekommt ihren Grund, im Log mit Meldung. */
 	@Test
-	void ausgelasseneDateienHaltenDenImportNichtAuf() throws Exception {
-		hochladen("kaputt.csv", giroMit("-85,00;EUR", "-85,0x;EUR"));
+	@ExtendWith(OutputCaptureExtension.class)
+	void ausgelasseneDateienHaltenDenImportNichtAuf(CapturedOutput ausgabe) throws Exception {
+		String kaputt = hochladen("kaputt.csv", giroMit("-85,00;EUR", "-85,0x;EUR"));
 		hochladen("dollar.csv", giroMit(";EUR", ";USD"));
 		hochladen("brief.txt", "Sehr geehrte Damen und Herren".getBytes(StandardCharsets.UTF_8));
 		hochladen("umsaetze.csv", datei(GIRO));
@@ -169,6 +173,11 @@ class LesejobTests {
 				.andExpect(jsonPath("$.dateien[3].ergebnis").value("GELESEN"));
 		assertThat(jdbc.sql("SELECT count(*) FROM kontoauszug WHERE haushalt_id = ?").param(haushalt.haushaltId())
 				.query(Long.class).single()).isOne();
+		assertThat(ausgabe).contains("WARN").contains("Datei %s des Kontoimports %s ausgelassen (NICHT_LESBAR, Format "
+				.formatted(kaputt, importId) + "unbekannt): Ein Betrag in Zeile 22 ist kein Betrag.");
+		assertThat(ausgabe)
+				.contains("ausgelassen (ANDERE_WAEHRUNG, Format CSV): Die Datei ist in USD, das Konto in EUR.")
+				.doesNotContain(GIRO_IBAN);
 	}
 
 	/**

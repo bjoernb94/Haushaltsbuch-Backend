@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen;
 
+import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Leseauftraege;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Leseauftraege.Leseauftrag;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Leseauftraege.Lesedatei;
@@ -8,6 +9,7 @@ import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fachdaten.WechseltHaushalt;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.event.Level;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -67,8 +69,7 @@ class Lesevorgang {
 						kontoauszuege.speichern(lesedatei.dateiId(), gelesen.auszug());
 					}
 				});
-				log.debug("Datei {} des Kontoimports {} gelesen: {}", lesedatei.dateiId(), auftrag.kontoimportId(),
-						ergebnis.ergebnis());
+				protokollieren(auftrag, lesedatei, ergebnis);
 				return true;
 			}
 			catch (ZeitbegrenztesLesen.LesenUnterbrochenException e) {
@@ -81,6 +82,22 @@ class Lesevorgang {
 				return false;
 			}
 		});
+	}
+
+	/**
+	 * Eine ausgelassene Datei mit Grund und Meldung. {@code NICHT_LESBAR} als Warnung: Das Format ist erkannt, der
+	 * Leser kommt mit der Datei aber nicht zurecht; oft ist das eine Lücke im Leser, die sich beheben lässt. Die
+	 * übrigen Gründe liegen an der Datei (Passwort, andere Bank, anderes Konto …).
+	 */
+	private static void protokollieren(Leseauftrag auftrag, Lesedatei datei, Leseergebnis ergebnis) {
+		if (!(ergebnis instanceof Leseergebnis.Ausgelassen ausgelassen)) {
+			log.debug("Datei {} des Kontoimports {} gelesen.", datei.dateiId(), auftrag.kontoimportId());
+			return;
+		}
+		Level level = ausgelassen.ergebnis() == Dateiergebnis.NICHT_LESBAR ? Level.WARN : Level.INFO;
+		log.atLevel(level).log("Datei {} des Kontoimports {} ausgelassen ({}, Format {}): {}", datei.dateiId(),
+				auftrag.kontoimportId(), ausgelassen.ergebnis(),
+				ausgelassen.format() == null ? "unbekannt" : ausgelassen.format(), ausgelassen.meldung());
 	}
 
 }

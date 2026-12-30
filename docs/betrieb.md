@@ -601,6 +601,11 @@ nicht im Dateisystem.
   Haushalts (`finanzen.kontoimport.bearbeitung.Dateigrenzen`, fest im Code); das Backend nimmt Anfragen bis
   11&nbsp;MB an (`spring.servlet.multipart`). Ein Reverse Proxy davor muss das auch: nginx nimmt ohne
   `client_max_body_size` nur 1&nbsp;MB an und antwortet sonst selbst mit 413.
+- Jede ausgelassene Datei steht im Log als *„Datei `<ID>` des Kontoimports `<ID>` ausgelassen (`<Grund>`, Format
+  …): …“*, dahinter woran es lag, ohne Inhalte der Datei (meist die Meldung der Bibliothek, bei PDFs mit der Seite).
+  `NICHT_LESBAR` ist eine Warnung: Das Format ist erkannt, aber der Leser kommt mit der Datei nicht zurecht. Ist es
+  ein echter Kontoauszug, fehlt meist etwas im Leser; dann ein Issue in der Bibliothek mit der Meldung anlegen. Die
+  SPA zeigt nur den Grund.
 - Scheitert ein Versuch nicht an einer Datei, steht im Log *„Lesen im Kontoimport `<ID>` gescheitert.“* mit der
   Ursache; nach drei Versuchen zeigt die SPA den Fehlschlag, und der Nutzer versucht es erneut.
 - Eine Datei, an der das Backend abstürzt (z.&nbsp;B. zu wenig Speicher bei einem großen PDF), liest es nach dem
@@ -753,6 +758,7 @@ eine Zeile.
 | Systemstatus `keycloak` ist `DOWN` | Backend erreicht Keycloak nicht | [Systemstatus](#systemstatus) |
 | Nutzer meldet einen unerwarteten Fehler mit Trace-ID | Details nur im Log | [Logs](#logs) |
 | Backend-Container wird bei Ausfall von Keycloak oder der EZB neu gestartet | Healthcheck auf `/actuator/health` statt auf die Probes | [Systemstatus](#systemstatus) |
+| Kontoimport lässt eine Datei aus, „Datei … des Kontoimports … ausgelassen (…): …“ | die Meldung dahinter nennt den Grund; bei `NICHT_LESBAR` meist eine Lücke im Leser der Bibliothek | [Kontoimport](#kontoimport) |
 | „Datenexport für Konto … gescheitert.“ | Keycloak oder Mailserver antwortet nicht, oder die Mail wurde abgelehnt | [Datenexport](#datenexport) |
 | „Mail could not be sent: …“ | Mailserver nicht erreichbar, Zugang falsch oder Mail abgelehnt | [Mailversand](#mailversand) |
 | Summen `unvollstaendig`, `ezb` ist `DOWN`, „Wechselkurse der EZB für … nicht abrufbar, …“ | kein Zugriff auf `data-api.ecb.europa.eu` | [Wechselkurse](#wechselkurse) |

@@ -32,6 +32,9 @@ import static de.bochmann.haushaltsbuch.finanzen.buchung.Buchung.VERWENDUNGSZWEC
  * Währung, Daten liegen zwischen {@value PlausiblesDatum#VON} und {@value PlausiblesDatum#BIS}, Name und
  * Verwendungszweck sind nicht länger als in einer Buchung. Sonst gilt die Datei als nicht lesbar. Echte Auszüge
  * bleiben weit darunter: SEPA erlaubt 70 Zeichen für den Namen und 140 für den Verwendungszweck.
+ * <p>
+ * Jede ausgelassene Datei hat eine Meldung für das Log, ohne Inhalte der Datei: meist die der Bibliothek, sonst eine
+ * von hier.
  */
 final class Auszugleser {
 
@@ -57,11 +60,11 @@ final class Auszugleser {
 		// Eine präparierte Datei darf den Job nicht beenden; die Bibliothek fängt nur Exceptions. Speicher und
 		// Seitenzahl begrenzt sie selbst (Grund ZU_UMFANGREICH).
 		catch (StackOverflowError e) {
-			return new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null);
+			return new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null, "StackOverflowError beim Lesen.");
 		}
 		return switch (ergebnis) {
 			case de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis.NichtGelesen nichtGelesen ->
-					new Leseergebnis.Ausgelassen(grund(nichtGelesen.getGrund()), null);
+					new Leseergebnis.Ausgelassen(grund(nichtGelesen.getGrund()), null, nichtGelesen.getMeldung());
 			case de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis.Gelesen gelesen ->
 					pruefen(gelesen.getKontoauszug(), konto);
 		};
@@ -80,10 +83,13 @@ final class Auszugleser {
 		Dateiformat format = Dateiformat.valueOf(kontoauszug.getFormat().name());
 		String iban = kontoauszug.getIban();
 		if (iban != null && !iban.equals(konto.iban())) {
-			return new Leseergebnis.Ausgelassen(Dateiergebnis.ANDERES_KONTO, format);
+			return new Leseergebnis.Ausgelassen(Dateiergebnis.ANDERES_KONTO, format,
+					"Die IBAN der Datei ist nicht die des Kontos.");
 		}
 		if (iban == null && !kontoauszug.getBank().name().equals(konto.bank().schluessel())) {
-			return new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT, format);
+			return new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT, format,
+					"Die Datei ohne IBAN ist von der Bank %s, das Konto bei %s.".formatted(kontoauszug.getBank().name(),
+							konto.bank().schluessel()));
 		}
 		Waehrung waehrung = null;
 		if (kontoauszug.getWaehrung() != null) {
@@ -92,14 +98,15 @@ final class Auszugleser {
 					.findFirst()
 					.orElse(null);
 			if (waehrung != konto.waehrung()) {
-				return new Leseergebnis.Ausgelassen(Dateiergebnis.ANDERE_WAEHRUNG, format);
+				return new Leseergebnis.Ausgelassen(Dateiergebnis.ANDERE_WAEHRUNG, format,
+						"Die Datei ist in %s, das Konto in %s.".formatted(kontoauszug.getWaehrung(), konto.waehrung()));
 			}
 		}
 		try {
 			return new Leseergebnis.Gelesen(auszug(kontoauszug, waehrung, konto.waehrung()), format);
 		}
 		catch (UnplausibelException e) {
-			return new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, format);
+			return new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, format, e.getMessage());
 		}
 	}
 
@@ -122,7 +129,8 @@ final class Auszugleser {
 	private static LocalDate datum(Datum datum) {
 		LocalDate tag = LocalDate.of(datum.getJahr(), datum.getMonat(), datum.getTag());
 		if (tag.isBefore(FRUEHESTENS) || tag.isAfter(SPAETESTENS)) {
-			throw new UnplausibelException();
+			throw new UnplausibelException("Ein Datum liegt nicht zwischen %s und %s.".formatted(PlausiblesDatum.VON,
+					PlausiblesDatum.BIS));
 		}
 		return tag;
 	}
@@ -135,24 +143,29 @@ final class Auszugleser {
 	private static BigDecimal betrag(Betrag betrag, int stellen) {
 		BigDecimal wert = BigDecimal.valueOf(betrag.getKleinsteEinheit(), betrag.getNachkommastellen());
 		BigDecimal ohneNullen = wert.stripTrailingZeros();
-		if (ohneNullen.scale() > stellen || ohneNullen.precision() - ohneNullen.scale() > Geld.VORKOMMASTELLEN) {
-			throw new UnplausibelException();
+		if (ohneNullen.scale() > stellen) {
+			throw new UnplausibelException("Ein Betrag hat mehr als %d Nachkommastellen.".formatted(stellen));
+		}
+		if (ohneNullen.precision() - ohneNullen.scale() > Geld.VORKOMMASTELLEN) {
+			throw new UnplausibelException(
+					"Ein Betrag hat mehr als %d Vorkommastellen.".formatted(Geld.VORKOMMASTELLEN));
 		}
 		return ohneNullen.setScale(Geld.NACHKOMMASTELLEN);
 	}
 
 	private static @Nullable String text(@Nullable String text, int laenge) {
 		if (text != null && text.length() > laenge) {
-			throw new UnplausibelException();
+			throw new UnplausibelException(
+					"Ein Name oder Verwendungszweck ist länger als %d Zeichen.".formatted(laenge));
 		}
 		return text;
 	}
 
-	/** Ein Wert passt nicht in eine Buchung; nur innerhalb dieser Klasse. */
+	/** Ein Wert passt nicht in eine Buchung; nur innerhalb dieser Klasse. Die Meldung nennt keine Werte der Datei. */
 	private static final class UnplausibelException extends RuntimeException {
 
-		UnplausibelException() {
-			super(null, null, false, false);
+		UnplausibelException(String meldung) {
+			super(meldung, null, false, false);
 		}
 
 	}
