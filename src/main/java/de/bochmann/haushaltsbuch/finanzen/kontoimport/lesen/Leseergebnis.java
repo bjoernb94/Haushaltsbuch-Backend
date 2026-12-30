@@ -22,7 +22,11 @@ sealed interface Leseergebnis {
 
 	}
 
-	record Ausgelassen(Dateiergebnis ergebnis, @Nullable Dateiformat format) implements Leseergebnis {
+	/**
+	 * @param meldung warum genau, für das Log; ohne Inhalte der Datei (keine IBAN, Namen, Beträge), meist die der
+	 *        Bibliothek, etwa „Seite 1: Eine Buchung hat zwei Valuta.“
+	 */
+	record Ausgelassen(Dateiergebnis ergebnis, @Nullable Dateiformat format, String meldung) implements Leseergebnis {
 	}
 
 }

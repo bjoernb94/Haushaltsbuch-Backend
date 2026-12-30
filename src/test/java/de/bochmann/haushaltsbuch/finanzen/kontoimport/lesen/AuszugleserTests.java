@@ -8,6 +8,7 @@ import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
+import de.bochmann.haushaltsbuch.shared.zeit.PlausiblesDatum;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayOutputStream;
@@ -73,14 +74,14 @@ class AuszugleserTests {
 	void andereIbanIstAnderesKonto() {
 		var ergebnis = lesen(datei(GIRO), konto(Testibans.deutsch(Testibans.ING, 1L), Waehrung.USD, ING));
 
-		assertThat(ergebnis.ergebnis()).isEqualTo(Dateiergebnis.ANDERES_KONTO);
-		assertThat(ergebnis.format()).isEqualTo(Dateiformat.CSV);
+		assertThat(ergebnis).isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.ANDERES_KONTO, Dateiformat.CSV,
+				"Die IBAN der Datei ist nicht die des Kontos."));
 	}
 
 	@Test
 	void andereWaehrungAlsDasKonto() {
-		assertThat(lesen(datei(GIRO), konto(GIRO_IBAN, Waehrung.USD, ING)).ergebnis())
-				.isEqualTo(Dateiergebnis.ANDERE_WAEHRUNG);
+		assertThat(lesen(datei(GIRO), konto(GIRO_IBAN, Waehrung.USD, ING))).isEqualTo(new Leseergebnis.Ausgelassen(
+				Dateiergebnis.ANDERE_WAEHRUNG, Dateiformat.CSV, "Die Datei ist in EUR, das Konto in USD."));
 	}
 
 	@Test
@@ -95,14 +96,17 @@ class AuszugleserTests {
 		var deutscheBank = konto(Testibans.deutsch(Testibans.DEUTSCHE_BANK, 1L), Waehrung.EUR,
 				new Bank("DEUTSCHE_BANK", "Deutsche Bank"));
 
-		assertThat(lesen(ohneIban, deutscheBank).ergebnis()).isEqualTo(Dateiergebnis.UNBEKANNTES_FORMAT);
+		assertThat(lesen(ohneIban, deutscheBank)).isEqualTo(new Leseergebnis.Ausgelassen(
+				Dateiergebnis.UNBEKANNTES_FORMAT, Dateiformat.CSV,
+				"Die Datei ohne IBAN ist von der Bank ING, das Konto bei DEUTSCHE_BANK."));
 		assertThat(lesen(ohneIban, GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.GELESEN);
 	}
 
 	@Test
 	void unbekanntesFormat() {
 		assertThat(lesen("kein Kontoauszug".getBytes(StandardCharsets.UTF_8), GIROKONTO))
-				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT, null));
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.UNBEKANNTES_FORMAT, null,
+						"Die Datei ist weder PDF noch CSV noch camt.053."));
 	}
 
 	/** Eine PDF, deren Datenstrom entpackt größer ist, als die Bibliothek zulässt (64 MB). */
@@ -117,21 +121,22 @@ class AuszugleserTests {
 			}
 		}
 
-		assertThat(lesen(pdf.toByteArray(), GIROKONTO))
-				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null));
+		assertThat(lesen(pdf.toByteArray(), GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.ZU_UMFANGREICH);
 	}
 
+	/** Die Meldung kommt aus der Bibliothek. */
 	@Test
 	void kaputteCsvIstNichtLesbar() {
-		assertThat(lesen(giroMit("-85,00;EUR", "-85,0x;EUR"), GIROKONTO).ergebnis())
-				.isEqualTo(Dateiergebnis.NICHT_LESBAR);
+		assertThat(lesen(giroMit("-85,00;EUR", "-85,0x;EUR"), GIROKONTO)).isEqualTo(new Leseergebnis.Ausgelassen(
+				Dateiergebnis.NICHT_LESBAR, null, "Ein Betrag in Zeile 22 ist kein Betrag."));
 	}
 
 	/** Mehr als die Spalte der Buchung fasst. */
 	@Test
 	void zuLangerVerwendungszweckIstNichtLesbar() {
 		assertThat(lesen(giroMit("Abschlag Strom Vertrag 4711", "x".repeat(Buchung.VERWENDUNGSZWECK + 1)),
-				GIROKONTO).ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
+				GIROKONTO)).isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, Dateiformat.CSV,
+				"Ein Name oder Verwendungszweck ist länger als %d Zeichen.".formatted(Buchung.VERWENDUNGSZWECK)));
 	}
 
 	@Test
@@ -142,14 +147,17 @@ class AuszugleserTests {
 
 	@Test
 	void datumAusserhalbDerGrenzenIstNichtLesbar() {
-		assertThat(lesen(giroMit("02.11.2026;02.11.2026", "02.11.1899;02.11.1899"), GIROKONTO).ergebnis())
-				.isEqualTo(Dateiergebnis.NICHT_LESBAR);
+		assertThat(lesen(giroMit("02.11.2026;02.11.2026", "02.11.1899;02.11.1899"), GIROKONTO))
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, Dateiformat.CSV,
+						"Ein Datum liegt nicht zwischen 1900-01-01 und %s.".formatted(PlausiblesDatum.BIS)));
 	}
 
+	/** 18 Stellen vor dem Komma liest die Bibliothek noch, eine Buchung fasst 17. */
 	@Test
 	void betragZuGrossIstNichtLesbar() {
-		assertThat(lesen(giroMit("-85,00;EUR", "-123.456.789.012.345.678,00;EUR"), GIROKONTO).ergebnis())
-				.isEqualTo(Dateiergebnis.NICHT_LESBAR);
+		assertThat(lesen(giroMit("-85,00;EUR", "-123.456.789.012.345.678;EUR"), GIROKONTO))
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, Dateiformat.CSV,
+						"Ein Betrag hat mehr als 17 Vorkommastellen."));
 	}
 
 	/** In isländischen Kronen gibt es keine Nachkommastellen; „-85,00“ ist trotzdem ein ganzer Betrag. */
@@ -157,7 +165,8 @@ class AuszugleserTests {
 	void nachkommastellenDerWaehrung() {
 		var krone = konto(GIRO_IBAN, Waehrung.ISK, ING);
 
-		assertThat(lesen(giroMit(";EUR", ";ISK"), krone).ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
+		assertThat(lesen(giroMit(";EUR", ";ISK"), krone)).isEqualTo(new Leseergebnis.Ausgelassen(
+				Dateiergebnis.NICHT_LESBAR, Dateiformat.CSV, "Ein Betrag hat mehr als 0 Nachkommastellen."));
 		byte[] ganze = giroMit(";EUR", ";ISK");
 		String text = new String(ganze, StandardCharsets.ISO_8859_1).replaceAll(",([0-9]{2});ISK", ",00;ISK");
 		assertThat(lesen(text.getBytes(StandardCharsets.ISO_8859_1), krone).ergebnis())

@@ -87,7 +87,8 @@ class ZeitbegrenztesLesen {
 			abloesen();
 			log.warn("Lesen der Datei {} nach {} abgebrochen; sie gilt als zu umfangreich.", datei.dateiId(),
 					zeitlimit);
-			return new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null);
+			return new Leseergebnis.Ausgelassen(Dateiergebnis.ZU_UMFANGREICH, null,
+					"Lesen nach %s abgebrochen.".formatted(zeitlimit));
 		}
 		catch (ExecutionException e) {
 			if (e.getCause() instanceof RuntimeException ursache) {
