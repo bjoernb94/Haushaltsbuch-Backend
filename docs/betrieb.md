@@ -501,8 +501,13 @@ SPA und `/api` laufen unter derselben Origin, CORS ist nicht konfiguriert. In pr
 vor dem nginx des Frontends. Das Backend liest Protokoll, Host, Port und Client-IP aus dessen `X-Forwarded-*`
 (`server.forward-headers-strategy: native`). Tomcat glaubt den Headern nur von Adressen im internen Netz (privat
 oder lokal, `server.tomcat.remoteip.internal-proxies`); deshalb darf das Backend selbst nie von außen erreichbar
-sein. Das nginx muss die Werte des äußeren Proxys weiterreichen, statt sie mit seinen eigenen zu überschreiben
+sein. Das nginx reicht die Werte des äußeren Proxys weiter und setzt nur fehlende selbst
 ([Frontend #396](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/396)).
+
+Den Port braucht Tomcat als eigenen Header `X-Forwarded-Port`: Einen Port in `X-Forwarded-Host` ignoriert es und
+nimmt bei `https` ohne den Header 443. Caddy setzt die übrigen `X-Forwarded-*` von sich aus, den Port aber nur, weil
+das Caddyfile es verlangt (`HAUSHALTSBUCH_HTTPS_PORT`). Ein anderer Reverse Proxy muss ihn ebenso mitschicken, sonst
+zeigen absolute URLs wie der `Location`-Header beim Anlegen bei einem anderen Port als 443 auf den falschen.
 
 Im Profil `prod` tragen `SESSION` und `XSRF-TOKEN` immer `Secure` (`server.servlet.session.cookie.secure`): Die
 Anwendung funktioniert dort nur über HTTPS, über HTTP schickt der Browser die Cookies nicht zurück und jede Anmeldung
