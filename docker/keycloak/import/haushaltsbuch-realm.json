@@ -1,7 +1,7 @@
 {
   "realm": "haushaltsbuch",
   "enabled": true,
-  "sslRequired": "none",
+  "sslRequired": "${KEYCLOAK_SSL_REQUIRED:none}",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -12,7 +12,7 @@
   "passwordPolicy": "length(8) and notUsername and notEmail and digits(1) and upperCase(1) and lowerCase(1) and specialChars(1) and passwordHistory(3)",
   "bruteForceProtected": true,
   "permanentLockout": false,
-  "failureFactor": 30,
+  "failureFactor": 10,
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,

@@ -56,34 +56,97 @@ Variablen für `compose.yaml` (per Umgebung oder `.env`-Datei):
 ## Betrieb per Compose
 
 Jedes Release hat ein Paket `haushaltsbuch-<version>.tar.gz` (erzeugt von `scripts/betrieb-paket.sh`) mit
-`compose.yaml`, `.env.beispiel`, dem Skript `update.sh` für das [Update](#update), dem Realm-Import und dem Init-Skript der
-Datenbank. Damit startet die ganze
-Anwendung aus den veröffentlichten, öffentlichen Images (ohne Anmeldung bei `ghcr.io`): PostgreSQL, Keycloak, Backend (Profil `prod`) und Frontend.
+`compose.yaml`, `.env.beispiel`, dem Skript `update.sh` für das [Update](#update), der Konfiguration von Caddy, dem
+Skript der [Sicherung](#sicherung), dem Realm-Import und dem Init-Skript der Datenbank. Damit startet die ganze
+Anwendung aus den veröffentlichten, öffentlichen Images (ohne Anmeldung bei `ghcr.io`): PostgreSQL, Keycloak, Backend
+(Profil `prod`), Frontend, Caddy als Reverse Proxy mit [HTTPS](#https) und die tägliche Sicherung.
 
-Für die eigene Nutzung im Heimnetz gedacht, nicht für das offene Internet: Keycloak läuft ohne HTTPS,
-die Session-Cookies gehen unverschlüsselt durchs lokale Netz. TLS, Reverse Proxy und Keycloak für prod
-folgen mit v1.0.0 (#7, #17).
-
-1. Paket entpacken und darin `.env` aus `.env.beispiel` anlegen. Alle Werte sind Pflicht, außer
-   `HAUSHALTSBUCH_PORT` (Standard `8080`) und `MAIL_STARTTLS_PFLICHT` (Standard `true`); fehlt einer, bricht Compose mit einer Meldung ab. Passwörter und
+1. Paket entpacken und darin `.env` aus `.env.beispiel` anlegen. Pflicht sind alle Werte ohne Standard; fehlt
+   einer, bricht Compose mit einer Meldung ab. Passwörter und
    Secret zufällig wählen, z.&nbsp;B. `openssl rand -base64 32`. `HAUSHALTSBUCH_STAGE` ist `PROD` für echte
-   Daten oder `DEV` für eine Testinstanz (die Oberfläche zeigt dann einen Streifen). Für die Mails braucht es
-   einen SMTP-Zugang, siehe [Mailversand](#mailversand).
+   Daten oder `DEV` für eine Testinstanz (die Oberfläche zeigt dann einen Streifen). `HAUSHALTSBUCH_ADRESSE` und
+   `HAUSHALTSBUCH_TLS` legen fest, wie die Geräte die Anwendung erreichen, siehe [HTTPS](#https). Für die Mails
+   braucht es einen SMTP-Zugang, siehe [Mailversand](#mailversand).
 2. `instanz.json` mit den Angaben des Betreibers für Impressum und Datenschutz neben `compose.yaml` legen
    (Format unter
    [Angaben des Betreibers](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers)
    im Frontend). Nie die Beispieldatei aus dem Frontend-Repo verwenden; ohne Datei zeigen beide Seiten nur
    einen Hinweis.
 3. Starten: `podman compose up -d` (oder `docker compose up -d`). Die Anwendung ist danach unter
-   `http://<Rechner>:8080` erreichbar, auch von anderen Geräten im Heimnetz. Rootless Podman braucht mindestens
+   `https://<HAUSHALTSBUCH_ADRESSE>` erreichbar (mit `:<Port>`, wenn `HAUSHALTSBUCH_HTTPS_PORT` nicht 443 ist),
+   auch von anderen Geräten im Netz. Rootless Podman braucht mindestens
    Version 6.2.1: Ältere Versionen scheitern mit crun 1.31 an jedem `exec` („write to /proc/self/oom_score_adj:
    Permission denied“), dann wird PostgreSQL nie `healthy` und das Backend startet nicht (#133).
 
-Erreichbar ist nur das Frontend; Backend, Keycloak und PostgreSQL bleiben im internen Compose-Netz. Die
-Keycloak-Admin-Oberfläche ist nicht veröffentlicht, ein Konto sperren oder löschen geht über
+Erreichbar ist nur Caddy; Frontend, Backend, Keycloak und PostgreSQL bleiben im internen Compose-Netz und sprechen
+dort ohne TLS miteinander, auch das Backend mit Keycloak (die Passwörter verlassen den Rechner dabei nicht). Läuft
+Keycloak auf einem anderen Rechner, gehört die Verbindung auf HTTPS. Das Backend wartet mit dem Start auf
+PostgreSQL, das Frontend auf das Backend (Healthcheck auf die Probe `readiness`, siehe [Systemstatus](#systemstatus)).
+Die Keycloak-Admin-Oberfläche ist nicht veröffentlicht, ein Konto sperren oder löschen geht über
 `podman compose exec keycloak /opt/keycloak/bin/kcadm.sh …` mit dem Bootstrap-Admin `admin` und
 `KEYCLOAK_ADMIN_PASSWORD`. `KEYCLOAK_CLIENT_SECRET` wirkt nur beim ersten Start (Realm-Import); die Daten
 liegen im Volume `postgres-data`.
+
+### HTTPS
+
+Caddy beendet TLS und leitet HTTP auf HTTPS um ([Reverse Proxy](#reverse-proxy),
+[ADR 0055](entscheidungen/0055-https-im-betriebspaket-mit-caddy.md)). Es gibt zwei Arten, an ein
+Zertifikat zu kommen, `HAUSHALTSBUCH_TLS` wählt sie:
+
+| `HAUSHALTSBUCH_TLS` | `HAUSHALTSBUCH_ADRESSE` | Voraussetzung | Auf den Geräten |
+|---|---|---|---|
+| E-Mail-Adresse | öffentliche Domain, z.&nbsp;B. `haushaltsbuch.example.org` | Domain zeigt auf den Rechner, Port 80 von außen erreichbar (Prüfung von Let's Encrypt) | nichts |
+| `internal` | Name im Heimnetz oder IP-Adresse, z.&nbsp;B. `haushaltsbuch.fritz.box` oder `192.168.1.20` | keine | einmal das Root-Zertifikat installieren |
+
+Mit **`internal`** stellt Caddy die Zertifikate selbst aus. Browser und Apps vertrauen ihnen erst, wenn das Gerät
+das Root-Zertifikat kennt; bis dahin warnen sie. Es liegt im Volume `caddy-data`:
+
+```bash
+podman compose cp caddy:/data/caddy/pki/authorities/local/root.crt haushaltsbuch-root.crt
+```
+
+Die Datei auf jedem Gerät als vertrauenswürdige Zertifizierungsstelle installieren (Windows: *Zertifikat
+installieren* → *Vertrauenswürdige Stammzertifizierungsstellen*; macOS: Schlüsselbund, *Immer vertrauen*; iOS:
+Profil installieren, dann unter *Info* → *Zertifikatsvertrauenseinstellungen* einschalten; Android: *Sicherheit* →
+*CA-Zertifikat*). Das Root-Zertifikat gilt zehn Jahre. Geht das Volume `caddy-data` verloren, erzeugt Caddy ein
+neues, und alle Geräte brauchen es erneut. Android-Apps vertrauen selbst installierten Zertifikaten nur, wenn die App
+es erlaubt; für eine App ist eine eigene Domain der bessere Weg.
+
+**Eigene Domain nur im Heimnetz** (Zertifikat von Let's Encrypt, ohne offenen Port): geht mit der DNS-Prüfung von
+Let's Encrypt, die Caddy nur mit dem Plugin des DNS-Anbieters kann. Dafür ein eigenes Image von Caddy mit dem Plugin
+bauen und im Caddyfile `tls { dns <anbieter> … }` setzen; das Paket liefert das nicht mit.
+
+**Ports:** Standard sind 443 und 80 (`HAUSHALTSBUCH_HTTPS_PORT`, `HAUSHALTSBUCH_HTTP_PORT`). Rootless Podman darf
+Ports unter 1024 erst nach `sudo sysctl net.ipv4.ip_unprivileged_port_start=80` öffnen (dauerhaft in
+`/etc/sysctl.d/`); sonst andere Ports wählen, z.&nbsp;B. 8443, und im Router 443 darauf weiterleiten. Let's Encrypt
+prüft immer über Port 80 von außen.
+
+### Sicherung
+
+Der Dienst `sicherung` sichert beide Datenbanken (App und Keycloak) mit `pg_dumpall`: beim Start und danach alle
+24 Stunden, als `sicherungen/haushaltsbuch-<datum>-<zeit>.sql.gz` neben `compose.yaml`. Er hebt `SICHERUNG_TAGE`
+Tage auf (Standard 14) und löscht ältere. Eine abgebrochene Sicherung bleibt als `.teil` liegen;
+`podman compose logs sicherung` zeigt jede Sicherung mit ihrer Größe.
+
+Das schützt vor Bedienfehlern und kaputten Updates, nicht vor dem Verlust des Rechners: Die Sicherungen gehören
+zusätzlich an einen anderen Ort (externe Platte, NAS, verschlüsselt in die Cloud), und das ist Sache des
+Betreibers. Sie enthalten Passwort-Hashes und alle Fachdaten, auch Kontoauszüge; wie `.env` schützen
+([Secrets](#secrets)).
+
+**Zurückspielen** in eine leere Instanz (dieselbe oder eine neue, mit derselben `.env`):
+
+```bash
+podman compose down                       # alles anhalten
+podman volume rm haushaltsbuch_postgres-data
+podman compose up -d postgres             # leere Datenbank, das Init-Skript legt die von Keycloak an
+gzip -dc sicherungen/haushaltsbuch-….sql.gz \
+  | podman compose exec -T postgres psql -U haushaltsbuch -d postgres
+podman compose up -d
+```
+
+Die Fehler „role … already exists“ und „database … already exists“ beim Einspielen sind erwartet (Init-Skript).
+Die Wiederherstellung einmal ausprobieren, bevor man sich auf die Sicherung verlässt, z.&nbsp;B. mit einer
+Testinstanz auf einem anderen Rechner.
 
 ### Update
 
@@ -103,7 +166,7 @@ mehr als Compose: Pflichtwerte (alle mit `${…:?}` in `compose.yaml`), das Form
 und `HAUSHALTSBUCH_STAGE`, den Aufbau der `instanz.json` wie das Frontend und die Version von rootless Podman.
 Die Sicherung legt es mit dem bisherigen Paket an, als `sicherung-vor-<version>-<zeit>.sql` im neuen Verzeichnis,
 nur für den Betreiber lesbar. Ohne `--von` aktualisiert es im eigenen Verzeichnis, wenn dort schon die neue
-`compose.yaml` liegt. Es braucht `python3` und `curl`; Compose ruft es als `podman compose` auf, ohne Podman
+`compose.yaml` liegt. Es braucht `python3`; Compose ruft es als `podman compose` auf, ohne Podman
 als `docker compose`, anders über `COMPOSE`, z.&nbsp;B. `COMPOSE=docker-compose ./update.sh`. Kommen neue
 Sprachen der Oberfläche dazu, braucht `SPRACHEN` im Skript sie auch.
 
@@ -130,7 +193,7 @@ Von Hand:
    `podman compose restart keycloak`. Keycloak hält sonst die beendeten Verbindungen im Pool, und die ersten
    Anmeldungen und Registrierungen scheitern mit 500, bis alle einmal verworfen sind. Das Backend prüft seine
    Verbindungen vor der Benutzung und braucht das nicht. Dasselbe gilt für die lokale Umgebung aus `compose.yaml`.
-7. **Prüfen:** `curl http://<Rechner>:8080/actuator/info` zeigt die neue Version, die Anmeldeseite den
+7. **Prüfen:** `https://<HAUSHALTSBUCH_ADRESSE>/actuator/info` zeigt die neue Version, die Anmeldeseite den
    [Systemstatus](#systemstatus). Startet das Backend nicht, steht der Grund in `podman compose logs backend`, meist
    eine Migration, die bewusst abbricht, statt Daten still zu korrigieren.
 
@@ -209,9 +272,9 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
 7. **Client-Secret:** Reiter *Credentials* → *Client Secret* kopieren und als
    `KEYCLOAK_CLIENT_SECRET` setzen (der Import setzt es aus derselben Variablen).
 8. **Sperre nach Fehlversuchen:** *Realm settings* → Reiter *Security defenses* →
-   *Brute force detection* einschalten. Das Login-Formular der SPA prüft Passwörter über das
-   Backend; ohne Sperre ließen sie sich dort beliebig durchprobieren. Der Keycloak-Standard
-   (30 Fehlversuche) ist großzügig, vor prod niedriger ansetzen (z.&nbsp;B. 5–10).
+   *Brute force detection* einschalten, *Max login failures* 10 (der Keycloak-Standard 30 ist zu großzügig). Das
+   Login-Formular der SPA prüft Passwörter über das Backend; ohne Sperre ließen sie sich dort beliebig durchprobieren.
+   Die Sperre ist vorübergehend und wächst mit jedem weiteren Fehlversuch.
 9. **Keine Pflichtschritte:** Unter *Authentication* → *Required actions* keine Aktion als
    *Default action* aktivieren und Konten nicht mit temporärem Passwort anlegen. Die Seiten, auf
    denen Keycloak solche Schritte abfragt, werden nie angezeigt; ein Konto mit offenem
@@ -219,9 +282,25 @@ Dev-Zugang `admin` / `admin`, alle Schritte außer dem ersten im Realm `haushalt
 
 Benutzer werden mit der E-Mail-Adresse als Benutzername angelegt.
 
-Außerdem setzt der Import *Require SSL* auf `none` (*Realm settings* → *General*): Hinter dem
-Port-Forwarding von Podman gelten Anfragen nicht als lokal, mit dem Keycloak-Standard `external`
-lehnt Keycloak sie daher ohne HTTPS ab.
+*Require SSL* (*Realm settings* → *General*) setzt der Import aus `KEYCLOAK_SSL_REQUIRED` des Keycloak-Containers:
+im Betriebspaket `external` (ohne HTTPS nur aus dem internen Netz, also nur das Backend und `kcadm.sh` im
+Container), lokal `none`. Hinter dem Port-Forwarding von Podman gelten Anfragen nicht als lokal; mit `external`
+lehnte Keycloak die Admin-Konsole unter http://localhost:8180 daher ab.
+
+### Realm absichern nachtragen
+
+Für eine Instanz, die vor v0.4.0 eingerichtet wurde: Der Import setzt *Require SSL* `external` und 10 Fehlversuche
+bis zur Sperre nur in neuen Realms. Im Verzeichnis des Betriebspakets:
+
+```bash
+set -a; . ./.env; set +a
+K="podman compose exec keycloak /opt/keycloak/bin/kcadm.sh"
+$K config credentials --server http://localhost:8080 --realm master --user admin --password "$KEYCLOAK_ADMIN_PASSWORD"
+$K update realms/haushaltsbuch -s sslRequired=external -s failureFactor=10
+$K get realms/haushaltsbuch --fields sslRequired,failureFactor
+```
+
+Die Ausgabe zeigt `external` und `10`. Ein Neustart ist nicht nötig.
 
 ### Sitzungsdauer
 
@@ -352,13 +431,27 @@ und löschen, wie unter [Konten und Registrierung](#konten-und-registrierung). B
 
 ### Für prod zusätzlich
 
-- Keycloak mit `start` statt `start-dev`, mit HTTPS und eigenem Hostnamen betreiben.
-- *Require SSL* im Realm wieder auf `external` oder `all` setzen (der Import setzt `none`).
-- `KEYCLOAK_CLIENT_SECRET` beim Import auf ein eigenes, zufälliges Secret setzen.
-- Den Bootstrap-Admin durch ein echtes Admin-Konto ersetzen.
-- Backend und Keycloak nur über HTTPS verbinden: Das Backend schickt Passwörter an Keycloak.
-- `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` und `KEYCLOAK_ADMIN_URI`
-  setzen; im Profil `prod` gibt es keine Defaults.
+Das [Betriebspaket](#betrieb-per-compose) erledigt das meiste: Keycloak läuft mit `start` (nicht `start-dev`), nur
+im internen Netz, *Require SSL* `external`, das Secret kommt aus `.env`, alle Variablen des Backends sind gesetzt.
+Von Hand bleibt:
+
+- **Bootstrap-Admin ersetzen:** Der Bootstrap-Admin `admin` ist nur für den Anfang gedacht, Keycloak warnt bei jedem
+  Start. Ein eigenes Admin-Konto im Realm `master` anlegen, ihm die Rolle `admin` geben und `admin` löschen:
+
+  ```bash
+  $K create users -r master -s username=<name> -s enabled=true
+  $K set-password -r master --username <name> --new-password '<passwort>'
+  $K add-roles -r master --uusername <name> --rolename admin
+  $K config credentials --server http://localhost:8080 --realm master --user <name> --password '<passwort>'
+  $K delete users/$($K get users -r master -q username=admin --fields id --format csv --noquotes) -r master
+  ```
+
+  (`K` und die erste Anmeldung wie unter [Realm absichern nachtragen](#realm-absichern-nachtragen).) Danach gilt
+  `KEYCLOAK_ADMIN_PASSWORD` nicht mehr; die Befehle in dieser Doku dann mit dem eigenen Konto ausführen.
+- **Keycloak auf einem anderen Rechner:** Dann mit HTTPS und eigenem Hostnamen betreiben und `KEYCLOAK_ISSUER_URI`
+  und `KEYCLOAK_ADMIN_URI` auf `https://…` setzen; das Backend schickt Passwörter an Keycloak. Im Profil `prod`
+  gibt es für `KEYCLOAK_ISSUER_URI`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` und `KEYCLOAK_ADMIN_URI` keine
+  Defaults.
 
 ## Konfiguration
 
@@ -536,7 +629,7 @@ dafür einhält, steht unter [Logs](entwicklung.md#logs).
 | Logs des Backends | keine personenbezogenen Daten, Nutzer nur per Keycloak-ID | Sache des Betreibers (`podman compose logs`) | [Logs](entwicklung.md#logs) |
 | Logs von Frontend (nginx) und Keycloak | u.&nbsp;a. IP-Adressen | noch nicht festgelegt (#83) | – |
 | Mailserver des Betreibers | E-Mail-Adresse des Empfängers und Inhalt der Mail, beim [Datenexport](#datenexport) also alle Daten des Nutzers und seines Haushalts; das Backend speichert verschickte Mails nicht | Sache des Betreibers und seines Anbieters | [Mailversand](#mailversand) |
-| Sicherungen (`pg_dumpall`) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions, auch hochgeladene Kontoauszüge, die in der App schon verfallen sind | Sache des Betreibers | [Update](#update) |
+| Sicherungen (`pg_dumpall`, `sicherungen/` und vor jedem Update) | alles aus beiden Datenbanken, auch Passwort-Hashes und Sessions, auch hochgeladene Kontoauszüge, die in der App schon verfallen sind; ein gelöschtes Konto bleibt darin, bis die Sicherung gelöscht wird | tägliche nach `SICHERUNG_TAGE` Tagen (Standard 14), die vor einem Update und Kopien an anderen Orten Sache des Betreibers | [Sicherung](#sicherung), [Update](#update) |
 | Browser | Cookies `SESSION` und `XSRF-TOKEN` | bei Abmeldung bzw. Ablauf | [API](api.md#anmeldung-und-zugriffsschutz) |
 | `instanz.json` | Angaben des Betreibers für Impressum und Datenschutz | – | [Frontend](https://github.com/bjoernb94/Haushaltsbuch-Frontend/blob/main/docs/betrieb.md#angaben-des-betreibers) |
 | EZB | keine: Die Abrufe der Wechselkurse enthalten keine Nutzerdaten, die EZB sieht nur den Server | – | [Wechselkurse](#wechselkurse) |
@@ -589,7 +682,9 @@ Ergebnis 10&nbsp;s, damit der öffentliche Endpunkt Keycloak nicht mit Anfragen 
 das Backend Keycloak nicht: Läuft der Container (`podman compose ps`, Grund in `podman compose logs keycloak`) und
 zeigt `KEYCLOAK_ISSUER_URI` auf den Realm ([Konfiguration](#konfiguration))? Da `keycloak` auch in
 `/actuator/health` eingeht, sollten Container-Healthchecks die Probes `liveness`/`readiness`
-verwenden, sonst wird das Backend bei einem Keycloak-Ausfall neu gestartet. Dasselbe gilt für den Indikator `ezb`
+verwenden, sonst wird das Backend bei einem Keycloak-Ausfall neu gestartet. Das Betriebspaket prüft `readiness` mit
+dem Tiny Health Checker im Image (`/workspace/health-check`, das Image hat weder Shell noch `curl`);
+`podman compose ps` zeigt das Backend dann als `healthy`. Dasselbe gilt für den Indikator `ezb`
 (Stand der Wechselkurse, Gruppe `wechselkurse`, siehe [API](api.md#wechselkurse)): Er ist `DOWN`, wenn der letzte
 Abruf bei der EZB scheiterte, und damit auch `/actuator/health`, obwohl außer der Umrechnung alles funktioniert.
 Der Mailserver geht nirgends ein ([Mailversand](#mailversand)).
@@ -621,6 +716,10 @@ eine Zeile.
 | Symptom | Ursache | Abschnitt |
 |---------|---------|-----------|
 | Compose bricht ab: „… in .env setzen“ | Pflichtangabe fehlt in `.env` | [Betrieb per Compose](#betrieb-per-compose) (Schritt 1), [Update](#update) (Schritt 4) |
+| Caddy startet nicht, „rootlessport cannot expose privileged port 443“ | rootless Podman, Port unter 1024 | [HTTPS](#https) (Ports) |
+| Browser warnt vor dem Zertifikat („nicht sicher“, `NET::ERR_CERT_AUTHORITY_INVALID`) | `HAUSHALTSBUCH_TLS=internal`, Root-Zertifikat auf dem Gerät fehlt | [HTTPS](#https) |
+| Kein Zertifikat von Let's Encrypt, im Log von Caddy „challenge failed“ | Domain zeigt nicht auf den Rechner oder Port 80 von außen nicht erreichbar | [HTTPS](#https) |
+| Frontend startet nicht, Backend bleibt `starting` oder `unhealthy` | Backend nicht bereit, meist eine Migration | [Update](#update) (Schritt 7), `podman compose logs backend` |
 | PostgreSQL wird nie `healthy`, „write to /proc/self/oom_score_adj: Permission denied“ | rootless Podman älter als 6.2.1 | [Betrieb per Compose](#betrieb-per-compose) (Schritt 3) |
 | Backend startet nicht, „Could not resolve placeholder 'MAIL_…'“ | Angabe zum Mailserver fehlt | [Mailversand](#mailversand) |
 | Backend startet nicht, „… threw exception with message: Local address contains control or whitespace“ | `MAIL_ABSENDER` als `Name adresse` ohne spitze Klammern | [Mailversand](#mailversand), [Update](#update) (`update.sh` prüft das) |
