@@ -195,8 +195,9 @@ legt das Backend beim Speichern die **fälligen Stufen** als Preise an und rechn
 - **Seit dem letzten Speichern fällig:** Eine Stufe, die erst nach dem Speichern fällig wird (oder bei Verträgen,
   die vor 0.2.2 gespeichert wurden), legt erst das nächste Speichern an. Bis dahin rechnet das Backend sie beim
   Lesen ein: `betrag`, `kostenProMonat`, `kostenImJahr` und `eigenerAnteil` rechnen mit ihr, `betragErrechnet` ist
-  `true`, im `preisverlauf` steht sie als `ERRECHNET`. In `preise` steht sie nicht (dort nur Gespeichertes, die SPA
-  schickt `preise` beim Ändern zurück); `AKTUELL` ist dann der gespeicherte Eintrag, auf dem sie aufbaut.
+  `true`, in `berechnet.preiszeilen` steht sie mit `errechnet: true` und ist dort `AKTUELL`, im `preisverlauf` steht
+  sie als `ERRECHNET`. In `preise` steht sie nicht (dort nur Gespeichertes, die SPA schickt `preise` beim Ändern
+  zurück); `AKTUELL` ist dann der gespeicherte Eintrag, auf dem sie aufbaut.
 
 | Feld | Pflicht | Werte und Regeln |
 |---|---|---|
@@ -253,6 +254,10 @@ Nachkommastellen (`"586.80"` in EUR, `"58680"` in ISK):
   "aktuellerBeginn": "2023-01-01",
   "wiederaufnahme": null,
   "naechstePreisaenderung": { "ab": "2027-01-01", "betrag": "601.47", "art": "PROGNOSE" },
+  "preiszeilen": [
+    { "ab": "2023-01-01", "betrag": "549.00", "art": "FRUEHER", "automatisch": false, "errechnet": false },
+    { "ab": "2026-01-01", "betrag": "586.80", "art": "AKTUELL", "automatisch": false, "errechnet": false }
+  ],
   "prognose": [
     { "ab": "2027-01-01", "betrag": "601.47" },
     { "ab": "2028-01-01", "betrag": "616.51" },
@@ -318,6 +323,15 @@ Nachkommastellen (`"586.80"` in EUR, `"58680"` in ISK):
   `betrag`). Sonst der erste Preis der [Prognose](#prognose) mit `art` `PROGNOSE`; ein angekündigter Eintrag kommt
   immer zuerst, weil die Prognose erst danach beginnt. Eine errechnete Stufe ist keine Änderung, sie ist schon
   `betrag`. `null`, wenn keine bekannt ist oder der Vertrag beendet, storniert oder unterbrochen ist.
+- <a id="preiszeilen"></a>**`preiszeilen`:** die Preise für die Anzeige (Tab „Preisverlauf“ der Details)
+  `{ ab, betrag, art, automatisch, errechnet }`, fertig sortiert: die gespeicherten Einträge aus `preise` und die
+  seit dem letzten Speichern fälligen Stufen (`errechnet: true`, siehe [Fällige Stufen](#faellige-stufen)), nach `ab`.
+  `art` wie in [Preise](#preise) (`FRUEHER`, `AKTUELL`, `ANGEKUENDIGT`), aber genau der Eintrag von `betrag` ist
+  `AKTUELL`, auch eine errechnete Stufe; der gespeicherte, auf dem sie aufbaut, ist dann `FRUEHER`. `automatisch` wie
+  in `preise`, bei errechneten `false` (gespeichert sind sie noch nicht). Eine errechnete Stufe liegt immer nach dem
+  letzten gespeicherten Eintrag bis heute und höchstens heute, nie am Tag eines gespeicherten; fiele sie doch auf
+  einen, stünde der gespeicherte zuerst. Ohne errechnete Stufe sind es die Einträge von `preise`. Die
+  [Prognose](#prognose) steht nicht darin. Die SPA zeigt die Liste, wie sie kommt; zum Bearbeiten nimmt sie `preise`.
 - <a id="prognose"></a>**`prognose`:** die nächsten drei Preise `{ ab, betrag }` aus der
   [Preissteigerung](#preissteigerung) nach heute; leer ohne Regel oder bei einem beendeten, stornierten oder
   unterbrochenen Vertrag.
@@ -326,10 +340,10 @@ Nachkommastellen (`"586.80"` in EUR, `"58680"` in ISK):
   `gueltigAb` dieses Eintrags, bis einschließlich `preisgarantieBis` und nach dem Vertragsende; Termine und Rundung
   wie unter [Preissteigerung](#preissteigerung). Trägt der Nutzer den echten neuen Preis ein, rechnet die Prognose von
   dort weiter. `betrag` und `kostenProMonat` rechnen nicht mit der Prognose.
-- **`preisverlauf`:** die Punkte für das Diagramm `{ ab, betrag, art }`, sortiert nach `ab`: die Einträge der
-  [Preisliste](#preise) (`FRUEHER` und `AKTUELL` als `GEZAHLT`, auch automatische; `ANGEKUENDIGT` als
-  `ANGEKUENDIGT`), die seit dem letzten Speichern fälligen Stufen (`ERRECHNET`, siehe
-  [Fällige Stufen](#faellige-stufen)) und die drei aus `prognose` (`PROGNOSE`). Die SPA zeichnet nur.
+- **`preisverlauf`:** die Punkte für das Diagramm `{ ab, betrag, art }`, sortiert nach `ab`: die Einträge von
+  [`preiszeilen`](#preiszeilen) (gespeicherte `FRUEHER` und `AKTUELL` als `GEZAHLT`, auch automatische;
+  `ANGEKUENDIGT` als `ANGEKUENDIGT`; errechnete als `ERRECHNET`) und danach die drei aus `prognose` (`PROGNOSE`).
+  Liste und Diagramm zeigen so denselben Stand. Die SPA zeichnet nur.
 - **Kündigung:** `art` ist die erste passende Zeile:
 
   | Bedingung | `art` | Daten |
@@ -637,7 +651,8 @@ speichern → **200** (ohne `Location`):
   übrigen Zeilen übernimmt die Vorschau `automatisch` aus der Anfrage ungeprüft. Ein `betragErrechnet` gibt es in
   der Vorschau nicht, weil sie den Stand nach dem Speichern zeigt.
 
-  `kostenImJahr`, `preisverlauf` und der Anteil am Jahr stehen nicht in der Vorschau. Das Objekt kann später weitere
+  `kostenImJahr`, `preiszeilen`, `preisverlauf` und der Anteil am Jahr stehen nicht in der Vorschau; `preiszeilen`
+  braucht sie nicht, weil `preise` dort schon alle Stufen enthält, sortiert und mit genau einem `AKTUELL`. Das Objekt kann später weitere
   Werte bekommen; die SPA liest nur, was sie braucht.
 - **Fehler:** Vorhandene Werte prüft die Vorschau wie das Anlegen, nur ohne Pflicht: **400** `VALIDIERUNG` mit
   `felder`, z.&nbsp;B. `Max` bei `kuendigungsfristMonate` oder `Positive` an `preise[i].betrag`, mit gültigen

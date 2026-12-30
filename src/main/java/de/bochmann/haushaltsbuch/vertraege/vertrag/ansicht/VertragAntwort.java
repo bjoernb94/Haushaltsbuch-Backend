@@ -8,6 +8,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsstatus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Wiederaufnahmetermin;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Anzeigezeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunkt;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
@@ -71,6 +72,7 @@ public record VertragAntwort(
 			LocalDate aktuellerBeginn,
 			@Nullable Wiederaufnahmetermin wiederaufnahme,
 			@Nullable Preisaenderung naechstePreisaenderung,
+			List<Anzeigezeile> preiszeilen,
 			List<Prognosepreis> prognose,
 			List<Preispunkt> preisverlauf,
 			Kuendigung kuendigung) {
@@ -108,6 +110,7 @@ public record VertragAntwort(
 				werte.aktuellerBeginn(),
 				werte.wiederaufnahme(),
 				werte.naechstePreisaenderung(),
+				werte.anzeigezeilen(),
 				werte.prognose(),
 				werte.preisverlauf(),
 				werte.kuendigung());

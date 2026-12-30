@@ -63,6 +63,19 @@ class PreislisteTests {
 		assertThat(kuenftig.naechsteAenderung(HEUTE)).map(Preisaenderung::ab).contains(d("2027-07-01"));
 	}
 
+	/**
+	 * Bei gleichem {@code gueltigAb} steht der bisherige Eintrag vor dem ergänzten. Für fällige Stufen kommt das
+	 * nicht vor (sie liegen nach dem letzten Eintrag bis heute), die Reihenfolge der Preiszeilen ist trotzdem
+	 * festgelegt.
+	 */
+	@Test
+	void mitGleichemTagBisherigerZuerst() {
+		var ergaenzt = preise.mit(List.of(new Preis(d("2026-03-01"), geld("13.00"), Preisherkunft.ERRECHNET)));
+
+		assertThat(ergaenzt.preise()).extracting(Preis::betrag)
+				.containsExactly(geld("10.00"), geld("12.00"), geld("13.00"), geld("15.00"));
+	}
+
 	@Test
 	void summeJeAbbuchungMitIhremPreis() {
 		assertThat(preise.summe(List.of(d("2026-02-01"), d("2026-03-01"), d("2027-01-01")))).isEqualTo(geld("37.00"));

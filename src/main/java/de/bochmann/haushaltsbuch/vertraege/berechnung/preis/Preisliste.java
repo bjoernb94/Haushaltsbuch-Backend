@@ -21,7 +21,7 @@ public final class Preisliste {
 
 	private final List<Preis> preise;
 
-	/** @param preise mindestens ein Eintrag, in beliebiger Reihenfolge */
+	/** @param preise mindestens ein Eintrag, in beliebiger Reihenfolge; bei gleichem {@code gueltigAb} bleibt sie */
 	public Preisliste(List<Preis> preise) {
 		if (preise.isEmpty()) {
 			throw new IllegalArgumentException("A contract needs at least one price.");
@@ -75,7 +75,10 @@ public final class Preisliste {
 		return preise.getLast();
 	}
 
-	/** Diese Liste ergänzt um {@code weitere} Einträge, z.&nbsp;B. die errechneten oder prognostizierten. */
+	/**
+	 * Diese Liste ergänzt um {@code weitere} Einträge, z.&nbsp;B. die errechneten oder prognostizierten. Bei gleichem
+	 * {@code gueltigAb} steht ein bisheriger Eintrag vor einem weiteren (die Sortierung ist stabil).
+	 */
 	public Preisliste mit(List<Preis> weitere) {
 		return weitere.isEmpty() ? this : new Preisliste(Stream.concat(preise.stream(), weitere.stream()).toList());
 	}

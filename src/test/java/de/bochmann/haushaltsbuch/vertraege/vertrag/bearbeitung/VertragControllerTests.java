@@ -425,6 +425,12 @@ class VertragControllerTests {
 				.andExpect(jsonPath("$.berechnet.preisverlauf[0].art").value("GEZAHLT"))
 				.andExpect(jsonPath("$.berechnet.preisverlauf[1].art").value("PROGNOSE"))
 				.andExpect(jsonPath("$.berechnet.preisverlauf", hasSize(4)))
+				.andExpect(jsonPath("$.berechnet.preiszeilen", hasSize(1)))
+				.andExpect(jsonPath("$.berechnet.preiszeilen[0].ab").value(seitEinemJahr()))
+				.andExpect(jsonPath("$.berechnet.preiszeilen[0].betrag").value("10.00"))
+				.andExpect(jsonPath("$.berechnet.preiszeilen[0].art").value("AKTUELL"))
+				.andExpect(jsonPath("$.berechnet.preiszeilen[0].automatisch").value(false))
+				.andExpect(jsonPath("$.berechnet.preiszeilen[0].errechnet").value(false))
 				.andReturn().getResponse().getContentAsString();
 
 		mockMvc.perform(get("/api/vertraege/{id}", JsonPath.<String>read(angelegt, "$.id")).with(haushalt.anmeldung()))

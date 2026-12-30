@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Anteil;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Verlaengerung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Anzeigezeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
@@ -36,6 +37,7 @@ import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenar
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart.ANGEKUENDIGT;
 import static de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart.FRUEHER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /** Stichtag ist immer der 01.11.2026; die Beispiele entsprechen den Verträgen im Design. */
 class VertragsberechnungTests {
@@ -180,6 +182,60 @@ class VertragsberechnungTests {
 			assertThat(werte.preisverlauf()).extracting(Preispunkt::art).containsExactly(Preispunktart.GEZAHLT,
 					Preispunktart.ERRECHNET, Preispunktart.ERRECHNET, Preispunktart.ERRECHNET, Preispunktart.ERRECHNET,
 					Preispunktart.ERRECHNET, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE);
+		}
+
+		/**
+		 * Die Preiszeilen für die Anzeige (#397): gespeicherte Preise und errechnete Stufen zusammen, sortiert; genau
+		 * einer ist {@code AKTUELL}, hier die errechnete Stufe, der gespeicherte, auf dem sie aufbaut, ist früher.
+		 */
+		@Test
+		void anzeigezeilenMitErrechneterStufeAlsAktuell() {
+			var bis2025 = ab2021(automatisch("2022-03-01", "102.00"), automatisch("2023-03-01", "104.04"),
+					automatisch("2024-03-01", "106.12"), automatisch("2025-03-01", "108.24"));
+
+			var werte = werte(AB_2021, bis2025, ZWEI_PROZENT);
+			assertThat(werte.betragErrechnet()).isTrue();
+			assertThat(werte.anzeigezeilen()).containsExactly(
+					new Anzeigezeile(d("2021-03-01"), geld("100.00"), FRUEHER, false, false),
+					new Anzeigezeile(d("2022-03-01"), geld("102.00"), FRUEHER, true, false),
+					new Anzeigezeile(d("2023-03-01"), geld("104.04"), FRUEHER, true, false),
+					new Anzeigezeile(d("2024-03-01"), geld("106.12"), FRUEHER, true, false),
+					new Anzeigezeile(d("2025-03-01"), geld("108.24"), FRUEHER, true, false),
+					new Anzeigezeile(d("2026-03-01"), geld("110.40"), AKTUELL, false, true));
+			// In den gespeicherten Preisen bleibt der Eintrag aktuell, auf dem die Stufe aufbaut.
+			assertThat(werte.preise()).last()
+					.isEqualTo(new Preiszeile(d("2025-03-01"), geld("108.24"), AKTUELL, true));
+		}
+
+		/**
+		 * Eine errechnete Stufe liegt nach dem letzten gespeicherten Preis bis heute, frühestens am Tag danach, und
+		 * vor jedem angekündigten; am Tag eines gespeicherten liegt sie nie.
+		 */
+		@Test
+		void anzeigezeilenStufeZwischenGespeichertenPreisen() {
+			var preise = ab2021(new Preis(d("2026-02-28"), geld("105.00")), new Preis(d("2027-01-01"), geld("120.00")));
+
+			assertThat(werte(AB_2021, preise, ZWEI_PROZENT).anzeigezeilen()).containsExactly(
+					new Anzeigezeile(d("2021-03-01"), geld("100.00"), FRUEHER, false, false),
+					new Anzeigezeile(d("2026-02-28"), geld("105.00"), FRUEHER, false, false),
+					new Anzeigezeile(d("2026-03-01"), geld("107.10"), AKTUELL, false, true),
+					new Anzeigezeile(d("2027-01-01"), geld("120.00"), ANGEKUENDIGT, false, false));
+		}
+
+		/** Ohne errechnete Stufe sind die Preiszeilen für die Anzeige die gespeicherten. */
+		@Test
+		void anzeigezeilenOhneErrechneteWieGespeichert() {
+			var gespeichert = ab2021(automatisch("2022-03-01", "102.00"), automatisch("2023-03-01", "104.04"),
+					automatisch("2024-03-01", "106.12"), automatisch("2025-03-01", "108.24"),
+					automatisch("2026-03-01", "110.40"));
+
+			var werte = werte(AB_2021, gespeichert, ZWEI_PROZENT);
+			assertThat(werte.anzeigezeilen()).extracting(Anzeigezeile::ab, Anzeigezeile::betrag, Anzeigezeile::art,
+							Anzeigezeile::automatisch, Anzeigezeile::errechnet)
+					.containsExactlyElementsOf(werte.preise().stream()
+							.map(zeile -> tuple(zeile.gueltigAb(), zeile.betrag(), zeile.art(), zeile.automatisch(),
+									false))
+							.toList());
 		}
 
 		/** Nach dem Speichern sind die Stufen gespeichert: nichts mehr fällig, nichts errechnet. */
