@@ -402,6 +402,30 @@ Health-Check hat eigene 2&nbsp;s (siehe [Systemstatus](#systemstatus)).
 Produktiv starten mit `SPRING_PROFILES_ACTIVE=prod`. Dort sind der Docker Compose Support
 sowie Swagger UI und die OpenAPI-Dokumentation deaktiviert.
 
+### Reverse Proxy
+
+SPA und `/api` laufen unter derselben Origin, CORS ist nicht konfiguriert. In prod endet TLS an einem Reverse Proxy
+vor dem nginx des Frontends. Das Backend liest Protokoll, Host, Port und Client-IP aus dessen `X-Forwarded-*`
+(`server.forward-headers-strategy: native`). Tomcat glaubt den Headern nur von Adressen im internen Netz (privat
+oder lokal, `server.tomcat.remoteip.internal-proxies`); deshalb darf das Backend selbst nie von außen erreichbar
+sein. Das nginx muss die Werte des äußeren Proxys weiterreichen, statt sie mit seinen eigenen zu überschreiben
+([Frontend #396](https://github.com/bjoernb94/Haushaltsbuch-Frontend/issues/396)).
+
+Im Profil `prod` tragen `SESSION` und `XSRF-TOKEN` immer `Secure` (`server.servlet.session.cookie.secure`): Die
+Anwendung funktioniert dort nur über HTTPS, über HTTP schickt der Browser die Cookies nicht zurück und jede Anmeldung
+endet mit 403 `CSRF_TOKEN_UNGUELTIG`. Im Profil `dev` hängt `Secure` daran, ob die Anfrage über HTTPS kam.
+
+### Logs
+
+Das Backend loggt auf die Konsole, als Text. Jede Zeile einer Anfrage nennt in eckigen Klammern Trace-ID, Span-ID und
+die Keycloak-ID des angemeldeten Nutzers ([ADR 0054](entscheidungen/0054-trace-id-nach-w3c-trace-context.md)). Die
+Trace-ID steht auch in jeder Fehlerantwort (`traceId`), und die SPA zeigt sie bei einem unerwarteten Fehler: Nennt
+ein Nutzer sie, findet `podman compose logs backend | grep <traceId>` alle Zeilen dieser Anfrage. Schickt der
+Reverse Proxy einen `traceparent`-Header, gilt dessen Trace-ID, dann passt sie auch zu seinem Log.
+
+JSON statt Text (z.&nbsp;B. für Loki oder Elasticsearch) mit `LOGGING_STRUCTURED_FORMAT_CONSOLE` auf `ecs`, `gelf`
+oder `logstash`; die IDs stehen dann als eigene Felder darin. Was in Logs stehen darf: [Logs](entwicklung.md#logs).
+
 ### Wechselkurse
 
 Für die Umrechnung in die Haushaltswährung lädt das Backend die Euro-Referenzkurse der EZB, nur bei Bedarf und nur
@@ -616,12 +640,14 @@ eine Zeile.
 | „Konto … konnte nicht gelöscht werden und muss manuell entfernt werden.“ | Registrierung gescheitert, Konto blieb in Keycloak | [Konten und Registrierung](#konten-und-registrierung) |
 | „Konto … konnte nach dem Löschen der Daten nicht in Keycloak gelöscht werden und muss manuell entfernt werden.“ | Konto gelöscht, Löschen in Keycloak gescheitert | [Konto löschen](#konto-löschen) |
 | Anmeldung mit 403 `ANMELDUNG_NICHT_EINGERICHTET` | offener Pflichtschritt in Keycloak | [Keycloak einrichten](#keycloak-einrichten) (Schritt 9) |
+| Anmeldung mit 403 `CSRF_TOKEN_UNGUELTIG`, nur in prod | Anwendung über HTTP aufgerufen, oder der Reverse Proxy meldet `http` (`X-Forwarded-Proto`) | [Reverse Proxy](#reverse-proxy) |
 
 **Laufzeit**
 
 | Symptom | Ursache | Abschnitt |
 |---------|---------|-----------|
 | Systemstatus `keycloak` ist `DOWN` | Backend erreicht Keycloak nicht | [Systemstatus](#systemstatus) |
+| Nutzer meldet einen unerwarteten Fehler mit Trace-ID | Details nur im Log | [Logs](#logs) |
 | Backend-Container wird bei Ausfall von Keycloak oder der EZB neu gestartet | Healthcheck auf `/actuator/health` statt auf die Probes | [Systemstatus](#systemstatus) |
 | „Datenexport für Konto … gescheitert.“ | Keycloak oder Mailserver antwortet nicht, oder die Mail wurde abgelehnt | [Datenexport](#datenexport) |
 | „Mail could not be sent: …“ | Mailserver nicht erreichbar, Zugang falsch oder Mail abgelehnt | [Mailversand](#mailversand) |

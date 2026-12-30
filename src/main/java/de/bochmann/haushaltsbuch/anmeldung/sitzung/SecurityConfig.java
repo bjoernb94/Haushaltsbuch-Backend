@@ -20,6 +20,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
@@ -139,6 +140,8 @@ class SecurityConfig {
 		http.addFilterBefore(new SitzungRestzeitFilter(clock), SecurityContextHolderFilter.class);
 		// Prüft bei Session-Anmeldungen regelmäßig, ob die Sitzung bei Keycloak noch besteht.
 		http.addFilterBefore(new SitzungErneuernFilter(sitzungserneuerung), SecurityContextHolderFilter.class);
+		// Keycloak-ID im Log-Kontext, sobald die Anmeldung geprüft ist.
+		http.addFilterAfter(new NutzerImLogFilter(), AuthorizationFilter.class);
 
 		// POST /api/abmeldung beendet die Session im Backend und die Sitzung bei Keycloak.
 		http.logout(logout -> logout
