@@ -125,7 +125,7 @@ jobs:
           hinweis=""
           if [ "${VERSION%%.*}" = 0 ]; then
             vorab=(--prerelease)
-            hinweis="Vorabversion für die eigene Nutzung im Heimnetz, nicht für das offene Internet: Keycloak läuft ohne HTTPS, TLS und Reverse Proxy folgen mit v1.0.0. Start per Compose siehe docs/betrieb.md."
+            hinweis="Vorabversion für die eigene Nutzung im Heimnetz, noch nicht für das offene Internet: Das Betriebspaket läuft über HTTPS mit Caddy, für den Betrieb im Internet fehlt noch einiges, das mit v1.0.0 folgt (etwa Begrenzung der Anmeldeversuche). Start per Compose siehe docs/betrieb.md."
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --notes "$hinweis" "${vorab[@]}" \
             "$paket" docs/openapi.json
