@@ -23,6 +23,9 @@
 		max_size 11MB
 	}
 
-	# Setzt X-Forwarded-For, -Proto und -Host selbst und verwirft die, die der Browser mitschickt.
-	reverse_proxy frontend:8080
+	# Setzt X-Forwarded-For, -Proto und -Host selbst und verwirft die, die der Browser mitschickt. Den Port nennt
+	# Caddy nicht von sich aus; Tomcat nähme bei https sonst 443 und ignoriert den Port in X-Forwarded-Host.
+	reverse_proxy frontend:8080 {
+		header_up X-Forwarded-Port {$HAUSHALTSBUCH_HTTPS_PORT}
+	}
 }
