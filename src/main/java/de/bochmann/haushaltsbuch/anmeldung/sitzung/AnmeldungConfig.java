@@ -43,10 +43,18 @@ import java.util.List;
 @Configuration(proxyBeanMethods = false)
 class AnmeldungConfig {
 
-	/** Wird auch in der Filterkette verwendet, damit die Anmeldung das CSRF-Token erneuern kann. */
+	/**
+	 * Wird auch in der Filterkette verwendet, damit die Anmeldung das CSRF-Token erneuern kann. {@code Secure} wie am
+	 * Session-Cookie: in {@code prod} immer, sonst nur bei HTTPS (auch hinter dem Reverse Proxy, siehe
+	 * {@code server.forward-headers-strategy}).
+	 */
 	@Bean
-	CsrfTokenRepository csrfTokenRepository() {
-		return CookieCsrfTokenRepository.withHttpOnlyFalse();
+	CsrfTokenRepository csrfTokenRepository(@Value("${server.servlet.session.cookie.secure:false}") boolean secure) {
+		CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+		if (secure) {
+			repository.setCookieCustomizer(cookie -> cookie.secure(true));
+		}
+		return repository;
 	}
 
 	@Bean

@@ -46,6 +46,15 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<!-- Trace-ID nach W3C Trace Context in Log und Fehlerantwort, ohne Exporter (ADR 0054). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-micrometer-tracing-opentelemetry</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-tracing-bridge-otel</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>io.github.bjoernb94</groupId>
 			<artifactId>haushaltsbuch-kontoauszug-import-jvm</artifactId>
