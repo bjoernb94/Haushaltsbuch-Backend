@@ -60,7 +60,6 @@ else
 fi
 compose() { "${COMPOSE_BEFEHL[@]}" "$@"; }
 command -v python3 >/dev/null || fehler 'python3 fehlt, das Skript prüft damit .env und instanz.json.'
-command -v curl >/dev/null || fehler 'curl fehlt, das Skript prüft damit die neue Version.'
 
 schritt 'Dateien'
 for datei in compose.yaml .env.beispiel; do
@@ -76,7 +75,7 @@ done
 [ -f instanz.json ] || fehler 'instanz.json fehlt: aus dem bisherigen Paket kopieren (--von), Format im Frontend unter docs/betrieb.md, „Angaben des Betreibers“.'
 
 schritt 'Prüfen: .env und instanz.json'
-# Gibt bei Erfolg Port und Version aus, getrennt durch ein Leerzeichen. Nicht in $( ), weil die Bash 3.2
+# Gibt bei Erfolg Adresse, HTTPS-Port und Version aus, getrennt durch Leerzeichen. Nicht in $( ), weil die Bash 3.2
 # ein Here-Document darin falsch liest.
 ERGEBNIS_DATEI=$(mktemp)
 trap 'rm -f "$ERGEBNIS_DATEI"' EXIT
@@ -132,8 +131,23 @@ def port(name, wert):
 stage = env.get("HAUSHALTSBUCH_STAGE")
 if stage and stage not in ("DEV", "PROD"):
     fehler.append(f".env: HAUSHALTSBUCH_STAGE ist {stage}, erlaubt sind DEV und PROD.")
-app_port = env.get("HAUSHALTSBUCH_PORT") or "8080"
-port("HAUSHALTSBUCH_PORT", app_port)
+https_port = env.get("HAUSHALTSBUCH_HTTPS_PORT") or "443"
+port("HAUSHALTSBUCH_HTTPS_PORT", https_port)
+port("HAUSHALTSBUCH_HTTP_PORT", env.get("HAUSHALTSBUCH_HTTP_PORT") or "80")
+if "HAUSHALTSBUCH_PORT" in env:
+    hinweise.append(
+        ".env: HAUSHALTSBUCH_PORT gilt seit v0.4.0 nicht mehr; die Anwendung läuft über HTTPS, siehe "
+        "HAUSHALTSBUCH_HTTPS_PORT und HAUSHALTSBUCH_HTTP_PORT (docs/betrieb.md, „HTTPS“)."
+    )
+adresse_app = env.get("HAUSHALTSBUCH_ADRESSE")
+if adresse_app and not re.fullmatch(r"[A-Za-z0-9.\-]+|\[[0-9A-Fa-f:]+\]", adresse_app):
+    fehler.append(
+        f".env: HAUSHALTSBUCH_ADRESSE={adresse_app} ist kein Name und keine IP-Adresse "
+        "(ohne https:// und ohne Port, z. B. haushaltsbuch.example.org oder 192.168.1.20)."
+    )
+tls = env.get("HAUSHALTSBUCH_TLS")
+if tls and tls != "internal" and not re.fullmatch(r"[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+", tls):
+    fehler.append(f".env: HAUSHALTSBUCH_TLS ist {tls}, erlaubt sind internal und eine E-Mail-Adresse.")
 mail_port = env.get("MAIL_PORT")
 if mail_port and port("MAIL_PORT", mail_port) and mail_port == "465":
     fehler.append(".env: MAIL_PORT=465 geht nicht, das Backend braucht STARTTLS (meist Port 587).")
@@ -212,15 +226,18 @@ for f in fehler:
     print(f"FEHLER: {f}", file=sys.stderr)
 if fehler:
     sys.exit(1)
-print(app_port, versionen["backend"])
+print(adresse_app, https_port, versionen["backend"])
 PY
 then
   fehler 'Prüfung nicht bestanden, nichts geändert.'
 fi
-ERGEBNIS=$(cat "$ERGEBNIS_DATEI")
-PORT=${ERGEBNIS%% *}
-VERSION=${ERGEBNIS#* }
-echo "In Ordnung. Ziel: Version $VERSION, Port $PORT."
+read -r ADRESSE PORT VERSION <"$ERGEBNIS_DATEI"
+if [ "$PORT" = 443 ]; then
+  URL="https://$ADRESSE"
+else
+  URL="https://$ADRESSE:$PORT"
+fi
+echo "In Ordnung. Ziel: Version $VERSION unter $URL."
 
 if [ "${COMPOSE_BEFEHL[0]}" = podman ]; then
   PODMAN_VERSION=$(podman version --format '{{.Client.Version}}' 2>/dev/null || echo 0)
@@ -283,13 +300,14 @@ fi
 schritt 'Prüfen: neue Version'
 INFO=''
 for _ in $(seq 60); do
-  INFO=$(curl -sf "http://localhost:$PORT/actuator/info" 2>/dev/null || true)
+  # Im internen Netz über das Frontend, unabhängig vom Zertifikat; das Image von Caddy hat wget.
+  INFO=$(compose exec -T caddy wget -qO- http://frontend:8080/actuator/info 2>/dev/null || true)
   case "$INFO" in *"\"version\":\"$VERSION\""*) break ;; esac
   sleep 3
 done
 case "$INFO" in
   *"\"version\":\"$VERSION\""*)
-    echo "Version $VERSION läuft unter http://localhost:$PORT."
+    echo "Version $VERSION läuft unter $URL."
     echo "Sicherung: $SICHERUNG"
     ;;
   *)
