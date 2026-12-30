@@ -157,6 +157,9 @@ class SecurityConfig {
 
 		// Ohne Anmeldung 401, ohne Berechtigung oder CSRF-Token 403; eine Login-Seite im Backend gibt es
 		// nicht. Die Antwort schreibt die zentrale Fehlerbehandlung (shared.fehler) als ProblemDetail.
+		// Kein Merken der abgewiesenen Anfrage für eine Weiterleitung nach dem Login: Die gibt es nicht, und der
+		// Standard legte dafür bei jeder 401 ohne Anmeldung eine Session an (#400).
+		http.requestCache(cache -> cache.requestCache(new NullRequestCache()));
 		http.exceptionHandling(ex -> ex
 				.authenticationEntryPoint((request, response, e) -> fehlerBehandlung.resolveException(request, response, null, e))
 				.accessDeniedHandler((request, response, e) -> fehlerBehandlung.resolveException(request, response, null, e)));
