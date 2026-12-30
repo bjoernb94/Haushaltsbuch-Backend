@@ -102,10 +102,19 @@ spring:
             token-uri: ${haushaltsbuch.keycloak.issuer-uri}/protocol/openid-connect/token
 
 server:
+  # Protokoll, Host, Port und Client-IP aus X-Forwarded-* des Reverse Proxys (docs/betrieb.md, Reverse Proxy). Tomcat
+  # glaubt den Headern nur von Adressen im internen Netz (server.tomcat.remoteip.internal-proxies), nicht von außen.
+  forward-headers-strategy: native
   servlet:
     session:
       # Ablauf ohne Request; gleich lang wie SSO Session Idle im Realm (docs/betrieb.md, Sitzungsdauer).
       timeout: 30m
+
+# Trace-, Span- und Nutzer-ID (Keycloak-ID) in jeder Logzeile einer Anfrage (ADR 0054), ohne Anfrage nichts; JSON-Logs
+# nennen sie von selbst.
+logging:
+  pattern:
+    correlation: "%replace([%X{traceId:-},%X{spanId:-},%X{nutzerId:-}] ){'\\[,,\\] ', ''}"
 
 management:
   health:
@@ -231,6 +240,13 @@ spring:
           starttls:
             # Nur für eine Testinstanz mit Mailpit false, sonst gingen Passwort und Mails im Klartext durchs Netz.
             required: ${MAIL_STARTTLS_PFLICHT}
+
+server:
+  servlet:
+    session:
+      cookie:
+        # In prod nur über HTTPS (Reverse Proxy); gilt auch für XSRF-TOKEN (AnmeldungConfig).
+        secure: true
 
 haushaltsbuch:
   stage: ${HAUSHALTSBUCH_STAGE}

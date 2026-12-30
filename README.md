@@ -151,8 +151,10 @@ Spring-Modulith-Modul. Überblick mit Diagrammen: [Architektur](docs/architektur
 Weitere Dateien:
 
 - `compose.yaml`: PostgreSQL, Keycloak und Mailpit für die lokale Entwicklung
-- `betrieb/compose.yaml`: Backend, Frontend, PostgreSQL und Keycloak für den Betrieb, siehe
+- `betrieb/compose.yaml`: Backend, Frontend, PostgreSQL, Keycloak, Caddy und Sicherung für den Betrieb, siehe
   [Betrieb per Compose](docs/betrieb.md#betrieb-per-compose)
+- `betrieb/caddy/Caddyfile`: Reverse Proxy mit TLS, siehe [HTTPS](docs/betrieb.md#https)
+- `betrieb/sicherung/sicherung.sh`: tägliche Sicherung der Datenbanken, siehe [Sicherung](docs/betrieb.md#sicherung)
 - `docker/keycloak/import/`: Realm `haushaltsbuch` für den Import beim Start von Keycloak
 - `docker/postgres/init/`: Init-Skript, das die Keycloak-Datenbank anlegt
 - `docs/`: Dokumentation, siehe [oben](#dokumentation)

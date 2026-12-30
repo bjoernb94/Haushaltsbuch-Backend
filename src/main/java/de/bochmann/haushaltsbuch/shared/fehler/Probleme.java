@@ -17,6 +17,9 @@ public final class Probleme {
 	/** Name der Property mit dem Fehlercode. */
 	public static final String CODE = "code";
 
+	/** Name der Property mit der Trace-ID der Anfrage, siehe {@code TraceIdErgaenzung}. */
+	public static final String TRACE_ID = "traceId";
+
 	/** Request-Body mit ungültigen Feldern; die Felder stehen in {@code felder}. */
 	public static final String VALIDIERUNG = "VALIDIERUNG";
 

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -16,6 +17,13 @@ class ComposeImagesTests {
 	void betriebNutztDieImagesDerEntwicklung(String dienst) {
 		assertThat(ComposeImages.image(ComposeImages.BETRIEB, dienst)).as(dienst)
 				.isEqualTo(ComposeImages.image(ComposeImages.ENTWICKLUNG, dienst));
+	}
+
+	/** {@code pg_dumpall} der Sicherung muss zur Version des Servers passen. */
+	@Test
+	void sicherungNutztDasImageDerDatenbank() {
+		assertThat(ComposeImages.image(ComposeImages.BETRIEB, "sicherung"))
+				.isEqualTo(ComposeImages.image(ComposeImages.BETRIEB, "postgres"));
 	}
 
 }

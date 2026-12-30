@@ -10245,6 +10245,10 @@
           "title" : {
             "type" : "string"
           },
+          "traceId" : {
+            "type" : "string",
+            "description" : "Trace-ID der Anfrage (W3C Trace Context, 32 Hex-Zeichen), dieselbe wie im Log; fehlt, wenn das Tracing aus ist."
+          },
           "type" : {
             "type" : "string"
           }

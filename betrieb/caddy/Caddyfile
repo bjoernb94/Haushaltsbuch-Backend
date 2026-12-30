@@ -1,0 +1,28 @@
+# Reverse Proxy des Betriebspakets (docs/betrieb.md, „HTTPS“): beendet TLS und reicht alles an das nginx des
+# Frontends weiter, das SPA und /api unter derselben Origin ausliefert.
+#
+# HAUSHALTSBUCH_ADRESSE: Name oder IP-Adresse, unter der die Geräte die Anwendung aufrufen.
+# HAUSHALTSBUCH_TLS:     internal (eigene Zertifizierungsstelle von Caddy, ohne Domain) oder eine E-Mail-Adresse
+#                        (Zertifikat von Let's Encrypt für eine öffentliche Domain, die Adresse bekommt Hinweise
+#                        zum Ablauf).
+{
+	# Die Admin-API von Caddy wird nicht gebraucht; Änderungen hier wirken mit einem Neustart des Containers.
+	admin off
+	# Innen dieselben Ports wie außen: Caddy leitet HTTP auf den Port der Adresse unten um, und den kennt der
+	# Browser. https_port bleibt beim Standard, sonst ließe Caddy den Port in der Umleitung weg.
+	http_port {$HAUSHALTSBUCH_HTTP_PORT}
+}
+
+{$HAUSHALTSBUCH_ADRESSE}:{$HAUSHALTSBUCH_HTTPS_PORT} {
+	tls {$HAUSHALTSBUCH_TLS}
+
+	encode zstd gzip
+
+	# Kontoauszüge kommen einzeln, je höchstens 10 MB (wie im nginx des Frontends und im Backend).
+	request_body {
+		max_size 11MB
+	}
+
+	# Setzt X-Forwarded-For, -Proto und -Host selbst und verwirft die, die der Browser mitschickt.
+	reverse_proxy frontend:8080
+}

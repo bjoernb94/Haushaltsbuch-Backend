@@ -46,6 +46,15 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<!-- Trace-ID nach W3C Trace Context in Log und Fehlerantwort, ohne Exporter (ADR 0054). -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-micrometer-tracing-opentelemetry</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-tracing-bridge-otel</artifactId>
+		</dependency>
 		<dependency>
 			<groupId>io.github.bjoernb94</groupId>
 			<artifactId>haushaltsbuch-kontoauszug-import-jvm</artifactId>
@@ -181,7 +190,13 @@
 					</docker>
 					<image>
 						<name>ghcr.io/bjoernb94/haushaltsbuch-backend:${project.version}</name>
+						<buildpacks>
+							<buildpack>urn:cnb:builder:paketo-buildpacks/java</buildpack>
+							<buildpack>docker://docker.io/paketobuildpacks/health-checker:2.14.6</buildpack>
+						</buildpacks>
 						<env>
+							<!-- Kleines Programm für den Healthcheck im Compose: Das Image hat weder Shell noch curl. -->
+							<BP_HEALTH_CHECKER_ENABLED>true</BP_HEALTH_CHECKER_ENABLED>
 							<BP_IMAGE_LABELS>org.opencontainers.image.title="Haushaltsbuch Backend" org.opencontainers.image.source="https://github.com/bjoernb94/Haushaltsbuch-Backend" org.opencontainers.image.licenses="AGPL-3.0-or-later" org.opencontainers.image.version="${project.version}"</BP_IMAGE_LABELS>
 						</env>
 					</image>

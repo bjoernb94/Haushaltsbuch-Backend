@@ -79,6 +79,8 @@ final class Fehlerantworten {
 				"code", typ("string").description("Stabiler Fehlercode, z. B. VALIDIERUNG oder NICHT_ANGEMELDET; die möglichen "
 						+ "Werte stehen je Antwort als enum. Bedeutung: docs/api.md, Abschnitt Fehlerantworten, "
 						+ "und docs/api/<modul>.md."),
+				Probleme.TRACE_ID, typ("string").description("Trace-ID der Anfrage (W3C Trace Context, 32 Hex-Zeichen), "
+						+ "dieselbe wie im Log; fehlt, wenn das Tracing aus ist."),
 				"felder", typ("array").items(new Schema<>().$ref(FELDFEHLER))
 						.description("Nur bei VALIDIERUNG: je Verstoß ein Eintrag.")))
 				.required(List.of("status", "code")));

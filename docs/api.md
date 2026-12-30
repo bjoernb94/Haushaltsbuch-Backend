@@ -132,13 +132,13 @@ von Hand geschrieben. `git` ist leer (`{}`), wenn das Backend ohne `.git` gebaut
 Angemeldet wird nur per Session: Die SPA hat ein eigenes Login-Formular und schickt E-Mail und
 Passwort an `POST /api/anmeldung`. Das Backend holt damit die Tokens direkt bei Keycloak (Password
 Grant, in Keycloak *Direct access grants*) und legt die Session an; die SPA erhält nur das
-Session-Cookie `SESSION` (`HttpOnly`, `SameSite=Lax`). Die Session übersteht Neustarts und Updates des Backends. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das Backend nicht an
+Session-Cookie `SESSION` (`HttpOnly`, `SameSite=Lax`, in prod `Secure`). Die Session übersteht Neustarts und Updates des Backends. Es gibt keine Weiterleitung zu Keycloak. Bearer-Tokens nimmt das Backend nicht an
 ([Entscheidung 0009](entscheidungen/0009-nur-session-anmeldung.md)); eine Anfrage nur mit
 `Authorization: Bearer …` gilt als nicht angemeldet.
 
 ### Ablauf für die SPA
 
-- **CSRF:** Das Backend setzt das Cookie `XSRF-TOKEN` (bei jeder Antwort, auch bei 401). Jede
+- **CSRF:** Das Backend setzt das Cookie `XSRF-TOKEN` (bei jeder Antwort, auch bei 401; `Secure` wie `SESSION`). Jede
   schreibende Anfrage, auch Anmeldung und Registrierung, schickt den Wert im Header
   `X-XSRF-TOKEN` zurück. Nach der Anmeldung wird das Token erneuert; Angular liest es dafür
   ohnehin vor jeder Anfrage neu aus dem Cookie.
@@ -257,12 +257,17 @@ ist englisch und nur für Entwickler und Logs gedacht.
   "detail": "Request contains invalid fields.",
   "instance": "/api/registrierung",
   "code": "VALIDIERUNG",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
   "felder": [
     { "feld": "vorname", "code": "Size", "parameter": { "max": 255 } },
     { "feld": "email", "code": "Email", "parameter": { "regexp": "^(?=[^@]{1,64}@)…$" } }
   ]
 }
 ```
+
+`traceId` (32 Hex-Zeichen, W3C Trace Context) steht in jeder Fehlerantwort und in jeder Logzeile derselben Anfrage
+([Entscheidung 0054](entscheidungen/0054-trace-id-nach-w3c-trace-context.md)). Die SPA zeigt sie bei
+`INTERNER_FEHLER`, damit der Nutzer sie dem Betreiber nennen kann; sie fehlt, wenn das Tracing aus ist.
 
 Bei `VALIDIERUNG` listet `felder` jeden Verstoß einzeln (ein Feld kann mehrere haben): `code` ist
 der Name der Bean-Validation-Annotation (`NotNull`, `NotEmpty`, `Size`, `Email` …), `parameter`

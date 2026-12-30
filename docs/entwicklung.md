@@ -518,6 +518,10 @@ Beim Speichern ist zu beachten:
 - Das gilt auch für Texte von Exceptions, die geloggt werden können: nur IDs und technische Angaben
   hineinschreiben. Wo ein Text Eingaben des Nutzers enthält (z.&nbsp;B. `EmailBereitsVergebenException`),
   geht er nur als `detail` an den Absender selbst, nicht ins Log.
+- Trace-, Span- und Nutzer-ID stehen von selbst in jeder Logzeile einer Anfrage (MDC,
+  [ADR 0054](entscheidungen/0054-trace-id-nach-w3c-trace-context.md)); die eigene Keycloak-ID gehört also nicht
+  extra in die Meldung, die eines anderen Nutzers schon. Arbeit in einem eigenen Thread (Jobs) hat keine Anfrage
+  und damit keine dieser IDs.
 - Fehlermeldungen von PostgreSQL kommen ohne „Detail“ (`logServerErrorDetail: false` in `application.yml`): Dort
   stünden bei einem verletzten Constraint die Werte der Zeile.
 - Was Keycloak, Reverse Proxy und nginx loggen und wie lange das aufbewahrt wird, ist Sache des

@@ -63,6 +63,8 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0051](0051-dubletten-beim-kontoimport.md)          | Dubletten beim Kontoimport nach Rangfolge der Dateien erkennen | angenommen |
 | [0052](0052-salden-in-einer-tabelle.md)             | Alle Salden eines Kontos in einer Tabelle           | angenommen, KS-12 beim Speichern ersetzt durch [0053](0053-import-als-ganzes-loeschen.md) |
 | [0053](0053-import-als-ganzes-loeschen.md)          | Einen übernommenen Import als Ganzes löschen        | angenommen |
+| [0054](0054-trace-id-nach-w3c-trace-context.md)     | Trace-ID nach W3C Trace Context in Log und Fehlerantwort (Backend und Frontend) | angenommen |
+| [0055](0055-https-im-betriebspaket-mit-caddy.md)    | HTTPS im Betriebspaket mit Caddy                        | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.
