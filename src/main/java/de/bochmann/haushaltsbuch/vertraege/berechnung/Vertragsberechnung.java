@@ -6,6 +6,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Einmalkosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kosten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.kosten.Kostenberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnung;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Anzeigezeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preis;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisberechnung;
@@ -75,6 +76,7 @@ public class Vertragsberechnung {
 		BigDecimal betrag = null;
 		boolean betragErrechnet = false;
 		List<Preiszeile> preiszeilen = List.of();
+		List<Anzeigezeile> anzeigezeilen = List.of();
 		BigDecimal kostenProMonat = null;
 		BigDecimal kostenImJahr = null;
 		List<Abbuchung> abbuchungenImJahr = List.of();
@@ -90,6 +92,7 @@ public class Vertragsberechnung {
 			betrag = aktuell.betrag();
 			betragErrechnet = aktuell.herkunft() == Preisherkunft.ERRECHNET;
 			preiszeilen = preise.preiszeilen(daten, liste);
+			anzeigezeilen = preise.anzeigezeilen(daten, liste, prognose);
 			anteilBetrag = anteil.geteilt() ? Geld.gerundet(anteil.von(betrag), stellen) : null;
 			naechstePreisaenderung = preise.naechstePreisaenderung(daten, liste, prognose).orElse(null);
 			prognosepreise = preise.prognose(daten, liste, prognose);
@@ -107,8 +110,9 @@ public class Vertragsberechnung {
 			}
 		}
 		var einmalkosten = grundlage.einmalkosten();
-		return new Vertragswerte(laufzeit.status(daten), betrag, betragErrechnet, preiszeilen, kostenProMonat,
-				kostenImJahr, abbuchungenImJahr, mitPrognose, anteilBetrag, anteilProMonat, anteilImJahr,
+		return new Vertragswerte(laufzeit.status(daten), betrag, betragErrechnet, preiszeilen, anzeigezeilen,
+				kostenProMonat, kostenImJahr, abbuchungenImJahr, mitPrognose, anteilBetrag, anteilProMonat,
+				anteilImJahr,
 				liste != null || !einmalkosten.isEmpty() ? Einmalkosten.summe(einmalkosten) : null,
 				laufzeit.vertragsende(daten).orElse(null), daten.aktuellerBeginn(),
 				laufzeit.wiederaufnahme(daten).orElse(null), naechstePreisaenderung, prognosepreise, preisverlauf,

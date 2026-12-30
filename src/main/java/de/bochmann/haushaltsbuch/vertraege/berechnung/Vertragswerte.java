@@ -7,6 +7,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Laufzeitberechnun
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsstatus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Wiederaufnahmetermin;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Anzeigezeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunkt;
@@ -26,6 +27,7 @@ import java.util.List;
  * @param betrag der {@link Preisberechnung#aktuellerPreis aktuelle Preis}; braucht einen Preis
  * @param betragErrechnet ob {@code betrag} eine seit dem letzten Speichern fällige Stufe der Preissteigerung ist
  * @param preise die gespeicherte Preisliste mit dem Eintrag von {@code betrag}; ohne Preis leer
+ * @param anzeigezeilen siehe {@link Preisberechnung#anzeigezeilen}; ohne Preis leer
  * @param kostenProMonat braucht Preis und Zahlweise
  * @param kostenImJahr braucht Preis, Zahlweise und {@code beginn}
  * @param abbuchungenImJahr die Abbuchungen, deren Summe {@code kostenImJahr} ist; leer ohne {@code kostenImJahr}
@@ -43,6 +45,7 @@ public record Vertragswerte(
 		@Nullable BigDecimal betrag,
 		boolean betragErrechnet,
 		List<Preiszeile> preise,
+		List<Anzeigezeile> anzeigezeilen,
 		@Nullable BigDecimal kostenProMonat,
 		@Nullable BigDecimal kostenImJahr,
 		List<Abbuchung> abbuchungenImJahr,
@@ -66,6 +69,7 @@ public record Vertragswerte(
 	public Vertragswerte fuerAusgabe(int nachkommastellen) {
 		return new Vertragswerte(status, Geld.fuerAusgabe(betrag, nachkommastellen), betragErrechnet,
 				preise.stream().map(zeile -> zeile.fuerAusgabe(nachkommastellen)).toList(),
+				anzeigezeilen.stream().map(zeile -> zeile.fuerAusgabe(nachkommastellen)).toList(),
 				Geld.fuerAusgabe(kostenProMonat, nachkommastellen), Geld.fuerAusgabe(kostenImJahr, nachkommastellen),
 				abbuchungenImJahr, kostenImJahrMitPrognose, Geld.fuerAusgabe(eigenerAnteilBetrag, nachkommastellen),
 				Geld.fuerAusgabe(eigenerAnteilProMonat, nachkommastellen),

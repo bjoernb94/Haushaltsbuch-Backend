@@ -18,6 +18,7 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Erhoehungsrhythmus;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderungsart;
+import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Anzeigezeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunkt;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunktart;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preiszeilenart;
@@ -852,11 +853,18 @@ class VertragServiceTests {
 				Preispunktart.ERRECHNET, Preispunktart.ERRECHNET, Preispunktart.ERRECHNET, Preispunktart.ERRECHNET,
 				Preispunktart.ERRECHNET, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE, Preispunktart.PROGNOSE);
 		assertThat(gelesen.berechnet().kostenImJahrMitPrognose()).isTrue();
+		assertThat(gelesen.berechnet().preiszeilen())
+				.extracting(Anzeigezeile::art, Anzeigezeile::errechnet)
+				.containsExactly(tuple(Preiszeilenart.FRUEHER, false), tuple(Preiszeilenart.FRUEHER, true),
+						tuple(Preiszeilenart.FRUEHER, true), tuple(Preiszeilenart.FRUEHER, true),
+						tuple(Preiszeilenart.FRUEHER, true), tuple(Preiszeilenart.AKTUELL, true));
 
 		var gespeichert = HaushaltKontext.fuer(haushalt, () -> service.aendern(vertrag.id(),
 				aenderung(0, mit(a, zurueck(gelesen.preise()), a.zahlweise(), a.beginnAlsDatum(), null))));
 		assertThat(gespeichert.preise()).isEqualTo(vertrag.preise());
 		assertThat(gespeichert.betragErrechnet()).isFalse();
+		assertThat(gespeichert.berechnet().preiszeilen()).noneMatch(Anzeigezeile::errechnet).last()
+				.extracting(Anzeigezeile::art, Anzeigezeile::automatisch).containsExactly(Preiszeilenart.AKTUELL, true);
 	}
 
 	/** Speichern ohne die neueste bzw. ohne alle automatischen Stufen: Sie entstehen nicht neu (#162). */

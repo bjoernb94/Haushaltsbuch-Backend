@@ -8090,6 +8090,29 @@
         },
         "required" : [ "anbieter", "betrag", "bezeichnung", "dringend", "id", "kuendigenBis", "zahlweise", "zum" ]
       },
+      "Anzeigezeile" : {
+        "type" : "object",
+        "properties" : {
+          "ab" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "art" : {
+            "$ref" : "#/components/schemas/Preiszeilenart"
+          },
+          "automatisch" : {
+            "type" : "boolean"
+          },
+          "betrag" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
+          "errechnet" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "ab", "art", "automatisch", "betrag", "errechnet" ]
+      },
       "AusgelasseneDateiAntwort" : {
         "type" : "object",
         "properties" : {
@@ -11189,6 +11212,12 @@
               "$ref" : "#/components/schemas/Preispunkt"
             }
           },
+          "preiszeilen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Anzeigezeile"
+            }
+          },
           "prognose" : {
             "type" : "array",
             "items" : {
@@ -11210,7 +11239,7 @@
             } ]
           }
         },
-        "required" : [ "aktuellerBeginn", "eigenerAnteil", "einmalkosten", "jahr", "kostenImJahr", "kostenImJahrMitPrognose", "kostenProMonat", "kuendigung", "naechstePreisaenderung", "preisverlauf", "prognose", "status", "vertragsende", "wiederaufnahme" ]
+        "required" : [ "aktuellerBeginn", "eigenerAnteil", "einmalkosten", "jahr", "kostenImJahr", "kostenImJahrMitPrognose", "kostenProMonat", "kuendigung", "naechstePreisaenderung", "preisverlauf", "preiszeilen", "prognose", "status", "vertragsende", "wiederaufnahme" ]
       },
       "VertragEigenerAnteil" : {
         "type" : "object",

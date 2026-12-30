@@ -113,14 +113,14 @@ class PreisGueltigAbMigrationTests {
 	}
 
 	/**
-	 * Alles außer den Preiszeilen und dem Preisverlauf: Deren Daten sind jetzt ausgeschrieben, und ein Preis, der nur vor
-	 * dem Beginn galt, fällt weg.
+	 * Alles außer den Preiszeilen (gespeicherte und für die Anzeige) und dem Preisverlauf: Deren Daten sind jetzt
+	 * ausgeschrieben, und ein Preis, der nur vor dem Beginn galt, fällt weg.
 	 */
 	@Test
 	void berechneteWerteBleibenGleich() {
 		for (UUID id : alle()) {
 			assertThat(werte(id)).as(id.toString())
-					.usingRecursiveComparison().ignoringFields("preise", "preisverlauf")
+					.usingRecursiveComparison().ignoringFields("preise", "anzeigezeilen", "preisverlauf")
 					.isEqualTo(VORHER.get(id));
 		}
 	}

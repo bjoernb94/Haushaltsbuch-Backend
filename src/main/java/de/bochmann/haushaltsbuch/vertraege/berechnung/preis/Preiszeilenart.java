@@ -1,8 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.berechnung.preis;
 
 /**
- * Wie ein gespeicherter Eintrag der {@link Preisliste} zum {@link Preisberechnung#aktuellerPreis aktuellen Preis}
- * steht.
+ * Wie ein Eintrag der {@link Preisliste} zum {@link Preisberechnung#aktuellerPreis aktuellen Preis} steht: in den
+ * gespeicherten {@link Preiszeile Preiszeilen} und in den {@link Anzeigezeile Anzeigezeilen}.
  */
 public enum Preiszeilenart {
 
@@ -10,8 +10,9 @@ public enum Preiszeilenart {
 	FRUEHER,
 
 	/**
-	 * Der Eintrag des aktuellen Preises; genau einer. Ist der aktuelle Preis eine errechnete Stufe, der Eintrag, auf
-	 * dem sie aufbaut.
+	 * Der Eintrag des aktuellen Preises; genau einer. Ist der aktuelle Preis eine errechnete Stufe, in den
+	 * {@link Preiszeile Preiszeilen} der gespeicherte Eintrag, auf dem sie aufbaut, in den
+	 * {@link Anzeigezeile Anzeigezeilen} die Stufe selbst.
 	 */
 	AKTUELL,
 
