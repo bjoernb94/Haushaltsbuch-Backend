@@ -1,7 +1,8 @@
 # 0047 Buchungen nach ganzen Monaten blättern
 
-**Status:** angenommen, 2026-12-25 ([#321](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/321)); Ausnahme
-von der Regel „Paging über `Pageable`“ ([API](../api.md#fachendpunkte))
+**Status:** ersetzt durch [0056](0056-buchungen-monatsweise-abrufen.md); angenommen, 2026-12-25
+([#321](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/321)); Ausnahme von der Regel „Paging über
+`Pageable`“ ([API](../api.md#fachendpunkte))
 
 ## Kontext
 

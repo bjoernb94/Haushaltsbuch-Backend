@@ -142,6 +142,18 @@ class FinanzuebersichtControllerTests {
 		importiert(haushalt, kontoId, betrag, datum);
 	}
 
+	/** Die Buchungen eines Kontos im laufenden Monat, mit Einnahmen und Ausgaben (KO-8). */
+	private ResultActions buchungen(String kontoId) throws Exception {
+		return mockMvc.perform(get("/api/finanzen/bankkonten/{id}/buchungen", kontoId).with(haushalt.anmeldung()))
+				.andExpect(status().isOk());
+	}
+
+	private ResultActions buchungen(String kontoId, YearMonth monat) throws Exception {
+		return mockMvc.perform(get("/api/finanzen/bankkonten/{id}/buchungen", kontoId).param("monat", monat.toString())
+						.with(haushalt.anmeldung()))
+				.andExpect(status().isOk());
+	}
+
 	private ResultActions uebersicht(TestHaushalt als) throws Exception {
 		return mockMvc.perform(get("/api/finanzen/uebersicht").with(als.anmeldung())).andExpect(status().isOk());
 	}
@@ -240,10 +252,11 @@ class FinanzuebersichtControllerTests {
 				.andExpect(jsonPath("$[1].bankkonten[2].kontostandUmgerechnet.wert").value("90.91"))
 				.andExpect(jsonPath("$[1].bankkonten[2].kontostandUmgerechnet.waehrung").value("EUR"));
 
+		buchungen(giro)
+				.andExpect(jsonPath("$.monate[0].monat").value(MONAT.toString()))
+				.andExpect(jsonPath("$.monate[0].einnahmen").value("0.00"));
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", giro).with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.aktuellerMonat.monat").value(MONAT.toString()))
-				.andExpect(jsonPath("$.aktuellerMonat.einnahmen").value("0.00"))
 				.andExpect(jsonPath("$.kontostandUmgerechnet").value(nullValue()))
 				.andExpect(jsonPath("$.tageOhneNeuenAuszug").value(nullValue()));
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", dollar).with(haushalt.anmeldung()))
@@ -251,8 +264,7 @@ class FinanzuebersichtControllerTests {
 		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", alt).with(haushalt.anmeldung()))
 				.andExpect(jsonPath("$.tageOhneNeuenAuszug").value(100));
 		// KO-9: ohne Buchungen keine Einnahmen und Ausgaben.
-		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", leer).with(haushalt.anmeldung()))
-				.andExpect(jsonPath("$.aktuellerMonat").value(nullValue()));
+		buchungen(leer).andExpect(jsonPath("$.monate", empty()));
 	}
 
 	/**
@@ -269,15 +281,18 @@ class FinanzuebersichtControllerTests {
 		String bargeld = konto("Bargeld", "GIROKONTO", "EUR");
 		gebucht(haushalt, bargeld, "-20.00", MONAT.atDay(1), "VON_HAND");
 
-		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", giro).with(haushalt.anmeldung()))
-				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.aktuellerMonat.monat").value(MONAT.toString()))
-				.andExpect(jsonPath("$.aktuellerMonat.einnahmen").value("2500.00"))
-				.andExpect(jsonPath("$.aktuellerMonat.ausgaben").value("300.50"));
+		// Die Liste der Buchungen rechnet wie die Finanzübersicht (Monatsbilanz).
+		buchungen(giro)
+				.andExpect(jsonPath("$.monate[0].monat").value(MONAT.toString()))
+				.andExpect(jsonPath("$.monate[0].einnahmen").value("2500.00"))
+				.andExpect(jsonPath("$.monate[0].ausgaben").value("300.50"));
+		buchungen(giro, VORMONAT)
+				.andExpect(jsonPath("$.monate[0].einnahmen").value("999.00"))
+				.andExpect(jsonPath("$.monate[0].ausgaben").value("0.00"));
 		// Nur von Hand gebucht: zählt auf dem Konto und in der Veränderung mit.
-		mockMvc.perform(get("/api/finanzen/bankkonten/{id}", bargeld).with(haushalt.anmeldung()))
-				.andExpect(jsonPath("$.aktuellerMonat.einnahmen").value("0.00"))
-				.andExpect(jsonPath("$.aktuellerMonat.ausgaben").value("20.00"));
+		buchungen(bargeld)
+				.andExpect(jsonPath("$.monate[0].einnahmen").value("0.00"))
+				.andExpect(jsonPath("$.monate[0].ausgaben").value("20.00"));
 		uebersicht(haushalt)
 				.andExpect(jsonPath("$.veraenderung.wert").value("2179.50"))
 				.andExpect(jsonPath("$.veraenderungMonat").value(MONAT.toString()))

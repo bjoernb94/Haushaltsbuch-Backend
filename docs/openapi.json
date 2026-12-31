@@ -8500,13 +8500,6 @@
               "type" : "null"
             } ]
           },
-          "aktuellerMonat" : {
-            "oneOf" : [ {
-              "$ref" : "#/components/schemas/MonatsbilanzAntwort"
-            }, {
-              "type" : "null"
-            } ]
-          },
           "anzahlBuchungen" : {
             "type" : "integer",
             "format" : "int64"
@@ -8613,7 +8606,7 @@
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           }
         },
-        "required" : [ "abgedeckteZeitraeume", "abweichungVomAuszug", "aktuellerMonat", "anzahlBuchungen", "bank", "bearbeitbar", "buchungenVonHand", "buchungsstand", "eingegebenerKontostand", "ersterBuchungstag", "iban", "ibanAenderbar", "id", "inhaberId", "inhaberVorname", "kontostand", "kontostandLautAuszug", "kontostandUmgerechnet", "kontotyp", "name", "offenerImport", "sichtbarFuerHaushalt", "stand", "tageOhneNeuenAuszug", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
+        "required" : [ "abgedeckteZeitraeume", "abweichungVomAuszug", "anzahlBuchungen", "bank", "bearbeitbar", "buchungenVonHand", "buchungsstand", "eingegebenerKontostand", "ersterBuchungstag", "iban", "ibanAenderbar", "id", "inhaberId", "inhaberVorname", "kontostand", "kontostandLautAuszug", "kontostandUmgerechnet", "kontotyp", "name", "offenerImport", "sichtbarFuerHaushalt", "stand", "tageOhneNeuenAuszug", "version", "waehrung", "waehrungAenderbar", "zinssatz" ]
       },
       "BerechneteBuchungAntwort" : {
         "type" : "object",
@@ -8919,14 +8912,26 @@
       "BuchungslisteAntwort" : {
         "type" : "object",
         "properties" : {
+          "ersterMonat" : {
+            "type" : [ "string", "null" ]
+          },
+          "laufenderMonat" : {
+            "type" : "string"
+          },
+          "letzterMonat" : {
+            "type" : [ "string", "null" ]
+          },
           "monate" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/BuchungsmonatAntwort"
             }
           },
-          "naechsterMonat" : {
-            "type" : [ "string", "null" ]
+          "monateMitBuchungen" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           },
           "waehrung" : {
             "$ref" : "#/components/schemas/Waehrung"
@@ -8935,16 +8940,24 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "monate", "naechsterMonat", "waehrung", "weitereTreffer" ]
+        "required" : [ "ersterMonat", "laufenderMonat", "letzterMonat", "monate", "monateMitBuchungen", "waehrung", "weitereTreffer" ]
       },
       "BuchungsmonatAntwort" : {
         "type" : "object",
         "properties" : {
+          "ausgaben" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
+          },
           "buchungen" : {
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/MonatsbuchungAntwort"
             }
+          },
+          "einnahmen" : {
+            "type" : "string",
+            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           },
           "monat" : {
             "type" : "string"
@@ -8954,7 +8967,7 @@
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           }
         },
-        "required" : [ "buchungen", "monat", "summe" ]
+        "required" : [ "ausgaben", "buchungen", "einnahmen", "monat", "summe" ]
       },
       "Buchungsrichtung" : {
         "type" : "string",
@@ -9963,23 +9976,6 @@
       "Kuendigungsart" : {
         "type" : "string",
         "enum" : [ "KUENDIGEN_BIS", "MONATLICH_KUENDBAR", "ENDET", "KEINE_LAUFZEIT", "NICHT_KUENDBAR", "GEKUENDIGT", "WIEDER_AB", "BEENDET", "STORNIERT" ]
-      },
-      "MonatsbilanzAntwort" : {
-        "type" : "object",
-        "properties" : {
-          "ausgaben" : {
-            "type" : "string",
-            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
-          },
-          "einnahmen" : {
-            "type" : "string",
-            "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
-          },
-          "monat" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "ausgaben", "einnahmen", "monat" ]
       },
       "MonatsbuchungAntwort" : {
         "type" : "object",

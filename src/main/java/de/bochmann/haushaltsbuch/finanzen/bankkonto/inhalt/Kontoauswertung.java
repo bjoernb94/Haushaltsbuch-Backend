@@ -18,7 +18,8 @@ import java.util.Objects;
  * @param kontostandLautAuszug Kontostand am Stand, wie ihn die Auszüge ergeben (KS-9); {@code null} ohne Stand
  * @param abweichungVomAuszug die Buchungen von Hand, die {@code kontostandLautAuszug} vom Kontostand trennen;
  *        {@code null} ohne {@code kontostandLautAuszug} oder ohne Buchungen von Hand
- * @param aktuellerMonat was im laufenden Kalendermonat gebucht ist (KO-8); {@code null} ohne Buchungen
+ * @param aktuellerMonat was im laufenden Kalendermonat gebucht ist, für die Finanzübersicht (FÜ-3); {@code null} ohne
+ *        Buchungen
  */
 public record Kontoauswertung(Kontowerte werte, long anzahlBuchungen, @Nullable KontostandAm eingegebenerKontostand,
 		@Nullable KontostandAm kontostandLautAuszug, @Nullable AbweichungVomAuszug abweichungVomAuszug,

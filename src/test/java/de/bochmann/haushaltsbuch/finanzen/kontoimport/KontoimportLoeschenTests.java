@@ -8,6 +8,7 @@ import de.bochmann.haushaltsbuch.TestHaushalt;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen.Testlesen;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
 import de.bochmann.haushaltsbuch.shared.Komponente;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -131,11 +133,22 @@ class KontoimportLoeschenTests {
 	 */
 	private String kontostand() throws Exception {
 		String kontoJson = kontoAbrufen().andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-		String buchungen = mockMvc.perform(get("/api/finanzen/bankkonten/{id}/buchungen", konto)
-						.with(haushalt.anmeldung()))
-				.andExpect(status().isOk())
-				.andReturn().getResponse().getContentAsString();
-		return ohneVersion(kontoJson) + "\n" + ohneVersion(buchungen);
+		StringBuilder zustand = new StringBuilder(ohneVersion(kontoJson));
+		String laufender = buchungen(null);
+		zustand.append('\n').append(ohneVersion(laufender));
+		// Jeder Monat mit Buchungen kommt einzeln (ADR 0056).
+		for (String monat : JsonPath.<List<String>>read(laufender, "$.monateMitBuchungen")) {
+			zustand.append('\n').append(ohneVersion(buchungen(monat)));
+		}
+		return zustand.toString();
+	}
+
+	private String buchungen(@Nullable String monat) throws Exception {
+		var anfrage = get("/api/finanzen/bankkonten/{id}/buchungen", konto).with(haushalt.anmeldung());
+		if (monat != null) {
+			anfrage.param("monat", monat);
+		}
+		return mockMvc.perform(anfrage).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 	}
 
 	private static String ohneVersion(String json) {

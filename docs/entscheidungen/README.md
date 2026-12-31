@@ -56,7 +56,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0044](0044-bankkonten-bank-und-sichtbarkeit.md)   | Bankkonten: Bank aus dem Bankkatalog, Sichtbarkeit an einer Stelle | angenommen |
 | [0045](0045-kontostand-aus-bekanntem-kontostand.md) | Kontostand aus einem bekannten Kontostand berechnen   | angenommen, Ausgleiche ergänzt durch [0050](0050-salden-der-auszuege-als-kette.md), Teil ersetzt durch [0052](0052-salden-in-einer-tabelle.md) |
 | [0046](0046-datenexport-mit-buchungen-als-anhang.md) | Datenexport mit Buchungen bleibt ein Anhang           | angenommen |
-| [0047](0047-buchungen-nach-monaten-blaettern.md)    | Buchungen nach ganzen Monaten blättern                | angenommen |
+| [0047](0047-buchungen-nach-monaten-blaettern.md)    | Buchungen nach ganzen Monaten blättern                | ersetzt durch [0056](0056-buchungen-monatsweise-abrufen.md) |
 | [0048](0048-fortschritt-des-kontoimports-abfragen.md) | Fortschritt des Kontoimports abfragen               | angenommen |
 | [0049](0049-themen-nach-lesen-und-aendern.md)       | Große Themen nach Lesen und Ändern teilen           | angenommen |
 | [0050](0050-salden-der-auszuege-als-kette.md)      | Salden der Auszüge als Kette prüfen                 | angenommen, Übergangsregel bei Überschneidung ersetzt durch [0051](0051-dubletten-beim-kontoimport.md) |
@@ -65,6 +65,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0053](0053-import-als-ganzes-loeschen.md)          | Einen übernommenen Import als Ganzes löschen        | angenommen |
 | [0054](0054-trace-id-nach-w3c-trace-context.md)     | Trace-ID nach W3C Trace Context in Log und Fehlerantwort (Backend und Frontend) | angenommen |
 | [0055](0055-https-im-betriebspaket-mit-caddy.md)    | HTTPS im Betriebspaket mit Caddy                        | angenommen |
+| [0056](0056-buchungen-monatsweise-abrufen.md)       | Buchungen monatsweise abrufen                           | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

@@ -2,6 +2,8 @@ package de.bochmann.haushaltsbuch.finanzen.buchung.ansicht;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Monatsbilanz;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.jspecify.annotations.Nullable;
@@ -13,20 +15,16 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.NavigableMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 /**
- * Blättern nach ganzen Monaten und Monatssummen (KO-2), ohne Spring und Datenbank. Geblättert wird nicht mit
- * {@code Pageable}, damit jede Monatssumme alle Buchungen ihres Monats enthält (ADR 0047): Eine Seite sammelt Monate,
- * neueste zuerst, bis mindestens {@value #MINDESTENS} gespeicherte Buchungen zusammen sind.
+ * Die Buchungen eines Kontos nach Monaten (KO-2, KO-8, KO-12), ohne Spring und Datenbank: ohne Suche genau ein
+ * Kalendermonat ({@link #monat}), mit Suche alle Monate mit Treffern ({@link #monate}), dazu die wählbaren Monate
+ * ({@link #monatswahl}). Warum monatsweise: ADR 0056.
  */
 public final class Buchungsliste {
-
-	/** So viele gespeicherte Buchungen hat eine Seite mindestens, außer der letzten. */
-	static final int MINDESTENS = 50;
 
 	/** Neueste zuerst; bei gleichem Tag die gespeicherten in der Reihenfolge, in der sie kommen. */
 	private static final Comparator<MonatsbuchungAntwort> NEUESTE_ZUERST = Comparator
@@ -37,47 +35,54 @@ public final class Buchungsliste {
 	}
 
 	/**
-	 * Die Monate einer Seite.
+	 * Welche Monate sich wählen lassen (KO-12). Bedeutung: {@code docs/api/finanzen.md}, Abschnitt „Buchungen
+	 * auflisten“.
 	 *
-	 * @param von erster Tag des ältesten Monats der Seite
-	 * @param bis letzter Tag des neuesten
-	 * @param naechsterMonat der neueste Monat der nächsten Seite; {@code null} auf der letzten
+	 * @param erster ältester Monat mit einem Eintrag; {@code null} ohne
+	 * @param letzter der laufende oder der neueste Monat mit einem Eintrag, wenn der später liegt; {@code null} ohne
+	 *        Eintrag
+	 * @param mitBuchungen die Monate mit mindestens einem Eintrag, neueste zuerst
 	 */
-	public record Seite(LocalDate von, LocalDate bis, @Nullable YearMonth naechsterMonat) {
+	public record Monatswahl(@Nullable YearMonth erster, @Nullable YearMonth letzter, YearMonth laufender,
+			List<YearMonth> mitBuchungen) {
 
-		public boolean enthaelt(LocalDate tag) {
-			return !tag.isBefore(von) && !tag.isAfter(bis);
+		public Monatswahl {
+			mitBuchungen = List.copyOf(mitBuchungen);
+		}
+
+		/**
+		 * Der Monat, der kommt: {@code monat}, ohne den der laufende; außerhalb von {@code erster} bis {@code letzter}
+		 * die nächstliegende Grenze.
+		 *
+		 * @return {@code null} ohne jeden Eintrag
+		 */
+		public @Nullable YearMonth gewaehlt(@Nullable YearMonth monat) {
+			if (erster == null || letzter == null) {
+				return null;
+			}
+			YearMonth gewuenscht = monat == null ? laufender : monat;
+			if (gewuenscht.isBefore(erster)) {
+				return erster;
+			}
+			return gewuenscht.isAfter(letzter) ? letzter : gewuenscht;
 		}
 
 	}
 
 	/**
-	 * @param gespeicherte die Tage aller gespeicherten Buchungen des Kontos
-	 * @param berechnete die Tage von Anfangsbestand und Ausgleichen; sie geben einen Monat, zählen aber nicht mit
-	 * @param ab der neueste Monat der Seite; ohne Buchungen in ihm beginnt sie mit dem nächstälteren, {@code null}: mit
-	 *        dem neuesten überhaupt
-	 * @return {@code null}, wenn es ab da keine Buchung gibt
+	 * @param tage die Tage aller Einträge des Kontos: gespeicherte Buchungen, Anfangsbestand und Ausgleiche
+	 * @param laufender der Monat von heute
 	 */
-	public static @Nullable Seite seite(Collection<LocalDate> gespeicherte, Collection<LocalDate> berechnete,
-			@Nullable YearMonth ab) {
-		NavigableMap<YearMonth, Integer> anzahl = new TreeMap<>(Comparator.reverseOrder());
-		gespeicherte.forEach(tag -> anzahl.merge(YearMonth.from(tag), 1, Integer::sum));
-		berechnete.forEach(tag -> anzahl.merge(YearMonth.from(tag), 0, Integer::sum));
-		NavigableMap<YearMonth, Integer> monate = ab == null ? anzahl : anzahl.tailMap(ab, true);
+	public static Monatswahl monatswahl(Collection<LocalDate> tage, YearMonth laufender) {
+		TreeSet<YearMonth> monate = tage.stream()
+				.map(YearMonth::from)
+				.collect(Collectors.toCollection(() -> new TreeSet<YearMonth>(Comparator.reverseOrder())));
 		if (monate.isEmpty()) {
-			return null;
+			return new Monatswahl(null, null, laufender, List.of());
 		}
-		YearMonth neuester = monate.firstKey();
-		YearMonth aeltester = neuester;
-		int zusammen = 0;
-		for (Map.Entry<YearMonth, Integer> monat : monate.entrySet()) {
-			if (zusammen >= MINDESTENS) {
-				break;
-			}
-			aeltester = monat.getKey();
-			zusammen += monat.getValue();
-		}
-		return new Seite(aeltester.atDay(1), neuester.atEndOfMonth(), monate.higherKey(aeltester));
+		YearMonth neuester = monate.first();
+		return new Monatswahl(monate.last(), neuester.isAfter(laufender) ? neuester : laufender, laufender,
+				List.copyOf(monate));
 	}
 
 	/**
@@ -98,32 +103,45 @@ public final class Buchungsliste {
 	}
 
 	/**
-	 * Gruppiert nach Monaten, neueste zuerst. Die Summe gibt es ab zwei gespeicherten Buchungen; Anfangsbestand und
-	 * Ausgleich zählen nicht mit (KO-2).
+	 * Gruppiert nach Monaten, neueste zuerst, für eine Suche; Monate ohne Treffer fehlen.
 	 *
 	 * @param buchungen die gespeicherten in der Reihenfolge der Abfrage, dazu die berechneten
 	 */
 	public static List<BuchungsmonatAntwort> monate(List<MonatsbuchungAntwort> buchungen, Waehrung waehrung) {
 		TreeMap<YearMonth, List<MonatsbuchungAntwort>> nachMonat = buchungen.stream()
-				.sorted(NEUESTE_ZUERST)
 				.collect(Collectors.groupingBy((MonatsbuchungAntwort buchung) -> YearMonth.from(buchung.datum()),
 						() -> new TreeMap<YearMonth, List<MonatsbuchungAntwort>>(Comparator.reverseOrder()),
 						Collectors.toList()));
 		List<BuchungsmonatAntwort> monate = new ArrayList<>();
-		nachMonat.forEach((monat, imMonat) -> monate.add(new BuchungsmonatAntwort(monat, summe(imMonat, waehrung),
-				imMonat)));
+		nachMonat.forEach((monat, imMonat) -> monate.add(monat(monat, imMonat, waehrung)));
 		return monate;
 	}
 
-	private static @Nullable BigDecimal summe(List<MonatsbuchungAntwort> imMonat, Waehrung waehrung) {
-		List<BigDecimal> betraege = imMonat.stream()
+	/**
+	 * Ein Monat, auch ohne Buchungen. Die Summe gibt es ab zwei gespeicherten Buchungen; Anfangsbestand und Ausgleich
+	 * zählen weder in ihr noch in Einnahmen und Ausgaben ({@link Monatsbilanz}, KO-2, KO-8).
+	 *
+	 * @param buchungen die des Monats: die gespeicherten in der Reihenfolge der Abfrage, dazu die berechneten
+	 */
+	public static BuchungsmonatAntwort monat(YearMonth monat, List<MonatsbuchungAntwort> buchungen,
+			Waehrung waehrung) {
+		List<MonatsbuchungAntwort> sortiert = buchungen.stream().sorted(NEUESTE_ZUERST).toList();
+		List<Kontobuchung> gespeicherte = sortiert.stream()
 				.filter(MonatsbuchungAntwort::gespeichert)
-				.map(MonatsbuchungAntwort::betragMitVorzeichen)
+				.map(buchung -> new Kontobuchung(buchung.datum(), buchung.betragMitVorzeichen(), buchung.herkunft()))
 				.toList();
-		if (betraege.size() < 2) {
+		Monatsbilanz bilanz = Monatsbilanz.aus(gespeicherte, monat);
+		int stellen = waehrung.nachkommastellen();
+		return new BuchungsmonatAntwort(monat, summe(gespeicherte, stellen),
+				Geld.fuerAusgabe(bilanz.einnahmen(), stellen), Geld.fuerAusgabe(bilanz.ausgaben(), stellen), sortiert);
+	}
+
+	private static @Nullable BigDecimal summe(List<Kontobuchung> gespeicherte, int nachkommastellen) {
+		if (gespeicherte.size() < 2) {
 			return null;
 		}
-		return Geld.fuerAusgabe(betraege.stream().reduce(Geld.NULL, BigDecimal::add), waehrung.nachkommastellen());
+		return Geld.fuerAusgabe(gespeicherte.stream().map(Kontobuchung::betrag).reduce(Geld.NULL, BigDecimal::add),
+				nachkommastellen);
 	}
 
 }
