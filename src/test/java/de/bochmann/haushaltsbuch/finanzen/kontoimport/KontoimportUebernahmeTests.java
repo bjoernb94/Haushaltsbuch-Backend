@@ -217,7 +217,8 @@ class KontoimportUebernahmeTests {
 				.andExpect(jsonPath("$.eingegebenerKontostand").value(nullValue()))
 				.andExpect(jsonPath("$.waehrungAenderbar").value(false))
 				.andExpect(jsonPath("$.ibanAenderbar").value(false));
-		mockMvc.perform(get("/api/finanzen/bankkonten/{id}/buchungen", konto).with(haushalt.anmeldung()))
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}/buchungen", konto).param("monat", "2026-11")
+						.with(haushalt.anmeldung()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.monate", hasSize(1)))
 				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(9)))

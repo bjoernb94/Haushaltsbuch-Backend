@@ -205,8 +205,7 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
   "abgedeckteZeitraeume": [],
   "eingegebenerKontostand": { "datum": "2026-12-17", "betrag": "1250.00" },
   "kontostandLautAuszug": null,
-  "abweichungVomAuszug": null,
-  "aktuellerMonat": { "monat": "2026-12", "einnahmen": "2500.00", "ausgaben": "1873.40" }
+  "abweichungVomAuszug": null
 }
 ```
 
@@ -220,7 +219,6 @@ Vornamen braucht: **503** `KEYCLOAK_NICHT_ERREICHBAR` ([Sichtbarkeit](#sichtbark
 | `abgedeckteZeitraeume` | Tage mit Kontoauszug als `von`/`bis` (beide eingeschlossen), aus den übernommenen Importen, sortiert, aneinandergrenzende zusammengefasst; liegt das Datum einer neuen Buchung darin, zeigt die SPA den Hinweis aus BE-5. Ohne Import leer |
 | `eingegebenerKontostand` | der Kontostand, den der Nutzer eingegeben hat, vor der ersten Buchung (BE-6) oder beim Import (KS-3, KS-13), mit seinem Tag: Feld „Kontostand am …“ in „Konto bearbeiten“ (KB-7). Nur, wenn er der neueste Saldo ist; `null` ohne oder, wenn ein Kontoauszug neuer ist, dann fehlt das Feld |
 | `kontostandLautAuszug` | „Kontostand laut letztem Auszug“ mit `datum` und `betrag`: Kontostand am Ende von `stand`, ohne Buchungen von Hand, die in keinem Auszug stehen, wie in der [Vorschau](#import-vorschau). `null` ohne Kontoauszug oder, wenn sich nichts berechnen lässt (KS-8) |
-| `aktuellerMonat` | Einnahmen und Ausgaben für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): der laufende Kalendermonat bis heute, wie „heute“ bei den Verträgen, mit der Summe der Buchungen über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt) in der Währung des Kontos, ohne solche je `0`. Es zählen alle gespeicherten Buchungen des Monats, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt. `null` ohne Buchungen (KO-9) |
 | `abweichungVomAuszug` | für den Info-Knopf am Kontostand (KS-9): die Buchungen von Hand, um die `kontostand` von `kontostandLautAuszug` abweicht, als Summen mit Vorzeichen in der Währung des Kontos. `nichtImAuszug`: Buchungen von Hand bis einschließlich `stand`, die also in keinem Auszug stehen („Dazu kommen −39,90 € aus Buchungen, die noch in keinem Auszug stehen“), auch an Tagen ohne Auszug; `vonHandNachStand`: die nach `stand` („Dazu kommt 1 Buchung von Hand mit −42,00 €“, die Anzahl ist `buchungenVonHand`). Jede Summe `null` ohne solche Buchungen. Zusammen mit `kontostandLautAuszug.betrag` ergeben sie `kontostand`. `null` ohne `kontostandLautAuszug` oder ohne Buchungen von Hand; die SPA zeigt dann keinen Info-Knopf |
 
 Die Liste hat diese Felder nicht, damit sie nicht je Konto zählen muss.
@@ -262,7 +260,8 @@ ST-2), zum heutigen Tag berechnet. Private Konten anderer Mitglieder zählen nie
   - `girokonten`: die Konten vom Typ `GIROKONTO`; `erspartes`: `TAGESGELD`, `FESTGELD` und `SPARKONTO`. Beide `null`
     wie `gesamtsaldo`, sonst ohne passendes Konto `0`.
 - **Veränderung im Monat** (`veraenderung`, „Veränderung 12/2026“): Einnahmen minus Ausgaben im laufenden
-  Kalendermonat `veraenderungMonat` bis heute, also die Summe von `aktuellerMonat` der einbezogenen Konten, mit dem
+  Kalendermonat `veraenderungMonat` bis heute, also die Summe von `einnahmen` minus `ausgaben` des laufenden Monats in
+  der [Liste der Buchungen](#buchungen-auflisten) der einbezogenen Konten, mit dem
   heutigen Kurs. Umbuchungen zwischen einbezogenen Konten heben sich auf. Nicht einbezogen sind Konten ohne Buchungen,
   Festgeld und Konten mit Hinweis auf einen alten Auszug (`tageOhneNeuenAuszug`, FÜ-7), denn bei ihnen fehlt der
   Monat sicher; Konten nur mit Buchungen von Hand zählen mit. `veraenderungMonat` ist `null` ohne ein Konto mit
@@ -403,8 +402,8 @@ Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich anspre
 
 ### Buchungen auflisten
 
-`GET /api/finanzen/bankkonten/{id}/buchungen` liefert die Buchungen nach Monaten, neueste zuerst (KO-2), mit
-Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
+`GET /api/finanzen/bankkonten/{id}/buchungen` liefert die Buchungen eines Kalendermonats (KO-2, KO-12) oder die
+Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
 
 ```json
 {
@@ -413,6 +412,8 @@ Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
     {
       "monat": "2026-12",
       "summe": "-62.00",
+      "einnahmen": "0.00",
+      "ausgaben": "62.00",
       "buchungen": [
         {
           "id": "6c3e2a51-0f0e-4d6b-9b6e-1d2c3b4a5f60",
@@ -434,7 +435,10 @@ Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
       ]
     }
   ],
-  "naechsterMonat": "2026-09",
+  "ersterMonat": "2020-03",
+  "letzterMonat": "2026-12",
+  "laufenderMonat": "2026-12",
+  "monateMitBuchungen": ["2026-12", "2026-11", "2026-09", "2020-03"],
   "weitereTreffer": false
 }
 ```
@@ -442,10 +446,15 @@ Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
 | Feld | Bedeutung |
 |---|---|
 | `waehrung` | Währung des Kontos, gilt für alle Beträge der Liste |
-| `monate[].monat` | `JJJJ-MM`; Monate ohne Buchung fehlen |
+| `monate` | ohne Suche genau ein Eintrag, der Monat, der kommt (siehe Monate), auch ohne Buchungen; mit Suche alle Monate mit Treffern, neueste zuerst. Ohne jeden Eintrag im Konto leer |
+| `monate[].monat` | `JJJJ-MM` |
 | `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7) |
+| `monate[].einnahmen`, `monate[].ausgaben` | für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): Summe der Buchungen des Monats über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt), ohne solche je `0` („0,00 €“, KO-9), nie `null`. Es zählen alle gespeicherten Buchungen, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt, im laufenden Monat also alles nach heute. Bei einer Suche nur die gelieferten Treffer, wie `summe` |
 | `monate[].buchungen` | neueste zuerst, bei gleichem Tag die zuletzt angelegte; Anfangsbestand und Ausgleich nach den gespeicherten ihres Tages |
-| `naechsterMonat` | `monat` für die nächste Seite; `null` auf der letzten und bei einer Suche |
+| `ersterMonat` | ältester Monat mit einem Eintrag, Anfangsbestand und Ausgleich eingeschlossen; `null` ohne Eintrag |
+| `letzterMonat` | der laufende Monat oder, liegt die neueste Buchung später (Import mit Datum nach heute), deren Monat; `null` ohne Eintrag |
+| `laufenderMonat` | der Monat von heute, wie „heute“ bei den Verträgen, auch ohne Eintrag: für „Zum aktuellen Monat“, die SPA kennt „heute“ nicht ([ADR 0010](../entscheidungen/0010-berechnungen-nur-im-backend.md)) |
+| `monateMitBuchungen` | alle Monate mit mindestens einem Eintrag (auch nur Anfangsbestand oder Ausgleich), neueste zuerst, für die Punkte in der Monatswahl; unabhängig von einer Suche |
 | `weitereTreffer` | `true`, wenn eine Suche mehr als 200 Treffer hat und nur die neuesten 200 kommen (siehe Suche); ohne Suche immer `false` |
 
 Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
@@ -460,11 +469,11 @@ Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
 | `nameAenderbar`, `angabenAenderbar`, `loeschbar` | was sich ändern lässt (Tabelle oben, BU-6): `angabenAenderbar` sind Richtung, Betrag, Datum und Verwendungszweck. Alle `false`, wenn das Konto nicht `bearbeitbar` ist ([Sichtbarkeit](#sichtbarkeit)) |
 | `berechnung` | nur bei Anfangsbestand und Ausgleich: die Werte für den Info-Knopf, siehe [Berechnete Buchungen](#berechnete-buchungen); sonst `null` |
 
-**Blättern** ([ADR 0047](../entscheidungen/0047-buchungen-nach-monaten-blaettern.md)): Eine Seite besteht aus ganzen
-Monaten. Sie sammelt Monate, bis mindestens 50 Buchungen zusammen sind (Anfangsbestand und Ausgleich zählen nicht),
-damit jede Summe den ganzen Monat enthält; ein Monat mit mehr kommt ganz. Ohne Parameter beginnt sie mit dem neuesten
-Monat, mit `?monat=2026-09` (`naechsterMonat` der vorigen Seite) mit diesem; hat er keine Buchung, mit dem nächstälteren.
-Ohne Buchungen ist `monate` leer. Die SPA zeigt „Ältere Buchungen anzeigen“, solange `naechsterMonat` nicht `null` ist.
+**Monate** ([ADR 0056](../entscheidungen/0056-buchungen-monatsweise-abrufen.md)): Ohne Suche kommt genau ein
+Kalendermonat mit allen seinen Buchungen: ohne Parameter der laufende, mit `?monat=2024-08` dieser, auch wenn er keine
+Buchung hat (dann `buchungen: []`, `einnahmen` und `ausgaben` `0`, `summe` `null`). Wählbar ist jeder Monat von
+`ersterMonat` bis `letzterMonat`; liegt `monat` davor oder danach, kommt die nächstliegende Grenze, und `monate[0].monat`
+nennt, welcher es ist. Ohne jeden Eintrag im Konto ist `monate` leer, die Grenzen sind `null`.
 
 **Suche** (KO-5) mit den Parametern `suche`, `betrag` und `datum`; eine Buchung ist ein Treffer, wenn eine davon
 passt. Die SPA übersetzt die Eingabe des Nutzers in diese Formen, das Backend wertet das Format des Nutzers nicht aus
@@ -482,7 +491,7 @@ kommen die Treffer auf einmal, höchstens die neuesten 200 gespeicherten Buchung
 beziehen sich nur auf die gelieferten Treffer. Gibt es mehr, ist `weitereTreffer` `true`; der älteste gelieferte Monat
 kann dann unvollständig sein, und der Anfangsbestand fehlt, weil er vor allen Buchungen liegt. Der Anfangsbestand zählt
 nicht zu den 200. Geblättert wird in Treffern nicht, die SPA bittet um eine genauere Suche. Leere Parameter
-zählen nicht; ohne jeden wird geblättert. Ein Wert in anderer Form, auch `monat`: **400** `ANFRAGE_UNGUELTIG`.
+zählen nicht; ohne jeden kommt ein Monat. Ein Wert in anderer Form, auch `monat`: **400** `ANFRAGE_UNGUELTIG`.
 
 ### Berechnete Buchungen
 

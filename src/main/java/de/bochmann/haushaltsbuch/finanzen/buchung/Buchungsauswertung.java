@@ -41,7 +41,7 @@ public class Buchungsauswertung implements Buchungsabfrage {
 
 	private final Kontosalden salden;
 
-	/** Für den laufenden Monat der Einnahmen und Ausgaben (KO-8). */
+	/** Für den laufenden Monat der Einnahmen und Ausgaben (FÜ-3). */
 	private final Clock clock;
 
 	Buchungsauswertung(BuchungRepository buchungen, Kontosalden salden, Clock clock) {

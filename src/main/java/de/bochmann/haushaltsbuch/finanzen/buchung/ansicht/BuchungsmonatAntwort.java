@@ -7,7 +7,8 @@ import java.time.YearMonth;
 import java.util.List;
 
 /** Die Buchungen eines Monats. Bedeutung der Felder: {@code docs/api/finanzen.md}, Abschnitt „Buchungen auflisten“. */
-public record BuchungsmonatAntwort(YearMonth monat, @Nullable BigDecimal summe, List<MonatsbuchungAntwort> buchungen) {
+public record BuchungsmonatAntwort(YearMonth monat, @Nullable BigDecimal summe, BigDecimal einnahmen,
+		BigDecimal ausgaben, List<MonatsbuchungAntwort> buchungen) {
 
 	public BuchungsmonatAntwort {
 		buchungen = List.copyOf(buchungen);

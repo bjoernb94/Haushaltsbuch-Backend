@@ -484,9 +484,9 @@ Moduls (siehe oben).
   `id`, berechnete Werte), ignoriert das Backend.
 - **Paging** nur, wo Listen groß werden können. Dann `Pageable` als Parameter (`?page=0&size=20&sort=…`)
   und `Page` als Antwort; ausgeliefert als `{"content": [...], "page": {"size", "number",
-  "totalElements", "totalPages"}}`. Ausnahme: Listen mit Summen je Monat blättern nach ganzen Monaten
+  "totalElements", "totalPages"}}`. Ausnahme: Listen mit Summen je Monat kommen monatsweise, ein Kalendermonat je Antwort
   ([Buchungen auflisten](api/finanzen.md#buchungen-auflisten),
-  [ADR 0047](entscheidungen/0047-buchungen-nach-monaten-blaettern.md)).
+  [ADR 0056](entscheidungen/0056-buchungen-monatsweise-abrufen.md)).
 
 ## Registrierung
 

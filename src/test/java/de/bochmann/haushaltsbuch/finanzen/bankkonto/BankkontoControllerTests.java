@@ -132,7 +132,7 @@ class BankkontoControllerTests {
 						", \"waehrungAenderbar\": true, \"ibanAenderbar\": true, \"anzahlBuchungen\": 0,"
 								+ " \"buchungsstand\": 0, \"ersterBuchungstag\": null, \"abgedeckteZeitraeume\": [],"
 								+ " \"eingegebenerKontostand\": null, \"kontostandLautAuszug\": null,"
-								+ " \"abweichungVomAuszug\": null, \"aktuellerMonat\": null}"),
+								+ " \"abweichungVomAuszug\": null}"),
 						JsonCompareMode.STRICT));
 	}
 

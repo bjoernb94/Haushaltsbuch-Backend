@@ -52,8 +52,7 @@ public record BankkontoDetailsAntwort(
 		List<AbgedeckterZeitraumAntwort> abgedeckteZeitraeume,
 		@Nullable EingegebenerKontostandAntwort eingegebenerKontostand,
 		@Nullable KontostandLautAuszugAntwort kontostandLautAuszug,
-		@Nullable KontoAbweichungVomAuszugAntwort abweichungVomAuszug,
-		@Nullable MonatsbilanzAntwort aktuellerMonat) {
+		@Nullable KontoAbweichungVomAuszugAntwort abweichungVomAuszug) {
 
 	/** Die übrigen Parameter wie bei {@link BankkontoAntwort#aus}. */
 	static BankkontoDetailsAntwort aus(Bankkonto bankkonto, Kontoauswertung auswertung, Importstand importe,
@@ -79,8 +78,7 @@ public record BankkontoDetailsAntwort(
 				inhalt.anzahlBuchungen(),
 				bankkonto.getBuchungsstand(), auswertung.werte().ersterBuchungstag(),
 				auswertung.werte().abgedeckteZeitraeume().stream().map(AbgedeckterZeitraumAntwort::aus).toList(),
-				eingegebenerKontostand, kontostandLautAuszug, abweichungVomAuszug,
-				MonatsbilanzAntwort.aus(auswertung.aktuellerMonat(), stellen));
+				eingegebenerKontostand, kontostandLautAuszug, abweichungVomAuszug);
 	}
 
 	private static @Nullable BigDecimal fuerAusgabe(@Nullable BigDecimal betrag, int nachkommastellen) {

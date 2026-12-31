@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung.ansicht;
 
+import de.bochmann.haushaltsbuch.finanzen.berechnung.Ausgleich;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
@@ -54,10 +55,21 @@ public record MonatsbuchungAntwort(
 	/** Weder änder- noch löschbar (BU-6). */
 	public static MonatsbuchungAntwort anfangsbestand(KontostandAm anfangsbestand, BerechneteBuchungAntwort berechnung,
 			Waehrung waehrung) {
-		BigDecimal betrag = Geld.fuerAusgabe(anfangsbestand.betrag(), waehrung.nachkommastellen());
-		return new MonatsbuchungAntwort(null, null, Buchungsherkunft.ANFANGSBESTAND,
-				Buchungsliste.kennzeichen(Buchungsherkunft.ANFANGSBESTAND, anfangsbestand.datum(), List.of()), null,
-				betrag.abs(), betrag, anfangsbestand.datum(), null, null, null, false, false, false, berechnung);
+		return berechnet(Buchungsherkunft.ANFANGSBESTAND, anfangsbestand.datum(), anfangsbestand.betrag(), berechnung,
+				waehrung);
+	}
+
+	/** Weder änder- noch löschbar (BU-6). */
+	public static MonatsbuchungAntwort ausgleich(Ausgleich ausgleich, Waehrung waehrung) {
+		return berechnet(Buchungsherkunft.AUSGLEICH, ausgleich.datum(), ausgleich.betrag(),
+				BerechneteBuchungAntwort.aus(ausgleich.herleitung(), waehrung), waehrung);
+	}
+
+	private static MonatsbuchungAntwort berechnet(Buchungsherkunft herkunft, LocalDate datum, BigDecimal betrag,
+			BerechneteBuchungAntwort berechnung, Waehrung waehrung) {
+		BigDecimal ausgabe = Geld.fuerAusgabe(betrag, waehrung.nachkommastellen());
+		return new MonatsbuchungAntwort(null, null, herkunft, Buchungsliste.kennzeichen(herkunft, datum, List.of()),
+				null, ausgabe.abs(), ausgabe, datum, null, null, null, false, false, false, berechnung);
 	}
 
 	/** Gespeichert, also Ein- oder Ausgabe; nur diese zählen in der Monatssumme (KO-2). */
