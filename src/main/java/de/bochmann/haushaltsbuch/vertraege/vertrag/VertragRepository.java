@@ -20,6 +20,9 @@ public interface VertragRepository extends JpaRepository<Vertrag, UUID> {
 	@Query("select v.kategorieId as kategorieId, count(v) as anzahl from Vertrag v group by v.kategorieId")
 	List<Kategorieanzahl> anzahlJeKategorie();
 
+	/** Die Verträge mit dieser Kategorie, für {@link VertragKategorieErsetzung}. */
+	List<Vertrag> findAllByKategorieId(UUID kategorieId);
+
 	/**
 	 * Löscht alle Verträge des Haushalts mit ihren Kindtabellen (Kaskade in der Datenbank). Der Haushalt steht
 	 * ausdrücklich in der Bedingung, zusätzlich zum Filter von Hibernate.

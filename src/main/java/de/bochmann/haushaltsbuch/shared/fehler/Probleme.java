@@ -53,6 +53,9 @@ public final class Probleme {
 	/** Gleichzeitige Änderung: Version veraltet, siehe {@link KonfliktException}. */
 	public static final String KONFLIKT = "KONFLIKT";
 
+	/** Löschen abgelehnt, weil anderes noch darauf verweist, siehe {@link WirdVerwendetException}. */
+	public static final String WIRD_VERWENDET = "WIRD_VERWENDET";
+
 	public static final String INTERNER_FEHLER = "INTERNER_FEHLER";
 
 	private Probleme() {

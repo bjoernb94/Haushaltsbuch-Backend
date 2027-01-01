@@ -38,7 +38,10 @@ die ein Speichern trotzdem erlauben, und das Backend korrigiert keine Eingaben.
 - **Bestandsdaten werden nicht migriert.** Verletzt ein bestehender Datensatz eine neue Regel, fällt das beim
   nächsten Speichern auf, und der Nutzer korrigiert ihn. Jobs ohne Nutzer überspringen ein ungültiges Aggregat und
   protokollieren seine ID.
-- **Löschen mit Verweisen wird abgelehnt** (**409** `WIRD_VERWENDET`), nicht kaskadiert.
+- **Löschen mit Verweisen wird abgelehnt** (**409** `WIRD_VERWENDET`), nicht kaskadiert. Wo ein Ersatz fachlich
+  sinnvoll ist, darf der Nutzer ihn beim Löschen ausdrücklich wählen; die Verweise wechseln dann in derselben
+  Transaktion dorthin (ADR 0028), jedes umgestellte Objekt mit neuer `version`. Ein Ersatz wird nie still gewählt.
+  Erster Fall: Kategorien ([#415](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/415)).
 - **Die Vorschau antwortet bei Verstößen mit 400** `VALIDIERUNG`, wie das Speichern.
 - **Eingaben werden zentral über Jackson bereinigt:** Strings getrimmt, leere zu `null`. Felder, die unverändert
   bleiben müssen (Passwort), sind mit `@Unbereinigt` ausgenommen. Pflichtfelder brauchen danach nur `@NotNull`.

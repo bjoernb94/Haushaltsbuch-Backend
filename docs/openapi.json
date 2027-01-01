@@ -5676,6 +5676,212 @@
       }
     },
     "/api/kategorien/{id}" : {
+      "delete" : {
+        "operationId" : "kategorieLoeschen",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "version",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ersatzId",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KONFLIKT", "WIRD_VERWENDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: KONFLIKT, WIRD_VERWENDET.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Kategorien" ]
+      },
       "put" : {
         "operationId" : "kategorieAendern",
         "parameters" : [ {

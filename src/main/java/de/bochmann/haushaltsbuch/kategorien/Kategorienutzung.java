@@ -6,7 +6,8 @@ import java.util.UUID;
 /**
  * Wie oft ein Fachmodul die Kategorien des aktuellen Haushalts nutzt; jedes Modul, das Kategorien zuordnet, setzt sie
  * um. So zählt der Katalog ohne Abhängigkeit zu den Modulen, die ihn nutzen. {@link Kategorien} zählt die Beiträge
- * zusammen, für {@code nutzung} in der Antwort (KT-4, KT-7, AN-2) und für die Prüfung beim Ändern (KT-5).
+ * zusammen, für {@code nutzung} in der Antwort (KT-4, KT-7, AN-2) und für die Prüfungen beim Ändern (KT-5) und
+ * Löschen (KT-9). Wer die Schnittstelle umsetzt, hört auch auf {@link KategorieErsetzt}.
  */
 public interface Kategorienutzung {
 
@@ -46,6 +47,11 @@ public interface Kategorienutzung {
 		/** Ob Verträge die Kategorie brauchen (KT-5). */
 		boolean fuerVertraegeGebraucht() {
 			return vertraege > 0;
+		}
+
+		/** Ob irgendetwas die Kategorie nutzt; dann braucht das Löschen einen Ersatz (KT-9). */
+		boolean benutzt() {
+			return fuerBuchungenGebraucht() || fuerVertraegeGebraucht();
 		}
 
 	}
