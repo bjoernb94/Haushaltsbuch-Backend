@@ -98,7 +98,7 @@ class KategorienTests {
 
 		assertThat(angaben).containsOnlyKeys(eigene);
 		assertThat(angaben.get(eigene)).isEqualTo(new Kategorieangaben(eigene, KategorieSchluessel.WOHNEN, null,
-				Kategorieart.AUSGABE, true, true, Kategoriefarbe.BLAU, false));
+				Kategorieart.AUSGABE, true, true, Kategoriefarbe.BRAUN, false));
 	}
 
 	@Test

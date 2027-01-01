@@ -210,7 +210,7 @@ class VertragServiceTests {
 		var vertrag = HaushaltKontext.fuer(haushalt, () -> service.anlegen(anfrage(wohnen)));
 
 		assertThat(vertrag.kategorie()).isEqualTo(new VertragKategorieAntwort(wohnen, KategorieSchluessel.WOHNEN, null,
-				Kategoriefarbe.BLAU));
+				Kategoriefarbe.BRAUN));
 		assertThat(jdbc.sql("SELECT kategorie_id FROM vertrag WHERE id = ?").param(vertrag.id()).query(UUID.class)
 				.single()).isEqualTo(wohnen);
 	}

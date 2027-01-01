@@ -19,8 +19,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Migration V32 (#414): Jeder Haushalt bekommt eine Kopie der Standardkategorien mit eigenen IDs, und jeder Vertrag hat
- * danach dieselbe Kategorie wie vorher, aus dem eigenen Katalog. Ohne Spring: eine eigene Datenbank im gemeinsamen
- * Container, Flyway bis V31, Haushalte und Verträge per SQL, dann V32.
+ * danach dieselbe Kategorie wie vorher, aus dem eigenen Katalog. V33 (#427) färbt die Standardkategorien wie im Canvas
+ * um, nur wo noch die Farbe aus V32 steht. Ohne Spring: eine eigene Datenbank im gemeinsamen Container, Flyway bis V31,
+ * Haushalte und Verträge per SQL, dann V32, eine selbst gewählte Farbe und V33.
  */
 class KatalogMigrationTests {
 
@@ -60,6 +61,8 @@ class KatalogMigrationTests {
 		vertrag(ZWEITER, "SONSTIGES");
 		vertrag(NUR_IN_VERTRAEGEN, "SONSTIGES");
 		migrieren(datenbank, "32");
+		jdbc.update("UPDATE kategorie SET farbe = 'GRUEN' WHERE haushalt_id = ? AND schluessel = 'WOHNEN'", ZWEITER);
+		migrieren(datenbank, "33");
 	}
 
 	@Test
@@ -89,7 +92,7 @@ class KatalogMigrationTests {
 				BISHER.values().toArray())).isZero();
 	}
 
-	/** Die Migration schreibt dieselben Angaben wie {@link KategorieSchluessel} für neue Haushalte. */
+	/** V32 und V33 schreiben zusammen dieselben Angaben wie {@link KategorieSchluessel} für neue Haushalte. */
 	@Test
 	void angabenWieFuerNeueHaushalte() {
 		for (KategorieSchluessel schluessel : KategorieSchluessel.values()) {
@@ -104,6 +107,15 @@ class KatalogMigrationTests {
 					.containsEntry("name", null)
 					.containsEntry("oberkategorie_id", null);
 		}
+	}
+
+	/** V33 färbt nur um, wo noch die Farbe aus V32 steht, und zählt die Version hoch (409 für offene Formulare). */
+	@Test
+	void selbstGewaehlteFarbeBleibt() {
+		assertThat(jdbc.queryForMap("SELECT farbe, version FROM kategorie WHERE haushalt_id = ? AND schluessel = 'WOHNEN'",
+				ZWEITER)).containsEntry("farbe", "GRUEN").containsEntry("version", 0L);
+		assertThat(jdbc.queryForMap("SELECT farbe, version FROM kategorie WHERE haushalt_id = ? AND schluessel = 'WOHNEN'",
+				ERSTER)).containsEntry("farbe", "BRAUN").containsEntry("version", 1L);
 	}
 
 	@Test
