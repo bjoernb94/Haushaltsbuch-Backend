@@ -14,17 +14,18 @@ interface KategorieRepository extends JpaRepository<Kategorie, UUID> {
 
 	/**
 	 * Wie {@code findById}, die Zeile mit gemeinsamer Sperre ({@code FOR SHARE}) bis zum Ende der Transaktion: Wer
-	 * eine Kategorie zuordnet, hält sie so, bis die Zuordnung gespeichert ist; ein gleichzeitiges Ändern
-	 * ({@link #findZumAendern}) oder Löschen (#415) wartet. Zuordnen darf gleichzeitig, wer will.
+	 * eine Kategorie zuordnet oder als Ersatz beim Löschen wählt, hält sie so, bis das gespeichert ist; ein
+	 * gleichzeitiges Ändern oder Löschen ({@link #findZumAendern}) wartet. Zuordnen darf gleichzeitig, wer will.
 	 */
 	@Lock(LockModeType.PESSIMISTIC_READ)
 	@Query("select k from Kategorie k where k.id = :id")
 	Optional<Kategorie> findGesperrt(UUID id);
 
 	/**
-	 * Wie {@code findById}, die Zeile exklusiv gesperrt ({@code FOR UPDATE}) bis zum Ende der Transaktion: Wer die
-	 * Kategorie gleichzeitig zuordnet ({@link #findGesperrt}), wartet, bis die Änderung gespeichert ist, und sieht
-	 * danach die neue Verwendung. Umgekehrt zählt das Ändern die Zuordnungen erst, wenn sie gespeichert sind (KT-5).
+	 * Wie {@code findById}, die Zeile exklusiv gesperrt ({@code FOR UPDATE}) bis zum Ende der Transaktion, zum Ändern
+	 * und Löschen: Wer die Kategorie gleichzeitig zuordnet ({@link #findGesperrt}), wartet, bis die Änderung
+	 * gespeichert ist, und sieht danach die neue Verwendung oder keine Kategorie mehr. Umgekehrt zählen Ändern und
+	 * Löschen die Zuordnungen erst, wenn sie gespeichert sind (KT-5, KT-9).
 	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select k from Kategorie k where k.id = :id")

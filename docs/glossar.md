@@ -89,6 +89,7 @@ Bedeutung und Regeln: [`api/kategorien.md`](api/kategorien.md).
 | Kategoriefarbe | Farbe aus der festen Palette der SPA ([Farben](api/kategorien.md#farben)) | `kategorien.Kategoriefarbe` | `farbe`, Schema `Kategoriefarbe` | `kategorie.farbe` | `--app-kategorie-*` |
 | ausgeblendet | Fehlt in der Auswahl neuer Zuordnungen, vorhandene bleiben | `Kategorie.isAusgeblendet` | `ausgeblendet` | `kategorie.ausgeblendet` | „Ausgeblendete“ |
 | Nutzung | Wie viele Buchungen, Verträge und Regeln eine Kategorie nutzen, gezählt in dem, was der Nutzer sieht; jedes Fachmodul meldet seinen Teil | `kategorien.Kategorienutzung` | `nutzung`, `KategorienutzungAntwort` | – | Anzahlen in der Liste |
+| Ersatzkategorie | Kategorie, zu der beim Löschen alles wechselt, was die gelöschte nutzt ([Kategorie löschen](api/kategorien.md#kategorie-löschen)) | `kategorien.KategorieErsetzt` | `ersatzId` | – | „Ersatzkategorie“ |
 | Oberkategorie | Vorbereitet für Unterkategorien, noch ungenutzt | `Kategorie.getOberkategorieId` | – | `kategorie.oberkategorie_id` | – |
 
 ## Finanzen

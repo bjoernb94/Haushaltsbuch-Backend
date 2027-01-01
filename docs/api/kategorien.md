@@ -9,8 +9,7 @@ Der Kategorienkatalog gehört dem Haushalt; Verträge und später Buchungen nutz
 Fachbegriffe und ihre Namen in Code, API und Datenbank stehen im [Glossar](../glossar.md#kategorien). Die
 Anforderungen (KT-…) stammen aus der [Spec Kategorien und Regeln](https://claude.ai/artifact/WYr71V65Gsi9KawSRRgtDr).
 
-Alle Mitglieder des Haushalts sehen und bearbeiten den ganzen Katalog (HK-1). Löschen kommt mit
-[#415](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/415).
+Alle Mitglieder des Haushalts sehen, bearbeiten und löschen den ganzen Katalog (HK-1).
 
 ## Fehlercodes
 
@@ -154,3 +153,37 @@ Zusätzlich zu den Regeln beim Anlegen, alle als Feldfehler bei `VALIDIERUNG`:
 
 Der eigene Name ist nicht `NameVergeben`. Veraltete `version`: **409** `KONFLIKT`. Unbekannte oder fremde Kategorie:
 **404** `NICHT_GEFUNDEN`.
+
+## Kategorie löschen
+
+`DELETE /api/kategorien/{id}?version=3&ersatzId=…` (CSRF-Token nötig) löscht endgültig → **204** ohne Body. Das gilt
+für alle Kategorien, auch Standardkategorien und die letzte; ein neuer Vertrag braucht dann zuerst eine neue.
+
+| Parameter | Pflicht | Werte und Regeln |
+|---|---|---|
+| `version` | ja | aus dem [Abrufen](#kategorien-abrufen), siehe [`version`](../api.md#fachendpunkte) |
+| `ersatzId` | bei einer benutzten Kategorie | die Kategorie, zu der alles wechselt, was die gelöschte nutzt |
+
+Eine unbenutzte Kategorie geht ohne Ersatz (KT-8); die Rückfrage stellt die SPA. Nutzen Buchungen, Verträge oder
+Regeln sie, auch solche, die der Nutzer nicht sieht (`weitereNichtSichtbare`), ist ein Ersatz Pflicht, sonst
+**409** `WIRD_VERWENDET` („Bitte wähle eine Ersatzkategorie, oder blende die Kategorie stattdessen aus.“). Mit Ersatz
+wechselt alles in einem Schritt dorthin, auch in Konten, die der Nutzer nicht sieht (KT-9, HK-5); scheitert dabei
+etwas, bleibt alles, wie es war. Jedes umgestellte Objekt bekommt eine neue `version`: Ein Formular, das noch die
+gelöschte Kategorie zeigt, speichert dann nicht mehr (**409** `KONFLIKT`). Bisher wechseln nur Verträge; Buchungen
+und Regeln kommen mit [#417](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/417) und
+[#419](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/419).
+
+Ein mitgeschickter Ersatz wird immer geprüft, auch wenn die Kategorie inzwischen unbenutzt ist. Verstöße als
+Feldfehler bei `VALIDIERUNG`:
+
+| Regel | Feldfehler |
+|---|---|
+| der Ersatz gehört zum Haushalt und ist nicht ausgeblendet | `Unbekannt` an `ersatzId` („Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.“) |
+| der Ersatz ist nicht die Kategorie selbst, hat dieselbe `art` und jede Verwendung, die gebraucht wird: `fuerVertraege`, wenn Verträge sie nutzen, `fuerBuchungen`, wenn Buchungen oder Regeln sie nutzen | `ErsatzPasstNicht` an `ersatzId` |
+
+Die SPA bietet als Ersatz nur passende Kategorien an; die Feldfehler kommen vor, wenn sich der Katalog inzwischen
+geändert hat. Ordnet jemand die Kategorie gleichzeitig zu, wartet das Löschen und zählt die neue Zuordnung mit;
+umgekehrt findet, wer sie während des Löschens zuordnet, sie danach nicht mehr (`Unbekannt` an `kategorieId`).
+
+Veraltete `version`: **409** `KONFLIKT`. `version` fehlt oder ist keine Zahl, `ersatzId` keine UUID: **400**
+`ANFRAGE_UNGUELTIG`. Unbekannte oder fremde Kategorie: **404** `NICHT_GEFUNDEN`, auch beim zweiten Löschen.

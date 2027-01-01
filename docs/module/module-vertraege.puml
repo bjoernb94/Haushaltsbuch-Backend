@@ -29,6 +29,7 @@ Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, Ha
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "listens to", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "listens to", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, "listens to", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, "uses", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "uses", $techn="", $tags="", $link="")
 

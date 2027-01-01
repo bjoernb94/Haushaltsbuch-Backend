@@ -62,6 +62,7 @@ sich kein Substantiv anbietet.
 | `GET /api/kategorien`             | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorienkatalog des Haushalts, siehe [Kategorien](api/kategorien.md#kategorien-abrufen) |
 | `POST /api/kategorien`            | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie anlegen, siehe [Kategorien](api/kategorien.md#kategorie-anlegen) |
 | `PUT /api/kategorien/{id}`        | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie ändern und ausblenden, siehe [Kategorien](api/kategorien.md#kategorie-ändern) |
+| `DELETE /api/kategorien/{id}`     | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie löschen, benutzte mit Ersatz, siehe [Kategorien](api/kategorien.md#kategorie-löschen) |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Auswahl der Kategorien für Verträge (bis [#416](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/416)), siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |
@@ -302,7 +303,7 @@ meint.
 
 | `code`                 | Status | Bedeutung                                                     |
 |------------------------|--------|---------------------------------------------------------------|
-| `VALIDIERUNG`          | 400    | Ungültige Felder im Request-Body, siehe `felder`              |
+| `VALIDIERUNG`          | 400    | Ungültige Felder im Request-Body, siehe `felder`; vereinzelt auch ein Parameter wie `ersatzId` beim [Löschen einer Kategorie](api/kategorien.md#kategorie-löschen) |
 | `ANFRAGE_UNGUELTIG`    | 400    | Request nicht lesbar (kaputtes JSON, falscher JSON-Typ, unbekanntes Feld oder Enum-Wert …), siehe [Was die API annimmt](#was-die-api-annimmt) |
 | `NICHT_ANGEMELDET`     | 401    | Keine oder abgelaufene Anmeldung                              |
 | `KEIN_ZUGRIFF`         | 403    | Keine Berechtigung, z.&nbsp;B. Komponente nicht gebucht       |
@@ -312,6 +313,7 @@ meint.
 | `METHODE_NICHT_ERLAUBT`| 405    | HTTP-Methode nicht unterstützt                                |
 | `DATEI_ZU_GROSS`       | 413    | Hochgeladene Datei größer als erlaubt (beim Kontoimport 10&nbsp;MB), siehe [Kontoimport](api/finanzen.md#datei-hochladen) |
 | `KONFLIKT`             | 409    | Daten wurden inzwischen geändert (veraltete `version`) oder gleichzeitig angelegt |
+| `WIRD_VERWENDET`       | 409    | Löschen abgelehnt, weil anderes noch darauf verweist ([ADR 0024](entscheidungen/0024-validierung.md)), z.&nbsp;B. eine benutzte [Kategorie](api/kategorien.md#kategorie-löschen) ohne Ersatz |
 | `INTERNER_FEHLER`      | 500    | Unerwarteter Fehler; Details nur im Log                       |
 | `KEYCLOAK_NICHT_ERREICHBAR` | 503 | Keycloak antwortet nicht rechtzeitig (Anmeldung, Registrierung, Sitzung verlängern, Bankkonten anderer Mitglieder) |
 

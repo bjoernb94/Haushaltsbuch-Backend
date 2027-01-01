@@ -243,6 +243,14 @@ public class Vertrag extends FachEntity {
 	}
 
 	/**
+	 * Stellt auf eine andere Kategorie um, weil die bisherige gelöscht wird ({@code KategorieErsetzt}); sonst ändert
+	 * sich nichts. Hibernate erhöht dabei die Version.
+	 */
+	void kategorieErsetzen(UUID ersatzId) {
+		this.kategorieId = ersatzId;
+	}
+
+	/**
 	 * Nimmt den gekündigten oder beendeten Vertrag am {@link Wiederaufnahme#datum} wieder auf (ADR 0023): Die Zeit nach
 	 * dem {@code vertragsende} bis davor wird eine Unterbrechung (ohne Lücke keine), die Kündigung fällt weg, Laufzeit
 	 * und Verlängerung gelten ab dann neu, ein neuer Betrag wird ein eingetragener Preis ab dem Datum und ersetzt eine

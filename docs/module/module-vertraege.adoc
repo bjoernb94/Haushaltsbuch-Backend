@@ -8,4 +8,5 @@
 * `d.b.h.s.wechselkurse.Wechselkurse` (in Shared)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
+* `d.b.h.k.KategorieErsetzt` 
 |===
