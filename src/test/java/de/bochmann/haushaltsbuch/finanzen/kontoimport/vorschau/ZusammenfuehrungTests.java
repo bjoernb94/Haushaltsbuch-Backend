@@ -24,10 +24,11 @@ class ZusammenfuehrungTests {
 	private static final LocalDate TAG = LocalDate.of(2026, 11, 10);
 
 	private static final Bestandsbuchung VON_HAND = new Bestandsbuchung(UUID.randomUUID(), TAG, new BigDecimal("-3.33"),
-			Buchungsherkunft.VON_HAND, "Kiosk", null, null);
+			Buchungsherkunft.VON_HAND, "Kiosk", null, null, Bankangaben.KEINE);
 
 	private static final Bestandsbuchung AUS_AUSZUG = new Bestandsbuchung(UUID.randomUUID(), TAG,
-			new BigDecimal("-3.33"), Buchungsherkunft.IMPORT, null, "Kiosk", null);
+			new BigDecimal("-3.33"), Buchungsherkunft.IMPORT, null, "Kiosk", null,
+			new Bankangaben("Lastschrift", null, null, null));
 
 	/** Die neue Buchung der ersten Datei steht auch im Auszug der zweiten, die sonst noch eine neue Buchung hat. */
 	@Test
@@ -86,17 +87,86 @@ class ZusammenfuehrungTests {
 				.isEqualTo(Bankangaben.KEINE);
 	}
 
-	/** Eine Buchung, die schon aus einem Auszug im Konto steht, ergänzt erst #413. */
+	/**
+	 * Eine eindeutige Dublette einer Buchung, die schon aus einem Auszug im Konto steht, vervollständigt deren leere
+	 * Angaben der Bank (#413); der Buchungstext, den sie schon hat, bleibt.
+	 */
 	@Test
-	void dubletteEinerBuchungAusEinemAuszugErgaenztNichts() {
+	void eindeutigeDubletteVervollstaendigtBuchungAusEinemAuszug() {
 		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0), Map.of(new Dublettenabgleich.Stelle(0, 0),
 				vonBuchung(Treffer.EINDEUTIG, 0)));
+		Vorschaudatei.Zeile zeile = new Vorschaudatei.Zeile(TAG, new BigDecimal("-3.33"), "Kiosk", null,
+				new Bankangaben("Lastschrift SEPA", "MANDAT-1", null, null));
+
+		var ergebnis = zusammenfuehren(List.of(AUS_AUSZUG), List.of(datei(zeile, zeile(TAG, "-7.00"))), abgleich,
+				List.of());
+
+		assertThat(ergebnis.vervollstaendigungen()).containsExactly(new Uebernahmeplan.Vervollstaendigung(
+				AUS_AUSZUG.id(), new Bankangaben("Lastschrift", "MANDAT-1", null, null)));
+		assertThat(ergebnis.zuordnungen()).containsExactly(new Uebernahmeplan.Zuordnung(AUS_AUSZUG.id(), 0));
+		assertThat(ergebnis.zusammenfuehrungen()).isEmpty();
+	}
+
+	/**
+	 * Steht die Buchung in mehreren Dateien, vervollständigen alle sie in der Rangfolge, auch eine ausgelassene aus
+	 * lauter Dubletten: das Mandat aus der vorderen, die Referenz aus der hinteren.
+	 */
+	@Test
+	void mehrereDateienVervollstaendigenInDerRangfolge() {
+		List<Vorschaudatei> dateien = List.of(
+				datei(new Vorschaudatei.Zeile(TAG, new BigDecimal("-3.33"), "Kiosk", null,
+						new Bankangaben(null, "MANDAT-CSV", null, null)), zeile(TAG.plusDays(1), "-7.00")),
+				datei(new Vorschaudatei.Zeile(TAG, new BigDecimal("-3.33"), "Kiosk", null,
+						new Bankangaben(null, "MANDAT-PDF", "REF-PDF", null))));
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0, 1), Map.of(
+				new Dublettenabgleich.Stelle(0, 0), vonBuchung(Treffer.EINDEUTIG, 0),
+				new Dublettenabgleich.Stelle(1, 0), vonBuchung(Treffer.EINDEUTIG, 0)));
+
+		var ergebnis = zusammenfuehren(List.of(AUS_AUSZUG), dateien, abgleich, List.of());
+
+		assertThat(ergebnis.vervollstaendigungen()).containsExactly(new Uebernahmeplan.Vervollstaendigung(
+				AUS_AUSZUG.id(), new Bankangaben("Lastschrift", "MANDAT-CSV", "REF-PDF", null)));
+		assertThat(ergebnis.zuordnungen()).containsExactly(new Uebernahmeplan.Zuordnung(AUS_AUSZUG.id(), 0));
+	}
+
+	/** Unsichere Treffer vervollständigen nichts, auch zusammengeführt; zugeordnet wird die Buchung trotzdem. */
+	@Test
+	void unsichereDubletteVervollstaendigtNichts() {
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0), Map.of(new Dublettenabgleich.Stelle(0, 0),
+				vonBuchung(Treffer.UNSICHER_SCHON_IMPORTIERT, 0)));
 
 		var ergebnis = zusammenfuehren(List.of(AUS_AUSZUG), List.of(datei(mitMandat(TAG), zeile(TAG, "-7.00"))),
 				abgleich, List.of());
 
+		assertThat(ergebnis.vervollstaendigungen()).isEmpty();
 		assertThat(ergebnis.zuordnungen()).containsExactly(new Uebernahmeplan.Zuordnung(AUS_AUSZUG.id(), 0));
-		assertThat(ergebnis.zusammenfuehrungen()).isEmpty();
+	}
+
+	/** „Beide behalten“ macht eine neue Buchung und lässt die vorhandene, wie sie ist. */
+	@Test
+	void beideBehaltenVervollstaendigtNichts() {
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0), Map.of(new Dublettenabgleich.Stelle(0, 0),
+				vonBuchung(Treffer.EINDEUTIG, 0)));
+
+		var ergebnis = zusammenfuehren(List.of(AUS_AUSZUG), List.of(datei(mitMandat(TAG), zeile(TAG, "-7.00"))),
+				abgleich, List.of(new Vorschauberechnung.Dateieingabe(0, Dateiauswahl.BEIDE_BEHALTEN, List.of())));
+
+		assertThat(ergebnis.vervollstaendigungen()).isEmpty();
+		assertThat(ergebnis.neue()).hasSize(2);
+	}
+
+	/** Füllt die Datei keine leere Angabe, ist die Buchung nicht vervollständigt: Sie zählt nicht mit. */
+	@Test
+	void ohneLeereAngabeIstNichtsVervollstaendigt() {
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0), Map.of(new Dublettenabgleich.Stelle(0, 0),
+				vonBuchung(Treffer.EINDEUTIG, 0)));
+		Vorschaudatei.Zeile zeile = new Vorschaudatei.Zeile(TAG, new BigDecimal("-3.33"), "Kiosk", null,
+				new Bankangaben("Lastschrift SEPA", null, null, null));
+
+		var ergebnis = zusammenfuehren(List.of(AUS_AUSZUG), List.of(datei(zeile)), abgleich, List.of());
+
+		assertThat(ergebnis.vervollstaendigungen()).isEmpty();
+		assertThat(ergebnis.bringtBuchungen()).isFalse();
 	}
 
 	/** Wie bei einer neuen: Die zweite Dublette einer Buchung von Hand ergänzt die Angaben der Zusammenführung. */

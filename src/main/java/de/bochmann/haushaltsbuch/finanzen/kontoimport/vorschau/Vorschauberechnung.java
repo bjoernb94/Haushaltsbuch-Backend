@@ -44,7 +44,9 @@ import java.util.stream.Stream;
  *   <li>{@link NichtGefundene}: Buchungen von Hand, die in keinem Auszug stehen (PR-10, KS-11).</li>
  *   <li>{@link Kontostandfrage}: Frage oder Vergleich und der eingegebene Endsaldo (KS-3, KS-13, KS-14).</li>
  * </ol>
- * Eine ausgelassene Datei zählt weder mit ihrem Zeitraum noch mit ihren Salden. Hier selbst:
+ * Eine ausgelassene Datei zählt weder mit ihrem Zeitraum noch mit ihren Salden. Bringt der Import weder neue noch
+ * zusammengeführte Buchungen, zählt keine Datei so (#413): Er vervollständigt dann höchstens Buchungen, und die
+ * Übernahme löscht ihn danach. Hier selbst:
  * <ul>
  *   <li><b>Kontostand laut Auszug</b> (PR-10): am letzten Tag mit Auszug nach dem Import, ohne Buchungen von Hand,
  *   die in keinem Auszug stehen; für den Info-Knopf, wenn er vom Kontostand danach abweicht.</li>
@@ -123,9 +125,10 @@ public final class Vorschauberechnung {
 				.toList();
 		Dublettenabgleich.Ergebnis abgleich = Dublettenabgleich.abgleichen(buchungen, dateien);
 		Dateiauswahlen.Ergebnis auswahlen = Dateiauswahlen.waehlen(dateien, abgleich, mitZeitraum, eingaben.dateien());
-		List<Integer> einbezogen = mitZeitraum.stream().filter(stelle -> !auswahlen.ausgelassen(stelle)).toList();
 		Zusammenfuehrung.Ergebnis zusammenfuehrung = Zusammenfuehrung.zusammenfuehren(buchungen, dateien, abgleich,
 				auswahlen);
+		List<Integer> einbezogen = !zusammenfuehrung.bringtBuchungen() ? List.of()
+				: mitZeitraum.stream().filter(stelle -> !auswahlen.ausgelassen(stelle)).toList();
 		List<Auszug> alleAuszuege = Stream.concat(auszuege.stream(), einbezogen.stream()
 				.map(stelle -> auszug(dateien, stelle))).toList();
 		NichtGefundene.Ergebnis nichtGefunden = NichtGefundene.finden(buchungen, zusammenfuehrung, alleAuszuege,
@@ -163,7 +166,8 @@ public final class Vorschauberechnung {
 			LocalDate bis = mitZeitraum.stream().map(stelle -> zeitraum(dateien, stelle).bis())
 					.max(Comparator.naturalOrder()).orElse(null);
 			List<Vorschau.Ausgelassen> ausgelassen = ausgelassen(dateien, vorher, nachher);
-			return new Vorschau(zusammenfuehrung.neue().size(), zusammenfuehrung.schonVorhanden(), von, bis, danach,
+			return new Vorschau(zusammenfuehrung.neue().size(), zusammenfuehrung.schonVorhanden(),
+					zusammenfuehrung.vervollstaendigungen().size(), von, bis, danach,
 					stand, lautAuszug, abweichung(alle, danach, lautAuszug, nichtGefunden.buchungen()),
 					kontostandBleibt(vorher, danach, bis),
 					(int) dateien.stream().filter(datei -> datei.ergebnis().gelesen()).count(), dateien.size(),
@@ -173,7 +177,10 @@ public final class Vorschauberechnung {
 
 		Uebernahmeplan plan() {
 			return new Uebernahmeplan(zusammenfuehrung.neue(), zusammenfuehrung.zusammenfuehrungen(),
-					zusammenfuehrung.zuordnungen(), nichtGefunden.geloescht(),
+					zusammenfuehrung.zuordnungen().stream()
+							.filter(zuordnung -> einbezogen.contains(zuordnung.datei()))
+							.toList(),
+					zusammenfuehrung.vervollstaendigungen(), nichtGefunden.geloescht(),
 					einbezogen.stream()
 							.map(stelle -> new Uebernahmeplan.Auszugsdatei(stelle, zeitraum(dateien, stelle),
 									dateien.get(stelle).anfangssaldo(), dateien.get(stelle).endsaldo()))

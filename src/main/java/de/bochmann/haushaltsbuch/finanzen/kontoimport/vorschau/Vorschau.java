@@ -24,6 +24,7 @@ import java.util.UUID;
 public record Vorschau(
 		int neueBuchungen,
 		int schonVorhanden,
+		int vervollstaendigteBuchungen,
 		@Nullable LocalDate von,
 		@Nullable LocalDate bis,
 		@Nullable BigDecimal kontostandDanach,

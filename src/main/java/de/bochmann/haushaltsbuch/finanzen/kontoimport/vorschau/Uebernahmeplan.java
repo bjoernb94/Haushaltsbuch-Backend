@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Auszugsbuchung;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
@@ -16,7 +17,9 @@ import java.util.UUID;
  *
  * @param neue neue Buchungen, in der Rangfolge der Dateien
  * @param zusammenfuehrungen Buchungen von Hand, die mit einer gelesenen zusammengeführt werden
- * @param zuordnungen gespeicherte Buchungen aus Auszügen, die auch in einer Datei stehen
+ * @param zuordnungen gespeicherte Buchungen aus Auszügen, die auch in einer Datei stehen, deren Auszug zählt
+ * @param vervollstaendigungen gespeicherte Buchungen aus Auszügen, an denen eine Datei leere Angaben der Bank füllt
+ *        (#413)
  * @param loeschen nicht gefundene Buchungen von Hand, die gelöscht werden
  * @param auszuege die Dateien, deren Auszug zählt, mit dem Zeitraum, mit dem gerechnet wurde; die übrigen gelesenen
  *        zählen nicht, z.&nbsp;B. eine ausgelassene aus lauter Dubletten
@@ -24,13 +27,14 @@ import java.util.UUID;
  * @param ausgelassen Dateien aus lauter Dubletten, die ausgelassen werden (PR-11)
  */
 public record Uebernahmeplan(List<NeueBuchung> neue, List<Zusammenfuehrung> zusammenfuehrungen,
-		List<Zuordnung> zuordnungen, Set<UUID> loeschen, List<Auszugsdatei> auszuege,
-		@Nullable EingegebenerEndsaldo eingegebenerEndsaldo, List<Integer> ausgelassen) {
+		List<Zuordnung> zuordnungen, List<Vervollstaendigung> vervollstaendigungen, Set<UUID> loeschen,
+		List<Auszugsdatei> auszuege, @Nullable EingegebenerEndsaldo eingegebenerEndsaldo, List<Integer> ausgelassen) {
 
 	public Uebernahmeplan {
 		neue = List.copyOf(neue);
 		zusammenfuehrungen = List.copyOf(zusammenfuehrungen);
 		zuordnungen = List.copyOf(zuordnungen);
+		vervollstaendigungen = List.copyOf(vervollstaendigungen);
 		loeschen = Set.copyOf(loeschen);
 		auszuege = List.copyOf(auszuege);
 		ausgelassen = List.copyOf(ausgelassen);
@@ -49,6 +53,18 @@ public record Uebernahmeplan(List<NeueBuchung> neue, List<Zusammenfuehrung> zusa
 	}
 
 	public record Zuordnung(UUID buchung, int datei) {
+	}
+
+	/** @param bankangaben die Angaben danach: die bisherigen, leere aus den Dateien gefüllt */
+	public record Vervollstaendigung(UUID buchung, Bankangaben bankangaben) {
+	}
+
+	/**
+	 * Ob der Import Buchungen ins Konto bringt, neue oder zusammengeführte von Hand (PR-14). Sonst zählt keiner
+	 * seiner Auszüge, und er vervollständigt höchstens Buchungen (#413).
+	 */
+	public boolean bringtBuchungen() {
+		return !neue.isEmpty() || !zusammenfuehrungen.isEmpty();
 	}
 
 	/** Eine Datei mit Zeitraum und den Salden, die sie selbst nennt. */

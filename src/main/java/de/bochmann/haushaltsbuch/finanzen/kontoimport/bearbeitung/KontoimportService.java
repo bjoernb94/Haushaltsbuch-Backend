@@ -219,9 +219,14 @@ class KontoimportService {
 	 * Zeile des Kontos bleibt darin gesperrt, damit zwei Übernahmen und Buchungen nacheinander laufen. Jede Exception
 	 * in der zweiten rollt sie ganz zurück und lässt Konto und Import unverändert. Bucht jemand zwischen den beiden,
 	 * fällt das am Buchungsstand auf.
+	 * <p>
+	 * Bringt der Import weder neue noch zusammengeführte Buchungen, vervollständigt er nur Angaben der Bank an
+	 * vorhandenen (#413): Keiner seiner Auszüge zählt, und er wird danach gelöscht, statt unter den Importen zu
+	 * stehen.
 	 *
 	 * @throws KontoimportException {@code IMPORT_NICHT_AENDERBAR} außer in {@code PRUEFEN}, {@code VORSCHAU_VERALTET}
-	 *         bei einem anderen Buchungsstand, {@code KEINE_NEUEN_BUCHUNGEN} ohne neue Buchung (PR-14)
+	 *         bei einem anderen Buchungsstand, {@code KEINE_NEUEN_BUCHUNGEN}, wenn er weder Buchungen bringt noch
+	 *         vervollständigt (PR-14)
 	 * @throws UngueltigeEingabeException wie bei {@link #entscheiden} und bei offener Kontostand-Frage
 	 */
 	KontoimportUebernahmeAntwort uebernehmen(UUID id, KontoimportUebernahme anfrage, UUID nutzerId) {
@@ -244,15 +249,24 @@ class KontoimportService {
 		}
 		KontoimportVorschau.Uebernahme uebernahme = vorschau.fuerUebernahme(kontoimport, konto);
 		kontostandPruefen(id, uebernahme.vorschau().kontostand());
-		if (uebernahme.vorschau().neueBuchungen() == 0) {
+		Uebernahmeplan plan = uebernahme.plan();
+		boolean bringtBuchungen = plan.bringtBuchungen();
+		if (!bringtBuchungen && plan.vervollstaendigungen().isEmpty()) {
 			throw KontoimportException.keineNeuenBuchungen(id);
 		}
-		Uebernahmeplan plan = uebernahme.plan();
 		importuebernahme.speichern(konto.id(), plan, uebernahme.dateien());
-		kontoimport.uebernehmen(clock.instant());
+		if (bringtBuchungen) {
+			kontoimport.uebernehmen(clock.instant());
+		}
+		else {
+			// Nur vervollständigt: Keine Buchung kennt seine Auszüge, die Datenbank löscht den Rest per Kaskade.
+			repository.flush();
+			repository.delete(kontoimport);
+		}
 		bankkonten.buchungsstandErhoehen(konto.id());
-		return new KontoimportUebernahmeAntwort(kontoimport.getId(), konto.id(), plan.neue().size(),
-				uebernahme.ausgelassen(), plan.ausgelassen().size());
+		return new KontoimportUebernahmeAntwort(bringtBuchungen ? kontoimport.getId() : null, konto.id(),
+				plan.neue().size(), plan.vervollstaendigungen().size(), uebernahme.ausgelassen(),
+				plan.ausgelassen().size());
 	}
 
 	/**

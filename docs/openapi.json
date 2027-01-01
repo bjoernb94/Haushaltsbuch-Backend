@@ -9782,15 +9782,19 @@
             "format" : "int32"
           },
           "id" : {
-            "type" : "string",
+            "type" : [ "string", "null" ],
             "format" : "uuid"
           },
           "nurDubletten" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "vervollstaendigteBuchungen" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "ausgelassen", "bankkontoId", "buchungen", "id", "nurDubletten" ]
+        "required" : [ "ausgelassen", "bankkontoId", "buchungen", "id", "nurDubletten", "vervollstaendigteBuchungen" ]
       },
       "KontoimportVorschauAntwort" : {
         "type" : "object",
@@ -9886,12 +9890,16 @@
             "type" : [ "string", "null" ],
             "format" : "date"
           },
+          "vervollstaendigteBuchungen" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "von" : {
             "type" : [ "string", "null" ],
             "format" : "date"
           }
         },
-        "required" : [ "abweichungVomAuszug", "ausgelassen", "bankkontoId", "bis", "buchungsstand", "dateienGelesen", "dateienGesamt", "dubletten", "ergaenzt", "id", "jahre", "kontostand", "kontostandBleibt", "kontostandDanach", "kontostandLautAuszug", "neueBuchungen", "nichtGefunden", "schonVorhanden", "stand", "von" ]
+        "required" : [ "abweichungVomAuszug", "ausgelassen", "bankkontoId", "bis", "buchungsstand", "dateienGelesen", "dateienGesamt", "dubletten", "ergaenzt", "id", "jahre", "kontostand", "kontostandBleibt", "kontostandDanach", "kontostandLautAuszug", "neueBuchungen", "nichtGefunden", "schonVorhanden", "stand", "vervollstaendigteBuchungen", "von" ]
       },
       "KontostandLautAuszugAntwort" : {
         "type" : "object",

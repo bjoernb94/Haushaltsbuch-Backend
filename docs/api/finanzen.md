@@ -24,7 +24,7 @@ Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
 | `IMPORT_ZU_GROSS`  | 413    | alle Dateien eines Imports zusammen über 100&nbsp;MB, siehe [Datei hochladen](#datei-hochladen) |
 | `DATEIEN_IM_HAUSHALT_ZU_GROSS` | 413 | alle Dateien der offenen Importe des Haushalts zusammen über 500&nbsp;MB, siehe [Datei hochladen](#datei-hochladen) |
 | `VORSCHAU_VERALTET` | 409   | das Konto hat sich seit der Vorschau geändert, siehe [Import übernehmen](#import-übernehmen) |
-| `KEINE_NEUEN_BUCHUNGEN` | 409 | der Import brächte keine neue Buchung, siehe [Import übernehmen](#import-übernehmen) |
+| `KEINE_NEUEN_BUCHUNGEN` | 409 | der Import brächte weder eine neue Buchung noch vervollständigte Angaben, siehe [Import übernehmen](#import-übernehmen) |
 
 Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
@@ -764,6 +764,7 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
   "buchungsstand": 0,
   "neueBuchungen": 3,
   "schonVorhanden": 0,
+  "vervollstaendigteBuchungen": 0,
   "von": "2026-12-01",
   "bis": "2026-12-18",
   "kontostandDanach": "1528.62",
@@ -804,6 +805,7 @@ gerade ist, und den gespeicherten [Entscheidungen](#entscheidungen-speichern); d
 | `buchungsstand` | der [Buchungsstand](#bankkonto-abrufen) des Kontos, mit dem gerechnet wurde; die Übernahme schickt ihn mit und erkennt daran eine veraltete Vorschau (PR-12, [Übernahme](#import-übernehmen)) |
 | `neueBuchungen` | gelesene Buchungen, die neu ins Konto kämen, ohne Anfangsbestand und Ausgleich; für den Hauptknopf „1.210 Buchungen importieren“ (PR-6) |
 | `schonVorhanden` | „Schon vorhanden“: gelesene [Dubletten](#dubletten), die auf „Zusammenführen“ stehen, und alle Buchungen ausgelassener Dateien aus lauter Dubletten. `neueBuchungen` plus `schonVorhanden` sind alle gelesenen Buchungen |
+| `vervollstaendigteBuchungen` | Buchungen aus einem Auszug, die schon im Konto stehen und an denen der Import mindestens eine leere [Angabe der Bank](#buchung) füllt, siehe [Dubletten](#dubletten); z.&nbsp;B. „48 Buchungen ergänzen“, wenn ein alter Auszug noch einmal kommt. Ergänzungen an Buchungen, die erst dieser Import bringt, zählen nicht |
 | `von`, `bis` | erster und letzter Tag der gelesenen Dateien, auch solcher aus lauter Dubletten; die SPA zeigt die Monate („11/2022 – 12/2026“). `null` ohne gelesene Buchung |
 | `kontostandDanach` | Kontostand nach dem Import; `null`, solange die Kontostand-Frage offen ist („Noch offen“), oder ohne Buchungen |
 | `stand` | der [Stand](#bankkonto-abrufen) nach dem Import: der letzte Tag, den ein Auszug abdeckt, ein alter oder einer dieses Imports (KS-9); `null` ohne Auszug |
@@ -864,7 +866,18 @@ ohne Leerraum verglichen, weil CSV und PDF die Leerzeichen verschieden setzen; d
   anderen Datei; Treffer mit Buchungen von Hand zählen dafür nicht. Die SPA warnt, und die Datei ist voreingestellt
   ausgelassen: Ihre Buchungen, ihr Zeitraum und ihr Saldo zählen nicht, ihre Buchungen stehen unter `schonVorhanden`.
   `AUSLASSEN` gibt es nur für eine solche Datei; bei einer anderen gilt stattdessen `ZUSAMMENFUEHREN`.
-- „Keine neuen Buchungen“ (PR-14) ist `neueBuchungen` = 0; mit „Beide behalten“ werden es mehr.
+- **Vervollständigen** (#413): Eine eindeutige Dublette einer Buchung, die schon aus einem Auszug im Konto steht,
+  füllt deren leere Buchungstext, Mandat, Referenz und IBAN der Gegenseite, auf „Zusammenführen“ und in einer
+  ausgelassenen Datei; vorhandene Werte bleiben. Steht die Buchung in mehreren Dateien, gilt je Angabe die erste in
+  der Rangfolge. Unsichere Treffer und „Beide behalten“ vervollständigen nichts, Buchungen von Hand nie. Das
+  [Löschen](#import-löschen) des Imports nimmt vervollständigte Angaben nicht zurück: Sie stammen von derselben
+  Bankbuchung.
+- **Ohne neue Buchung:** Bringt der Import weder neue noch mit einer Buchung von Hand zusammengeführte Buchungen, zählt
+  keine seiner Dateien mit Zeitraum und Saldo, auch keine auf `ZUSAMMENFUEHREN`: Es gibt keine Frage nach dem
+  Kontostand, keinen neuen Anfangsbestand oder Ausgleich und keine nicht gefundenen Buchungen, der Kontostand danach
+  ist der bisherige. Er vervollständigt höchstens Buchungen (`vervollstaendigteBuchungen`).
+- „Keine neuen Buchungen“ (PR-14) ist `neueBuchungen` = 0, ohne Zusammenführung mit einer Buchung von Hand und mit
+  `vervollstaendigteBuchungen` = 0; mit „Beide behalten“ werden es mehr.
 
 Je Datei in `dubletten` (Schema `DublettendateiAntwort`), z.&nbsp;B. „45 von 48 Buchungen schon vorhanden“:
 
@@ -998,7 +1011,9 @@ Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
 - Eine Buchung von Hand, mit der eine Dublette zusammengeführt wird, ist danach eine aus dem Auszug: Sie behält Name
   und Betrag, Tag, Name laut Bank, Verwendungszweck und die Angaben der [Buchung](#buchung) wie `buchungstext` kommen
   aus dem Auszug. Tag, Name und Verwendungszweck von Hand
-  bleiben gespeichert, damit das [Löschen des Imports](#import-löschen) sie wiederherstellt (IL-4). Eine schon importierte Buchung bleibt, wie sie ist.
+  bleiben gespeichert, damit das [Löschen des Imports](#import-löschen) sie wiederherstellt (IL-4).
+- Schon importierte Buchungen bleiben, wie sie sind; nur [vervollständigte](#dubletten) bekommen ihre leeren Angaben
+  der Bank gefüllt.
 - [Nicht gefundene Buchungen](#nicht-gefundene-buchungen) auf `LOESCHEN` sind gelöscht.
 - Anfangs- und Endsaldo jeder einbezogenen Datei sind Salden des Kontos ([Kontostand](#kontostand)), ein in der
   Vorschau eingegebener Betrag als Endsaldo der neuesten Datei. Ein eingegebener Kontostand am selben Tag wie ein
@@ -1008,16 +1023,21 @@ Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
   Ausgelassene Dateien haben danach keinen Auszug.
 - Der Import ist `UEBERNOMMEN` mit dem Zeitpunkt der Übernahme, der `buchungsstand` des Kontos steigt. Ein neuer
   Import lässt sich anlegen (LE-5).
+- Hat der Import nur vervollständigt (ohne neue oder zusammengeführte Buchung), zählt keiner seiner Auszüge, und er ist
+  danach gelöscht, statt unter [Importe](#importe-auflisten) zu stehen; `id` in der Antwort ist `null`. Kontostand
+  und Stand bleiben, der `buchungsstand` steigt, weil sich Buchungen geändert haben. Regeln laufen dabei nicht.
 
 Antwort (Schema `KontoimportUebernahmeAntwort`):
 
 ```json
-{ "id": "8c1d…", "bankkontoId": "3d0f…", "buchungen": 1210, "ausgelassen": 2, "nurDubletten": 1 }
+{ "id": "8c1d…", "bankkontoId": "3d0f…", "buchungen": 1210, "vervollstaendigteBuchungen": 0, "ausgelassen": 2, "nurDubletten": 1 }
 ```
 
 | Feld | Bedeutung |
 |---|---|
+| `id` | der übernommene Import; `null`, wenn er nur vervollständigt hat und deshalb gelöscht ist |
 | `buchungen` | neue Buchungen im Konto, wie `neueBuchungen` der Vorschau |
+| `vervollstaendigteBuchungen` | vorhandene Buchungen mit gefüllten Angaben der Bank, wie in der Vorschau |
 | `ausgelassen` | Dateien, die nicht gelesen wurden (`ausgelassen` der Vorschau) |
 | `nurDubletten` | Dateien auf `AUSLASSEN` bei den [Dubletten](#dubletten), meist welche aus lauter Dubletten |
 
@@ -1031,8 +1051,9 @@ neue Vorschau sie zeigt; am Konto ändert sich nichts:
 - **400** `VALIDIERUNG`, wenn die [Frage nach dem Kontostand](#frage-nach-dem-kontostand) offen ist: `NotNull` an
   `kontostandBetrag` bei einer Pflichtfrage ohne Betrag und bei `NEIN` ohne Betrag, an `kontostandAntwort` bei einem
   Pflichtvergleich ohne Antwort.
-- **409** `KEINE_NEUEN_BUCHUNGEN`, wenn keine neue Buchung dazukäme (PR-14): Der Import bliebe ohne Wirkung. Die SPA
-  bietet dann „Verwerfen“ an.
+- **409** `KEINE_NEUEN_BUCHUNGEN`, wenn weder eine neue noch eine mit einer Buchung von Hand zusammengeführte Buchung
+  dazukäme und nichts vervollständigt würde (PR-14): Der Import bliebe ohne Wirkung. Die SPA bietet dann
+  „Verwerfen“ an.
 
 Zwei Übernahmen desselben Imports laufen nacheinander, die zweite bekommt `IMPORT_NICHT_AENDERBAR`. Eine Buchung
 von Hand während der Übernahme wartet auf sie.

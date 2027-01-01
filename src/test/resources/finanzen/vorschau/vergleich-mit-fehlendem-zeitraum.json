@@ -29,6 +29,7 @@
   "erwartet": {
     "neueBuchungen": 2,
     "schonVorhanden": 0,
+    "vervollstaendigteBuchungen": 0,
     "von": "2026-12-01",
     "bis": "2026-12-18",
     "kontostandDanach": "1480.00",

@@ -170,6 +170,12 @@ class KontoimportUebernahmeTests {
 				.query(Long.class).single();
 	}
 
+	private String importe() throws Exception {
+		return mockMvc.perform(get("/api/finanzen/bankkonten/{id}/importe", konto).with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+	}
+
 	private long buchungsstand() {
 		return jdbc.sql("SELECT buchungsstand FROM bankkonto WHERE id = ?").param(UUID.fromString(konto))
 				.query(Long.class).single();
@@ -693,6 +699,124 @@ class KontoimportUebernahmeTests {
 		assertThat(jdbc.sql("SELECT count(*) FROM buchung WHERE haushalt_id = ? AND (buchungstext IS NOT NULL"
 						+ " OR referenz IS NOT NULL)")
 				.param(haushalt.haushaltId()).query(Long.class).single()).isZero();
+	}
+
+	/**
+	 * Fertig, wenn (#413): Derselbe Auszug zum zweiten Mal bringt keine neue Buchung, vervollständigt aber die Angaben
+	 * der Bank, die den Buchungen von vor V31 fehlen, aus beiden Dateien des Imports, auch ausgelassen. Kontostand und
+	 * Stand bleiben, der Import ist danach gelöscht, und die Liste der Importe ist unverändert. Zum dritten Mal:
+	 * {@code KEINE_NEUEN_BUCHUNGEN}.
+	 */
+	@Test
+	void alterAuszugVervollstaendigtAngabenDerBank() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		String ersterImport = importId;
+		uebernehmen(buchungsstand()).andExpect(status().isOk());
+		jdbc.sql("UPDATE buchung SET buchungstext = NULL, mandat = NULL, referenz = NULL, gegen_iban = NULL"
+				+ " WHERE haushalt_id = ?").param(haushalt.haushaltId()).update();
+		String kontoVorher = kontoAbrufen().andReturn().getResponse().getContentAsString();
+		String importeVorher = importe();
+		long stand = buchungsstand();
+
+		importId = importAnlegen();
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		hochladen("Umsatzanzeige_mit_Referenz.csv", giroMit("Abschlag Strom Vertrag 4711;;",
+				"Abschlag Strom Vertrag 4711;REF-STROM;"));
+		lesen();
+		String vorschau = vorschau();
+		assertThat(JsonPath.<Integer>read(vorschau, "$.neueBuchungen")).isZero();
+		assertThat(JsonPath.<Integer>read(vorschau, "$.vervollstaendigteBuchungen")).isEqualTo(8);
+		assertThat(JsonPath.<Object>read(vorschau, "$.kontostand")).isNull();
+
+		uebernehmen(stand)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(nullValue()))
+				.andExpect(jsonPath("$.bankkontoId").value(konto))
+				.andExpect(jsonPath("$.buchungen").value(0))
+				.andExpect(jsonPath("$.vervollstaendigteBuchungen").value(8))
+				.andExpect(jsonPath("$.nurDubletten").value(2));
+
+		assertThat(jdbc.sql("SELECT referenz FROM buchung WHERE haushalt_id = ? AND referenz IS NOT NULL"
+						+ " ORDER BY referenz")
+				.param(haushalt.haushaltId()).query(String.class).list())
+				.containsExactly("1000000000001", "REF-STROM");
+		assertThat(jdbc.sql("SELECT count(*) FROM buchung WHERE haushalt_id = ? AND buchungstext IS NOT NULL")
+				.param(haushalt.haushaltId()).query(Long.class).single()).isEqualTo(8);
+		String kontoNachher = kontoAbrufen().andReturn().getResponse().getContentAsString();
+		for (String feld : List.of("$.kontostand.wert", "$.stand", "$.kontostandLautAuszug", "$.abgedeckteZeitraeume",
+				"$.anzahlBuchungen")) {
+			assertThat(JsonPath.<Object>read(kontoNachher, feld)).as(feld)
+					.isEqualTo(JsonPath.read(kontoVorher, feld));
+		}
+		assertThat(buchungsstand()).isEqualTo(stand + 1);
+		assertThat(importe()).isEqualTo(importeVorher);
+		assertThat(JsonPath.<List<String>>read(importeVorher, "$[*].id")).containsExactly(ersterImport);
+		assertThat(jdbc.sql("SELECT count(*) FROM kontoimport WHERE id = ?").param(UUID.fromString(importId))
+				.query(Long.class).single()).isZero();
+		assertThat(anzahl("kontoauszug")).isOne();
+		assertThat(anzahl("kontoimport_datei")).isOne();
+		assertThat(anzahl("kontoimport_dateiinhalt")).isZero();
+		assertThat(anzahlOhneHaushalt("buchung_kontoauszug", "buchung_id", "buchung")).isEqualTo(8);
+
+		importId = importAnlegen();
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		assertThat(JsonPath.<Integer>read(vorschau(), "$.vervollstaendigteBuchungen")).isZero();
+		uebernehmen(buchungsstand())
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("KEINE_NEUEN_BUCHUNGEN"));
+	}
+
+	/**
+	 * #413: Bringt ein Import keine Buchung, zählt auch eine Datei aus lauter Dubletten nicht, die der Nutzer nicht
+	 * auslässt; ihr Zeitraum und Saldo fehlen in der Vorschau, und die Übernahme löscht den Import.
+	 */
+	@Test
+	void nichtAusgelasseneDateiZaehltOhneNeueBuchungenNicht() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		uebernehmen(buchungsstand()).andExpect(status().isOk());
+		jdbc.sql("UPDATE buchung SET referenz = NULL WHERE haushalt_id = ?").param(haushalt.haushaltId()).update();
+		importId = importAnlegen();
+		String datei = hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		uebernehmen(haushalt, buchungsstand(), """
+				, "dateien": [{"dateiId": "%s", "auswahl": "ZUSAMMENFUEHREN", "einzeln": []}]""".formatted(datei))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(nullValue()))
+				.andExpect(jsonPath("$.vervollstaendigteBuchungen").value(1))
+				.andExpect(jsonPath("$.nurDubletten").value(0));
+
+		assertThat(anzahl("kontoauszug")).isOne();
+		assertThat(anzahlOhneHaushalt("buchung_kontoauszug", "buchung_id", "buchung")).isEqualTo(8);
+	}
+
+	/**
+	 * PR-14 (#413): Führt ein Import nur Buchungen von Hand zusammen, bringt er sie in einen Auszug und lässt sich
+	 * übernehmen, auch ohne neue Buchung.
+	 */
+	@Test
+	void nurZusammengefuehrteBuchungenLassenSichUebernehmen() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		uebernehmen(buchungsstand()).andExpect(status().isOk());
+		jdbc.sql("DELETE FROM buchung WHERE haushalt_id = ? AND betrag = -1249.99").param(haushalt.haushaltId())
+				.update();
+		buchungVonHand("1249.99", "2026-11-20", "Miete", null, null);
+		importId = importAnlegen();
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		uebernehmen(buchungsstand())
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(importId))
+				.andExpect(jsonPath("$.buchungen").value(0));
+
+		assertThat(zustand()).isEqualTo("UEBERNOMMEN");
+		assertThat(jdbc.sql("SELECT herkunft FROM buchung WHERE haushalt_id = ? AND betrag = -1249.99")
+				.param(haushalt.haushaltId()).query(String.class).single()).isEqualTo("IMPORT");
 	}
 
 	/** PR-14: Ohne neue Buchung lässt sich nichts übernehmen; die Salden des ersten Imports gelten weiter. */

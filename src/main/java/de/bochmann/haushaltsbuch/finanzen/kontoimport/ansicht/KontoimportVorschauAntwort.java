@@ -23,6 +23,7 @@ public record KontoimportVorschauAntwort(
 		long buchungsstand,
 		int neueBuchungen,
 		int schonVorhanden,
+		int vervollstaendigteBuchungen,
 		@Nullable LocalDate von,
 		@Nullable LocalDate bis,
 		@Nullable BigDecimal kontostandDanach,
@@ -52,7 +53,8 @@ public record KontoimportVorschauAntwort(
 			Vorschau vorschau) {
 		Waehrung waehrung = konto.waehrung();
 		return new KontoimportVorschauAntwort(kontoimport.getId(), konto.id(), konto.buchungsstand(),
-				vorschau.neueBuchungen(), vorschau.schonVorhanden(), vorschau.von(), vorschau.bis(),
+				vorschau.neueBuchungen(), vorschau.schonVorhanden(), vorschau.vervollstaendigteBuchungen(),
+				vorschau.von(), vorschau.bis(),
 				betrag(vorschau.kontostandDanach(), waehrung), vorschau.stand(),
 				betrag(vorschau.kontostandLautAuszug(), waehrung),
 				vorschau.abweichungVomAuszug() == null ? null

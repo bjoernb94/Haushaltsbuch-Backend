@@ -70,6 +70,10 @@ class Importuebernahme {
 						.map(zuordnung -> new Importbuchungen.Zuordnung(zuordnung.buchung(),
 								auszug.apply(zuordnung.datei())))
 						.toList(),
+				plan.vervollstaendigungen().stream()
+						.map(vervollstaendigung -> new Importbuchungen.Vervollstaendigung(vervollstaendigung.buchung(),
+								vervollstaendigung.bankangaben()))
+						.toList(),
 				plan.loeschen());
 	}
 

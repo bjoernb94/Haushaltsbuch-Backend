@@ -31,7 +31,8 @@ import java.util.UUID;
  * eigenen.
  * <p>
  * <b>Angaben der Bank</b> ({@link Bankangaben}) hat nur eine Buchung aus einem Auszug, auch eine zusammengeführte; das
- * Löschen des Imports nimmt sie mit den anderen Angaben aus dem Auszug wieder weg.
+ * Löschen des Imports nimmt sie mit den anderen Angaben aus dem Auszug wieder weg. Ein späterer Import desselben
+ * Auszugs füllt leere nach ({@link #bankangabenVervollstaendigen}).
  * <p>
  * <b>Auszüge:</b> Eine Buchung aus einem Auszug kennt alle Kontoauszüge, in denen sie steht, auch mehrere (Spec
  * „Zuordnung zum Import“); damit lässt sich ein Import später rückgängig machen. Eine Buchung von Hand, die beim Import
@@ -121,6 +122,17 @@ public class Buchung extends FachEntity {
 			throw new IllegalStateException("Booking %s is not from a statement.".formatted(getId()));
 		}
 		kontoauszuege.add(kontoauszugId);
+	}
+
+	/**
+	 * Füllt leere Angaben der Bank aus einem weiteren Auszug derselben Buchung (#413); vorhandene bleiben, auch wenn
+	 * der Import, der sie bringt, später gelöscht wird.
+	 */
+	void bankangabenVervollstaendigen(Bankangaben weitere) {
+		if (herkunft != Buchungsherkunft.IMPORT) {
+			throw new IllegalStateException("Booking %s is not from a statement.".formatted(getId()));
+		}
+		this.bankangaben = getBankangaben().ergaenzt(weitere);
 	}
 
 	/**
