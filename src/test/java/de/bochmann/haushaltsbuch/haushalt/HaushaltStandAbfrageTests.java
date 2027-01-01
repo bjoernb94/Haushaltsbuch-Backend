@@ -2,12 +2,15 @@ package de.bochmann.haushaltsbuch.haushalt;
 
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -39,9 +42,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class HaushaltStandAbfrageTests {
 
-	/** Standardkategorie {@code VERSICHERUNG} aus der Migration. */
-	private static final String VERSICHERUNG = "7cb7a2b8-38a6-432d-8546-03b3d74f76ec";
-
 	@MockitoSpyBean
 	private HaushaltStandLeser leser;
 
@@ -53,6 +53,9 @@ class HaushaltStandAbfrageTests {
 
 	@Autowired
 	private MockMvc mockMvc;
+
+	@Autowired
+	private JdbcClient jdbc;
 
 	@AfterEach
 	void anfrageBeenden() {
@@ -77,7 +80,7 @@ class HaushaltStandAbfrageTests {
 
 		mockMvc.perform(post("/api/vertraege").with(csrf()).with(haushalt.anmeldung())
 						.contentType(MediaType.APPLICATION_JSON)
-						.content(vertrag()))
+						.content(vertrag(haushalt)))
 				.andExpect(status().isCreated());
 
 		verify(leser, times(1)).lesen(haushalt.nutzerId());
@@ -147,7 +150,8 @@ class HaushaltStandAbfrageTests {
 		verify(leser, times(1)).lesen(ohne);
 	}
 
-	private static String vertrag() {
+	/** Mit der Standardkategorie {@code VERSICHERUNG} aus dem Katalog des Haushalts. */
+	private String vertrag(TestHaushalt haushalt) {
 		return """
 				{"anbieter": "Versicherer", "bezeichnung": null, "kategorieId": "%s", "vertragsnummer": null,
 				 "waehrung": "EUR", "preise": [{"gueltigAb": "2026-01-01", "betrag": "10.00"}], "zahlweise": "MONATLICH",
@@ -155,7 +159,7 @@ class HaushaltStandAbfrageTests {
 				 "erinnerungSonderkuendigung": false, "kuendbar": true, "beginn": "2026-01-01", "laufzeitende": null,
 				 "verlaengerung": "ZAHLUNGSINTERVALL", "kuendigungsfristMonate": 0, "gekuendigtZum": null,
 				 "notiz": null}
-				""".formatted(VERSICHERUNG);
+				""".formatted(TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.VERSICHERUNG));
 	}
 
 }

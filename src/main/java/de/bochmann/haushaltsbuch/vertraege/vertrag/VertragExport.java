@@ -53,7 +53,7 @@ class VertragExport implements Exportquelle {
 		VertragPreissteigerung steigerung = vertrag.getPreissteigerung() != null ? vertrag.getPreissteigerung()
 				: new VertragPreissteigerung(null, null, null, null, null);
 		return Arrays.asList(vertrag.getId(), vertrag.getAnbieter(), vertrag.getBezeichnung(),
-				vertrag.getKategorie().getId(), vertrag.getVertragsnummer(), vertrag.getWaehrung(),
+				vertrag.getKategorieId(), vertrag.getVertragsnummer(), vertrag.getWaehrung(),
 				vertrag.getZahlweise(), vertrag.getZahlungsweg(), vertrag.getAnteilProzent(), vertrag.isKuendbar(),
 				vertrag.getBeginn(), vertrag.getLaufzeitende(), vertrag.getVerlaengerung(),
 				vertrag.getKuendigungsfristMonate(), vertrag.getGekuendigtZum(), steigerung.art(),

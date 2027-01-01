@@ -42,6 +42,7 @@ class DatenmodellExportTests {
 			"bankkonto", "finanzen",
 			"buchung", "finanzen",
 			"haushalt", "haushalt",
+			"kategorie", "kategorien",
 			"kontoauszug", "finanzen",
 			"kontoimport", "finanzen",
 			"nutzer", "nutzer",

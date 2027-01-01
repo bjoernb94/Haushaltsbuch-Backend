@@ -82,16 +82,20 @@ public record VertragAntwort(
 	public record VertragEigenerAnteil(BigDecimal betrag, BigDecimal kostenProMonat, BigDecimal kostenImJahr) {
 	}
 
-	/** {@code betrag} siehe {@link Vertragsberechnung#aktuellerPreis}. */
-	public static VertragAntwort aus(Vertrag vertrag, Vertragsberechnung berechnung) {
-		return aus(vertrag, berechnung.werte(vertrag.grundlage()), berechnung.heute().getYear());
+	/**
+	 * {@code betrag} siehe {@link Vertragsberechnung#aktuellerPreis}; {@code kategorie} ist die des Vertrags aus dem
+	 * Katalog ({@link VertragAnsicht#antwort}).
+	 */
+	static VertragAntwort aus(Vertrag vertrag, VertragKategorieAntwort kategorie, Vertragsberechnung berechnung) {
+		return aus(vertrag, kategorie, berechnung.werte(vertrag.grundlage()), berechnung.heute().getYear());
 	}
 
 	/**
 	 * Mit schon berechneten {@code werte} zur {@link Vertrag#grundlage}; {@code jahr} wie {@code berechnet.jahr}.
 	 * Beträge mit den Nachkommastellen der Währung ({@link Vertragswerte#fuerAusgabe}).
 	 */
-	static VertragAntwort aus(Vertrag vertrag, Vertragswerte berechneteWerte, int jahr) {
+	static VertragAntwort aus(Vertrag vertrag, VertragKategorieAntwort kategorie, Vertragswerte berechneteWerte,
+			int jahr) {
 		int stellen = vertrag.getWaehrung().nachkommastellen();
 		var werte = berechneteWerte.fuerAusgabe(stellen);
 		// Gespeichert ist alles vollständig, die Werte also gesetzt, wo die API keine null kennt.
@@ -115,7 +119,7 @@ public record VertragAntwort(
 				werte.preisverlauf(),
 				werte.kuendigung());
 		return new VertragAntwort(vertrag.getId(), vertrag.getVersion(), vertrag.getAnbieter(),
-				vertrag.getBezeichnung(), VertragKategorieAntwort.aus(vertrag.getKategorie()), vertrag.getVertragsnummer(),
+				vertrag.getBezeichnung(), kategorie, vertrag.getVertragsnummer(),
 				vertrag.getWaehrung(), werte.betrag(), werte.betragErrechnet(), werte.preise().stream().map(VertragPreisAntwort::aus).toList(), vertrag.getZahlweise(), vertrag.getZahlungsweg(),
 				vertrag.getAnteilProzent(),
 				vertrag.getEinmalkosten().stream().map(eintrag -> VertragEinmalkostenAntwort.aus(eintrag, stellen))

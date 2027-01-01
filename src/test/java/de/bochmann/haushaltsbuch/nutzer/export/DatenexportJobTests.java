@@ -3,12 +3,14 @@ package de.bochmann.haushaltsbuch.nutzer.export;
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
 import de.bochmann.haushaltsbuch.TestNutzer;
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.anmeldung.Kontoangaben;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.nutzer.konto.NutzerRepository;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -61,7 +63,7 @@ class DatenexportJobTests {
 
 	private static final String VERTRAG = """
 			{"anbieter": "Anbieter, \\"Nord\\"", "bezeichnung": "Tarif %s",
-			 "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec", "vertragsnummer": "0012",
+			 "kategorieId": "KATEGORIE", "vertragsnummer": "0012",
 			 "waehrung": "EUR", "preise": [{"gueltigAb": "2024-01-01", "betrag": "13.99"}],
 			 "zahlweise": "MONATLICH", "zahlungsweg": "KREDITKARTE",
 			 "einmalkosten": [{"bezeichnung": "Gerät", "betrag": "49.99", "faelligAm": "2024-01-01"}],
@@ -138,10 +140,8 @@ class DatenexportJobTests {
 		jdbc.sql("DELETE FROM haushalt_komponente WHERE haushalt_id = ?").param(haushaltId).update();
 		var fremder = TestHaushalt.anlegen(haushaltService, Komponente.VERTRAGSUEBERSICHT);
 		UUID fremderVertrag = vertragAnlegen(fremder, VERTRAG.formatted("fremd"));
-		UUID fremdeKategorie = UUID.randomUUID();
-		jdbc.sql("INSERT INTO vertrag_kategorie (id, haushalt_id, name, reihenfolge) VALUES (?, ?, 'Fremde', 100)")
-				.params(fremdeKategorie, fremder.haushaltId())
-				.update();
+		UUID fremdeKategorie = TestKategorien.eigene(jdbc, fremder.haushaltId(), "Fremde");
+		UUID versicherung = TestKategorien.id(jdbc, haushaltId, KategorieSchluessel.VERSICHERUNG);
 
 		datenexportService.anfordern(nutzerId);
 		job.ausfuehren();
@@ -162,9 +162,10 @@ class DatenexportJobTests {
 				.doesNotContain("{");
 		assertThat(dateien.get("profil.csv")).contains(nutzerId + ",Max,Muster," + email + ",de,de-DE,");
 		assertThat(dateien.get("haushalt.csv")).contains(haushaltId + ",,EUR,,");
-		assertThat(dateien.get("kategorien.csv")).contains("7cb7a2b8-38a6-432d-8546-03b3d74f76ec,VERSICHERUNG,");
+		assertThat(dateien.get("kategorien.csv")).contains(versicherung + ",VERSICHERUNG,,AUSGABE,true,true,TUERKIS,false")
+				.contains(",GEHALT,,EINNAHME,true,false,GRUEN,false");
 		assertThat(dateien.get("vertraege.csv")).contains(vertragId + ",\"Anbieter, \"\"Nord\"\"\",Tarif eigen,"
-				+ "7cb7a2b8-38a6-432d-8546-03b3d74f76ec,0012,EUR,MONATLICH,KREDITKARTE,", "\"Zeile eins\nZeile zwei\"");
+				+ versicherung + ",0012,EUR,MONATLICH,KREDITKARTE,", "\"Zeile eins\nZeile zwei\"");
 		assertThat(dateien.get("vertrag_preise.csv")).contains(vertragId + ",2024-01-01,13.99,EUR,false",
 				inKronen + ",2024-01-01,1250,ISK,false");
 		assertThat(dateien.get("vertrag_einmalkosten.csv")).contains(vertragId + ",Gerät,2024-01-01,49.99,EUR");
@@ -260,8 +261,10 @@ class DatenexportJobTests {
 		assertThat(inTransaktion).containsEntry(email, false);
 	}
 
+	/** {@code KATEGORIE} im Vertrag wird die Standardkategorie {@code VERSICHERUNG} des Haushalts. */
 	private UUID vertragAnlegen(TestHaushalt haushalt, String vertrag) throws Exception {
-		return anlegen(haushalt, "/api/vertraege", vertrag);
+		return anlegen(haushalt, "/api/vertraege", vertrag.replace("KATEGORIE",
+				TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.VERSICHERUNG).toString()));
 	}
 
 	private UUID anlegen(TestHaushalt haushalt, String pfad, String body) throws Exception {

@@ -48,6 +48,7 @@ der Bibliothek, siehe unten):
 de.bochmann.haushaltsbuch
 ├── finanzen     Bankkonten, Buchungen, Kontoimporte
 ├── vertraege    Verträge, Laufzeiten, Kündigungsfristen
+├── kategorien   Kategorienkatalog des Haushalts für Verträge und Buchungen
 ├── versorgung   Strom, Gas, Wasser, Abschläge, Zählerstände
 ├── portfolio    Depots, Positionen, Kurse
 ├── haushalt     Haushalt, Mitglieder, gebuchte Komponenten
@@ -57,7 +58,7 @@ de.bochmann.haushaltsbuch
                  (fachdaten), Geld und Währung (geld), Wechselkurse der EZB (wechselkurse), Clock (zeit),
                  Bereinigung von Texten (eingabe), Mailversand (mail), Datenexport (export), Stage (systemstatus),
                  OpenAPI-Beschreibung (openapi),
-                 gemeinsame Typen (z. B. Komponente)
+                 gemeinsame Typen (z. B. Komponente, GemeinsamerBereich)
 ```
 
 Abhängigkeiten zwischen den Modulen, erzeugt von `ModularityTests` (nur zwischen den Markern, nicht von Hand
@@ -69,6 +70,7 @@ flowchart LR
     anmeldung["Anmeldung"]
     finanzen["Finanzen"]
     haushalt["Haushalt"]
+    kategorien["Kategorien"]
     nutzer["Nutzer"]
     shared["Shared"]
     vertraege["Verträge"]
@@ -82,10 +84,13 @@ flowchart LR
     finanzen --> shared
     haushalt --> anmeldung
     haushalt --> shared
+    kategorien -. "hört auf HaushaltAngelegt, HaushaltGeloescht" .-> haushalt
+    kategorien --> shared
     nutzer --> anmeldung
     nutzer --> haushalt
     nutzer --> shared
     vertraege -. "hört auf HaushaltGeloescht" .-> haushalt
+    vertraege --> kategorien
     vertraege --> shared
     classDef leer stroke-dasharray: 5 5
 ```
@@ -94,6 +99,9 @@ flowchart LR
 Durchgezogen: Aufruf oder Typ des anderen Moduls; gestrichelt: nur über Ereignisse
 ([Ereignisse zwischen Modulen](entwicklung.md#ereignisse-zwischen-modulen)); gestrichelter Rahmen: Modul ohne
 Code. Regeln für Module und ihren Aufbau: [Module](entwicklung.md#module).
+
+Den Kategorienkatalog nutzen Verträge und später Buchungen gemeinsam; er ist ein eigenes Modul, weil
+Vertrags- und Finanzübersicht einzeln gebucht werden ([ADR 0057](entscheidungen/0057-ein-kategorienkatalog-je-haushalt.md)).
 
 Kontoauszüge liest das Modul `finanzen` mit der eigenen Kotlin-Bibliothek
 [Haushaltsbuch-Kontoauszug-Import](https://github.com/bjoernb94/Haushaltsbuch-Kontoauszug-Import); Dubletten,

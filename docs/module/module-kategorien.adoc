@@ -1,0 +1,12 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`de.bochmann.haushaltsbuch.kategorien`
+|Spring components
+|_Services_
+
+* `d.b.h.k.Kategorien`
+|Events listened to
+|* `d.b.h.h.HaushaltAngelegt` 
+* `d.b.h.h.HaushaltGeloescht` 
+|===

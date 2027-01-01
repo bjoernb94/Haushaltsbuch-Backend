@@ -3,7 +3,9 @@ package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Preisangabe;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,11 +53,15 @@ class VertragControllerTests {
 
 	private TestHaushalt haushalt;
 
+	/** Standardkategorie {@code VERSICHERUNG} im Katalog von {@link #haushalt}. */
+	private UUID versicherung;
+
 	private LocalDate heute;
 
 	@BeforeEach
 	void haushalt() {
 		haushalt = TestHaushalt.anlegen(haushaltService, Komponente.VERTRAGSUEBERSICHT);
+		versicherung = TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.VERSICHERUNG);
 		heute = LocalDate.now(clock);
 	}
 
@@ -72,7 +78,7 @@ class VertragControllerTests {
 				 "erinnerungSonderkuendigung": true, "kuendbar": true, "beginn": %s, "laufzeitende": %s,
 				 "verlaengerung": "ZAHLUNGSINTERVALL", "kuendigungsfristMonate": %s, "gekuendigtZum": null,
 				 "notiz": "Familien-Abo"}
-				""".formatted(VertragServiceTests.VERSICHERUNG, ab, json(betrag), ab, json(laufzeitende), frist);
+				""".formatted(versicherung, ab, json(betrag), ab, json(laufzeitende), frist);
 	}
 
 	/** Der Beginn von {@link #abo} ohne {@code beginn}. */
@@ -97,7 +103,9 @@ class VertragControllerTests {
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.anbieter").value("Streamingdienst"))
 				.andExpect(jsonPath("$.bezeichnung").doesNotExist())
+				.andExpect(jsonPath("$.kategorie.id").value(versicherung.toString()))
 				.andExpect(jsonPath("$.kategorie.schluessel").value("VERSICHERUNG"))
+				.andExpect(jsonPath("$.kategorie.farbe").value("TUERKIS"))
 				.andExpect(jsonPath("$.waehrung").value("EUR"))
 				.andExpect(jsonPath("$.betrag").value("13.99"))
 				.andExpect(jsonPath("$.version").value(0))
@@ -511,7 +519,7 @@ class VertragControllerTests {
 	void lehntMitgeschickteFelderDerAntwortAb() throws Exception {
 		String angelegt = angelegt();
 		String id = JsonPath.read(angelegt, "$.id");
-		String zurueck = angelegt.replaceFirst("\\{", "{\"kategorieId\": \"" + VertragServiceTests.VERSICHERUNG
+		String zurueck = angelegt.replaceFirst("\\{", "{\"kategorieId\": \"" + versicherung
 						+ "\", \"unterbrechungIds\": [], ")
 				.replace("\"Streamingdienst\"", "\"Videodienst\"");
 
@@ -931,7 +939,7 @@ class VertragControllerTests {
 
 	@Test
 	void unbekannteKategorie() throws Exception {
-		mockMvc.perform(anlegen(abo("13.99", null, null, 0).replace(VertragServiceTests.VERSICHERUNG.toString(),
+		mockMvc.perform(anlegen(abo("13.99", null, null, 0).replace(versicherung.toString(),
 						UUID.randomUUID().toString())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("VALIDIERUNG"))

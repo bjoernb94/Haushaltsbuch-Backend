@@ -15,7 +15,9 @@ import java.lang.annotation.Target;
 /**
  * Test der Fachlogik eines Moduls (Services, Repositories): startet nur das Modul der Testklasse
  * ({@link ApplicationModuleTest}) und {@code shared}, mit Profil {@code dev} und PostgreSQL per
- * Testcontainers. Jedes Modul bekommt einen eigenen Spring-Kontext.
+ * Testcontainers. Jedes Modul bekommt einen eigenen Spring-Kontext. Ebenso eingebunden ist der Kategorienkatalog
+ * ({@code kategorien}), den mehrere Fachmodule mit echten Daten brauchen; ein Mock müsste in jedem Test den Katalog
+ * nachbilden. Den Katalog eines Testhaushalts legt {@link TestKategorien#katalogAnlegen} an.
  * <p>
  * {@code shared} ist ausdrücklich eingebunden: Spring Modulith entfernt sonst alle Beans außerhalb
  * des getesteten Moduls, auch Konfiguration aus {@code shared} wie {@code FachdatenConfig}
@@ -36,7 +38,7 @@ import java.lang.annotation.Target;
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@ApplicationModuleTest(extraIncludes = "shared")
+@ApplicationModuleTest(extraIncludes = {"shared", "kategorien"})
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 @ActiveProfiles("dev")
 @TestPropertySource(properties = {"management.endpoint.health.validate-group-membership=false",

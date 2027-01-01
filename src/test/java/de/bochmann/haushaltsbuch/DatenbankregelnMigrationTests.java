@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
 
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class DatenbankregelnMigrationTests {
 
+	/** Standardkategorie {@code SONSTIGES} bis V31, als es sie einmal für alle Haushalte gab. */
 	private static final UUID SONSTIGES = UUID.fromString("df419f96-28b5-4851-88c2-4634032072e6");
 
 	private static JdbcTemplate jdbc;
@@ -90,7 +92,6 @@ class DatenbankregelnMigrationTests {
 	@ParameterizedTest(name = "{0}")
 	@CsvSource(delimiter = '|', textBlock = """
 			haushalt_name_nicht_leer                    | INSERT INTO haushalt (id, name, waehrung, angelegt_am, geaendert_am) VALUES (?, '  ', 'EUR', now(), now())
-			vertrag_kategorie_name_nicht_leer           | INSERT INTO vertrag_kategorie (id, haushalt_id, name, reihenfolge) VALUES (?, gen_random_uuid(), '', 10)
 			vertrag_anbieter_nicht_leer                 | UPDATE vertrag SET anbieter = '' WHERE id = ?
 			vertrag_bezeichnung_nicht_leer              | UPDATE vertrag SET bezeichnung = ' ' WHERE id = ?
 			vertrag_vertragsnummer_nicht_leer           | UPDATE vertrag SET vertragsnummer = '' WHERE id = ?
@@ -119,6 +120,49 @@ class DatenbankregelnMigrationTests {
 		assertThatThrownBy(() -> jdbc.update(sql, id))
 				.isInstanceOf(DataIntegrityViolationException.class)
 				.hasMessageContaining(regel);
+	}
+
+	/** {@code ?} ist die ID einer gültigen eigenen Kategorie ({@link #kategorie}). */
+	@ParameterizedTest(name = "{0}")
+	@CsvSource(delimiter = '|', textBlock = """
+			kategorie_schluessel_oder_name       | UPDATE kategorie SET schluessel = 'SONSTIGES' WHERE id = ?
+			kategorie_schluessel_oder_name       | UPDATE kategorie SET name = NULL WHERE id = ?
+			kategorie_name_nicht_leer            | UPDATE kategorie SET name = ' ' WHERE id = ?
+			kategorie_mindestens_eine_verwendung | UPDATE kategorie SET fuer_buchungen = false, fuer_vertraege = false WHERE id = ?
+			kategorie_vertraege_nur_ausgabe      | UPDATE kategorie SET art = 'EINNAHME' WHERE id = ?
+			kategorie_name_eindeutig             | INSERT INTO kategorie (id, haushalt_id, version, angelegt_am, geaendert_am, name, art, fuer_buchungen, fuer_vertraege, farbe, ausgeblendet) SELECT gen_random_uuid(), haushalt_id, 0, now(), now(), 'eigene', 'AUSGABE', true, false, 'GRAU', false FROM kategorie WHERE id = ?
+			kategorie_schluessel_eindeutig       | INSERT INTO kategorie (id, haushalt_id, version, angelegt_am, geaendert_am, schluessel, art, fuer_buchungen, fuer_vertraege, farbe, ausgeblendet) SELECT k.id, haushalt_id, 0, now(), now(), 'SONSTIGES', 'AUSGABE', true, true, 'GRAU', false FROM (SELECT gen_random_uuid() AS id UNION ALL SELECT gen_random_uuid()) k, kategorie WHERE kategorie.id = ?
+			""")
+	void lehntVerstossInKategorieAb(String regel, String sql) {
+		UUID id = UUID.randomUUID();
+		kategorie(id);
+
+		assertThatThrownBy(() -> jdbc.update(sql, id))
+				.isInstanceOf(DataIntegrityViolationException.class)
+				.hasMessageContaining(regel);
+	}
+
+	/** Derselbe Name und Schlüssel in einem anderen Haushalt, ein Haushalt mit allen Standardkategorien. */
+	@Test
+	void gueltigeKategorienBestehen() {
+		UUID id = UUID.randomUUID();
+		kategorie(id);
+		jdbc.update("""
+				INSERT INTO kategorie (id, haushalt_id, version, angelegt_am, geaendert_am, name, art, fuer_buchungen,
+				    fuer_vertraege, farbe, ausgeblendet)
+				VALUES (gen_random_uuid(), gen_random_uuid(), 0, now(), now(), 'Eigene', 'EINNAHME', true, false, 'GRAU',
+				    true)""");
+		UUID haushalt = jdbc.queryForObject("SELECT haushalt_id FROM kategorie WHERE id = ?", UUID.class, id);
+		for (String schluessel : List.of("SONSTIGES", "GEHALT", "UMBUCHUNG")) {
+			jdbc.update("""
+					INSERT INTO kategorie (id, haushalt_id, version, angelegt_am, geaendert_am, schluessel, art,
+					    fuer_buchungen, fuer_vertraege, farbe, ausgeblendet)
+					VALUES (gen_random_uuid(), ?, 0, now(), now(), ?, 'UMBUCHUNG', true, false, 'GRAU', false)""",
+					haushalt, schluessel);
+		}
+
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM kategorie WHERE haushalt_id = ?", Long.class, haushalt))
+				.isEqualTo(4);
 	}
 
 	/** {@code ?} ist die ID eines gültigen Bankkontos ({@link #bankkonto}). */
@@ -264,14 +308,25 @@ class DatenbankregelnMigrationTests {
 		Flyway.configure().dataSource(datenbank).locations("classpath:db/migration").target(bis).load().migrate();
 	}
 
-	/** Gültig, kündbar, ohne optionale Angaben, mit einem Preis ab Beginn; im neuesten Schema. */
+	/**
+	 * Gültig, kündbar, ohne optionale Angaben, mit einem Preis ab Beginn; im neuesten Schema. Die Kategorie ist nur eine
+	 * ID, ohne Fremdschlüssel (ADR 0005).
+	 */
 	private static void vertrag(UUID id) {
 		jdbc.update("""
 				INSERT INTO vertrag (id, haushalt_id, version, angelegt_am, geaendert_am, anbieter, kategorie_id,
 				    waehrung, zahlweise, kuendbar, beginn, erinnerung_sonderkuendigung)
-				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', ?, 'EUR', 'MONATLICH', true, '2025-01-01',
-				    true)""", id, SONSTIGES);
+				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Anbieter', gen_random_uuid(), 'EUR', 'MONATLICH', true,
+				    '2025-01-01', true)""", id);
 		jdbc.update("INSERT INTO vertrag_preis (vertrag_id, gueltig_ab, betrag) VALUES (?, '2025-01-01', 9.99)", id);
+	}
+
+	/** Eigene Ausgabenkategorie „Eigene“ für Verträge, in einem neuen Haushalt. */
+	private static void kategorie(UUID id) {
+		jdbc.update("""
+				INSERT INTO kategorie (id, haushalt_id, version, angelegt_am, geaendert_am, name, art, fuer_buchungen,
+				    fuer_vertraege, farbe, ausgeblendet)
+				VALUES (?, gen_random_uuid(), 0, now(), now(), 'Eigene', 'AUSGABE', false, true, 'OLIV', false)""", id);
 	}
 
 	/** Eigenes, privates Girokonto bei der ING mit Zinssatz 0, in einem neuen Haushalt. */

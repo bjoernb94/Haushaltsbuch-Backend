@@ -2,14 +2,16 @@ package de.bochmann.haushaltsbuch.nutzer.konto;
 
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
-import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
+import de.bochmann.haushaltsbuch.TestSitzung;
 import de.bochmann.haushaltsbuch.anmeldung.AnmeldungFehlgeschlagenException.Grund;
 import de.bochmann.haushaltsbuch.anmeldung.GemockteAnmeldung;
 import de.bochmann.haushaltsbuch.anmeldung.Identitaetsanbieter;
 import de.bochmann.haushaltsbuch.anmeldung.KeycloakNichtErreichbarException;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -93,7 +95,7 @@ class KontoLoeschungControllerTests {
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"anbieter": "Streamingdienst", "bezeichnung": null,
-								 "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec", "vertragsnummer": null,
+								 "kategorieId": "%s", "vertragsnummer": null,
 								 "waehrung": "EUR", "preise": [{"gueltigAb": "2024-01-01", "betrag": "13.99"}],
 								 "zahlweise": "MONATLICH", "zahlungsweg": "KREDITKARTE",
 								 "einmalkosten": [{"bezeichnung": "Gerät", "betrag": "49.99",
@@ -102,7 +104,7 @@ class KontoLoeschungControllerTests {
 								 "kuendbar": true, "beginn": "2024-01-01", "laufzeitende": null,
 								 "verlaengerung": "ZAHLUNGSINTERVALL", "kuendigungsfristMonate": 1, "gekuendigtZum": null,
 								 "notiz": null}
-								"""))
+								""".formatted(TestKategorien.id(jdbc, haushaltId, KategorieSchluessel.VERSICHERUNG))))
 				.andExpect(status().isCreated());
 	}
 
@@ -242,28 +244,16 @@ class KontoLoeschungControllerTests {
 	}
 
 	/**
-	 * Scheitert ein Modul beim Löschen, wird alles zurückgerollt und Keycloak nicht aufgerufen. Hier verweist ein
-	 * Vertrag eines anderen Haushalts auf eine eigene Kategorie dieses Haushalts, die das Modul nicht löschen kann.
+	 * Scheitert ein Modul beim Löschen, wird alles zurückgerollt und Keycloak nicht aufgerufen. Hier hängt eine
+	 * Kategorie eines anderen Haushalts als Unterkategorie an einer dieses Haushalts, die das Modul {@code kategorien}
+	 * deshalb nicht löschen kann (Fremdschlüssel {@code oberkategorie_id}).
 	 */
 	@Test
 	void fehlerInEinemModulRolltAllesZurueck() throws Exception {
-		UUID eigeneKategorie = UUID.randomUUID();
-		jdbc.sql("INSERT INTO vertrag_kategorie (id, haushalt_id, name, reihenfolge) VALUES (?, ?, 'Eigene', 100)")
-				.params(eigeneKategorie, haushaltId)
-				.update();
 		var fremder = TestHaushalt.anlegen(haushaltService, Komponente.VERTRAGSUEBERSICHT);
-		String fremderVertrag = mockMvc.perform(post("/api/vertraege").with(csrf()).with(fremder.anmeldung())
-						.contentType(MediaType.APPLICATION_JSON)
-						.content("""
-								{"anbieter": "Versicherung", "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec",
-								 "waehrung": "EUR", "preise": [{"gueltigAb": "2024-01-01", "betrag": "10"}],
-								 "zahlweise": "MONATLICH", "einmalkosten": [], "erinnerungSonderkuendigung": true,
-								 "kuendbar": false, "beginn": "2024-01-01"}
-								"""))
-				.andExpect(status().isCreated())
-				.andReturn().getResponse().getContentAsString();
-		jdbc.sql("UPDATE vertrag SET kategorie_id = ? WHERE id = ?")
-				.params(eigeneKategorie, UUID.fromString(JsonPath.read(fremderVertrag, "$.id")))
+		jdbc.sql("UPDATE kategorie SET oberkategorie_id = ? WHERE id = ?")
+				.params(TestKategorien.id(jdbc, haushaltId, KategorieSchluessel.SONSTIGES),
+						TestKategorien.id(jdbc, fremder.haushaltId(), KategorieSchluessel.SONSTIGES))
 				.update();
 
 		loeschen(PASSWORT).andExpect(status().isInternalServerError());
@@ -293,7 +283,8 @@ class KontoLoeschungControllerTests {
 	private boolean datenGeloescht() {
 		return nutzerRepository.findById(nutzerId).isEmpty()
 				&& haushaltAbfrage.haushaltVon(nutzerId).isEmpty()
-				&& vertraege() == 0;
+				&& vertraege() == 0
+				&& kategorien() == 0;
 	}
 
 	/** Alles da, Keycloak nicht aufgerufen, die Session gilt weiter. */
@@ -301,12 +292,18 @@ class KontoLoeschungControllerTests {
 		assertThat(nutzerRepository.findById(nutzerId)).isPresent();
 		assertThat(haushaltAbfrage.haushaltVon(nutzerId)).contains(haushaltId);
 		assertThat(vertraege()).isOne();
+		assertThat(kategorien()).isEqualTo(15);
 		verify(identitaetsanbieter, never()).benutzerLoeschen(any());
 		mockMvc.perform(get("/api/haushalt").with(sitzung)).andExpect(status().isOk());
 	}
 
 	private int vertraege() {
 		return jdbc.sql("SELECT count(*) FROM vertrag WHERE haushalt_id = ?").param(haushaltId)
+				.query(Integer.class).single();
+	}
+
+	private int kategorien() {
+		return jdbc.sql("SELECT count(*) FROM kategorie WHERE haushalt_id = ?").param(haushaltId)
 				.query(Integer.class).single();
 	}
 

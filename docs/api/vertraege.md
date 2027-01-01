@@ -20,16 +20,21 @@ Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
 ## Kategorien
 
-`GET /api/vertraege/kategorien` liefert die Auswahlliste in fester Reihenfolge:
+Verträge nutzen den [Kategorienkatalog](kategorien.md) des Haushalts. Ein Vertrag bekommt nur eine Kategorie mit
+`fuerVertraege`, die nicht ausgeblendet ist; eine ausgeblendete behält er, wenn er sie schon hat.
+
+`GET /api/vertraege/kategorien` liefert die Auswahlliste für das Vertragsformular der heutigen SPA, in der Reihenfolge
+des Katalogs:
 
 ```json
-[{ "id": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec", "schluessel": "VERSICHERUNG", "name": null }]
+[{ "id": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b", "schluessel": "VERSICHERUNG", "name": null, "farbe": "TUERKIS" }]
 ```
 
-Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_ABOS`,
-`SOFTWARE_APPS`, `VERSICHERUNG`, `MOBILFUNK_INTERNET`, `MITGLIEDSCHAFTEN`, `GEBUEHREN_BEITRAEGE`,
-`SONSTIGES`; ihre IDs sind in allen Umgebungen gleich. Eigene Kategorien eines Haushalts (später,
-[#34](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/34)) haben stattdessen einen `name`.
+Sie enthält, was für Verträge gilt und nicht ausgeblendet ist, ohne die Standardkategorien, für die die heutige SPA
+noch keinen Text hat: also nur die Schlüssel `STREAMING_ABOS`, `SOFTWARE_APPS`, `VERSICHERUNG`,
+`MOBILFUNK_INTERNET`, `MITGLIEDSCHAFTEN`, `GEBUEHREN_BEITRAEGE`, `SONSTIGES` und eigene Kategorien (mit `name`). Die
+IDs gehören dem Haushalt, dieselbe Standardkategorie hat in jedem Haushalt eine andere. Der Endpunkt entfällt, sobald
+die SPA den Katalog nutzt ([#416](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/416)).
 
 ## Vertrag anlegen
 
@@ -39,7 +44,7 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 {
   "anbieter": "Musterversicherung AG",
   "bezeichnung": "Kfz-Versicherung",
-  "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec",
+  "kategorieId": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b",
   "vertragsnummer": "KFZ-4711-23",
   "waehrung": "EUR",
   "preise": [
@@ -69,7 +74,7 @@ Standardkategorien haben einen `schluessel`, den die SPA übersetzt: `STREAMING_
 |---|---|---|
 | `anbieter` | ja | höchstens 200 Zeichen |
 | `bezeichnung` | nein | höchstens 200 Zeichen; leer = die SPA zeigt den Anbieter |
-| `kategorieId` | ja | Standardkategorie oder eigene des Haushalts, sonst Feldfehler `Unbekannt` |
+| `kategorieId` | ja | Kategorie aus dem Katalog des Haushalts mit `fuerVertraege`, nicht ausgeblendet (außer der Vertrag hat sie schon), siehe [Kategorien](#kategorien); sonst Feldfehler `Unbekannt` |
 | `vertragsnummer` | nein | höchstens 100 Zeichen |
 | `waehrung` | ja | Währung aller Beträge des Vertrags ([ADR 0030](../entscheidungen/0030-waehrung-je-haushalt.md)), Schema `Waehrung` (sonst Feldfehler `ErlaubteWaehrung`, `parameter.waehrungen`); die SPA belegt neue Verträge mit der Währung des Haushalts vor. Alle Beträge sind Dezimal-Strings ([Geldbeträge](../api.md#geldbeträge-und-datum)) in dieser Währung, mit höchstens 2 Nachkommastellen (`Digits`) und nicht mehr, als die Währung hat (`Nachkommastellen`, z.&nbsp;B. keine bei `ISK`). Beim [Ändern](#vertrag-ändern) wird nichts umgerechnet |
 | `preise` | ja | 1–1200 Einträge `{ gueltigAb, betrag, automatisch }` in beliebiger Reihenfolge, siehe [Preise](#preise) |
@@ -221,8 +226,8 @@ gerundeten weiter.
 
 ## Antwort
 
-Die Antwort enthält die gespeicherten Felder wie oben, die Kategorie als Objekt (wie bei den
-Kategorien) statt `kategorieId`, dazu `id` und `version` sowie `betrag`, den aktuellen Preis (siehe
+Die Antwort enthält die gespeicherten Felder wie oben, die Kategorie als Objekt `{ id, schluessel, name, farbe }` (wie
+bei den [Kategorien](#kategorien)) statt `kategorieId`, dazu `id` und `version` sowie `betrag`, den aktuellen Preis (siehe
 [Preise](#preise)) mit `betragErrechnet` (`true`, wenn er eine seit dem letzten Speichern fällige Stufe ist, siehe
 [Fällige Stufen](#faellige-stufen); die SPA zeigt dann „errechnet“). Beide sind berechnet und gehören nicht in die
 Anfrage, ebenso `preissteigerungBetrachtetBis` (Datum oder `null`, siehe
@@ -410,7 +415,7 @@ plus `version` aus der Antwort (Schema `VertragAenderung`) → **200** mit dem V
 [Antwort](#antwort), inkl. der neuen `version`:
 
 ```json
-{ "version": 2, "anbieter": "Musterversicherung AG", "kategorieId": "7cb7a2b8-38a6-432d-8546-03b3d74f76ec", … }
+{ "version": 2, "anbieter": "Musterversicherung AG", "kategorieId": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b", … }
 ```
 
 Alle Felder werden ersetzt, `preise` und `einmalkosten` als ganze Liste (Konflikte deckt die `version` des Vertrags

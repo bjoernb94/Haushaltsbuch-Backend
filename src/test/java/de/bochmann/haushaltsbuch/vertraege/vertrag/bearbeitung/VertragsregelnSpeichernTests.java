@@ -1,6 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
+import de.bochmann.haushaltsbuch.TestKategorien;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.shared.fehler.Verstoss;
@@ -13,7 +15,9 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragPreisAntwort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -47,7 +51,16 @@ class VertragsregelnSpeichernTests {
 	@Autowired
 	private Clock clock;
 
+	@Autowired
+	private ApplicationEventPublisher ereignisse;
+
+	@Autowired
+	private TransactionOperations transaktion;
+
 	private final UUID haushalt = UUID.randomUUID();
+
+	/** Standardkategorie {@code VERSICHERUNG} im Katalog des Haushalts. */
+	private UUID versicherung;
 
 	private LocalDate heute;
 
@@ -58,6 +71,8 @@ class VertragsregelnSpeichernTests {
 	void tage() {
 		heute = LocalDate.now(clock);
 		beginn = heute.minusYears(2).withDayOfMonth(1);
+		TestKategorien.katalogAnlegen(ereignisse, transaktion, haushalt);
+		versicherung = TestKategorien.id(jdbcClient, haushalt, KategorieSchluessel.VERSICHERUNG);
 	}
 
 	private <T> T imHaushalt(Supplier<T> aufruf) {
@@ -67,7 +82,7 @@ class VertragsregelnSpeichernTests {
 	/** Monatlich, laufend, ohne Laufzeitende. */
 	private VertragAnfrage abo(List<VertragPreisAnfrage> preise, List<VertragEinmalkostenAnfrage> einmalkosten,
 			VertragPreissteigerungAnfrage steigerung, LocalDate laufzeitende, LocalDate gekuendigtZum) {
-		return new VertragAnfrage("Streamingdienst", null, VertragServiceTests.VERSICHERUNG, null, "EUR", preise,
+		return new VertragAnfrage("Streamingdienst", null, versicherung, null, "EUR", preise,
 				Zahlweise.MONATLICH, null, null, einmalkosten, steigerung, null, true, true, iso(beginn), iso(laufzeitende),
 				Verlaengerung.ZAHLUNGSINTERVALL, 0, iso(gekuendigtZum), null);
 	}

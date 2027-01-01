@@ -1,17 +1,21 @@
 package de.bochmann.haushaltsbuch.vertraege.kategorie;
 
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
+import de.bochmann.haushaltsbuch.kategorien.Kategorieangaben;
+import de.bochmann.haushaltsbuch.kategorien.Kategoriefarbe;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
 /**
- * Kategorie in Antworten. Die SPA zeigt bei {@code schluessel} ihren übersetzten Text, sonst
- * {@code name} (eigene Kategorien, #34).
+ * Kategorie eines Vertrags in Antworten, aus dem Katalog des Haushalts (Modul {@code kategorien}); Bedeutung der
+ * Felder: {@code docs/api/vertraege.md}, Abschnitt „Kategorien“.
  */
-public record VertragKategorieAntwort(UUID id, @Nullable VertragKategorieSchluessel schluessel, @Nullable String name) {
+public record VertragKategorieAntwort(UUID id, @Nullable KategorieSchluessel schluessel, @Nullable String name,
+		Kategoriefarbe farbe) {
 
-	public static VertragKategorieAntwort aus(VertragKategorie kategorie) {
-		return new VertragKategorieAntwort(kategorie.getId(), kategorie.getSchluessel(), kategorie.getName());
+	static VertragKategorieAntwort aus(Kategorieangaben kategorie) {
+		return new VertragKategorieAntwort(kategorie.id(), kategorie.schluessel(), kategorie.name(), kategorie.farbe());
 	}
 
 }

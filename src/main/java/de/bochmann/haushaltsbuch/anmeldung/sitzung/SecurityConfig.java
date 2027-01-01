@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.anmeldung.sitzung;
 
 import de.bochmann.haushaltsbuch.anmeldung.KomponentenAbfrage;
 import de.bochmann.haushaltsbuch.anmeldung.keycloak.KeycloakTokenClient;
+import de.bochmann.haushaltsbuch.shared.GemeinsamerBereich;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.security.AngemeldeterNutzer;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,6 +35,7 @@ import org.springframework.web.servlet.FlashMapManager;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import java.time.Clock;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -129,7 +131,11 @@ class SecurityConfig {
 			auth.requestMatchers(HttpMethod.GET, "/api/nutzer/passwortrichtlinie").permitAll();
 			// Fachmodule nur mit gebuchter Komponente, sonst 403.
 			for (Komponente komponente : Komponente.values()) {
-				auth.requestMatchers(komponente.apiPfad() + "/**").access(gebucht(komponente, komponentenAbfrage));
+				auth.requestMatchers(komponente.apiPfad() + "/**").access(gebucht(Set.of(komponente), komponentenAbfrage));
+			}
+			// Module, die mehrere Komponenten nutzen (Kategorienkatalog), mit einer davon.
+			for (GemeinsamerBereich bereich : GemeinsamerBereich.values()) {
+				auth.requestMatchers(bereich.apiPfad() + "/**").access(gebucht(bereich.komponenten(), komponentenAbfrage));
 			}
 			auth.requestMatchers("/api/**").authenticated();
 			auth.anyRequest().authenticated();
@@ -173,14 +179,14 @@ class SecurityConfig {
 	}
 
 	/**
-	 * Erlaubt den Zugriff nur, wenn der angemeldete Nutzer die Komponente gebucht hat. Die
+	 * Erlaubt den Zugriff nur, wenn der angemeldete Nutzer eine der Komponenten gebucht hat. Die
 	 * Komponenten werden bei jeder Anfrage gelesen, damit Änderungen ab der nächsten greifen. Anonyme
 	 * Anfragen werden abgelehnt und erhalten über den Entry Point 401.
 	 */
-	private static AuthorizationManager<RequestAuthorizationContext> gebucht(Komponente komponente,
+	private static AuthorizationManager<RequestAuthorizationContext> gebucht(Set<Komponente> komponenten,
 			KomponentenAbfrage komponentenAbfrage) {
 		return (authentication, kontext) -> new AuthorizationDecision(AngemeldeterNutzer.id(authentication.get())
-				.map(id -> komponentenAbfrage.komponentenVon(id).contains(komponente))
+				.map(id -> komponentenAbfrage.komponentenVon(id).stream().anyMatch(komponenten::contains))
 				.orElse(false));
 	}
 

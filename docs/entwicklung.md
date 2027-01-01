@@ -51,7 +51,8 @@ vertraege
 │   │                   (Wiederaufnahmeregeln) und die Schnittstellen, die Speichern und Vorschau teilen
 │   │                   (Berechnungsangaben, Preisangabe …)
 │   └── vorschau        POST /api/vertraege/vorschau: Controller, Service, Anfrage und Antwort
-├── kategorie           VertragKategorie, Repository, Service, Controller
+├── kategorie           Kategorien der Verträge aus dem Modul kategorien: VertragKategorieService, Antwort,
+│                       Controller der Auswahlliste
 └── berechnung          Vertragsberechnung (Fassade: werte, wieGespeichert), Berechnungsgrundlage,
     │                   Vertragswerte; ohne Spring, mit Unit-Tests
     ├── laufzeit        Laufzeitberechnung (Status, Vertragsende, Kündigung, Wiederaufnahme),
@@ -167,7 +168,9 @@ verlinkten Abschnitt.
 Muss ein Modul andere über etwas informieren, ohne von ihnen abzuhängen, veröffentlicht es ein Application Event
 (`ApplicationEventPublisher`); die anderen hören darauf ([ADR 0028](entscheidungen/0028-ereignisse-synchron.md)).
 Beispiel: `haushalt` veröffentlicht `HaushaltGeloescht`, wenn das letzte Mitglied sein Konto löscht, und jedes
-Fachmodul löscht darauf die Daten des Haushalts (`vertraege.vertrag.HaushaltLoeschung`); dass jedes Modul mit
+Fachmodul löscht darauf die Daten des Haushalts (`vertraege.vertrag.HaushaltLoeschung`). Beim Anlegen veröffentlicht es
+`HaushaltAngelegt`; darauf richtet ein Modul ein, was jeder Haushalt von Anfang an hat (`kategorien.KatalogAnlage`:
+die Standardkategorien); dass jedes Modul mit
 Haushaltsdaten einen solchen Listener hat, prüft `HaushaltstrennungArchitekturTests`. Bleibt der Haushalt mit anderen
 Mitgliedern, veröffentlicht es stattdessen `MitgliedEntfernt`; darauf löscht ein Modul die Daten, die dem Mitglied
 gehören (`finanzen.bankkonto.BankkontenLoeschung`: die Bankkonten, deren Inhaber es ist).
@@ -288,9 +291,13 @@ schlicht „nicht gefunden“ (404).
   über die Tabelle der Entity einschränken. Gelöscht werden sie mit der Entity per Kaskade (siehe
   [Regeln in der Datenbank](#regeln-in-der-datenbank)).
 - **Nicht gefiltert:** native SQL-Abfragen und Tabellen ohne `FachEntity`. Tabellen mit gemischten
-  Zeilen (z.&nbsp;B. Standardkategorien mit `haushalt_id IS NULL` und eigene eines Haushalts) nutzen
+  Zeilen (Daten für alle Haushalte mit `haushalt_id IS NULL` neben denen eines Haushalts) nutzen
   kein `@TenantId` und filtern selbst mit `HaushaltKontext.id()`; ihre Entity trägt
-  `@OhneHaushaltstrennung("Begründung")` (heute `VertragKategorie`).
+  `@OhneHaushaltstrennung("Begründung")`. Heute gibt es keine: Was jeder Haushalt braucht, bekommt er als eigene Kopie
+  (Standardkategorien, [ADR 0057](entscheidungen/0057-ein-kategorienkatalog-je-haushalt.md)).
+- **Beim Anlegen des Haushalts** kennt die Session der Anfrage ihn noch nicht als `@TenantId`. Wer auf
+  `haushalt.HaushaltAngelegt` Daten anlegt, schreibt sie deshalb per JDBC mit ausdrücklicher `haushalt_id`, in derselben
+  Transaktion (`kategorien.KatalogAnlage`).
 - **Architekturtest:** `HaushaltstrennungArchitekturTests` lässt den Build scheitern, wenn eine Entity mit eigener
   `haushalt_id` weder von `FachEntity` erbt noch `@OhneHaushaltstrennung` trägt, eine `FachEntity` selbst
   `haushalt_id` oder `@TenantId` deklariert, eine Klasse ohne `@WechseltHaushalt` `HaushaltKontext.fuer` aufruft
@@ -405,7 +412,7 @@ gehört sie mit in den Commit, und die GitHub Action schlägt fehl, wenn sie nic
 - **`POST` mit `ResponseEntity.created(...)`:** zusätzlich `@ResponseStatus(HttpStatus.CREATED)` an die
   Methode, sonst steht in der Beschreibung 200 statt 201.
 - **DTO-Namen** werden zu Schemanamen, ohne Paket: in der ganzen Anwendung eindeutig wählen
-  (`VertragKategorieAntwort`, nicht `KategorieAntwort`), sonst überschreibt ein Schema still das andere.
+  (`VertragPreisAntwort`, nicht `PreisAntwort`), sonst überschreibt ein Schema still das andere.
 - **Methodennamen** der Controller werden zur `operationId` (z.&nbsp;B. `vertragAnlegen`) und damit zu
   Funktionsnamen in erzeugten Clients: sprechend und in der ganzen Anwendung eindeutig wählen.
 - **Eigene Fehler eines Endpunkts** (alles, was nicht abgeleitet wird: Codes aus einem `@ExceptionHandler` des
@@ -719,8 +726,10 @@ zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. 
 - Fremdschlüssel nur innerhalb eines Moduls ([ADR 0005](entscheidungen/0005-keine-fremdschluessel-ueber-module.md)).
   **Kindtabellen eines Aggregats** (z.&nbsp;B. von `@ElementCollection`s wie `vertrag_preis`) verweisen mit
   `ON DELETE CASCADE` auf ihre Elterntabelle, damit sich das Aggregat auch per Massenlöschen oder SQL vollständig
-  entfernen lässt (z.&nbsp;B. beim Löschen eines Haushalts). Verweise auf eigene Objekte (`vertrag.kategorie_id`)
-  bekommen keine Kaskade: Was noch verwendet wird, soll sich nicht still mitlöschen.
+  entfernen lässt (z.&nbsp;B. beim Löschen eines Haushalts). Verweise auf eigene Objekte im Modul
+  (`kategorie.oberkategorie_id`) bekommen keine Kaskade: Was noch verwendet wird, soll sich nicht still mitlöschen.
+  Verweise in ein anderes Modul (`vertrag.kategorie_id`) sind nur eine ID; dass das Ziel nicht gleichzeitig
+  verschwindet, sichert das Modul mit einer Sperre beim Zuordnen (`kategorien.Kategorien`, `fuerVertragZuordnen`).
 - Name `<tabelle>_<regel>`, z.&nbsp;B. `vertrag_anbieter_nicht_leer`; er steht im Log, wenn die Regel greift.
 - Kein `NOT VALID`: Eine Regel gilt auch für die bestehenden Zeilen. Verletzt eine davon die neue Regel, bricht die
   Migration ab ([Update](betrieb.md#update), Schritt 7), statt sie still zu korrigieren; Bestandsdaten werden nicht
@@ -769,7 +778,7 @@ eigenen Spring-Kontext und verlangsamt den Build. Daher gibt es vier Annotatione
 | Annotation         | Wofür                                              | Kontext                         |
 |--------------------|----------------------------------------------------|---------------------------------|
 | `@IntegrationTest` | Web- und Security-Tests (MockMvc, Filterkette), modulübergreifende Abläufe | ganze Anwendung, ein gemeinsamer Kontext |
-| `@ModuleTest`      | Fachlogik eines Moduls (Services, Repositories)    | nur das Modul der Testklasse und `shared` (`@ApplicationModuleTest`), einer je Modul |
+| `@ModuleTest`      | Fachlogik eines Moduls (Services, Repositories)    | nur das Modul der Testklasse, `shared` und `kategorien` (`@ApplicationModuleTest`), einer je Modul |
 | `@FachmodulTest`   | wie `@ModuleTest`, für Fachmodule mit Fach-Entities | wie `@ModuleTest`, `HaushaltAbfrage` als Mock |
 | `@KeycloakTest`    | Anbindung an Keycloak ohne Mocks                   | ganze Anwendung plus Keycloak-Testcontainer, ein eigener Kontext |
 
@@ -814,9 +823,10 @@ ohne eigene Mocks oder Properties. Alle Tests teilen sich einen Realm, jeder leg
 eigener E-Mail an. Nicht abgedeckt sind die Migration einer bestehenden Keycloak-Instanz und das
 Erneuern über `SitzungErneuernFilter` nach Ablauf des Access Tokens; die bleiben Handtest.
 
-`@ModuleTest` startet nur die Beans des eigenen Moduls und von `shared`. `shared` ist ausdrücklich
+`@ModuleTest` startet nur die Beans des eigenen Moduls, von `shared` und von `kategorien`. `shared` ist ausdrücklich
 eingebunden (`extraIncludes`), weil Spring Modulith sonst alle Beans außerhalb des Moduls entfernt,
-auch `FachdatenConfig` (Auditing, Trennung der Haushalte) und das `Clock`-Bean. Greift das Modul auf
+auch `FachdatenConfig` (Auditing, Trennung der Haushalte) und das `Clock`-Bean; `kategorien`, weil Verträge und
+Buchungen ihren Katalog brauchen und ihn die Tests per `TestKategorien.katalogAnlegen` anlegen. Greift das Modul auf
 Beans anderer Module zu, schlägt der Start fehl; diese dann in der Testklasse mit `@MockitoBean`
 ersetzen. Security-Konfiguration und Keycloak (Modul `anmeldung`) fehlen; deshalb prüft Boot dort nicht, ob es den
 Health-Indikator `keycloak` der Gruppe `systemstatus` gibt. Spring Modulith legt sonst eine Testinstanz für alle Tests einer Klasse an
