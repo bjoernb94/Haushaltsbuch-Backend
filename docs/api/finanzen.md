@@ -427,6 +427,10 @@ Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `B
           "name": "Konzertkarten",
           "nameLautBank": null,
           "verwendungszweck": null,
+          "buchungstext": null,
+          "mandat": null,
+          "referenz": null,
+          "gegenIban": null,
           "nameAenderbar": true,
           "angabenAenderbar": true,
           "loeschbar": true,
@@ -536,7 +540,11 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
   "datum": "2026-12-18",
   "name": "Konzertkarten",
   "nameLautBank": null,
-  "verwendungszweck": null
+  "verwendungszweck": null,
+  "buchungstext": null,
+  "mandat": null,
+  "referenz": null,
+  "gegenIban": null
 }
 ```
 
@@ -549,6 +557,7 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
 | `name` | der Name, den die SPA zeigt: bei `IMPORT` der eigene, sonst der laut Bank; `null`, wenn der Auszug keinen nennt (z.&nbsp;B. bei Zinsen) und der Nutzer keinen gesetzt hat |
 | `nameLautBank` | nur bei `IMPORT`: der Name aus dem Kontoauszug, bleibt gespeichert und steht im Dialog (BU-5); sonst `null` |
 | `verwendungszweck` | freiwillig, `null` ohne |
+| `buchungstext`, `mandat`, `referenz`, `gegenIban` | nur bei `IMPORT`, jede wenn der Auszug sie nennt, sonst `null`: die Art der Buchung laut Bank (z.&nbsp;B. „Lastschrift“, „Gehalt/Rente“), die Mandatsreferenz einer SEPA-Lastschrift, die Referenz der Buchung (z.&nbsp;B. die Ende-zu-Ende-Referenz) und die IBAN der Gegenseite ohne Leerzeichen in Großbuchstaben. Nicht änderbar (BU-4); die Suche (KO-5) und die [Dubletten](#dubletten) beachten sie nicht. Welche Bank was nennt, steht in der [Bibliothek](https://github.com/bjoernb94/Haushaltsbuch-Kontoauszug-Import); die ING nennt keine IBAN der Gegenseite, das Mandat nur im Kontoauszug als PDF |
 
 ### Buchung erfassen
 
@@ -703,7 +712,7 @@ und nicht gefundenen Buchungen bleibt für die Dateien und Buchungen, die es noc
 | `ergebnis` | Bedeutung | SPA |
 |---|---|---|
 | `GELESEN` | gelesen, die Buchungen kommen in die Vorschau | – |
-| `NICHT_LESBAR` | kaputt oder unplausibel (z.&nbsp;B. ein Datum vor 1900, ein Betrag mit zu vielen Nachkommastellen) | ausgelassen |
+| `NICHT_LESBAR` | kaputt oder unplausibel (z.&nbsp;B. ein Datum vor 1900, ein Betrag mit zu vielen Nachkommastellen, ein Text länger als in einer [Buchung](#buchung): Name 200, Verwendungszweck 500, Buchungstext und Mandat 100, Referenz 200, IBAN der Gegenseite 34 Zeichen) | ausgelassen |
 | `ZU_UMFANGREICH` | zu groß zum Lesen: Sie übersteigt eine Grenze beim Lesen (etwa die Seitenzahl), oder das Backend brach zweimal beim Lesen ab | ausgelassen, mit dem Hinweis, die Datei aufzuteilen oder einen kürzeren Zeitraum zu exportieren |
 | `PASSWORT` | PDF mit Passwort | ausgelassen |
 | `UNBEKANNTES_FORMAT` | kein Kontoauszug der Bank des Kontos | ausgelassen |
@@ -981,8 +990,14 @@ Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
 - Die neuen Buchungen kommen ins Konto (`herkunft` `IMPORT`). Jede kennt die Auszüge, in denen sie steht, auch
   mehrere; eine auf „Zusammenführen“ gestellte [Dublette](#dubletten) wird keine neue Buchung, sondern steht auch im
   Auszug ihrer Datei.
+- Steht eine Buchung, die erst dieser Import ins Konto bringt (neu oder zusammengeführt), in mehreren Dateien, kommen
+  Buchungstext, Mandat, Referenz und IBAN der Gegenseite aus allen: je Angabe die erste Datei, die sie nennt, in der
+  Rangfolge der Dubletten ([ADR 0051](../entscheidungen/0051-dubletten-beim-kontoimport.md)), z.&nbsp;B. das Mandat
+  aus dem PDF zur CSV. Das gilt auch für eine ausgelassene Datei, dort nur für eindeutige Dubletten. Tag, Name laut
+  Bank und Verwendungszweck kommen weiter aus der vorderen Datei.
 - Eine Buchung von Hand, mit der eine Dublette zusammengeführt wird, ist danach eine aus dem Auszug: Sie behält Name
-  und Betrag, Tag, Name laut Bank und Verwendungszweck kommen aus dem Auszug. Tag, Name und Verwendungszweck von Hand
+  und Betrag, Tag, Name laut Bank, Verwendungszweck und die Angaben der [Buchung](#buchung) wie `buchungstext` kommen
+  aus dem Auszug. Tag, Name und Verwendungszweck von Hand
   bleiben gespeichert, damit das [Löschen des Imports](#import-löschen) sie wiederherstellt (IL-4). Eine schon importierte Buchung bleibt, wie sie ist.
 - [Nicht gefundene Buchungen](#nicht-gefundene-buchungen) auf `LOESCHEN` sind gelöscht.
 - Anfangs- und Endsaldo jeder einbezogenen Datei sind Salden des Kontos ([Kontostand](#kontostand)), ein in der
@@ -1060,7 +1075,8 @@ Ganzes, sofort (IL-3). In einer Transaktion, wie bei der [Übernahme](#import-ü
 - Buchungen, die in keinem anderen Import stehen, sind gelöscht, mit ihren eigenen Namen (IL-7). Steht eine auch in
   einem anderen Import, bleibt sie (IL-5).
 - Eine Buchung von Hand, die bei der Übernahme zusammengeführt wurde, ist wieder eine von Hand, mit Tag, Name und
-  Verwendungszweck von Hand (IL-4), sobald sie in keinem Import mehr steht.
+  Verwendungszweck von Hand und ohne Buchungstext, Mandat, Referenz und IBAN der Gegenseite (IL-4), sobald sie in
+  keinem Import mehr steht.
 - Die Salden seiner Auszüge sind gelöscht, auch ein bei diesem Import eingegebener Kontostand (IL-7). Ein
   eingegebener Kontostand, den sie ersetzt haben (KS-12), zählt wieder.
 - Bleiben Buchungen, aber weder ein Auszug noch ein Kontostand vor der ersten Buchung, wird der Kontostand am Tag vor

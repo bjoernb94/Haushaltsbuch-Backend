@@ -8855,9 +8855,15 @@
             "type" : "string",
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           },
+          "buchungstext" : {
+            "type" : [ "string", "null" ]
+          },
           "datum" : {
             "type" : "string",
             "format" : "date"
+          },
+          "gegenIban" : {
+            "type" : [ "string", "null" ]
           },
           "herkunft" : {
             "$ref" : "#/components/schemas/Buchungsherkunft"
@@ -8866,10 +8872,16 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "mandat" : {
+            "type" : [ "string", "null" ]
+          },
           "name" : {
             "type" : [ "string", "null" ]
           },
           "nameLautBank" : {
+            "type" : [ "string", "null" ]
+          },
+          "referenz" : {
             "type" : [ "string", "null" ]
           },
           "richtung" : {
@@ -8883,7 +8895,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "bankkontoId", "betrag", "betragMitVorzeichen", "datum", "herkunft", "id", "name", "nameLautBank", "richtung", "version", "verwendungszweck" ]
+        "required" : [ "bankkontoId", "betrag", "betragMitVorzeichen", "buchungstext", "datum", "gegenIban", "herkunft", "id", "mandat", "name", "nameLautBank", "referenz", "richtung", "version", "verwendungszweck" ]
       },
       "BuchungLoeschvorschauAntwort" : {
         "type" : "object",
@@ -9998,9 +10010,15 @@
             "type" : "string",
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$"
           },
+          "buchungstext" : {
+            "type" : [ "string", "null" ]
+          },
           "datum" : {
             "type" : "string",
             "format" : "date"
+          },
+          "gegenIban" : {
+            "type" : [ "string", "null" ]
           },
           "herkunft" : {
             "$ref" : "#/components/schemas/Buchungsherkunft"
@@ -10019,6 +10037,9 @@
           "loeschbar" : {
             "type" : "boolean"
           },
+          "mandat" : {
+            "type" : [ "string", "null" ]
+          },
           "name" : {
             "type" : [ "string", "null" ]
           },
@@ -10026,6 +10047,9 @@
             "type" : "boolean"
           },
           "nameLautBank" : {
+            "type" : [ "string", "null" ]
+          },
+          "referenz" : {
             "type" : [ "string", "null" ]
           },
           "richtung" : {
@@ -10043,7 +10067,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "angabenAenderbar", "berechnung", "betrag", "betragMitVorzeichen", "datum", "herkunft", "id", "kennzeichen", "loeschbar", "name", "nameAenderbar", "nameLautBank", "richtung", "version", "verwendungszweck" ]
+        "required" : [ "angabenAenderbar", "berechnung", "betrag", "betragMitVorzeichen", "buchungstext", "datum", "gegenIban", "herkunft", "id", "kennzeichen", "loeschbar", "mandat", "name", "nameAenderbar", "nameLautBank", "referenz", "richtung", "version", "verwendungszweck" ]
       },
       "NichtGefundenAuswahl" : {
         "type" : "string",

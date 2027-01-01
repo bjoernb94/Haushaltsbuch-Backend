@@ -116,7 +116,8 @@ class BuchungslisteTests {
 	private static MonatsbuchungAntwort gespeichert(String betrag, LocalDate datum) {
 		BigDecimal wert = new BigDecimal(betrag).setScale(2);
 		return new MonatsbuchungAntwort(UUID.randomUUID(), 0L, Buchungsherkunft.IMPORT, null,
-				Buchungsrichtung.aus(wert), wert.abs(), wert, datum, "Bank", "Bank", null, true, false, false, null);
+				Buchungsrichtung.aus(wert), wert.abs(), wert, datum, "Bank", "Bank", null, null, null, null, null, true, false,
+				false, null);
 	}
 
 }

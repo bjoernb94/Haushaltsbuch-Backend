@@ -7,6 +7,7 @@ import de.bochmann.haushaltsbuch.shared.fachdaten.FachEntity;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,6 +29,9 @@ import java.util.UUID;
  * <b>Name:</b> Eine Buchung aus einem Auszug behält den Namen laut Bank ({@code nameLautBank}, BU-5) und hat nur dann
  * einen eigenen ({@code name}), wenn der Nutzer ihn geändert hat (BU-4). Bei Buchungen von Hand gibt es nur den
  * eigenen.
+ * <p>
+ * <b>Angaben der Bank</b> ({@link Bankangaben}) hat nur eine Buchung aus einem Auszug, auch eine zusammengeführte; das
+ * Löschen des Imports nimmt sie mit den anderen Angaben aus dem Auszug wieder weg.
  * <p>
  * <b>Auszüge:</b> Eine Buchung aus einem Auszug kennt alle Kontoauszüge, in denen sie steht, auch mehrere (Spec
  * „Zuordnung zum Import“); damit lässt sich ein Import später rückgängig machen. Eine Buchung von Hand, die beim Import
@@ -62,6 +66,10 @@ public class Buchung extends FachEntity {
 
 	@Column(name = "verwendungszweck", length = VERWENDUNGSZWECK)
 	private String verwendungszweck;
+
+	/** {@code null} ohne jede Angabe ({@link #getBankangaben}). */
+	@Embedded
+	private Bankangaben bankangaben;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "herkunft", nullable = false, length = 40)
@@ -98,6 +106,7 @@ public class Buchung extends FachEntity {
 		this.betrag = buchung.betrag();
 		this.nameLautBank = buchung.nameLautBank();
 		this.verwendungszweck = buchung.verwendungszweck();
+		this.bankangaben = buchung.bankangaben();
 		this.kontoauszuege.add(kontoauszugId);
 	}
 
@@ -116,8 +125,8 @@ public class Buchung extends FachEntity {
 
 	/**
 	 * Führt eine Buchung von Hand mit einer gleich hohen aus einem Auszug zusammen (PR-4): Sie behält ihren Namen und
-	 * übernimmt Tag und Text aus dem Auszug; Tag, Name und Verwendungszweck von Hand bleiben gespeichert (IL-4), der
-	 * Name, weil der Nutzer ihn danach leeren kann (BU-4).
+	 * übernimmt Tag, Text und Angaben der Bank aus dem Auszug; Tag, Name und Verwendungszweck von Hand bleiben
+	 * gespeichert (IL-4), der Name, weil der Nutzer ihn danach leeren kann (BU-4).
 	 */
 	void zusammenfuehren(Auszugsbuchung buchung, UUID kontoauszugId) {
 		if (herkunft != Buchungsherkunft.VON_HAND) {
@@ -133,13 +142,14 @@ public class Buchung extends FachEntity {
 		this.datum = buchung.datum();
 		this.nameLautBank = buchung.nameLautBank();
 		this.verwendungszweck = buchung.verwendungszweck();
+		this.bankangaben = buchung.bankangaben();
 		this.kontoauszuege.add(kontoauszugId);
 	}
 
 	/**
 	 * Beim Löschen eines Imports (IL-4, IL-5): Die Buchung steht nicht mehr in diesen Auszügen. Steht sie danach in
-	 * keinem mehr, ist eine zusammengeführte wieder eine Buchung von Hand mit Tag, Name und Verwendungszweck von Hand;
-	 * jede andere löscht der Aufrufer stattdessen.
+	 * keinem mehr, ist eine zusammengeführte wieder eine Buchung von Hand mit Tag, Name und Verwendungszweck von Hand
+	 * und ohne Angaben der Bank; jede andere löscht der Aufrufer stattdessen.
 	 *
 	 * @throws IllegalStateException wenn sie danach in keinem Auszug steht und nicht zusammengeführt war
 	 */
@@ -156,6 +166,7 @@ public class Buchung extends FachEntity {
 		this.verwendungszweck = urspruenglicherVerwendungszweck;
 		this.name = Objects.requireNonNull(urspruenglicherName, "A merged booking keeps its name by hand.");
 		this.nameLautBank = null;
+		this.bankangaben = null;
 		this.urspruenglichesDatum = null;
 		this.urspruenglicherVerwendungszweck = null;
 		this.urspruenglicherName = null;
@@ -208,6 +219,11 @@ public class Buchung extends FachEntity {
 
 	public @Nullable String getVerwendungszweck() {
 		return verwendungszweck;
+	}
+
+	/** {@link Bankangaben#KEINE} bei einer Buchung von Hand und wenn die Bank nichts davon nennt. */
+	public Bankangaben getBankangaben() {
+		return Bankangaben.oderKeine(bankangaben);
 	}
 
 	public Buchungsherkunft getHerkunft() {

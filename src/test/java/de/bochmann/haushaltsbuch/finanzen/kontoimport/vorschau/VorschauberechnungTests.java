@@ -2,13 +2,16 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszug;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -34,13 +37,30 @@ class VorschauberechnungTests {
 			.enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)
 			.build();
 
-	/** Inhalt einer Datei; jedes Feld muss dastehen, auch leer, damit kein Fall still etwas weglässt. */
+	/**
+	 * Inhalt einer Datei; jedes Feld muss dastehen, auch leer, damit kein Fall still etwas weglässt. Nur die Angaben der
+	 * Bank einer gelesenen Zeile dürfen fehlen ({@link #lesen}): Die Vorschau zeigt sie nicht.
+	 */
 	record Fall(String beschreibung, Konto konto, List<Vorschaudatei> dateien,
 			Vorschauberechnung.Eingaben entscheidungen, Vorschau erwartet) {
 	}
 
 	/** @param buchungen in der Reihenfolge, in der sie angelegt wurden */
 	record Konto(@Nullable KontostandAm bekannterKontostand, List<Auszug> auszuege, List<Bestandsbuchung> buchungen) {
+	}
+
+	/** Eine Zeile ohne {@code bankangaben} hat keine. */
+	private static Fall lesen(Path datei) {
+		JsonNode fall = JSON.readTree(datei.toFile());
+		JsonNode keine = JSON.valueToTree(Bankangaben.KEINE);
+		for (JsonNode vorschaudatei : fall.get("dateien")) {
+			for (JsonNode zeile : vorschaudatei.get("zeilen")) {
+				if (!zeile.has("bankangaben")) {
+					((ObjectNode) zeile).set("bankangaben", keine);
+				}
+			}
+		}
+		return JSON.treeToValue(fall, Fall.class);
 	}
 
 	static Stream<Path> faelle() throws IOException, URISyntaxException {
@@ -54,7 +74,7 @@ class VorschauberechnungTests {
 	@ParameterizedTest(name = "{0}")
 	@MethodSource("faelle")
 	void berechnetWieInDerDatei(Path datei) {
-		Fall fall = JSON.readValue(datei.toFile(), Fall.class);
+		Fall fall = lesen(datei);
 
 		Vorschau vorschau = Vorschauberechnung.berechnen(fall.konto().buchungen(), fall.konto().auszuege(),
 				fall.konto().bekannterKontostand(), fall.dateien(), fall.entscheidungen());

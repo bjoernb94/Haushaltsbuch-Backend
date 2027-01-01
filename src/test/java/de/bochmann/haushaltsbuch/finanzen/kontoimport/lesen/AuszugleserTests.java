@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.finanzen.bank.Bank;
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
@@ -54,8 +55,19 @@ class AuszugleserTests {
 		assertThat(auszug.endsaldo()).isEqualByComparingTo("1791.36");
 		assertThat(auszug.zeilen()).hasSize(8);
 		assertThat(auszug.zeilen().getFirst()).isEqualTo(new GelesenerAuszug.Zeile(LocalDate.of(2026, 11, 2),
-				new BigDecimal("-85.00"), "Stadtwerke Musterstadt GmbH", "Abschlag Strom Vertrag 4711"));
+				new BigDecimal("-85.00"), "Stadtwerke Musterstadt GmbH", "Abschlag Strom Vertrag 4711",
+				new Bankangaben("Lastschrift", null, null, null)));
 		assertThat(auszug.zeilen().getLast().betrag()).isEqualTo(new BigDecimal("-100.00"));
+	}
+
+	/** Die CSV der ING nennt Buchungstext und Referenz, kein Mandat und keine IBAN der Gegenseite. */
+	@Test
+	void liestBuchungstextUndReferenzAusDerCsv() {
+		GelesenerAuszug auszug = ((Leseergebnis.Gelesen) lesen(datei(GIRO), GIROKONTO)).auszug();
+
+		assertThat(auszug.zeilen()).filteredOn(zeile -> zeile.betrag().compareTo(new BigDecimal("-1249.99")) == 0)
+				.singleElement().extracting(GelesenerAuszug.Zeile::bankangaben)
+				.isEqualTo(new Bankangaben("Lastschrift", null, "1000000000001", null));
 	}
 
 	@Test
@@ -136,7 +148,20 @@ class AuszugleserTests {
 	void zuLangerVerwendungszweckIstNichtLesbar() {
 		assertThat(lesen(giroMit("Abschlag Strom Vertrag 4711", "x".repeat(Buchung.VERWENDUNGSZWECK + 1)),
 				GIROKONTO)).isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, Dateiformat.CSV,
-				"Ein Name oder Verwendungszweck ist länger als %d Zeichen.".formatted(Buchung.VERWENDUNGSZWECK)));
+				"Ein Text einer Buchung ist länger als %d Zeichen.".formatted(Buchung.VERWENDUNGSZWECK)));
+	}
+
+	@Test
+	void zuLangerBuchungstextIstNichtLesbar() {
+		assertThat(lesen(giroMit("Wertpapierkauf", "x".repeat(Bankangaben.BUCHUNGSTEXT + 1)), GIROKONTO))
+				.isEqualTo(new Leseergebnis.Ausgelassen(Dateiergebnis.NICHT_LESBAR, Dateiformat.CSV,
+						"Ein Text einer Buchung ist länger als %d Zeichen.".formatted(Bankangaben.BUCHUNGSTEXT)));
+	}
+
+	@Test
+	void zuLangeReferenzIstNichtLesbar() {
+		assertThat(lesen(giroMit(";1000000000001;", ";" + "1".repeat(Bankangaben.REFERENZ + 1) + ";"), GIROKONTO)
+				.ergebnis()).isEqualTo(Dateiergebnis.NICHT_LESBAR);
 	}
 
 	@Test

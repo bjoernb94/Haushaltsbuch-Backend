@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen;
 
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.bankkonto.Kontobezug;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
 import de.bochmann.haushaltsbuch.kontoauszug.Betrag;
@@ -29,9 +30,10 @@ import static de.bochmann.haushaltsbuch.finanzen.buchung.Buchung.VERWENDUNGSZWEC
  * <p>
  * Die Bibliothek wirft für kaputte Dateien keine Exception. Was sie liefert, ist trotzdem eine fremde Eingabe und wird
  * geprüft, bevor es gespeichert wird: Beträge passen in die Spalten und haben höchstens die Nachkommastellen der
- * Währung, Daten liegen zwischen {@value PlausiblesDatum#VON} und {@value PlausiblesDatum#BIS}, Name und
- * Verwendungszweck sind nicht länger als in einer Buchung. Sonst gilt die Datei als nicht lesbar. Echte Auszüge
- * bleiben weit darunter: SEPA erlaubt 70 Zeichen für den Namen und 140 für den Verwendungszweck.
+ * Währung, Daten liegen zwischen {@value PlausiblesDatum#VON} und {@value PlausiblesDatum#BIS}, Texte sind nicht
+ * länger als in einer Buchung ({@link Bankangaben} eingeschlossen). Sonst gilt die Datei als nicht lesbar. Echte
+ * Auszüge bleiben weit darunter: SEPA erlaubt 70 Zeichen für den Namen, 140 für den Verwendungszweck und 35 für
+ * Mandat und Referenz.
  * <p>
  * Jede ausgelassene Datei hat eine Meldung für das Log, ohne Inhalte der Datei: meist die der Bibliothek, sonst eine
  * von hier.
@@ -117,7 +119,7 @@ final class Auszugleser {
 		for (Buchung buchung : kontoauszug.getBuchungen()) {
 			zeilen.add(new GelesenerAuszug.Zeile(datum(buchung.getBuchungsdatum()),
 					betrag(buchung.getBetrag(), stellen), text(buchung.getName(), NAME),
-					text(buchung.getVerwendungszweck(), VERWENDUNGSZWECK)));
+					text(buchung.getVerwendungszweck(), VERWENDUNGSZWECK), bankangaben(buchung)));
 		}
 		var zeitraum = kontoauszug.getZeitraum();
 		return new GelesenerAuszug(kontoauszug.getIban(), waehrung,
@@ -153,10 +155,15 @@ final class Auszugleser {
 		return ohneNullen.setScale(Geld.NACHKOMMASTELLEN);
 	}
 
+	private static Bankangaben bankangaben(Buchung buchung) {
+		return new Bankangaben(text(buchung.getBuchungstext(), Bankangaben.BUCHUNGSTEXT),
+				text(buchung.getMandat(), Bankangaben.MANDAT), text(buchung.getReferenz(), Bankangaben.REFERENZ),
+				text(buchung.getGegenIban(), Bankangaben.GEGEN_IBAN));
+	}
+
 	private static @Nullable String text(@Nullable String text, int laenge) {
 		if (text != null && text.length() > laenge) {
-			throw new UnplausibelException(
-					"Ein Name oder Verwendungszweck ist länger als %d Zeichen.".formatted(laenge));
+			throw new UnplausibelException("Ein Text einer Buchung ist länger als %d Zeichen.".formatted(laenge));
 		}
 		return text;
 	}

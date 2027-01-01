@@ -27,12 +27,14 @@ class BuchungExport implements Exportquelle {
 			"Buchungen deiner Bankkonten, Beträge mit Vorzeichen (Ausgaben negativ); herkunft: IMPORT (aus einem"
 					+ " Kontoauszug) oder VON_HAND; name ist dein eigener Name, name_laut_bank der aus dem Kontoauszug;"
 					+ " urspruengliches_datum, urspruenglicher_verwendungszweck und urspruenglicher_name hatte eine Buchung"
-					+ " von Hand, bevor sie beim Import mit einer aus dem Kontoauszug zusammengeführt wurde",
+					+ " von Hand, bevor sie beim Import mit einer aus dem Kontoauszug zusammengeführt wurde; buchungstext,"
+					+ " mandat, referenz und gegen_iban (IBAN der Gegenseite) nennt die Bank im Kontoauszug, wenn vorhanden",
 			"bookings of your bank accounts, amounts signed (expenses negative); herkunft (origin): IMPORT (from a bank"
 					+ " statement) or VON_HAND (entered by hand); name is your own name, name_laut_bank the one from the"
 					+ " statement; urspruengliches_datum, urspruenglicher_verwendungszweck and urspruenglicher_name (original"
 					+ " date, purpose and name) are those of a booking entered by hand before an import merged it with one"
-					+ " from a statement");
+					+ " from a statement; buchungstext (booking type), mandat (direct debit mandate), referenz (reference) and"
+					+ " gegen_iban (IBAN of the other party) are given by the bank in the statement, if any");
 
 	private static final Beschreibung ZUORDNUNGEN = new Beschreibung(
 			"in welchen Kontoauszügen (kontoauszuege.csv) eine Buchung steht, auch mehreren",
@@ -63,18 +65,21 @@ class BuchungExport implements Exportquelle {
 				new Exportdatei("buchungen", BUCHUNGEN,
 						List.of("id", "bankkonto_id", "datum", "betrag", "waehrung", "name", "name_laut_bank",
 								"verwendungszweck", "herkunft", "angelegt_am", "geaendert_am", "urspruengliches_datum",
-								"urspruenglicher_verwendungszweck", "urspruenglicher_name"),
+								"urspruenglicher_verwendungszweck", "urspruenglicher_name", "buchungstext", "mandat",
+								"referenz", "gegen_iban"),
 						buchungszeilen),
 				new Exportdatei("buchungen_kontoauszuege", ZUORDNUNGEN, List.of("buchung_id", "kontoauszug_id"),
 						zuordnungen));
 	}
 
 	private static List<Object> zeile(Buchung buchung, Waehrung waehrung) {
+		Bankangaben bank = buchung.getBankangaben();
 		return Arrays.asList(buchung.getId(), buchung.getBankkontoId(), buchung.getDatum(),
 				Geld.fuerAusgabe(buchung.getBetrag(), waehrung.nachkommastellen()), waehrung, buchung.getName(),
 				buchung.getNameLautBank(), buchung.getVerwendungszweck(), buchung.getHerkunft(),
 				buchung.getAngelegtAm(), buchung.getGeaendertAm(), buchung.getUrspruenglichesDatum(),
-				buchung.getUrspruenglicherVerwendungszweck(), buchung.getUrspruenglicherName());
+				buchung.getUrspruenglicherVerwendungszweck(), buchung.getUrspruenglicherName(), bank.buchungstext(),
+				bank.mandat(), bank.referenz(), bank.gegenIban());
 	}
 
 }
