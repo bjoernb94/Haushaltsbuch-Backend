@@ -40,6 +40,11 @@ Fälle im Konto „alles“. Der Fall steht jeweils in `anbieter`, die einzelnen
   Unterbrechung, wieder ab in 30 Tagen mit neuem Betrag (`UNTERBROCHEN`, `WIEDER_AB`), ein nicht kündbarer nach
   einer Trennung; dazu ein beendeter nicht kündbarer, der sich wieder aufnehmen lässt.
 
+Kategorien (#34) in allen Konten mit Vertragsbereich: eine eigene („Haustiere“, die der Fall „Geteilt – 100 %“
+nutzt), eine umbenannte Standardkategorie (`WOHNEN` heißt „Miete und Nebenkosten“) und eine ausgeblendete
+(`KLEIDUNG`, behält ihren Schlüssel). Das Skript prüft danach Name, Schlüssel und `ausgeblendet` im Katalog und bei
+der eigenen die Zahl ihrer Verträge in `nutzung`.
+
 Bankkonten im Konto „alles“ (#318): je eins bei ING (Girokonto, Tagesgeld mit Zinssatz und IBAN in Vierergruppen
 und klein, Festgeld mit niederländischer IBAN) und Deutscher Bank, dazu andere Banken (Sparkonto bei einer Sparkasse,
 Girokonto in USD mit britischer IBAN, Girokonto in ISK mit isländischer IBAN). Das Skript prüft die bereinigte IBAN,
@@ -123,6 +128,11 @@ ALLE_KATEGORIEN = {"STREAMING_ABOS", "SOFTWARE_APPS", "VERSICHERUNG", "MOBILFUNK
                    "GEBUEHREN_BEITRAEGE", "SONSTIGES"}
 
 ALLE_RHYTHMEN = {"VIERTELJAEHRLICH", "HALBJAEHRLICH", "JAEHRLICH", "ZWEIJAEHRLICH", "DREIJAEHRLICH"}
+
+# Kategorien, die das Skript einrichtet (#34): eine eigene, eine umbenannte Standardkategorie, eine ausgeblendete.
+EIGENE_KATEGORIE = "Haustiere"
+UMBENANNT = ("WOHNEN", "Miete und Nebenkosten")
+AUSGEBLENDET = "KLEIDUNG"
 
 # So viele Kündigungsfristen nennt die Übersicht höchstens (Vertragsuebersicht.FRISTEN).
 FRISTEN_IN_UEBERSICHT = 4
@@ -1008,10 +1018,61 @@ def pruefe_berechnung(fall, anfrage, antwort):
     return art, status
 
 
+def katalog(sitzung, konto):
+    status, kategorien = sitzung.anfrage("GET", "/api/kategorien")
+    erwarte(status, 200, f"{konto.email}: Kategorienkatalog", kategorien)
+    return kategorien
+
+
+def kategorie_aendern(sitzung, konto, kategorie, **neu):
+    """PUT mit den Angaben aus dem Katalog, geändert um neu; schluessel und name wie geliefert, außer neu sagt anders."""
+    felder = ("version", "schluessel", "name", "art", "fuerBuchungen", "fuerVertraege", "farbe", "ausgeblendet")
+    daten = {feld: kategorie[feld] for feld in felder} | neu
+    status, antwort = sitzung.anfrage("PUT", f"/api/kategorien/{kategorie['id']}", daten)
+    erwarte(status, 200, f"{konto.email}: Kategorie {kategorie['schluessel'] or kategorie['name']} ändern", antwort)
+
+
+def kategorien_einrichten(sitzung, konto):
+    """Die eigene, die umbenannte und die ausgeblendete Kategorie; vorhandene bekommen wieder die Angaben des Skripts."""
+    kategorien = katalog(sitzung, konto)
+    eigene = {"name": EIGENE_KATEGORIE, "art": "AUSGABE", "fuerBuchungen": True, "fuerVertraege": True,
+              "farbe": "BRAUN"}
+    vorhanden = next((kategorie for kategorie in kategorien
+                      if (kategorie["name"] or "").casefold() == EIGENE_KATEGORIE.casefold()), None)
+    if vorhanden:
+        kategorie_aendern(sitzung, konto, vorhanden, schluessel=None, ausgeblendet=False, **eigene)
+    else:
+        status, antwort = sitzung.anfrage("POST", "/api/kategorien", eigene)
+        erwarte(status, 201, f"{konto.email}: Kategorie {EIGENE_KATEGORIE} anlegen", antwort)
+    schluessel, name = UMBENANNT
+    umbenannt = next(kategorie for kategorie in kategorien
+                     if kategorie["schluessel"] == schluessel or kategorie["name"] == name)
+    kategorie_aendern(sitzung, konto, umbenannt, schluessel=None, name=name, ausgeblendet=False)
+    ausgeblendet = next(kategorie for kategorie in kategorien if kategorie["schluessel"] == AUSGEBLENDET)
+    kategorie_aendern(sitzung, konto, ausgeblendet, ausgeblendet=True)
+
+
+def pruefe_kategorien(sitzung, konto):
+    """Nach den Verträgen: die drei Kategorien wie eingerichtet, die eigene mit ihren Verträgen in nutzung."""
+    kategorien = katalog(sitzung, konto)
+    namen = {kategorie["name"]: kategorie for kategorie in kategorien if kategorie["name"]}
+    schluessel = {kategorie["schluessel"]: kategorie for kategorie in kategorien if kategorie["schluessel"]}
+    vertraege = sum(fall.kategorie == EIGENE_KATEGORIE for fall in konto.faelle)
+    fehler = []
+    if EIGENE_KATEGORIE not in namen or namen[EIGENE_KATEGORIE]["nutzung"]["vertraege"] != vertraege:
+        fehler.append(f"{EIGENE_KATEGORIE} fehlt oder hat nicht {vertraege} Vertrag/Verträge")
+    if UMBENANNT[0] in schluessel or UMBENANNT[1] not in namen:
+        fehler.append(f"{UMBENANNT[0]} heißt nicht {UMBENANNT[1]}")
+    if AUSGEBLENDET not in schluessel or not schluessel[AUSGEBLENDET]["ausgeblendet"]:
+        fehler.append(f"{AUSGEBLENDET} ist nicht ausgeblendet")
+    if fehler:
+        raise Abbruch(f"{konto.email}: Kategorien: {', '.join(fehler)}")
+
+
 def vertraege_anlegen(sitzung, konto, heute):
     status, kategorien = sitzung.anfrage("GET", "/api/vertraege/kategorien")
     erwarte(status, 200, f"{konto.email}: Kategorien", kategorien)
-    kategorie_ids = {kategorie["schluessel"]: kategorie["id"] for kategorie in kategorien if kategorie["schluessel"]}
+    kategorie_ids = {kategorie["schluessel"] or kategorie["name"]: kategorie["id"] for kategorie in kategorien}
     zeilen = []
     for fall in konto.faelle:
         anfrage = anfrage_zu(fall, kategorie_ids, heute)
@@ -1146,7 +1207,9 @@ def einrichten(url, konto, heute):
         erwarte(status, 403, f"{konto.email}: Vertragsbereich ohne Komponente", antwort)
     else:
         vertraege_loeschen(sitzung, konto)
+        kategorien_einrichten(sitzung, konto)
         zeilen = vertraege_anlegen(sitzung, konto, heute)
+        pruefe_kategorien(sitzung, konto)
         pruefe_uebersicht(sitzung, konto, heute)
     bankzeilen = []
     buchungszeilen = []
@@ -1381,7 +1444,7 @@ def faelle_alles(heute):
         Fall("Geteilt – 50 %", "KEINE_LAUFZEIT", kategorie="STREAMING_ABOS", felder={"anteilProzent": "50"}),
         Fall("Geteilt – 33,3 %", "KEINE_LAUFZEIT", kategorie="MOBILFUNK_INTERNET", zahlweise="VIERTELJAEHRLICH",
              felder={"anteilProzent": "33.3"}),
-        Fall("Geteilt – 100 %", "KEINE_LAUFZEIT", felder={"anteilProzent": "100"}),
+        Fall("Geteilt – 100 %", "KEINE_LAUFZEIT", kategorie=EIGENE_KATEGORIE, felder={"anteilProzent": "100"}),
         # Preissteigerung: Prognose der nächsten drei Preise, auch mit Garantie und vergangenem Anker.
         Fall("Preissteigerung – 2,5 % jährlich", "KEINE_LAUFZEIT", kategorie="VERSICHERUNG", zahlweise="JAEHRLICH",
              felder={"preissteigerung": {"art": "PROZENT", "prozent": "2.5", "betrag": None, "rhythmus": "JAEHRLICH",

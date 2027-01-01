@@ -9,12 +9,18 @@ Der Kategorienkatalog gehört dem Haushalt; Verträge und später Buchungen nutz
 Fachbegriffe und ihre Namen in Code, API und Datenbank stehen im [Glossar](../glossar.md#kategorien). Die
 Anforderungen (KT-…) stammen aus der [Spec Kategorien und Regeln](https://claude.ai/artifact/WYr71V65Gsi9KawSRRgtDr).
 
-Anlegen, Ändern, Ausblenden und Löschen kommen mit
-[#34](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/34).
+Alle Mitglieder des Haushalts sehen und bearbeiten den ganzen Katalog (HK-1). Löschen kommt mit
+[#415](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/415).
 
 ## Fehlercodes
 
-Nur die [allgemeinen Codes](../api.md#fehlerantworten).
+Zusätzlich zu den [allgemeinen Codes](../api.md#fehlerantworten):
+
+| `code`                | Status | Bedeutung                                                                   |
+|-----------------------|--------|-----------------------------------------------------------------------------|
+| `ZU_VIELE_KATEGORIEN` | 409    | der Haushalt hat schon 100 Kategorien, siehe [Kategorie anlegen](#kategorie-anlegen) |
+
+Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 
 ## Kategorien abrufen
 
@@ -30,20 +36,22 @@ Nur die [allgemeinen Codes](../api.md#fehlerantworten).
   "fuerBuchungen": true,
   "fuerVertraege": true,
   "farbe": "TUERKIS",
-  "ausgeblendet": false
+  "ausgeblendet": false,
+  "nutzung": { "buchungen": 0, "vertraege": 2, "regeln": 0, "weitereNichtSichtbare": false }
 }]
 ```
 
 | Feld | Bedeutung |
 |---|---|
 | `id` | eigene ID im Haushalt; dieselbe Standardkategorie hat in jedem Haushalt eine andere |
-| `version` | für das Ändern (#34), siehe [`version`](../api.md#fachendpunkte) |
+| `version` | für das [Ändern](#kategorie-ändern), siehe [`version`](../api.md#fachendpunkte) |
 | `schluessel` | bei Standardkategorien der Schlüssel, den die SPA übersetzt, siehe [Standardkategorien](#standardkategorien); sonst `null` |
 | `name` | bei eigenen Kategorien der Name, höchstens 100 Zeichen, im Haushalt ohne Groß- und Kleinschreibung nur einmal; sonst `null`. Genau eins von `schluessel` und `name` ist gesetzt |
 | `art` | `AUSGABE`, `EINNAHME` oder `UMBUCHUNG` (Geld zwischen eigenen Konten, zählt weder als Einnahme noch als Ausgabe; in der Oberfläche „Zwischen eigenen Konten“) |
 | `fuerBuchungen`, `fuerVertraege` | wofür die Kategorie verwendet wird, mindestens eins; für Verträge nur bei `AUSGABE` |
 | `farbe` | aus der festen Palette, siehe [Farben](#farben) |
 | `ausgeblendet` | `true`: fehlt in der Auswahl neuer Zuordnungen; vorhandene bleiben (KT-6) |
+| `nutzung` | wie oft die Kategorie genutzt wird, für die Anzahlen in der Liste (AN-2), die Rückfrage beim Ändern der Art (KT-4) und den Hinweis auf Regeln beim Ausblenden (KT-7). Gezählt wird nur, was der Nutzer sieht (HK-4): `buchungen` in Konten, die er sieht, `vertraege` (alle, die sieht jedes Mitglied), `regeln`, die er sieht. `weitereNichtSichtbare`: es gibt außerdem Buchungen oder Regeln, die er nicht sieht, ohne Anzahl. Buchungen und Regeln zählen erst mit [#417](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/417) und [#419](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/419), bis dahin `0` |
 
 Reihenfolge: nach `art` (`AUSGABE`, `EINNAHME`, `UMBUCHUNG`), darin die Standardkategorien in der Reihenfolge der
 Tabelle unten, dann die eigenen nach `name` (ohne Groß- und Kleinschreibung und Akzente). Die SPA sortiert die
@@ -76,5 +84,73 @@ Eine neue Standardkategorie einer späteren Version bekommen nur neue Haushalte.
 ### Farben
 
 `GRUEN`, `TUERKIS`, `BLAU`, `VIOLETT`, `PINK`, `ORANGE`, `GELB`, `GRAU`, `OLIV`, `INDIGO`, `PFLAUME`, `BRAUN`, in der
-Reihenfolge der Palette der SPA (Schema `Kategoriefarbe`). Eine neue Kategorie bekommt die erste, die in ihrer Art noch
-frei ist, sonst `GRAU`. Die SPA zeigt die Farbe nur neben dem Namen, nie allein.
+Reihenfolge der Palette der SPA (Schema `Kategoriefarbe`). Beim Anlegen belegt die SPA die erste vor, die in der Art
+noch frei ist, sonst `GRAU` (AN-20); das Backend nimmt die Farbe, die sie schickt. Die SPA zeigt die Farbe nur neben
+dem Namen, nie allein.
+
+## Kategorie anlegen
+
+`POST /api/kategorien` (CSRF-Token nötig) legt eine eigene Kategorie an, nicht ausgeblendet → **201** mit der
+Kategorie wie beim [Abrufen](#kategorien-abrufen) und `Location`:
+
+```json
+{ "name": "Haustiere", "art": "AUSGABE", "fuerBuchungen": true, "fuerVertraege": true, "farbe": "BRAUN" }
+```
+
+| Feld | Pflicht | Werte und Regeln |
+|---|---|---|
+| `name` | ja | höchstens 100 Zeichen. Leere Texte werden `null` (siehe [Texte](../api.md#texte)) |
+| `art` | ja | `AUSGABE`, `EINNAHME`, `UMBUCHUNG` |
+| `fuerBuchungen`, `fuerVertraege` | ja | `true` oder `false` |
+| `farbe` | ja | Schema `Kategoriefarbe`, siehe [Farben](#farben) |
+
+Standardkategorien lassen sich nicht anlegen, die Anfrage hat deshalb kein `schluessel`. **Regeln über mehrere
+Felder** und Prüfungen gegen den Katalog, alle als Feldfehler bei `VALIDIERUNG`:
+
+| Regel | Feldfehler |
+|---|---|
+| mindestens eine Verwendung | `MindestensEineVerwendung` an `fuerBuchungen` („Bitte wähle mindestens eine Verwendung.“) |
+| für Verträge nur bei der Art `AUSGABE` | `VertraegeNurBeiAusgabe` an `art` |
+| der Name ist im Haushalt frei, ohne Groß- und Kleinschreibung, auch gegenüber ausgeblendeten Kategorien und umbenannten Standardkategorien | `NameVergeben` an `name` („Diese Kategorie gibt es schon, vielleicht ist sie ausgeblendet.“) |
+
+Legen zwei gleichzeitig denselben Namen an, bekommt der zweite ebenfalls `NameVergeben`. Die übersetzten Namen der
+Standardkategorien kennt nur die SPA; sie vergleicht den Namen zusätzlich mit den angezeigten.
+
+Ein Haushalt hat höchstens 100 Kategorien, Standardkategorien und ausgeblendete mitgezählt. Die 101.:
+**409** `ZU_VIELE_KATEGORIEN`. Es gibt keine eigene Reihenfolge, die SPA sortiert nach dem angezeigten Namen.
+
+## Kategorie ändern
+
+`PUT /api/kategorien/{id}` (CSRF-Token nötig) ersetzt alle Angaben, auch bei Standardkategorien → **200** mit der
+Kategorie wie beim [Abrufen](#kategorien-abrufen). Felder wie beim [Anlegen](#kategorie-anlegen), dazu:
+
+```json
+{ "version": 0, "schluessel": "WOHNEN", "name": null, "art": "AUSGABE", "fuerBuchungen": true,
+  "fuerVertraege": true, "farbe": "INDIGO", "ausgeblendet": false }
+```
+
+| Feld | Pflicht | Werte und Regeln |
+|---|---|---|
+| `version` | ja | aus dem [Abrufen](#kategorien-abrufen), siehe [`version`](../api.md#fachendpunkte) |
+| `schluessel` | eins von beiden | wie beim Abrufen: Der übersetzte Name der Standardkategorie bleibt. Nur der gespeicherte Schlüssel |
+| `name` | eins von beiden | höchstens 100 Zeichen. Bei einer Standardkategorie ersetzt er den Schlüssel endgültig, der Name gilt dann in allen Sprachen (KT-2) |
+| `ausgeblendet` | ja | `true` blendet aus, `false` wieder ein (KT-6) |
+
+Die SPA schickt `schluessel` und `name` zurück, wie sie sie bekommen hat, und setzt `name` nur, wenn der Nutzer den
+Namen ändert. Sonst würde schon eine neue Farbe in der deutschen Oberfläche den englischen Namen ersetzen.
+
+Name, Art und Farbe wirken sofort überall, auch in vergangenen Monaten (KT-3). Vor dem Ändern der Art fragt die SPA
+nach, wenn `nutzung` Buchungen nennt (KT-4); beim Ausblenden nennt sie die Regeln (KT-7). Das Backend lehnt dabei
+nichts ab, eine Regel auf eine ausgeblendete Kategorie wirkt weiter.
+
+Zusätzlich zu den Regeln beim Anlegen, alle als Feldfehler bei `VALIDIERUNG`:
+
+| Regel | Feldfehler |
+|---|---|
+| genau eins von `schluessel` und `name` | `SchluesselOderName` an `name` |
+| `schluessel` ist der gespeicherte; eine eigene oder umbenannte Kategorie hat keinen | `SchluesselPasstNicht` an `schluessel` |
+| `fuerBuchungen` bleibt, solange Buchungen oder Regeln die Kategorie nutzen, auch solche, die der Nutzer nicht sieht (KT-5) | `VerwendungGebraucht` an `fuerBuchungen` |
+| `fuerVertraege` bleibt, solange Verträge die Kategorie nutzen (KT-5); damit bleibt auch die Art `AUSGABE` (`VertraegeNurBeiAusgabe`) | `VerwendungGebraucht` an `fuerVertraege` |
+
+Der eigene Name ist nicht `NameVergeben`. Veraltete `version`: **409** `KONFLIKT`. Unbekannte oder fremde Kategorie:
+**404** `NICHT_GEFUNDEN`.

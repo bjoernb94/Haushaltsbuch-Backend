@@ -83,11 +83,12 @@ Bedeutung und Regeln: [`api/kategorien.md`](api/kategorien.md).
 | Kategorienkatalog | Alle Kategorien eines Haushalts, gemeinsam für Verträge und Buchungen ([ADR 0057](entscheidungen/0057-ein-kategorienkatalog-je-haushalt.md)) | Modul `kategorien`, `kategorien.Kategorien` | `GET /api/kategorien` | `kategorie` | – |
 | Kategorie | Eintrag im Katalog mit Art, Verwendung und Farbe ([Kategorien abrufen](api/kategorien.md#kategorien-abrufen)) | `kategorien.Kategorie`, `Kategorieangaben` | `KategorieAntwort`, `kategorieId` | `kategorie` | „Kategorie“ |
 | Standardkategorie | Mitgelieferte Kategorie mit Schlüssel, die die SPA übersetzt; jeder Haushalt hat eine eigene Kopie ([Standardkategorien](api/kategorien.md#standardkategorien)) | `kategorien.KategorieSchluessel` | `schluessel`, Schema `KategorieSchluessel` | `kategorie.schluessel` | – |
-| eigene Kategorie | Vom Haushalt angelegte Kategorie mit Namen (ab #34) | – | `name` | `kategorie.name` | – |
+| eigene Kategorie | Kategorie mit Namen: vom Haushalt angelegt oder eine umbenannte Standardkategorie ([Kategorie ändern](api/kategorien.md#kategorie-ändern)) | `KategorieService` | `name`, `KategorieAnfrage`, `KategorieAenderung` | `kategorie.name` | – |
 | Kategorieart | Ausgabe, Einnahme oder Umbuchung: in welcher Summe die Kategorie zählt | `kategorien.Kategorieart` | `art`, Schema `Kategorieart` | `kategorie.art` | „Zwischen eigenen Konten“ für `UMBUCHUNG` |
 | Verwendung | Wofür eine Kategorie gilt: Buchungen, Verträge oder beides | `Kategorie.isFuerBuchungen`, `isFuerVertraege` | `fuerBuchungen`, `fuerVertraege` | `kategorie.fuer_buchungen`, `kategorie.fuer_vertraege` | „Verwenden für“ |
 | Kategoriefarbe | Farbe aus der festen Palette der SPA ([Farben](api/kategorien.md#farben)) | `kategorien.Kategoriefarbe` | `farbe`, Schema `Kategoriefarbe` | `kategorie.farbe` | `--app-kategorie-*` |
 | ausgeblendet | Fehlt in der Auswahl neuer Zuordnungen, vorhandene bleiben | `Kategorie.isAusgeblendet` | `ausgeblendet` | `kategorie.ausgeblendet` | „Ausgeblendete“ |
+| Nutzung | Wie viele Buchungen, Verträge und Regeln eine Kategorie nutzen, gezählt in dem, was der Nutzer sieht; jedes Fachmodul meldet seinen Teil | `kategorien.Kategorienutzung` | `nutzung`, `KategorienutzungAntwort` | – | Anzahlen in der Liste |
 | Oberkategorie | Vorbereitet für Unterkategorien, noch ungenutzt | `Kategorie.getOberkategorieId` | – | `kategorie.oberkategorie_id` | – |
 
 ## Finanzen

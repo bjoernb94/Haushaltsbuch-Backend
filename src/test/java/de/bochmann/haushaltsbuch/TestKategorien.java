@@ -40,7 +40,7 @@ public final class TestKategorien {
 	}
 
 	/**
-	 * Eine eigene Kategorie; anlegen lässt sie sich erst mit #34, bis dahin direkt in die Tabelle.
+	 * Eine eigene Kategorie; direkt in die Tabelle, ohne die Prüfungen des Anlegens.
 	 *
 	 * @return ihre ID
 	 */
