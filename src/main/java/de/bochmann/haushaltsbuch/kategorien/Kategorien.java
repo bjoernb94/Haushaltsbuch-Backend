@@ -68,15 +68,6 @@ public class Kategorien {
 		return summe;
 	}
 
-	/** Die Kategorien für Verträge, ohne ausgeblendete, in der {@link Kategorie#REIHENFOLGE} des Katalogs. */
-	public List<Kategorieangaben> fuerVertraege() {
-		return repository.findAll().stream()
-				.filter(kategorie -> kategorie.isFuerVertraege() && !kategorie.isAusgeblendet())
-				.sorted(Kategorie.REIHENFOLGE)
-				.map(Kategorieangaben::aus)
-				.toList();
-	}
-
 	/**
 	 * Prüft, ob ein Vertrag die Kategorie bekommen darf, und sperrt sie bis zum Ende der Transaktion des Aufrufers,
 	 * damit sie nicht gleichzeitig gelöscht wird ({@link KategorieRepository#findGesperrt}). Erlaubt sind Kategorien

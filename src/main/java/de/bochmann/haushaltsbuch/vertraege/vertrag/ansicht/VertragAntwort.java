@@ -12,7 +12,6 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Anzeigezeile;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisaenderung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preispunkt;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Prognosepreis;
-import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieAntwort;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Zahlungsweg;
 import org.jspecify.annotations.Nullable;

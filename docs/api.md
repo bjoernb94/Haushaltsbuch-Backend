@@ -63,7 +63,6 @@ sich kein Substantiv anbietet.
 | `POST /api/kategorien`            | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie anlegen, siehe [Kategorien](api/kategorien.md#kategorie-anlegen) |
 | `PUT /api/kategorien/{id}`        | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie ändern und ausblenden, siehe [Kategorien](api/kategorien.md#kategorie-ändern) |
 | `DELETE /api/kategorien/{id}`     | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie löschen, benutzte mit Ersatz, siehe [Kategorien](api/kategorien.md#kategorie-löschen) |
-| `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Auswahl der Kategorien für Verträge (bis [#416](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/416)), siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |
 | `GET /api/vertraege/{id}`         | `VERTRAGSUEBERSICHT` | Vertrag abrufen, siehe [Verträge](api/vertraege.md#vertrag-abrufen)    |

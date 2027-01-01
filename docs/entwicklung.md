@@ -51,8 +51,6 @@ vertraege
 │   │                   (Wiederaufnahmeregeln) und die Schnittstellen, die Speichern und Vorschau teilen
 │   │                   (Berechnungsangaben, Preisangabe …)
 │   └── vorschau        POST /api/vertraege/vorschau: Controller, Service, Anfrage und Antwort
-├── kategorie           Kategorien der Verträge aus dem Modul kategorien: VertragKategorieService, Antwort,
-│                       Controller der Auswahlliste
 └── berechnung          Vertragsberechnung (Fassade: werte, wieGespeichert), Berechnungsgrundlage,
     │                   Vertragswerte; ohne Spring, mit Unit-Tests
     ├── laufzeit        Laufzeitberechnung (Status, Vertragsende, Kündigung, Wiederaufnahme),
@@ -85,7 +83,7 @@ vertraege
   greifen nur auf den Kern zu. Anfragen bauen keine Teile der Entity, sondern liefern Angaben, aus denen die Entity
   sie baut (`VertragPreis.aus(Preisangabe, …)`). Engt eine Anfrage die Typen der Angaben ein, tut sie das in einer
   eigenen Schnittstelle in `bearbeitung` (`Vertragsformular`). Das prüft `PaketaufbauArchitekturTests`. Kleinere Themen
-  (`vertraege.kategorie`) bleiben flach. Ein Unterpaket je Anwendungsfall mit eigenem Controller ist kein Schnitt nach
+  (`finanzen.bank`) bleiben flach. Ein Unterpaket je Anwendungsfall mit eigenem Controller ist kein Schnitt nach
   Schicht. Beispiel `finanzen`:
 
   ```
