@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,8 +25,11 @@ public class Kategorien {
 
 	private final KategorieRepository repository;
 
-	Kategorien(KategorieRepository repository) {
+	private final List<Kategorienutzung> nutzungen;
+
+	Kategorien(KategorieRepository repository, List<Kategorienutzung> nutzungen) {
 		this.repository = repository;
+		this.nutzungen = nutzungen;
 	}
 
 	/**
@@ -39,9 +43,29 @@ public class Kategorien {
 				.collect(Collectors.toMap(Kategorieangaben::id, Function.identity()));
 	}
 
-	/** Der ganze Katalog, auch ausgeblendete, in der {@link Kategorie#REIHENFOLGE}; für {@link KategorieController}. */
-	List<KategorieAntwort> alle() {
-		return repository.findAll().stream().sorted(Kategorie.REIHENFOLGE).map(KategorieAntwort::aus).toList();
+	/**
+	 * Der ganze Katalog, auch ausgeblendete, in der {@link Kategorie#REIHENFOLGE}, mit der Nutzung aus Sicht des
+	 * Nutzers; für {@link KategorieController}.
+	 */
+	List<KategorieAntwort> alle(UUID nutzerId) {
+		Map<UUID, Kategorienutzung.Nutzung> nutzung = nutzung(nutzerId);
+		return repository.findAll().stream()
+				.sorted(Kategorie.REIHENFOLGE)
+				.map(kategorie -> KategorieAntwort.aus(kategorie,
+						nutzung.getOrDefault(kategorie.getId(), Kategorienutzung.Nutzung.KEINE)))
+				.toList();
+	}
+
+	/**
+	 * Die Nutzung der Kategorien, aus allen Modulen zusammengezählt ({@link Kategorienutzung}).
+	 *
+	 * @return je genutzter Kategorie ihre Nutzung; ungenutzte fehlen
+	 */
+	Map<UUID, Kategorienutzung.Nutzung> nutzung(UUID nutzerId) {
+		Map<UUID, Kategorienutzung.Nutzung> summe = new HashMap<>();
+		nutzungen.forEach(modul -> modul.nutzung(nutzerId)
+				.forEach((id, nutzung) -> summe.merge(id, nutzung, Kategorienutzung.Nutzung::plus)));
+		return summe;
 	}
 
 	/** Die Kategorien für Verträge, ohne ausgeblendete, in der {@link Kategorie#REIHENFOLGE} des Katalogs. */

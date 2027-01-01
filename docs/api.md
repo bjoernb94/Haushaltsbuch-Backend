@@ -60,6 +60,8 @@ sich kein Substantiv anbietet.
 | `PUT /api/finanzen/importe/{id}/entscheidungen` | `FINANZUEBERSICHT` | Eingaben der Vorschau speichern, siehe [Finanzen](api/finanzen.md#entscheidungen-speichern) |
 | `POST /api/finanzen/importe/{id}/uebernahme` | `FINANZUEBERSICHT` | Import übernehmen: Buchungen und Salden speichern, siehe [Finanzen](api/finanzen.md#import-übernehmen) |
 | `GET /api/kategorien`             | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorienkatalog des Haushalts, siehe [Kategorien](api/kategorien.md#kategorien-abrufen) |
+| `POST /api/kategorien`            | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie anlegen, siehe [Kategorien](api/kategorien.md#kategorie-anlegen) |
+| `PUT /api/kategorien/{id}`        | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorie ändern und ausblenden, siehe [Kategorien](api/kategorien.md#kategorie-ändern) |
 | `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Auswahl der Kategorien für Verträge (bis [#416](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/416)), siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |

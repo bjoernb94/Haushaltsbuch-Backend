@@ -5503,6 +5503,385 @@
           "session" : [ ]
         } ],
         "tags" : [ "Kategorien" ]
+      },
+      "post" : {
+        "operationId" : "kategorieAnlegen",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KategorieAnfrage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KategorieAntwort"
+                }
+              }
+            },
+            "description" : "Created",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ZU_VIELE_KATEGORIEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: ZU_VIELE_KATEGORIEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Kategorien" ]
+      }
+    },
+    "/api/kategorien/{id}" : {
+      "put" : {
+        "operationId" : "kategorieAendern",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/KategorieAenderung"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/KategorieAntwort"
+                }
+              }
+            },
+            "description" : "OK",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "400" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "ANFRAGE_UNGUELTIG", "VALIDIERUNG" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Bad Request: ANFRAGE_UNGUELTIG, VALIDIERUNG.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "401" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_ANGEMELDET" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Unauthorized: NICHT_ANGEMELDET."
+          },
+          "403" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "CSRF_TOKEN_UNGUELTIG", "KEIN_ZUGRIFF" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Forbidden: CSRF_TOKEN_UNGUELTIG, KEIN_ZUGRIFF.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "404" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "NICHT_GEFUNDEN" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Not Found: NICHT_GEFUNDEN.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "409" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "KONFLIKT" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Conflict: KONFLIKT.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          },
+          "500" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "allOf" : [ {
+                    "$ref" : "#/components/schemas/Problem"
+                  }, {
+                    "type" : "object",
+                    "properties" : {
+                      "code" : {
+                        "type" : "string",
+                        "enum" : [ "INTERNER_FEHLER" ]
+                      }
+                    }
+                  } ]
+                }
+              }
+            },
+            "description" : "Internal Server Error: INTERNER_FEHLER.",
+            "headers" : {
+              "Sitzung-Max-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Max-Rest"
+              },
+              "Sitzung-Rest" : {
+                "$ref" : "#/components/headers/Sitzung-Rest"
+              }
+            }
+          }
+        },
+        "security" : [ {
+          "csrf" : [ ],
+          "session" : [ ]
+        } ],
+        "tags" : [ "Kategorien" ]
       }
     },
     "/api/nutzer/ich" : {
@@ -9542,6 +9921,121 @@
         },
         "required" : [ "buchungen", "ergebnis", "id", "name" ]
       },
+      "KategorieAenderung" : {
+        "type" : "object",
+        "properties" : {
+          "art" : {
+            "$ref" : "#/components/schemas/Kategorieart",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "ausgeblendet" : {
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "farbe" : {
+            "$ref" : "#/components/schemas/Kategoriefarbe",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "fuerBuchungen" : {
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "fuerVertraege" : {
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "name" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
+          },
+          "schluessel" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/KategorieSchluessel"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int64",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          }
+        },
+        "required" : [ "art", "ausgeblendet", "farbe", "fuerBuchungen", "fuerVertraege", "version" ]
+      },
+      "KategorieAnfrage" : {
+        "type" : "object",
+        "properties" : {
+          "art" : {
+            "$ref" : "#/components/schemas/Kategorieart",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "farbe" : {
+            "$ref" : "#/components/schemas/Kategoriefarbe",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "fuerBuchungen" : {
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "fuerVertraege" : {
+            "type" : "boolean",
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            } ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "x-bereinigt" : true,
+            "x-regeln" : [ {
+              "code" : "NotNull",
+              "parameter" : { }
+            }, {
+              "code" : "Size",
+              "parameter" : {
+                "max" : 100
+              }
+            } ]
+          }
+        },
+        "required" : [ "art", "farbe", "fuerBuchungen", "fuerVertraege", "name" ]
+      },
       "KategorieAntwort" : {
         "type" : "object",
         "properties" : {
@@ -9567,6 +10061,9 @@
           "name" : {
             "type" : [ "string", "null" ]
           },
+          "nutzung" : {
+            "$ref" : "#/components/schemas/KategorienutzungAntwort"
+          },
           "schluessel" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/KategorieSchluessel"
@@ -9579,7 +10076,7 @@
             "format" : "int64"
           }
         },
-        "required" : [ "art", "ausgeblendet", "farbe", "fuerBuchungen", "fuerVertraege", "id", "name", "schluessel", "version" ]
+        "required" : [ "art", "ausgeblendet", "farbe", "fuerBuchungen", "fuerVertraege", "id", "name", "nutzung", "schluessel", "version" ]
       },
       "KategorieSchluessel" : {
         "type" : "string",
@@ -9592,6 +10089,27 @@
       "Kategoriefarbe" : {
         "type" : "string",
         "enum" : [ "GRUEN", "TUERKIS", "BLAU", "VIOLETT", "PINK", "ORANGE", "GELB", "GRAU", "OLIV", "INDIGO", "PFLAUME", "BRAUN" ]
+      },
+      "KategorienutzungAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "buchungen" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "regeln" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "vertraege" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "weitereNichtSichtbare" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "buchungen", "regeln", "vertraege", "weitereNichtSichtbare" ]
       },
       "Komponente" : {
         "type" : "string",

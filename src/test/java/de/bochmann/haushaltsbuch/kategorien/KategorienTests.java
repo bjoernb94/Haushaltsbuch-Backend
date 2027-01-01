@@ -53,7 +53,7 @@ class KategorienTests {
 
 	@Test
 	void neuerHaushaltBekommtAlleStandardkategorienMitEigenenIds() {
-		var alle = HaushaltKontext.fuer(haushalt, () -> kategorien.alle());
+		var alle = HaushaltKontext.fuer(haushalt, () -> kategorien.alle(UUID.randomUUID()));
 
 		assertThat(alle).extracting(KategorieAntwort::schluessel).containsExactly(KategorieSchluessel.values());
 		assertThat(alle).extracting(KategorieAntwort::version).containsOnly(0L);
@@ -79,7 +79,7 @@ class KategorienTests {
 		TestKategorien.eigene(jdbc, haushalt, "Ärzte", Kategorieart.AUSGABE, true, true, true);
 		TestKategorien.eigene(jdbc, haushalt, "Bonus", Kategorieart.EINNAHME, true, false, false);
 
-		var namen = HaushaltKontext.fuer(haushalt, () -> kategorien.alle()).stream()
+		var namen = HaushaltKontext.fuer(haushalt, () -> kategorien.alle(UUID.randomUUID())).stream()
 				.map(kategorie -> kategorie.schluessel() != null ? kategorie.schluessel().name() : kategorie.name())
 				.toList();
 

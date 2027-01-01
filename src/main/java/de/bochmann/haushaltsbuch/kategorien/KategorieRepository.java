@@ -14,12 +14,32 @@ interface KategorieRepository extends JpaRepository<Kategorie, UUID> {
 
 	/**
 	 * Wie {@code findById}, die Zeile mit gemeinsamer Sperre ({@code FOR SHARE}) bis zum Ende der Transaktion: Wer
-	 * eine Kategorie zuordnet, hält sie so, bis die Zuordnung gespeichert ist; ein gleichzeitiges Löschen (#34) wartet.
-	 * Zuordnen darf gleichzeitig, wer will.
+	 * eine Kategorie zuordnet, hält sie so, bis die Zuordnung gespeichert ist; ein gleichzeitiges Ändern
+	 * ({@link #findZumAendern}) oder Löschen (#415) wartet. Zuordnen darf gleichzeitig, wer will.
 	 */
 	@Lock(LockModeType.PESSIMISTIC_READ)
 	@Query("select k from Kategorie k where k.id = :id")
 	Optional<Kategorie> findGesperrt(UUID id);
+
+	/**
+	 * Wie {@code findById}, die Zeile exklusiv gesperrt ({@code FOR UPDATE}) bis zum Ende der Transaktion: Wer die
+	 * Kategorie gleichzeitig zuordnet ({@link #findGesperrt}), wartet, bis die Änderung gespeichert ist, und sieht
+	 * danach die neue Verwendung. Umgekehrt zählt das Ändern die Zuordnungen erst, wenn sie gespeichert sind (KT-5).
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select k from Kategorie k where k.id = :id")
+	Optional<Kategorie> findZumAendern(UUID id);
+
+	/**
+	 * Ob der Haushalt den Namen schon hat, ohne Groß- und Kleinschreibung wie der Index
+	 * {@code kategorie_name_eindeutig}.
+	 */
+	@Query("select count(k) > 0 from Kategorie k where lower(k.name) = lower(:name)")
+	boolean nameVergeben(String name);
+
+	/** Wie {@link #nameVergeben}, ohne die Kategorie selbst. */
+	@Query("select count(k) > 0 from Kategorie k where lower(k.name) = lower(:name) and k.id <> :id")
+	boolean nameVergebenAusser(String name, UUID id);
 
 	/**
 	 * Löscht den ganzen Katalog des Haushalts. Der Haushalt steht ausdrücklich in der Bedingung, zusätzlich zum Filter

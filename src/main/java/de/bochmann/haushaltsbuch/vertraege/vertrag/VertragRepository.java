@@ -16,6 +16,10 @@ public interface VertragRepository extends JpaRepository<Vertrag, UUID> {
 	@EntityGraph(attributePaths = "preise")
 	List<Vertrag> findAll();
 
+	/** Je Kategorie die Anzahl ihrer Verträge, für {@link VertragKategorienutzung}. */
+	@Query("select v.kategorieId as kategorieId, count(v) as anzahl from Vertrag v group by v.kategorieId")
+	List<Kategorieanzahl> anzahlJeKategorie();
+
 	/**
 	 * Löscht alle Verträge des Haushalts mit ihren Kindtabellen (Kaskade in der Datenbank). Der Haushalt steht
 	 * ausdrücklich in der Bedingung, zusätzlich zum Filter von Hibernate.
@@ -23,5 +27,14 @@ public interface VertragRepository extends JpaRepository<Vertrag, UUID> {
 	@Modifying
 	@Query("delete from Vertrag v where v.haushaltId = :haushaltId")
 	int deleteAllByHaushalt(UUID haushaltId);
+
+	/** Eine Zeile von {@link #anzahlJeKategorie}. */
+	interface Kategorieanzahl {
+
+		UUID getKategorieId();
+
+		long getAnzahl();
+
+	}
 
 }

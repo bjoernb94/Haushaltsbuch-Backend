@@ -932,7 +932,8 @@ Es braucht nur Python 3.9 oder neuer (das von macOS reicht) ohne Zusatzpakete un
 Neue Konten registriert es in beiden Schritten (Konto, dann Haushalt in EUR). Vorhandene Konten bleiben, fehlt ihnen
 der Haushalt, richtet es ihn ein; ihre Verträge werden ersetzt (die IDs ändern sich also) und ihre Komponenten wieder
 auf den Stand der Tabelle gesetzt, falls sie z.&nbsp;B. in den Einstellungen geändert wurden. Ebenso ersetzt es die
-Bankkonten samt Buchungen, auch von Hand angelegte. Die Daten hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Ein Lauf dauert etwa eine Minute, die meiste Zeit für die Buchungen. Die E2E-Tests der SPA nutzen diese
+Bankkonten samt Buchungen, auch von Hand angelegte. In Konten mit Vertragsbereich richtet es eine eigene, eine
+umbenannte und eine ausgeblendete Kategorie ein und setzt sie bei jedem Lauf wieder auf seine Angaben. Die Daten hängen vom heutigen Tag ab; erneutes Ausführen bringt den Stand wieder in Ordnung. Ein Lauf dauert etwa eine Minute, die meiste Zeit für die Buchungen. Die E2E-Tests der SPA nutzen diese
 Konten nicht.
 
 | Konto | Komponenten | Verträge | Bankkonten |

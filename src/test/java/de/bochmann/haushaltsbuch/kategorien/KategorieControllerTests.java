@@ -82,9 +82,9 @@ class KategorieControllerTests {
 	}
 
 	/**
-	 * Trennung der Haushalte: Kategorien eines anderen Haushalts fehlen. Einen Endpunkt mit der ID einer Kategorie gibt
-	 * es noch nicht (#34); dass eine fremde ID als unbekannt gilt, prüfen {@code KategorienTests} und das Speichern
-	 * eines Vertrags ({@code VertragServiceTests}).
+	 * Trennung der Haushalte: Kategorien eines anderen Haushalts fehlen. Ändern mit einer fremden ID:
+	 * {@link KategorieBearbeitungTests}; dass eine fremde ID als unbekannt gilt, prüfen außerdem {@code KategorienTests}
+	 * und das Speichern eines Vertrags ({@code VertragServiceTests}).
 	 */
 	@Test
 	void kategorienAndererHaushalteFehlen() throws Exception {
