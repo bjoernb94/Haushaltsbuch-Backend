@@ -12,15 +12,17 @@ import java.util.UUID;
  * @param neue neue Buchungen aus den Auszügen
  * @param zusammenfuehrungen Buchungen von Hand, die mit einer Buchung aus einem Auszug zusammengeführt werden (PR-4)
  * @param zuordnungen Buchungen, die auch in einem weiteren Auszug stehen: Dubletten, die zusammengeführt werden
+ * @param vervollstaendigungen Buchungen aus einem Auszug, an denen leere Angaben der Bank gefüllt werden (#413)
  * @param loeschen Buchungen von Hand, die beim Import gelöscht werden (KS-11)
  */
 public record Importbuchungen(List<Neu> neue, List<Zusammenfuehrung> zusammenfuehrungen,
-		List<Zuordnung> zuordnungen, Set<UUID> loeschen) {
+		List<Zuordnung> zuordnungen, List<Vervollstaendigung> vervollstaendigungen, Set<UUID> loeschen) {
 
 	public Importbuchungen {
 		neue = List.copyOf(neue);
 		zusammenfuehrungen = List.copyOf(zusammenfuehrungen);
 		zuordnungen = List.copyOf(zuordnungen);
+		vervollstaendigungen = List.copyOf(vervollstaendigungen);
 		loeschen = Set.copyOf(loeschen);
 	}
 
@@ -43,6 +45,13 @@ public record Importbuchungen(List<Neu> neue, List<Zusammenfuehrung> zusammenfue
 
 	/** @param buchung eine Buchung aus einem Auszug, auch eine, die diese Übernahme zusammenführt */
 	public record Zuordnung(UUID buchung, UUID kontoauszug) {
+	}
+
+	/**
+	 * @param buchung eine Buchung aus einem Auszug
+	 * @param bankangaben die Angaben aus den Dateien; nur, was an der Buchung leer ist, wird übernommen
+	 */
+	public record Vervollstaendigung(UUID buchung, Bankangaben bankangaben) {
 	}
 
 }

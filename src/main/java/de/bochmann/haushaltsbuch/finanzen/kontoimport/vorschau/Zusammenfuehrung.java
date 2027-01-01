@@ -29,8 +29,11 @@ import java.util.Set;
  *   <li>Entsteht eine Buchung in diesem Import, als neue oder als zusammengeführte von Hand, ergänzt jede weitere
  *   Datei mit ihr fehlende Angaben der Bank (#412); Name und Verwendungszweck bleiben die der vorderen Datei. Das
  *   gilt auch für eine ausgelassene Datei, dort nur bei eindeutigen Treffern, weil niemand über ihre Zeilen
- *   entschieden hat; PDF und CSV desselben Monats sind der häufigste Fall. Eine Buchung, die schon aus einem Auszug
- *   im Konto steht, ergänzt sie nicht.</li>
+ *   entschieden hat; PDF und CSV desselben Monats sind der häufigste Fall.</li>
+ *   <li>Eine Buchung, die schon aus einem Auszug im Konto steht, <b>vervollständigt</b> jede Datei mit einer
+ *   eindeutigen Dublette, die zusammengeführt oder ausgelassen ist (#413): Leere Angaben der Bank füllt sie in
+ *   der Rangfolge der Dateien, vorhandene bleiben. Unsichere Treffer und „Beide behalten“ vervollständigen
+ *   nichts.</li>
  *   <li>„Beide behalten“ macht die Dublette zu einer neuen Buchung; ist ihr Gegenstück eine Buchung von Hand, hat der
  *   Nutzer über die schon entschieden.</li>
  *   <li>Die Zeilen einer ausgelassenen Datei gelten als schon vorhanden.</li>
@@ -46,10 +49,12 @@ final class Zusammenfuehrung {
 	 *        der Buchungen, mit dem Tag der Zeile
 	 * @param beideBehalten Buchungen von Hand, deren Dublette „Beide behalten“ ist, als Stelle in der Liste der
 	 *        Buchungen
+	 * @param vervollstaendigungen nur Buchungen, an denen sich etwas ändert, in der Reihenfolge der Buchungen
 	 */
 	record Ergebnis(List<Uebernahmeplan.NeueBuchung> neue, List<Kontobuchung> kontobuchungen, int schonVorhanden,
 			Map<Integer, LocalDate> zusammengefuehrt, Set<Integer> beideBehalten,
-			List<Uebernahmeplan.Zusammenfuehrung> zusammenfuehrungen, List<Uebernahmeplan.Zuordnung> zuordnungen) {
+			List<Uebernahmeplan.Zusammenfuehrung> zusammenfuehrungen, List<Uebernahmeplan.Zuordnung> zuordnungen,
+			List<Uebernahmeplan.Vervollstaendigung> vervollstaendigungen) {
 
 		Ergebnis {
 			neue = List.copyOf(neue);
@@ -58,7 +63,14 @@ final class Zusammenfuehrung {
 			beideBehalten = Set.copyOf(beideBehalten);
 			zusammenfuehrungen = List.copyOf(zusammenfuehrungen);
 			zuordnungen = List.copyOf(zuordnungen);
+			vervollstaendigungen = List.copyOf(vervollstaendigungen);
 		}
+
+		/** Wie {@link Uebernahmeplan#bringtBuchungen}. */
+		boolean bringtBuchungen() {
+			return !neue.isEmpty() || !zusammenfuehrungen.isEmpty();
+		}
+
 	}
 
 	private final List<Bestandsbuchung> buchungen;
@@ -87,6 +99,9 @@ final class Zusammenfuehrung {
 
 	private final List<Uebernahmeplan.Zuordnung> zuordnungen = new ArrayList<>();
 
+	/** Je Buchung aus einem Auszug (Stelle in der Liste der Buchungen) ihre Angaben der Bank, so weit gefüllt. */
+	private final Map<Integer, Bankangaben> vervollstaendigt = new HashMap<>();
+
 	private Zusammenfuehrung(List<Bestandsbuchung> buchungen, Dublettenabgleich.Ergebnis abgleich) {
 		this.buchungen = buchungen;
 		this.abgleich = abgleich;
@@ -114,7 +129,7 @@ final class Zusammenfuehrung {
 		Optional<Dublettenabgleich.Dublette> dublette = abgleich.zu(stelle.datei(), stelle.position());
 		if (dublette.isPresent() && auswahl == Dublettenauswahl.ZUSAMMENFUEHREN) {
 			schonVorhanden++;
-			mitGegenstueck(stelle.datei(), zeile, dublette.get().gegenstueck());
+			mitGegenstueck(stelle.datei(), zeile, dublette.get());
 			return;
 		}
 		dublette.map(d -> d.gegenstueck().buchung())
@@ -131,13 +146,17 @@ final class Zusammenfuehrung {
 		for (int position = 0; position < zeilen.size(); position++) {
 			Optional<Dublettenabgleich.Dublette> dublette = abgleich.zu(datei, position);
 			if (dublette.isPresent() && dublette.get().treffer() == Treffer.EINDEUTIG) {
-				ergaenzen(dublette.get().gegenstueck(), zeilen.get(position).bankangaben());
+				ergaenzen(dublette.get(), zeilen.get(position).bankangaben());
 			}
 		}
 	}
 
-	/** Nur eine Buchung, die in diesem Import entsteht; eine schon vorhandene bleibt, wie sie ist. */
-	private void ergaenzen(Dublettenabgleich.Gegenstueck gegenstueck, Bankangaben bankangaben) {
+	/**
+	 * Eine Buchung, die in diesem Import entsteht, ergänzt die Zeile (#412); eine schon aus einem Auszug vorhandene
+	 * vervollständigt sie nur bei einem eindeutigen Treffer (#413), eine Buchung von Hand nie.
+	 */
+	private void ergaenzen(Dublettenabgleich.Dublette dublette, Bankangaben bankangaben) {
+		Dublettenabgleich.Gegenstueck gegenstueck = dublette.gegenstueck();
 		Integer buchung = gegenstueck.buchung();
 		if (buchung == null) {
 			Integer neu = neueJeStelle.get(Objects.requireNonNull(gegenstueck.zeile()));
@@ -152,16 +171,22 @@ final class Zusammenfuehrung {
 			zusammenfuehrungen.set(zusammenfuehrung, new Uebernahmeplan.Zusammenfuehrung(bisher.buchung(),
 					bisher.ausAuszug().ergaenzt(bankangaben), bisher.datei()));
 		}
+		else if (dublette.treffer() == Treffer.EINDEUTIG
+				&& buchungen.get(buchung).herkunft() == Buchungsherkunft.IMPORT) {
+			vervollstaendigt.merge(buchung, buchungen.get(buchung).bankangaben().ergaenzt(bankangaben),
+					Bankangaben::ergaenzt);
+		}
 	}
 
-	private void mitGegenstueck(int datei, Vorschaudatei.Zeile zeile, Dublettenabgleich.Gegenstueck gegenstueck) {
+	private void mitGegenstueck(int datei, Vorschaudatei.Zeile zeile, Dublettenabgleich.Dublette dublette) {
+		Dublettenabgleich.Gegenstueck gegenstueck = dublette.gegenstueck();
 		Integer buchung = gegenstueck.buchung();
 		if (buchung == null) {
 			// Das Gegenstück ist eine Zeile einer Datei weiter vorne ohne Treffer, also eine neue Buchung.
 			Integer neu = neueJeStelle.get(Objects.requireNonNull(gegenstueck.zeile()));
 			Objects.requireNonNull(neu, "A matching line of an earlier file is a new booking.");
 			neueInDateien.get(neu).add(datei);
-			ergaenzen(gegenstueck, zeile.bankangaben());
+			ergaenzen(dublette, zeile.bankangaben());
 		}
 		else if (buchungen.get(buchung).herkunft() == Buchungsherkunft.VON_HAND
 				&& !zusammengefuehrt.containsKey(buchung)) {
@@ -171,7 +196,7 @@ final class Zusammenfuehrung {
 					Vorschauberechnung.auszugsbuchung(zeile), datei));
 		}
 		else {
-			ergaenzen(gegenstueck, zeile.bankangaben());
+			ergaenzen(dublette, zeile.bankangaben());
 			zuordnungen.add(new Uebernahmeplan.Zuordnung(buchungen.get(buchung).id(), datei));
 		}
 	}
@@ -181,8 +206,14 @@ final class Zusammenfuehrung {
 		for (int neu = 0; neu < neueZeilen.size(); neu++) {
 			neue.add(new Uebernahmeplan.NeueBuchung(neueZeilen.get(neu), neueInDateien.get(neu)));
 		}
+		List<Uebernahmeplan.Vervollstaendigung> vervollstaendigungen = new ArrayList<>();
+		vervollstaendigt.entrySet().stream()
+				.filter(eintrag -> !eintrag.getValue().equals(buchungen.get(eintrag.getKey()).bankangaben()))
+				.sorted(Map.Entry.comparingByKey())
+				.forEach(eintrag -> vervollstaendigungen.add(new Uebernahmeplan.Vervollstaendigung(
+						buchungen.get(eintrag.getKey()).id(), eintrag.getValue())));
 		return new Ergebnis(neue, kontobuchungen, schonVorhanden, zusammengefuehrt, beideBehalten, zusammenfuehrungen,
-				zuordnungen);
+				zuordnungen, vervollstaendigungen);
 	}
 
 }

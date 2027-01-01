@@ -9,6 +9,7 @@
   "erwartet": {
     "neueBuchungen": 0,
     "schonVorhanden": 0,
+    "vervollstaendigteBuchungen": 0,
     "von": null,
     "bis": null,
     "kontostandDanach": null,

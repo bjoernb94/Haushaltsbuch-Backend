@@ -1,5 +1,5 @@
 {
-  "beschreibung": "Eine Datei nur aus Dubletten, die der Nutzer nicht auslässt: Die Dubletten sind zusammengeführt, keine neuen Buchungen (PR-14); Zeitraum und Saldo der Datei zählen",
+  "beschreibung": "Eine Datei nur aus Dubletten, die der Nutzer nicht auslässt: Die Dubletten sind zusammengeführt, keine neuen Buchungen (PR-14). Weil der Import keine Buchung bringt, zählen Zeitraum und Saldo der Datei nicht, es gibt keinen neuen Anfangsbestand (#413). Die eindeutigen Dubletten vervollständigen leere Angaben der Bank: die erste das Mandat, die zweite nichts, weil ihr Buchungstext schon dasteht",
   "konto": {
     "bekannterKontostand": null,
     "auszuege": [
@@ -7,7 +7,7 @@
     ],
     "buchungen": [
       { "id": "00000000-0000-0000-0000-000000000001", "datum": "2026-11-05", "betrag": "-50.00", "herkunft": "IMPORT", "name": null, "nameLautBank": "VISA REWE MARKT", "verwendungszweck": "Kartenzahlung" },
-      { "id": "00000000-0000-0000-0000-000000000002", "datum": "2026-11-28", "betrag": "-100.00", "herkunft": "IMPORT", "name": "Strom", "nameLautBank": "Stadtwerke", "verwendungszweck": "Abschlag November" }
+      { "id": "00000000-0000-0000-0000-000000000002", "datum": "2026-11-28", "betrag": "-100.00", "herkunft": "IMPORT", "name": "Strom", "nameLautBank": "Stadtwerke", "verwendungszweck": "Abschlag November", "bankangaben": { "buchungstext": "Lastschrift", "mandat": null, "referenz": null, "gegenIban": null } }
     ]
   },
   "dateien": [
@@ -20,8 +20,8 @@
       "anfangssaldo": "2000.00",
       "endsaldo": "1850.00",
       "zeilen": [
-        { "datum": "2026-11-05", "betrag": "-50.00", "name": "VISA REWE MARKT", "verwendungszweck": "Kartenzahlung" },
-        { "datum": "2026-11-28", "betrag": "-100.00", "name": "Stadtwerke", "verwendungszweck": "Abschlag November" }
+        { "datum": "2026-11-05", "betrag": "-50.00", "name": "VISA REWE MARKT", "verwendungszweck": "Kartenzahlung", "bankangaben": { "buchungstext": null, "mandat": "MANDAT-1", "referenz": null, "gegenIban": null } },
+        { "datum": "2026-11-28", "betrag": "-100.00", "name": "Stadtwerke", "verwendungszweck": "Abschlag November", "bankangaben": { "buchungstext": "Lastschrift SEPA", "mandat": null, "referenz": null, "gegenIban": null } }
       ]
     }
   ],
@@ -36,10 +36,11 @@
   "erwartet": {
     "neueBuchungen": 0,
     "schonVorhanden": 2,
+    "vervollstaendigteBuchungen": 1,
     "von": "2026-11-01",
     "bis": "2026-11-30",
     "kontostandDanach": "1850.00",
-    "stand": "2026-11-30",
+    "stand": "2026-11-28",
     "kontostandLautAuszug": "1850.00",
     "abweichungVomAuszug": null,
     "kontostandBleibt": false,
@@ -81,15 +82,7 @@
       }
     ],
     "nichtGefunden": [],
-    "ergaenzt": [
-      {
-        "art": "ANFANGSBESTAND",
-        "datum": "2026-10-31",
-        "betrag": "2000.00",
-        "herleitung": { "grund": "AELTESTER_AUSZUG", "fehltVon": null, "fehltBis": null, "saldoDavor": null, "saldoDanach": null, "datei": "Kontoauszug_2026-11.pdf" },
-        "bisher": { "datum": "2026-11-04", "betrag": "2000.00" }
-      }
-    ],
+    "ergaenzt": [],
     "jahre": [
       {
         "jahr": 2026,

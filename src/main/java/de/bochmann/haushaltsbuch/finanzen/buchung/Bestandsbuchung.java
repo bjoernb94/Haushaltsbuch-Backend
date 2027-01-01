@@ -17,15 +17,18 @@ import java.util.UUID;
  * @param betrag mit Vorzeichen, in der Währung des Kontos
  * @param herkunft {@link Buchungsherkunft#IMPORT} oder {@link Buchungsherkunft#VON_HAND}
  * @param name der eigene Name; bei {@code IMPORT} {@code null}, solange der Nutzer keinen vergeben hat
+ * @param bankangaben {@link Bankangaben#KEINE} bei {@code VON_HAND}; {@code null} wird {@link Bankangaben#KEINE}
  */
 public record Bestandsbuchung(UUID id, LocalDate datum, BigDecimal betrag, Buchungsherkunft herkunft,
-		@Nullable String name, @Nullable String nameLautBank, @Nullable String verwendungszweck) {
+		@Nullable String name, @Nullable String nameLautBank, @Nullable String verwendungszweck,
+		Bankangaben bankangaben) {
 
 	public Bestandsbuchung {
 		Objects.requireNonNull(id, "id");
 		Objects.requireNonNull(datum, "datum");
 		Objects.requireNonNull(herkunft, "herkunft");
 		betrag = Geld.normiert(betrag);
+		bankangaben = Bankangaben.oderKeine(bankangaben);
 	}
 
 	public Kontobuchung kontobuchung() {
