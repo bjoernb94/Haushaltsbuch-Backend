@@ -6,6 +6,7 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsrichtung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -32,6 +33,10 @@ public record MonatsbuchungAntwort(
 		@Nullable String name,
 		@Nullable String nameLautBank,
 		@Nullable String verwendungszweck,
+		@Nullable String buchungstext,
+		@Nullable String mandat,
+		@Nullable String referenz,
+		@Nullable String gegenIban,
 		boolean nameAenderbar,
 		boolean angabenAenderbar,
 		boolean loeschbar,
@@ -45,11 +50,13 @@ public record MonatsbuchungAntwort(
 			boolean kontoBearbeitbar) {
 		BigDecimal betrag = Geld.fuerAusgabe(buchung.getBetrag(), waehrung.nachkommastellen());
 		boolean angabenAenderbar = kontoBearbeitbar && buchung.getHerkunft() == Buchungsherkunft.VON_HAND;
+		Bankangaben bank = buchung.getBankangaben();
 		return new MonatsbuchungAntwort(buchung.getId(), buchung.getVersion(), buchung.getHerkunft(),
 				Buchungsliste.kennzeichen(buchung.getHerkunft(), buchung.getDatum(), abgedeckt),
 				Buchungsrichtung.aus(buchung.getBetrag()), betrag.abs(), betrag, buchung.getDatum(),
-				buchung.anzeigename(), buchung.getNameLautBank(), buchung.getVerwendungszweck(), kontoBearbeitbar,
-				angabenAenderbar, angabenAenderbar, null);
+				buchung.anzeigename(), buchung.getNameLautBank(), buchung.getVerwendungszweck(), bank.buchungstext(),
+				bank.mandat(), bank.referenz(), bank.gegenIban(), kontoBearbeitbar, angabenAenderbar, angabenAenderbar,
+				null);
 	}
 
 	/** Weder änder- noch löschbar (BU-6). */
@@ -69,7 +76,8 @@ public record MonatsbuchungAntwort(
 			BerechneteBuchungAntwort berechnung, Waehrung waehrung) {
 		BigDecimal ausgabe = Geld.fuerAusgabe(betrag, waehrung.nachkommastellen());
 		return new MonatsbuchungAntwort(null, null, herkunft, Buchungsliste.kennzeichen(herkunft, datum, List.of()),
-				null, ausgabe.abs(), ausgabe, datum, null, null, null, false, false, false, berechnung);
+				null, ausgabe.abs(), ausgabe, datum, null, null, null, null, null, null, null, false, false, false,
+				berechnung);
 	}
 
 	/** Gespeichert, also Ein- oder Ausgabe; nur diese zählen in der Monatssumme (KO-2). */

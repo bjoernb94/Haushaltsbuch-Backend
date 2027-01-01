@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.GIRO_IBAN;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.datei;
+import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.giroMit;
 import static de.bochmann.haushaltsbuch.finanzen.kontoimport.Kontoauszugdateien.giroOhneSaldo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
@@ -483,7 +484,8 @@ class KontoimportUebernahmeTests {
 				.containsEntry("name", "Strom")
 				.containsEntry("name_laut_bank", "Stadtwerke Musterstadt GmbH")
 				.containsEntry("verwendungszweck", "Abschlag Strom Vertrag 4711")
-				.containsEntry("urspruenglicher_verwendungszweck", "Abschlag");
+				.containsEntry("urspruenglicher_verwendungszweck", "Abschlag")
+				.containsEntry("buchungstext", "Lastschrift");
 		assertThat(buchung.get("datum").toString()).isEqualTo("2026-11-02");
 		assertThat(buchung.get("urspruengliches_datum").toString()).isEqualTo("2026-11-03");
 		assertThat(jdbc.sql("SELECT count(*) FROM buchung_kontoauszug WHERE buchung_id = ?")
@@ -621,6 +623,76 @@ class KontoimportUebernahmeTests {
 		assertThat(anzahl("kontoauszug")).isEqualTo(2);
 		assertThat(anzahl("buchung")).isEqualTo(9);
 		assertThat(anzahlOhneHaushalt("buchung_kontoauszug", "buchung_id", "buchung")).isEqualTo(8 + 1 + 7);
+	}
+
+	/**
+	 * #412: Buchungstext und Referenz aus der CSV stehen an der Buchung und in der Liste; Mandat und IBAN der
+	 * Gegenseite nennt die CSV der ING nicht.
+	 */
+	@Test
+	void angabenDerBankStehenAnDenBuchungen() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+
+		uebernehmen(buchungsstand()).andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/finanzen/bankkonten/{id}/buchungen", konto).param("monat", "2026-11")
+						.with(haushalt.anmeldung()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.monate[0].buchungen[5].betrag").value("1249.99"))
+				.andExpect(jsonPath("$.monate[0].buchungen[5].buchungstext").value("Lastschrift"))
+				.andExpect(jsonPath("$.monate[0].buchungen[5].mandat").value(nullValue()))
+				.andExpect(jsonPath("$.monate[0].buchungen[5].referenz").value("1000000000001"))
+				.andExpect(jsonPath("$.monate[0].buchungen[5].gegenIban").value(nullValue()))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].buchungstext").value("Wertpapierkauf"))
+				.andExpect(jsonPath("$.monate[0].buchungen[0].referenz").value(nullValue()))
+				.andExpect(jsonPath("$.monate[0].buchungen[8].herkunft").value("ANFANGSBESTAND"))
+				.andExpect(jsonPath("$.monate[0].buchungen[8].buchungstext").value(nullValue()));
+	}
+
+	/**
+	 * #412: Die zweite Datei besteht nur aus Dubletten und ist ausgelassen, ergänzt aber die Referenz, die der ersten
+	 * fehlt; was die erste nennt, bleibt.
+	 */
+	@Test
+	void ausgelasseneDateiErgaenztAngabenDerBank() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		hochladen("Umsatzanzeige_mit_Referenz.csv", giroMit("Abschlag Strom Vertrag 4711;;",
+				"Abschlag Strom Vertrag 4711;REF-STROM;"));
+		lesen();
+
+		uebernehmen(buchungsstand())
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.buchungen").value(8))
+				.andExpect(jsonPath("$.nurDubletten").value(1));
+
+		assertThat(jdbc.sql("SELECT referenz FROM buchung WHERE haushalt_id = ? AND referenz IS NOT NULL"
+						+ " ORDER BY referenz")
+				.param(haushalt.haushaltId()).query(String.class).list())
+				.containsExactly("1000000000001", "REF-STROM");
+		assertThat(anzahl("kontoauszug")).isOne();
+	}
+
+	/**
+	 * Fertig, wenn (#412): Die Zeilen eines offenen Imports von vor V31 haben keine Angaben der Bank; er lässt sich
+	 * trotzdem prüfen und übernehmen.
+	 */
+	@Test
+	void offenerImportOhneAngabenDerBankLaesstSichUebernehmen() throws Exception {
+		hochladen("Umsatzanzeige.csv", datei(GIRO));
+		lesen();
+		jdbc.sql("UPDATE kontoauszug_zeile SET buchungstext = NULL, mandat = NULL, referenz = NULL, gegen_iban = NULL"
+						+ " WHERE kontoauszug_id IN (SELECT id FROM kontoauszug WHERE haushalt_id = ?)")
+				.param(haushalt.haushaltId()).update();
+		long stand = ((Number) JsonPath.read(vorschau(), "$.buchungsstand")).longValue();
+
+		uebernehmen(stand)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.buchungen").value(8));
+
+		assertThat(jdbc.sql("SELECT count(*) FROM buchung WHERE haushalt_id = ? AND (buchungstext IS NOT NULL"
+						+ " OR referenz IS NOT NULL)")
+				.param(haushalt.haushaltId()).query(Long.class).single()).isZero();
 	}
 
 	/** PR-14: Ohne neue Buchung lässt sich nichts übernehmen; die Salden des ersten Imports gelten weiter. */

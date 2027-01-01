@@ -77,7 +77,7 @@ class Kontoauszug extends FachEntity {
 	GelesenerAuszug gelesen() {
 		return new GelesenerAuszug(iban, waehrung, von, bis, anfangssaldo, endsaldo, zeilen.stream()
 				.map(zeile -> new GelesenerAuszug.Zeile(zeile.datum(), zeile.betrag(), zeile.name(),
-						zeile.verwendungszweck()))
+						zeile.verwendungszweck(), zeile.bankangaben()))
 				.toList());
 	}
 

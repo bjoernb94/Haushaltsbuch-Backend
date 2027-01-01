@@ -2,6 +2,7 @@ package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.bank.Dateiformat;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug.GelesenerAuszug;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
@@ -36,10 +37,12 @@ public record Vorschaudatei(String name, @Nullable Dateiformat format, Dateierge
 	 *
 	 * @param name der Name laut Bank
 	 */
-	record Zeile(LocalDate datum, BigDecimal betrag, @Nullable String name, @Nullable String verwendungszweck) {
+	record Zeile(LocalDate datum, BigDecimal betrag, @Nullable String name, @Nullable String verwendungszweck,
+			Bankangaben bankangaben) {
 
 		Zeile {
 			Objects.requireNonNull(datum, "datum");
+			Objects.requireNonNull(bankangaben, "bankangaben");
 			betrag = Geld.normiert(betrag);
 		}
 
@@ -48,7 +51,8 @@ public record Vorschaudatei(String name, @Nullable Dateiformat format, Dateierge
 	public static Vorschaudatei gelesen(String name, @Nullable Dateiformat format, GelesenerAuszug auszug) {
 		return new Vorschaudatei(name, format, Dateiergebnis.GELESEN, auszug.von(), auszug.bis(),
 				auszug.anfangssaldo(), auszug.endsaldo(), auszug.zeilen().stream()
-				.map(zeile -> new Zeile(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck()))
+				.map(zeile -> new Zeile(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck(),
+						zeile.bankangaben()))
 				.toList());
 	}
 

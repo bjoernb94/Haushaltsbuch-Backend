@@ -243,7 +243,8 @@ public final class Vorschauberechnung {
 	}
 
 	static Auszugsbuchung auszugsbuchung(Vorschaudatei.Zeile zeile) {
-		return new Auszugsbuchung(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck());
+		return new Auszugsbuchung(zeile.datum(), zeile.betrag(), zeile.name(), zeile.verwendungszweck(),
+				zeile.bankangaben());
 	}
 
 	/** Je Datei mit Dubletten, in der Reihenfolge des Hochladens. */

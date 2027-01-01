@@ -1,6 +1,7 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.vorschau;
 
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Bestandsbuchung;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiauswahl;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.Dateiergebnis;
@@ -43,6 +44,78 @@ class ZusammenfuehrungTests {
 				.containsExactly(List.of(0, 1), List.of(1));
 		assertThat(ergebnis.schonVorhanden()).isOne();
 		assertThat(ergebnis.kontobuchungen()).hasSize(2);
+	}
+
+	/**
+	 * Dieselbe neue Buchung in zwei Dateien: Die vordere gibt Name und Verwendungszweck, fehlende Angaben der Bank kommen
+	 * aus der hinteren (#412); was die vordere nennt, bleibt. Die hintere ist nur aus Dubletten und deshalb ausgelassen,
+	 * wie meist bei PDF und CSV desselben Monats.
+	 */
+	@Test
+	void neueBuchungErgaenztAngabenDerBankAusWeitererDatei() {
+		Vorschaudatei.Zeile csv = new Vorschaudatei.Zeile(TAG, new BigDecimal("-3.33"), "Kiosk", "Einkauf",
+				new Bankangaben("Lastschrift", null, "REF-CSV", null));
+		Vorschaudatei.Zeile pdf = new Vorschaudatei.Zeile(TAG, new BigDecimal("-3.33"), "Kiosk Nord", "Einkauf 10.11.",
+				new Bankangaben("Lastschrift SEPA", "MANDAT-1", "REF-PDF", null));
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0, 1), Map.of(new Dublettenabgleich.Stelle(1, 0),
+				new Dublettenabgleich.Dublette(Treffer.EINDEUTIG, new Dublettenabgleich.Gegenstueck(null,
+						new Dublettenabgleich.Stelle(0, 0)))));
+
+		var ergebnis = zusammenfuehren(List.of(), List.of(datei(csv), datei(pdf)), abgleich, List.of());
+
+		assertThat(ergebnis.neue()).singleElement().satisfies(neu -> {
+			assertThat(neu.dateien()).containsExactly(0);
+			assertThat(neu.buchung().nameLautBank()).isEqualTo("Kiosk");
+			assertThat(neu.buchung().verwendungszweck()).isEqualTo("Einkauf");
+			assertThat(neu.buchung().bankangaben()).isEqualTo(new Bankangaben("Lastschrift", "MANDAT-1", "REF-CSV",
+					null));
+		});
+	}
+
+	/** Eine unsichere Dublette einer ausgelassenen Datei ergänzt nichts: Über sie hat niemand entschieden. */
+	@Test
+	void unsichereDubletteEinerAusgelassenenDateiErgaenztNichts() {
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0, 1), Map.of(new Dublettenabgleich.Stelle(1, 0),
+				new Dublettenabgleich.Dublette(Treffer.UNSICHER_SCHON_IMPORTIERT, new Dublettenabgleich.Gegenstueck(
+						null, new Dublettenabgleich.Stelle(0, 0)))));
+
+		var ergebnis = zusammenfuehren(List.of(), List.of(datei(zeile(TAG, "-3.33")), datei(mitMandat(TAG))),
+				abgleich, List.of());
+
+		assertThat(ergebnis.neue()).singleElement().extracting(neu -> neu.buchung().bankangaben())
+				.isEqualTo(Bankangaben.KEINE);
+	}
+
+	/** Eine Buchung, die schon aus einem Auszug im Konto steht, ergänzt erst #413. */
+	@Test
+	void dubletteEinerBuchungAusEinemAuszugErgaenztNichts() {
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0), Map.of(new Dublettenabgleich.Stelle(0, 0),
+				vonBuchung(Treffer.EINDEUTIG, 0)));
+
+		var ergebnis = zusammenfuehren(List.of(AUS_AUSZUG), List.of(datei(mitMandat(TAG), zeile(TAG, "-7.00"))),
+				abgleich, List.of());
+
+		assertThat(ergebnis.zuordnungen()).containsExactly(new Uebernahmeplan.Zuordnung(AUS_AUSZUG.id(), 0));
+		assertThat(ergebnis.zusammenfuehrungen()).isEmpty();
+	}
+
+	/** Wie bei einer neuen: Die zweite Dublette einer Buchung von Hand ergänzt die Angaben der Zusammenführung. */
+	@Test
+	void zusammengefuehrteBuchungVonHandErgaenztAngabenDerBankAusWeitererDatei() {
+		List<Vorschaudatei> dateien = List.of(datei(zeile(TAG, "-3.33"), zeile(TAG.plusDays(2), "-9.00")),
+				datei(mitMandat(TAG), zeile(TAG.plusDays(1), "-7.00")));
+		var abgleich = new Dublettenabgleich.Ergebnis(List.of(0, 1), Map.of(
+				new Dublettenabgleich.Stelle(0, 0), vonBuchung(Treffer.EINDEUTIG, 0),
+				new Dublettenabgleich.Stelle(1, 0), vonBuchung(Treffer.EINDEUTIG, 0)));
+
+		var ergebnis = zusammenfuehren(List.of(VON_HAND), dateien, abgleich, List.of());
+
+		assertThat(ergebnis.zusammenfuehrungen()).singleElement().satisfies(zusammenfuehrung -> {
+			assertThat(zusammenfuehrung.datei()).isZero();
+			assertThat(zusammenfuehrung.ausAuszug().bankangaben()).isEqualTo(new Bankangaben(null, "MANDAT-1", null,
+					null));
+		});
+		assertThat(ergebnis.zuordnungen()).containsExactly(new Uebernahmeplan.Zuordnung(VON_HAND.id(), 1));
 	}
 
 	/** Eine Buchung von Hand wird nur mit der ersten Zeile zusammengeführt, die zweite wird ihr zugeordnet. */
@@ -122,8 +195,13 @@ class ZusammenfuehrungTests {
 		return new Vorschaudatei("Umsaetze.csv", null, Dateiergebnis.GELESEN, null, null, null, null, List.of(zeilen));
 	}
 
+	private static Vorschaudatei.Zeile mitMandat(LocalDate datum) {
+		return new Vorschaudatei.Zeile(datum, new BigDecimal("-3.33"), "Kiosk", null,
+				new Bankangaben(null, "MANDAT-1", null, null));
+	}
+
 	static Vorschaudatei.Zeile zeile(LocalDate datum, String betrag) {
-		return new Vorschaudatei.Zeile(datum, new BigDecimal(betrag), "Kiosk", null);
+		return new Vorschaudatei.Zeile(datum, new BigDecimal(betrag), "Kiosk", null, Bankangaben.KEINE);
 	}
 
 }

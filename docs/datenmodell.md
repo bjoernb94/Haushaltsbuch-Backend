@@ -65,6 +65,10 @@ erDiagram
         date urspruengliches_datum "NULL"
         varchar(500) urspruenglicher_verwendungszweck "NULL"
         varchar(200) urspruenglicher_name "NULL"
+        varchar(100) buchungstext "NULL"
+        varchar(100) mandat "NULL"
+        varchar(200) referenz "NULL"
+        varchar(34) gegen_iban "NULL"
     }
     buchung_kontoauszug {
         uuid buchung_id PK, FK
@@ -111,6 +115,10 @@ erDiagram
         numeric betrag "(19,2)"
         varchar(200) name "NULL"
         varchar(500) verwendungszweck "NULL"
+        varchar(100) buchungstext "NULL"
+        varchar(100) mandat "NULL"
+        varchar(200) referenz "NULL"
+        varchar(34) gegen_iban "NULL"
     }
     kontoimport {
         uuid id PK
@@ -323,8 +331,12 @@ Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-vali
 | `bankkonto_saldo` | `bankkonto_saldo_art_mit_auszug` | `CHECK (((kontoauszug_id IS NULL) = (art IS NULL)))` |
 | `bankkonto_saldo` | `bankkonto_saldo_auszug_mit_auszug` | `CHECK ((((quelle)::text <> 'AUSZUG'::text) OR (kontoauszug_id IS NOT NULL)))` |
 | `bankkonto_saldo` | `bankkonto_saldo_eingabe_nur_endsaldo` | `CHECK ((((quelle)::text <> 'EINGABE'::text) OR (art IS NULL) OR ((art)::text = 'ENDSALDO'::text)))` |
+| `buchung` | `buchung_buchungstext_nicht_leer` | `CHECK ((btrim((buchungstext)::text) <> ''::text))` |
+| `buchung` | `buchung_gegen_iban_nicht_leer` | `CHECK ((btrim((gegen_iban)::text) <> ''::text))` |
+| `buchung` | `buchung_mandat_nicht_leer` | `CHECK ((btrim((mandat)::text) <> ''::text))` |
 | `buchung` | `buchung_name_laut_bank_nicht_leer` | `CHECK ((btrim((name_laut_bank)::text) <> ''::text))` |
 | `buchung` | `buchung_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `buchung` | `buchung_referenz_nicht_leer` | `CHECK ((btrim((referenz)::text) <> ''::text))` |
 | `buchung` | `buchung_urspruenglich_nur_import` | `CHECK ((((herkunft)::text = 'IMPORT'::text) OR (urspruengliches_datum IS NULL)))` |
 | `buchung` | `buchung_urspruenglich_nur_zusammengefuehrt` | `CHECK (((urspruengliches_datum IS NOT NULL) OR (urspruenglicher_verwendungszweck IS NULL)))` |
 | `buchung` | `buchung_urspruenglicher_name_nicht_leer` | `CHECK ((btrim((urspruenglicher_name)::text) <> ''::text))` |
@@ -333,12 +345,17 @@ Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-vali
 | `buchung` | `buchung_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `buchung` | `buchung_von_hand_betrag_nicht_null` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (betrag <> (0)::numeric)))` |
 | `buchung` | `buchung_von_hand_mit_name` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name IS NOT NULL)))` |
+| `buchung` | `buchung_von_hand_ohne_bankangaben` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR ((buchungstext IS NULL) AND (mandat IS NULL) AND (referenz IS NULL) AND (gegen_iban IS NULL))))` |
 | `buchung` | `buchung_von_hand_ohne_name_laut_bank` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name_laut_bank IS NULL)))` |
 | `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kontoauszug` | `kontoauszug_einer_je_datei` | `UNIQUE (haushalt_id, kontoimport_datei_id)` |
 | `kontoauszug` | `kontoauszug_zeitraum_geordnet` | `CHECK ((bis >= von))` |
 | `kontoauszug` | `kontoauszug_zeitraum_vollstaendig` | `CHECK (((von IS NULL) = (bis IS NULL)))` |
+| `kontoauszug_zeile` | `kontoauszug_zeile_buchungstext_nicht_leer` | `CHECK ((btrim((buchungstext)::text) <> ''::text))` |
+| `kontoauszug_zeile` | `kontoauszug_zeile_gegen_iban_nicht_leer` | `CHECK ((btrim((gegen_iban)::text) <> ''::text))` |
+| `kontoauszug_zeile` | `kontoauszug_zeile_mandat_nicht_leer` | `CHECK ((btrim((mandat)::text) <> ''::text))` |
 | `kontoauszug_zeile` | `kontoauszug_zeile_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `kontoauszug_zeile` | `kontoauszug_zeile_referenz_nicht_leer` | `CHECK ((btrim((referenz)::text) <> ''::text))` |
 | `kontoauszug_zeile` | `kontoauszug_zeile_verwendungszweck_nicht_leer` | `CHECK ((btrim((verwendungszweck)::text) <> ''::text))` |
 | `kontoimport` | `kontoimport_fehlversuche_nicht_negativ` | `CHECK ((fehlversuche >= 0))` |
 | `kontoimport` | `kontoimport_uebernommen_am_nur_uebernommen` | `CHECK ((((zustand)::text = 'UEBERNOMMEN'::text) = (uebernommen_am IS NOT NULL)))` |

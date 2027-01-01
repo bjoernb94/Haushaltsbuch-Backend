@@ -1,7 +1,8 @@
 # 0051 Dubletten beim Kontoimport nach Rangfolge der Dateien erkennen
 
 **Status:** angenommen, 2026-12-27 ([#324](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/324)); ersetzt
-in [0050](0050-salden-der-auszuege-als-kette.md) die Übergangsregel bei Überschneidung
+in [0050](0050-salden-der-auszuege-als-kette.md) die Übergangsregel bei Überschneidung; ergänzt 2027-01-01 um die
+Angaben der Bank aus mehreren Dateien ([#412](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/412))
 
 ## Kontext
 
@@ -30,6 +31,13 @@ Leerzeichen, und nicht jede Datei hat einen Saldo. Welche Datei dann zählt, ent
 - **Nur aus Dubletten** (PR-11) ist eine Datei, deren Zeilen alle schon in einem Auszug stehen, im Konto oder in
   einer anderen Datei. Treffer mit Buchungen von Hand zählen nicht: Erst die Datei bringt sie in einen Auszug. Nur eine
   solche Datei lässt sich auslassen, voreingestellt ist sie es; dann zählen auch ihr Zeitraum und Saldo nicht.
+- **Angaben der Bank ergänzen** (#412): Buchungstext, Mandat, Referenz und IBAN der Gegenseite zählen für Dubletten
+  nicht und entscheiden nichts an der Rangfolge. Steht eine Buchung, die erst dieser Import ins Konto bringt (neu
+  oder zusammengeführt von Hand), in mehreren Dateien, kommt jede dieser Angaben aus der ersten Datei in der
+  Rangfolge, die sie nennt; Tag, Name und Verwendungszweck bleiben die der vorderen
+  (`finanzen.kontoimport.vorschau.Zusammenfuehrung`). Auch eine ausgelassene Datei ergänzt, aber nur über eindeutige
+  Treffer, weil über ihre Zeilen niemand entschieden hat. Eine „Beide behalten“-Dublette ergänzt nichts, eine schon
+  importierte Buchung bleibt, wie sie ist.
 - **Auswahl speichern:** je Datei (`kontoimport_dateiauswahl`), je Zeile nach Stelle im Auszug
   (`kontoimport_einzelauswahl`) und je nicht gefundener Buchung (`kontoimport_nicht_gefunden`), am Import. Eine neue
   Datei verwirft sie nicht; eine entfernte nimmt ihre mit.
@@ -47,3 +55,6 @@ Leerzeichen, und nicht jede Datei hat einen Saldo. Welche Datei dann zählt, ent
 - Die Übernahme ([#325](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/325)) nimmt dieselben Treffer und
   dieselbe Auswahl, statt neu zu entscheiden.
 - Die Fälle stehen als Dateien in `src/test/resources/finanzen/vorschau`.
+- PDF und CSV desselben Monats ergänzen sich, obwohl eine davon meist nur aus Dubletten besteht und ausgelassen ist:
+  Die Buchungen bekommen z.&nbsp;B. das Mandat aus dem PDF der ING, das die CSV nicht nennt. Eine andere Rangfolge
+  hätte dafür Saldo und Dubletten verschoben.

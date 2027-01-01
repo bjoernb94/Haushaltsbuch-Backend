@@ -203,7 +203,8 @@ class KontoimportLoeschenTests {
 								 "name": null, "verwendungszweck": "Abschlag Strom Vertrag 4711"}
 								""".formatted(version)))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.name").value("Stadtwerke Musterstadt GmbH"));
+				.andExpect(jsonPath("$.name").value("Stadtwerke Musterstadt GmbH"))
+				.andExpect(jsonPath("$.buchungstext").value("Lastschrift"));
 		long stand = buchungsstand();
 
 		loeschen(haushalt, importId).andExpect(status().isNoContent());
@@ -216,7 +217,9 @@ class KontoimportLoeschenTests {
 				.containsEntry("verwendungszweck", "Abschlag")
 				.containsEntry("urspruengliches_datum", null)
 				.containsEntry("urspruenglicher_verwendungszweck", null)
-				.containsEntry("urspruenglicher_name", null);
+				.containsEntry("urspruenglicher_name", null)
+				.containsEntry("buchungstext", null)
+				.containsEntry("referenz", null);
 		assertThat(anzahl("buchung")).isEqualTo(2);
 		assertThat(anzahl("kontoimport")).isZero();
 		assertThat(anzahl("kontoimport_datei")).isZero();

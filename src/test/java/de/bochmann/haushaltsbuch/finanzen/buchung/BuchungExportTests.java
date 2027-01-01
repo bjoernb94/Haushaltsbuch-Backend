@@ -61,8 +61,10 @@ class BuchungExportTests {
 		UUID privatesEinesAnderen = bankkonto(UUID.randomUUID(), false);
 		UUID buchung = buchung(eigenes, LocalDate.of(2026, 12, 18), new BigDecimal("-42.00"), "Konzertkarten", null,
 				"Reihe 3", "VON_HAND");
-		buchung(eigenes, LocalDate.of(2026, 12, 19), new BigDecimal("-23.45"), null, "REWE MARKT GMBH", null,
-				"IMPORT");
+		UUID ausAuszug = buchung(eigenes, LocalDate.of(2026, 12, 19), new BigDecimal("-23.45"), null,
+				"REWE MARKT GMBH", null, "IMPORT");
+		jdbc.sql("UPDATE buchung SET buchungstext = 'Lastschrift', mandat = 'M-1', referenz = 'R-1',"
+				+ " gegen_iban = 'DE02500105170137075030' WHERE id = ?").param(ausAuszug).update();
 		buchung(privatesEinesAnderen, LocalDate.of(2026, 12, 18), BigDecimal.TEN, "Privat", null, null, "VON_HAND");
 
 		List<Exportdatei> dateien = dateien();
@@ -70,9 +72,12 @@ class BuchungExportTests {
 		assertThat(dateien).extracting(Exportdatei::name).containsExactly("buchungen", "buchungen_kontoauszuege");
 		String buchungen = dateien.get(0).csv();
 		assertThat(buchungen.lines().toList()).hasSize(3);
+		assertThat(buchungen.lines().findFirst().orElseThrow()).endsWith(
+				",urspruenglicher_name,buchungstext,mandat,referenz,gegen_iban");
 		assertThat(buchungen.lines().skip(1).findFirst().orElseThrow()).startsWith(buchung + "," + eigenes
-				+ ",2026-12-18,-42.00,EUR,Konzertkarten,,Reihe 3,VON_HAND,").endsWith(",,");
-		assertThat(buchungen).contains(",2026-12-19,-23.45,EUR,,REWE MARKT GMBH,,IMPORT,").doesNotContain("Privat");
+				+ ",2026-12-18,-42.00,EUR,Konzertkarten,,Reihe 3,VON_HAND,").endsWith(",,,,,,");
+		assertThat(buchungen).contains(",2026-12-19,-23.45,EUR,,REWE MARKT GMBH,,IMPORT,")
+				.contains(",Lastschrift,M-1,R-1,DE02500105170137075030").doesNotContain("Privat");
 		assertThat(dateien.get(1).csv().lines().toList()).containsExactly("buchung_id,kontoauszug_id");
 	}
 

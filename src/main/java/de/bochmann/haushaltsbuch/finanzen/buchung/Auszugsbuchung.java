@@ -14,11 +14,17 @@ import java.util.Objects;
  * @param nameLautBank {@code null}, wenn die Bank keinen nennt
  */
 public record Auszugsbuchung(LocalDate datum, BigDecimal betrag, @Nullable String nameLautBank,
-		@Nullable String verwendungszweck) {
+		@Nullable String verwendungszweck, Bankangaben bankangaben) {
 
 	public Auszugsbuchung {
 		Objects.requireNonNull(datum, "datum");
+		Objects.requireNonNull(bankangaben, "bankangaben");
 		betrag = Geld.normiert(betrag);
+	}
+
+	/** Dieselbe Buchung, fehlende Angaben der Bank aus einer weiteren Datei ergänzt ({@link Bankangaben#ergaenzt}). */
+	public Auszugsbuchung ergaenzt(Bankangaben weitere) {
+		return new Auszugsbuchung(datum, betrag, nameLautBank, verwendungszweck, bankangaben.ergaenzt(weitere));
 	}
 
 }

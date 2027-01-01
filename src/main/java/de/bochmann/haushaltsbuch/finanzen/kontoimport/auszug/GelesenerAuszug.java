@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.kontoimport.auszug;
 
+import de.bochmann.haushaltsbuch.finanzen.buchung.Bankangaben;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.jspecify.annotations.Nullable;
@@ -26,10 +27,12 @@ public record GelesenerAuszug(@Nullable String iban, @Nullable Waehrung waehrung
 	}
 
 	/** Eine gelesene Buchung. */
-	public record Zeile(LocalDate datum, BigDecimal betrag, @Nullable String name, @Nullable String verwendungszweck) {
+	public record Zeile(LocalDate datum, BigDecimal betrag, @Nullable String name, @Nullable String verwendungszweck,
+			Bankangaben bankangaben) {
 
 		public Zeile {
 			Objects.requireNonNull(datum, "datum");
+			Objects.requireNonNull(bankangaben, "bankangaben");
 			betrag = Geld.normiert(betrag);
 		}
 

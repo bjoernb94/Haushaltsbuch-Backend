@@ -157,6 +157,11 @@ class DatenbankregelnMigrationTests {
 			buchung_urspruenglicher_name_nur_zusammengefuehrt | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum WHERE id = ?
 			buchung_urspruenglicher_name_nicht_leer   | UPDATE buchung SET herkunft = 'IMPORT', urspruengliches_datum = datum, urspruenglicher_name = ' ' WHERE id = ?
 			buchung_von_hand_ohne_name_laut_bank      | UPDATE buchung SET name_laut_bank = 'REWE' WHERE id = ?
+			buchung_buchungstext_nicht_leer           | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = 'REWE', buchungstext = ' ' WHERE id = ?
+			buchung_mandat_nicht_leer                 | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = 'REWE', mandat = '' WHERE id = ?
+			buchung_referenz_nicht_leer               | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = 'REWE', referenz = ' ' WHERE id = ?
+			buchung_gegen_iban_nicht_leer             | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = 'REWE', gegen_iban = '' WHERE id = ?
+			buchung_von_hand_ohne_bankangaben         | UPDATE buchung SET mandat = 'M-1' WHERE id = ?
 			buchung_von_hand_betrag_nicht_null        | UPDATE buchung SET betrag = 0 WHERE id = ?
 			bankkonto_saldo_einer_ohne_auszug_je_konto | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
 			buchung_bankkonto_id_fkey                 | UPDATE buchung SET bankkonto_id = gen_random_uuid() WHERE id = ?
@@ -192,6 +197,10 @@ class DatenbankregelnMigrationTests {
 			bankkonto_saldo_auszug_mit_auszug       | UPDATE bankkonto_saldo SET kontoauszug_id = NULL, art = NULL WHERE kontoauszug_id = ?
 			bankkonto_saldo_eingabe_nur_endsaldo    | UPDATE bankkonto_saldo SET art = 'ANFANGSSALDO', quelle = 'EINGABE' WHERE kontoauszug_id = ?
 			bankkonto_saldo_einer_je_auszug_und_art | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, kontoauszug_id, art, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, kontoauszug_id, art, datum, 2, 'EINGABE', 0, now(), now() FROM bankkonto_saldo WHERE kontoauszug_id = ?
+			kontoauszug_zeile_buchungstext_nicht_leer | INSERT INTO kontoauszug_zeile (kontoauszug_id, position, datum, betrag, buchungstext) VALUES (?, 0, '2026-11-02', 1, ' ')
+			kontoauszug_zeile_mandat_nicht_leer     | INSERT INTO kontoauszug_zeile (kontoauszug_id, position, datum, betrag, mandat) VALUES (?, 0, '2026-11-02', 1, '')
+			kontoauszug_zeile_referenz_nicht_leer   | INSERT INTO kontoauszug_zeile (kontoauszug_id, position, datum, betrag, referenz) VALUES (?, 0, '2026-11-02', 1, ' ')
+			kontoauszug_zeile_gegen_iban_nicht_leer | INSERT INTO kontoauszug_zeile (kontoauszug_id, position, datum, betrag, gegen_iban) VALUES (?, 0, '2026-11-02', 1, '')
 			buchung_kontoauszug_kontoauszug_id_fkey | INSERT INTO buchung_kontoauszug (buchung_id, kontoauszug_id) SELECT b.id, gen_random_uuid() FROM buchung b JOIN bankkonto_saldo s ON s.bankkonto_id = b.bankkonto_id WHERE s.kontoauszug_id = ?
 			""")
 	void lehntVerstossImSaldoAb(String regel, String sql) {
@@ -229,7 +238,8 @@ class DatenbankregelnMigrationTests {
 	void gueltigeBuchungenBestehenUndGehenMitDemKonto() {
 		UUID id = UUID.randomUUID();
 		buchung(id);
-		jdbc.update("UPDATE buchung SET herkunft = 'IMPORT', name = NULL, name_laut_bank = 'REWE', betrag = 0"
+		jdbc.update("UPDATE buchung SET herkunft = 'IMPORT', name = NULL, name_laut_bank = 'REWE', betrag = 0,"
+				+ " buchungstext = 'Lastschrift', mandat = 'M-1', referenz = 'R-1', gegen_iban = 'DE02500105170137075030'"
 				+ " WHERE id = ?", id);
 		UUID bankkonto = jdbc.queryForObject("SELECT bankkonto_id FROM buchung WHERE id = ?", UUID.class, id);
 
