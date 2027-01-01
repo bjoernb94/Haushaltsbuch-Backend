@@ -1070,9 +1070,9 @@ def pruefe_kategorien(sitzung, konto):
 
 
 def vertraege_anlegen(sitzung, konto, heute):
-    status, kategorien = sitzung.anfrage("GET", "/api/vertraege/kategorien")
-    erwarte(status, 200, f"{konto.email}: Kategorien", kategorien)
-    kategorie_ids = {kategorie["schluessel"] or kategorie["name"]: kategorie["id"] for kategorie in kategorien}
+    kategorie_ids = {kategorie["schluessel"] or kategorie["name"]: kategorie["id"]
+                     for kategorie in katalog(sitzung, konto)
+                     if kategorie["fuerVertraege"] and not kategorie["ausgeblendet"]}
     zeilen = []
     for fall in konto.faelle:
         anfrage = anfrage_zu(fall, kategorie_ids, heute)

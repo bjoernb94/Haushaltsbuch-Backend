@@ -21,20 +21,9 @@ Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 ## Kategorien
 
 Verträge nutzen den [Kategorienkatalog](kategorien.md) des Haushalts. Ein Vertrag bekommt nur eine Kategorie mit
-`fuerVertraege`, die nicht ausgeblendet ist; eine ausgeblendete behält er, wenn er sie schon hat.
-
-`GET /api/vertraege/kategorien` liefert die Auswahlliste für das Vertragsformular der heutigen SPA, in der Reihenfolge
-des Katalogs:
-
-```json
-[{ "id": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b", "schluessel": "VERSICHERUNG", "name": null, "farbe": "TUERKIS" }]
-```
-
-Sie enthält, was für Verträge gilt und nicht ausgeblendet ist, ohne die Standardkategorien, für die die heutige SPA
-noch keinen Text hat: also nur die Schlüssel `STREAMING_ABOS`, `SOFTWARE_APPS`, `VERSICHERUNG`,
-`MOBILFUNK_INTERNET`, `MITGLIEDSCHAFTEN`, `GEBUEHREN_BEITRAEGE`, `SONSTIGES` und eigene Kategorien (mit `name`). Die
-IDs gehören dem Haushalt, dieselbe Standardkategorie hat in jedem Haushalt eine andere. Der Endpunkt entfällt, sobald
-die SPA den Katalog nutzt ([#416](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/416)).
+`fuerVertraege`, die nicht ausgeblendet ist; eine ausgeblendete behält er, wenn er sie schon hat. Die Auswahl im
+Vertragsformular kommt aus [`GET /api/kategorien`](kategorien.md#kategorien-abrufen). Die IDs gehören dem Haushalt,
+dieselbe Standardkategorie hat in jedem Haushalt eine andere.
 
 ## Vertrag anlegen
 

@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.vertraege.kategorie;
+package de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht;
 
 import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.kategorien.Kategorieangaben;

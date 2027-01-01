@@ -3,9 +3,9 @@
 |Base package
 |`de.bochmann.haushaltsbuch.vertraege`
 |Bean references
-|* `d.b.h.k.Kategorien` (in Kategorien)
-* `d.b.h.s.fachdaten.HaushaltKontext` (in Shared)
+|* `d.b.h.s.fachdaten.HaushaltKontext` (in Shared)
 * `d.b.h.s.wechselkurse.Wechselkurse` (in Shared)
+* `d.b.h.k.Kategorien` (in Kategorien)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
 * `d.b.h.k.KategorieErsetzt` 

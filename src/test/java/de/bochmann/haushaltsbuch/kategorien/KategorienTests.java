@@ -102,20 +102,6 @@ class KategorienTests {
 	}
 
 	@Test
-	void fuerVertraegeOhneAusgeblendeteUndNurBuchungen() {
-		UUID ausgeblendet = TestKategorien.eigene(jdbc, haushalt, "Alt", Kategorieart.AUSGABE, true, true, true);
-
-		var liste = HaushaltKontext.fuer(haushalt, () -> kategorien.fuerVertraege());
-
-		assertThat(liste).extracting(Kategorieangaben::schluessel).containsExactly(KategorieSchluessel.STREAMING_ABOS,
-				KategorieSchluessel.SOFTWARE_APPS, KategorieSchluessel.VERSICHERUNG,
-				KategorieSchluessel.MOBILFUNK_INTERNET, KategorieSchluessel.MITGLIEDSCHAFTEN,
-				KategorieSchluessel.GEBUEHREN_BEITRAEGE, KategorieSchluessel.SONSTIGES, KategorieSchluessel.WOHNEN,
-				KategorieSchluessel.MOBILITAET, KategorieSchluessel.GESUNDHEIT, KategorieSchluessel.FREIZEIT);
-		assertThat(liste).extracting(Kategorieangaben::id).doesNotContain(ausgeblendet);
-	}
-
-	@Test
 	void zuordnenNurFuerVertraegeUndAusgeblendeteNurWennSchonGesetzt() {
 		UUID versicherung = TestKategorien.id(jdbc, haushalt, KategorieSchluessel.VERSICHERUNG);
 		UUID lebensmittel = TestKategorien.id(jdbc, haushalt, KategorieSchluessel.LEBENSMITTEL);

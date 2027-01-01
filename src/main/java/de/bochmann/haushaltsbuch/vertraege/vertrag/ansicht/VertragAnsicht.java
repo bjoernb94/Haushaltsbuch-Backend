@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht;
 
+import de.bochmann.haushaltsbuch.kategorien.Kategorien;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
@@ -8,7 +9,6 @@ import de.bochmann.haushaltsbuch.shared.wechselkurse.Wechselkurse;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht.Vertragsuebersicht;
-import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieService;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRepository;
 import org.springframework.stereotype.Service;
@@ -19,12 +19,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.text.Collator;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Verträge des aktuellen Haushalts zum Ansehen: Liste, Übersicht und ein Vertrag; die Trennung der Haushalte übernimmt
@@ -56,10 +59,10 @@ public class VertragAnsicht {
 
 	private final TransactionTemplate lesetransaktion;
 
-	private final VertragKategorieService kategorien;
+	private final Kategorien kategorien;
 
 	VertragAnsicht(VertragRepository repository, HaushaltKontext haushaltKontext, Wechselkurse wechselkurse,
-			Clock clock, PlatformTransactionManager transaktionen, VertragKategorieService kategorien) {
+			Clock clock, PlatformTransactionManager transaktionen, Kategorien kategorien) {
 		this.repository = repository;
 		this.kategorien = kategorien;
 		this.haushaltKontext = haushaltKontext;
@@ -122,7 +125,7 @@ public class VertragAnsicht {
 
 	/** Der Vertrag als Antwort, mit seiner Kategorie aus dem Katalog; auch nach dem Speichern. */
 	public VertragAntwort antwort(Vertrag vertrag, Vertragsberechnung berechnung) {
-		return VertragAntwort.aus(vertrag, kategorien.antwort(vertrag.getKategorieId()), berechnung);
+		return VertragAntwort.aus(vertrag, kategorien(List.of(vertrag.getKategorieId())).get(vertrag.getKategorieId()), berechnung);
 	}
 
 	/** Mit „heute“ aus der {@link Clock}; ein Stichtag je Anfrage. */
@@ -137,7 +140,7 @@ public class VertragAnsicht {
 	private List<Vertragsuebersicht.Eintrag<VertragAntwort>> eintraege(Vertragsberechnung berechnung) {
 		int jahr = berechnung.heute().getYear();
 		List<Vertrag> vertraege = repository.findAll();
-		var kategorieJeId = kategorien.antworten(vertraege.stream().map(Vertrag::getKategorieId).toList());
+		var kategorieJeId = kategorien(vertraege.stream().map(Vertrag::getKategorieId).toList());
 		return vertraege.stream()
 				.map(vertrag -> {
 					var grundlage = vertrag.grundlage();
@@ -148,6 +151,20 @@ public class VertragAnsicht {
 				})
 				.sorted(Comparator.comparing(Vertragsuebersicht.Eintrag::vertrag, REIHENFOLGE))
 				.toList();
+	}
+
+	/**
+	 * Die Kategorien mehrerer Verträge aus dem Katalog des Haushalts, mit einer Abfrage.
+	 *
+	 * @throws IllegalStateException wenn eine fehlt; ein Vertrag verweist immer auf eine Kategorie seines Haushalts
+	 */
+	private Map<UUID, VertragKategorieAntwort> kategorien(Collection<UUID> ids) {
+		var gefunden = kategorien.angaben(ids);
+		ids.stream().filter(id -> !gefunden.containsKey(id)).findAny().ifPresent(id -> {
+			throw new IllegalStateException("Category %s of a contract not found.".formatted(id));
+		});
+		return gefunden.values().stream()
+				.collect(Collectors.toMap(kategorie -> kategorie.id(), VertragKategorieAntwort::aus));
 	}
 
 	/** Wie in der SPA: die Bezeichnung, ohne sie der Anbieter. */

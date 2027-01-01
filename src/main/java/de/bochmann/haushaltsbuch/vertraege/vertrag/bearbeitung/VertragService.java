@@ -1,10 +1,10 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
+import de.bochmann.haushaltsbuch.kategorien.Kategorien;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
-import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieService;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRegelpfade;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRepository;
@@ -12,6 +12,7 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAnsicht;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.ansicht.VertragAntwort;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,21 +30,21 @@ class VertragService {
 
 	private final VertragAnsicht ansicht;
 
-	private final VertragKategorieService kategorieService;
+	private final Kategorien kategorien;
 
-	VertragService(VertragRepository repository, VertragAnsicht ansicht, VertragKategorieService kategorieService) {
+	VertragService(VertragRepository repository, VertragAnsicht ansicht, Kategorien kategorien) {
 		this.repository = repository;
 		this.ansicht = ansicht;
-		this.kategorieService = kategorieService;
+		this.kategorien = kategorien;
 	}
 
 	/**
-	 * @throws UngueltigeEingabeException wenn die Kategorie nicht passt ({@link VertragKategorieService#zuordnen}), und bei
+	 * @throws UngueltigeEingabeException wenn die Kategorie nicht passt ({@link #kategorieZuordnen}), und bei
 	 *         Verstößen gegen die {@link Vertragsregeln} (Pfade wie in der Anfrage, siehe {@link VertragRegelpfade})
 	 */
 	@Transactional
 	VertragAntwort anlegen(VertragAnfrage anfrage) {
-		kategorieService.zuordnen(anfrage.kategorieId(), null);
+		kategorieZuordnen(anfrage.kategorieId(), null);
 		var berechnung = ansicht.berechnung();
 		var vertrag = new Vertrag();
 		try {
@@ -76,7 +77,7 @@ class VertragService {
 					aenderung.unterbrechungIds().indexOf(unbekannt.getFirst())), "Unbekannt",
 					"Interruption %s not found in contract %s.".formatted(unbekannt.getFirst(), id));
 		}
-		kategorieService.zuordnen(aenderung.kategorieId(), vertrag.getKategorieId());
+		kategorieZuordnen(aenderung.kategorieId(), vertrag.getKategorieId());
 		var berechnung = ansicht.berechnung();
 		try {
 			vertrag.setzen(aenderung, berechnung);
@@ -132,6 +133,21 @@ class VertragService {
 		var vertrag = ansicht.vertrag(id);
 		vertrag.versionPruefen(version);
 		repository.delete(vertrag);
+	}
+
+	/**
+	 * Prüft die Kategorie vor dem Speichern eines Vertrags und sperrt sie bis zum Ende der Transaktion (siehe
+	 * {@link Kategorien#fuerVertragZuordnen}).
+	 *
+	 * @param bisher die Kategorie, die der Vertrag schon hat; {@code null} beim Anlegen
+	 * @throws UngueltigeEingabeException mit dem Feldfehler {@code Unbekannt} an {@code kategorieId}, wenn die Kategorie
+	 *         unbekannt ist, einem anderen Haushalt gehört, nicht für Verträge gilt oder ausgeblendet ist
+	 */
+	private void kategorieZuordnen(UUID id, @Nullable UUID bisher) {
+		if (kategorien.fuerVertragZuordnen(id, bisher).isEmpty()) {
+			throw new UngueltigeEingabeException("kategorieId", "Unbekannt",
+					"Category %s not found or not usable for contracts.".formatted(id));
+		}
 	}
 
 }
