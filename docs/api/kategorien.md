@@ -65,25 +65,28 @@ Jeder Haushalt bekommt beim Einrichten eine eigene Kopie (KT-1), mit diesen Anga
 | `STREAMING_ABOS` | `AUSGABE` | beides | `VIOLETT` |
 | `SOFTWARE_APPS` | `AUSGABE` | beides | `BLAU` |
 | `VERSICHERUNG` | `AUSGABE` | beides | `TUERKIS` |
-| `MOBILFUNK_INTERNET` | `AUSGABE` | beides | `ORANGE` |
-| `MITGLIEDSCHAFTEN` | `AUSGABE` | beides | `PINK` |
+| `MOBILFUNK_INTERNET` | `AUSGABE` | beides | `PINK` |
+| `MITGLIEDSCHAFTEN` | `AUSGABE` | beides | `ORANGE` |
 | `GEBUEHREN_BEITRAEGE` | `AUSGABE` | beides | `GELB` |
 | `SONSTIGES` | `AUSGABE` | beides | `GRAU` |
 | `LEBENSMITTEL` | `AUSGABE` | Buchungen | `GRUEN` |
-| `WOHNEN` | `AUSGABE` | beides | `BLAU` |
-| `MOBILITAET` | `AUSGABE` | beides | `ORANGE` |
+| `WOHNEN` | `AUSGABE` | beides | `BRAUN` |
+| `MOBILITAET` | `AUSGABE` | beides | `INDIGO` |
 | `GESUNDHEIT` | `AUSGABE` | beides | `PINK` |
-| `FREIZEIT` | `AUSGABE` | beides | `VIOLETT` |
-| `KLEIDUNG` | `AUSGABE` | Buchungen | `GELB` |
+| `FREIZEIT` | `AUSGABE` | beides | `PFLAUME` |
+| `KLEIDUNG` | `AUSGABE` | Buchungen | `OLIV` |
 | `GEHALT` | `EINNAHME` | Buchungen | `GRUEN` |
 | `UMBUCHUNG` | `UMBUCHUNG` | Buchungen | `GRAU` |
 
-Eine neue Standardkategorie einer späteren Version bekommen nur neue Haushalte.
+Die Farben legt der Canvas fest: 13 Ausgaben auf 12 Farben, nur `GESUNDHEIT` teilt sich `PINK` mit
+`MOBILFUNK_INTERNET`. Bestehende Haushalte hat V33 umgefärbt, wo noch die Farbe aus V32 stand; eine selbst gewählte
+Farbe blieb. Eine neue Standardkategorie einer späteren Version bekommen nur neue Haushalte.
 
 ### Farben
 
-`GRUEN`, `TUERKIS`, `BLAU`, `VIOLETT`, `PINK`, `ORANGE`, `GELB`, `GRAU`, `OLIV`, `INDIGO`, `PFLAUME`, `BRAUN`, in der
-Reihenfolge der Palette der SPA (Schema `Kategoriefarbe`). Beim Anlegen belegt die SPA die erste vor, die in der Art
+`GRUEN`, `TUERKIS`, `BLAU`, `VIOLETT`, `PINK`, `ORANGE`, `GELB`, `GRAU`, `OLIV`, `INDIGO`, `PFLAUME`, `BRAUN`
+(Schema `Kategoriefarbe`). Die Reihenfolge der Palette legt die SPA fest (nach Farbton: Grün, Oliv, Türkis, Blau,
+Indigo, Violett, Pflaume, Pink, Orange, Braun, Gelb, Grau); die des Schemas bedeutet nichts. Beim Anlegen belegt die SPA die erste vor, die in der Art
 noch frei ist, sonst `GRAU` (AN-20); das Backend nimmt die Farbe, die sie schickt. Die SPA zeigt die Farbe nur neben
 dem Namen, nie allein.
 
