@@ -18,6 +18,7 @@ top to bottom direction
 System_Boundary("HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBackendApplication", $tags="") {
   Container_Boundary("HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBackendApplication", $tags="") {
     Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "Haushalt", $techn="Module", $descr="", $tags="", $link="")
+    Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, "Kategorien", $techn="Module", $descr="", $tags="", $link="")
     Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "Shared", $techn="Module", $descr="", $tags="", $link="")
     Component(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, "Verträge", $techn="Module", $descr="", $tags="", $link="")
   }
@@ -25,7 +26,10 @@ System_Boundary("HaushaltsbuchBackendApplication_boundary", "HaushaltsbuchBacken
 }
 
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "listens to", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "depends on", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Haushalt, "listens to", $techn="", $tags="", $link="")
+Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Kategorien, "uses", $techn="", $tags="", $link="")
 Rel(HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Verträge, HaushaltsbuchBackendApplication.HaushaltsbuchBackendApplication.Shared, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)

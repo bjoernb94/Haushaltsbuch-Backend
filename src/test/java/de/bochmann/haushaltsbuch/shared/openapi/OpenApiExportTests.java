@@ -3,7 +3,9 @@ package de.bochmann.haushaltsbuch.shared.openapi;
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahl;
 import de.bochmann.haushaltsbuch.shared.dezimal.Dezimalzahlen;
@@ -28,6 +30,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.MethodParameter;
 import org.springframework.core.annotation.MergedAnnotations;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -47,6 +50,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -75,9 +79,6 @@ class OpenApiExportTests {
 
 	private static final Pattern ERSTE_SPALTE_IN_BACKTICKS = Pattern.compile("\\|\\s*`([^`]+)`");
 
-	/** Standardkategorie {@code VERSICHERUNG} aus der Migration. */
-	private static final String KATEGORIE = "7cb7a2b8-38a6-432d-8546-03b3d74f76ec";
-
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	@Autowired
@@ -85,6 +86,9 @@ class OpenApiExportTests {
 
 	@Autowired
 	private HaushaltService haushaltService;
+
+	@Autowired
+	private JdbcClient jdbc;
 
 	@Autowired
 	private Clock clock;
@@ -293,7 +297,7 @@ class OpenApiExportTests {
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.zahlungsweg.oneOf[0].$ref")
 						.value("#/components/schemas/Zahlungsweg"))
 				.andExpect(jsonPath("$.components.schemas.VertragAntwort.properties.zahlungsweg.oneOf[1].type").value("null"))
-				.andExpect(jsonPath("$.components.schemas.VertragKategorieSchluessel.enum").value(hasItem("VERSICHERUNG")))
+				.andExpect(jsonPath("$.components.schemas.KategorieSchluessel.enum").value(hasItem("VERSICHERUNG")))
 				// In Anfragen ein String mit ErlaubteWaehrung, beschrieben wie in Antworten.
 				.andExpect(jsonPath("$.components.schemas.Waehrung.enum").value(contains("EUR", "USD", "GBP", "CHF", "DKK", "SEK",
 						"NOK", "PLN", "CZK", "HUF", "RON", "ISK", "TRY")))
@@ -396,6 +400,7 @@ class OpenApiExportTests {
 	void jedesNullInEinerAntwortIstBeschrieben() throws Exception {
 		Map<String, Object> api = beschreibung();
 		var haushalt = TestHaushalt.anlegen(haushaltService, Komponente.VERTRAGSUEBERSICHT);
+		UUID kategorie = TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.VERSICHERUNG);
 		LocalDate heute = LocalDate.now(clock);
 		String nurPflichtfelder = """
 				{"anbieter": "Streamingdienst", "kategorieId": "%s", "waehrung": "EUR",
@@ -414,7 +419,7 @@ class OpenApiExportTests {
 						.formatted(heute.plusMonths(2), heute.plusMonths(1)))) {
 			String antwort = mockMvc.perform(post("/api/vertraege").with(csrf()).with(haushalt.anmeldung())
 							.contentType(MediaType.APPLICATION_JSON)
-							.content(nurPflichtfelder.formatted(KATEGORIE, heute.minusYears(1), zusatz)))
+							.content(nurPflichtfelder.formatted(kategorie, heute.minusYears(1), zusatz)))
 					.andExpect(status().isCreated())
 					.andReturn().getResponse().getContentAsString();
 			pruefeNull(JsonPath.read(antwort, "$"), Map.of("$ref", "#/components/schemas/VertragAntwort"), schemas(api),

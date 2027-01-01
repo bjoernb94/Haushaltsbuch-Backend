@@ -1,0 +1,72 @@
+package de.bochmann.haushaltsbuch.kategorien;
+
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Der Kategorienkatalog des aktuellen Haushalts für andere Module; Kategorien anderer Haushalte gelten als unbekannt
+ * (Trennung der Haushalte über {@code FachEntity}).
+ */
+@Service
+@Transactional(readOnly = true)
+public class Kategorien {
+
+	private final KategorieRepository repository;
+
+	Kategorien(KategorieRepository repository) {
+		this.repository = repository;
+	}
+
+	/**
+	 * Die Angaben zu mehreren Kategorien mit einer Abfrage, z.&nbsp;B. für eine Liste von Verträgen.
+	 *
+	 * @return je bekannter ID ihre Angaben; unbekannte und fremde IDs fehlen
+	 */
+	public Map<UUID, Kategorieangaben> angaben(Collection<UUID> ids) {
+		return repository.findAllById(ids.stream().filter(Objects::nonNull).distinct().toList()).stream()
+				.map(Kategorieangaben::aus)
+				.collect(Collectors.toMap(Kategorieangaben::id, Function.identity()));
+	}
+
+	/** Der ganze Katalog, auch ausgeblendete, in der {@link Kategorie#REIHENFOLGE}; für {@link KategorieController}. */
+	List<KategorieAntwort> alle() {
+		return repository.findAll().stream().sorted(Kategorie.REIHENFOLGE).map(KategorieAntwort::aus).toList();
+	}
+
+	/** Die Kategorien für Verträge, ohne ausgeblendete, in der {@link Kategorie#REIHENFOLGE} des Katalogs. */
+	public List<Kategorieangaben> fuerVertraege() {
+		return repository.findAll().stream()
+				.filter(kategorie -> kategorie.isFuerVertraege() && !kategorie.isAusgeblendet())
+				.sorted(Kategorie.REIHENFOLGE)
+				.map(Kategorieangaben::aus)
+				.toList();
+	}
+
+	/**
+	 * Prüft, ob ein Vertrag die Kategorie bekommen darf, und sperrt sie bis zum Ende der Transaktion des Aufrufers,
+	 * damit sie nicht gleichzeitig gelöscht wird ({@link KategorieRepository#findGesperrt}). Erlaubt sind Kategorien
+	 * für Verträge; eine ausgeblendete nur, wenn der Vertrag sie schon hat.
+	 *
+	 * @param bisher die Kategorie, die der Vertrag schon hat; {@code null} beim Anlegen
+	 * @return leer, wenn die Kategorie unbekannt ist, einem anderen Haushalt gehört oder nicht passt
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Optional<Kategorieangaben> fuerVertragZuordnen(UUID id, @Nullable UUID bisher) {
+		return repository.findGesperrt(id)
+				.filter(kategorie -> kategorie.isFuerVertraege()
+						&& (!kategorie.isAusgeblendet() || kategorie.getId().equals(bisher)))
+				.map(Kategorieangaben::aus);
+	}
+
+}

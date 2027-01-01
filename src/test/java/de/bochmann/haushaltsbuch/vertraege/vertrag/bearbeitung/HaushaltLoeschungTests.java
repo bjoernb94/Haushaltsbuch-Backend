@@ -1,7 +1,9 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
+import de.bochmann.haushaltsbuch.TestKategorien;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltGeloescht;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,11 +15,10 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-import static de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung.VertragServiceTests.VERSICHERUNG;
 import static de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung.VertragServiceTests.iso;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Daten eines gelöschten Haushalts löschen (#16), Fremdschlüssel der Kindtabellen mit Kaskade. */
+/** Verträge eines gelöschten Haushalts löschen (#16), Fremdschlüssel der Kindtabellen mit Kaskade. */
 @FachmodulTest
 class HaushaltLoeschungTests {
 
@@ -37,12 +38,11 @@ class HaushaltLoeschungTests {
 
 	private final UUID anderer = UUID.randomUUID();
 
+	/** Den Kategorienkatalog löscht das Modul {@code kategorien} ({@code KategorienTests#haushaltGeloeschtLoeschtNurDessenKatalog}). */
 	@Test
-	void loeschtVertraegeMitKindtabellenUndEigeneKategorien() {
-		UUID eigene = kategorie(haushalt);
-		UUID vertrag = vollstaendigerVertrag(haushalt, eigene);
-		UUID fremderVertrag = vollstaendigerVertrag(anderer, VERSICHERUNG);
-		UUID fremdeKategorie = kategorie(anderer);
+	void loeschtVertraegeMitKindtabellen() {
+		UUID vertrag = vollstaendigerVertrag(haushalt);
+		UUID fremderVertrag = vollstaendigerVertrag(anderer);
 
 		// Wie im Request: Die Session gilt schon für den Haushalt, das Ereignis kommt in ihrer Transaktion.
 		HaushaltKontext.fuer(haushalt, () -> transaktion.execute(status -> {
@@ -52,27 +52,25 @@ class HaushaltLoeschungTests {
 
 		assertThat(anzahl("vertrag WHERE haushalt_id = ?", haushalt)).isZero();
 		assertThat(kindzeilen(vertrag)).isZero();
-		assertThat(anzahl("vertrag_kategorie WHERE haushalt_id = ?", haushalt)).isZero();
-		// Andere Haushalte und Standardkategorien bleiben.
+		// Andere Haushalte bleiben.
 		assertThat(anzahl("vertrag WHERE id = ?", fremderVertrag)).isOne();
 		assertThat(kindzeilen(fremderVertrag)).isEqualTo(3);
-		assertThat(anzahl("vertrag_kategorie WHERE id = ?", fremdeKategorie)).isOne();
-		assertThat(anzahl("vertrag_kategorie WHERE id = ?", VERSICHERUNG)).isOne();
 	}
 
 	/** Kaskade in der Datenbank (V17): Auch SQL am Hibernate vorbei entfernt den Vertrag vollständig. */
 	@Test
 	void kindtabellenFolgenDemVertrag() {
-		UUID vertrag = vollstaendigerVertrag(haushalt, VERSICHERUNG);
+		UUID vertrag = vollstaendigerVertrag(haushalt);
 
 		jdbc.sql("DELETE FROM vertrag WHERE id = ?").param(vertrag).update();
 
 		assertThat(kindzeilen(vertrag)).isZero();
 	}
 
-	/** Mit einem Preis, Einmalkosten und einer Unterbrechung, je eine Zeile in den Kindtabellen. */
-	private UUID vollstaendigerVertrag(UUID haushaltId, UUID kategorieId) {
-		var a = VertragServiceTests.anfrage(kategorieId);
+	/** Im Haushalt mit seinem Katalog, mit einem Preis, Einmalkosten und einer Unterbrechung, je eine Zeile in den Kindtabellen. */
+	private UUID vollstaendigerVertrag(UUID haushaltId) {
+		TestKategorien.katalogAnlegen(ereignisse, transaktion, haushaltId);
+		var a = VertragServiceTests.anfrage(TestKategorien.id(jdbc, haushaltId, KategorieSchluessel.VERSICHERUNG));
 		var anfrage = new VertragAnfrage(a.anbieter(), a.bezeichnung(), a.kategorieId(), a.vertragsnummer(), a.waehrung(),
 				a.preise(), a.zahlweise(), a.zahlungsweg(), a.anteilProzent(),
 				List.of(new VertragEinmalkostenAnfrage("Anschlussgebühr", "49.99", iso(LocalDate.of(2023, 1, 1)))),
@@ -96,15 +94,6 @@ class HaushaltLoeschungTests {
 
 	private int anzahl(String tabelleUndBedingung, UUID wert) {
 		return jdbc.sql("SELECT count(*) FROM " + tabelleUndBedingung).param(wert).query(Integer.class).single();
-	}
-
-	/** Eigene Kategorien kommen erst mit #34; bis dahin direkt in die Tabelle. */
-	private UUID kategorie(UUID haushaltId) {
-		UUID id = UUID.randomUUID();
-		jdbc.sql("INSERT INTO vertrag_kategorie (id, haushalt_id, name, reihenfolge) VALUES (?, ?, 'Eigene', 100)")
-				.params(id, haushaltId)
-				.update();
-		return id;
 	}
 
 }

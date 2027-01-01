@@ -14,7 +14,6 @@ import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Vertragsdaten;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Zahlweise;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisliste;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.preis.Preisprognose;
-import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorie;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Vertragsregeln;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.regeln.Wiederaufnahmeregeln;
 import jakarta.persistence.CollectionTable;
@@ -24,9 +23,7 @@ import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Fetch;
 import org.hibernate.annotations.FetchMode;
@@ -67,9 +64,12 @@ public class Vertrag extends FachEntity {
 	@Column(name = "bezeichnung", length = 200)
 	private String bezeichnung;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "kategorie_id")
-	private VertragKategorie kategorie;
+	/**
+	 * Kategorie aus dem Katalog des Haushalts (Modul {@code kategorien}), nur die ID ohne Fremdschlüssel (ADR 0005);
+	 * geprüft wird sie beim Speichern im Service.
+	 */
+	@Column(name = "kategorie_id", nullable = false)
+	private UUID kategorieId;
 
 	@Column(name = "vertragsnummer", length = 100)
 	private String vertragsnummer;
@@ -187,10 +187,10 @@ public class Vertrag extends FachEntity {
 	 *
 	 * @throws UngueltigeEingabeException wenn die Angaben eine der {@link Vertragsregeln} verletzen
 	 */
-	public void setzen(Vertragsangaben anfrage, VertragKategorie kategorie, Vertragsberechnung berechnung) {
+	public void setzen(Vertragsangaben anfrage, Vertragsberechnung berechnung) {
 		this.anbieter = anfrage.anbieter();
 		this.bezeichnung = anfrage.bezeichnung();
-		this.kategorie = kategorie;
+		this.kategorieId = anfrage.kategorieId();
 		this.vertragsnummer = anfrage.vertragsnummer();
 		// Wechselt die Währung, passen sich alle Beträge an ihre Nachkommastellen an (ADR 0033).
 		var wechsel = new Waehrungswechsel(this.waehrung, Waehrung.aus(anfrage.waehrung()));
@@ -333,8 +333,8 @@ public class Vertrag extends FachEntity {
 		return bezeichnung;
 	}
 
-	public VertragKategorie getKategorie() {
-		return kategorie;
+	public UUID getKategorieId() {
+		return kategorieId;
 	}
 
 	public String getVertragsnummer() {

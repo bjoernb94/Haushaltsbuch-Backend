@@ -52,7 +52,7 @@ Bedeutung und Regeln: [`api/vertraege.md`](api/vertraege.md).
 | Begriff | Bedeutung | Code | API | Tabelle | SPA |
 |---|---|---|---|---|---|
 | Vertrag | Laufender Vertrag des Haushalts mit Preisen, Laufzeit und Kündigung ([Vertrag anlegen](api/vertraege.md#vertrag-anlegen)) | `vertraege.vertrag.Vertrag` | `/api/vertraege`, `VertragAntwort` | `vertrag` | `/vertraege`, `/vertraege/neu`, `/vertraege/:id`, „Vertrag bearbeiten“ |
-| Vertragskategorie | Kategorie eines Vertrags, Standard oder eigene des Haushalts ([Kategorien](api/vertraege.md#kategorien)) | `VertragKategorie` | `GET /api/vertraege/kategorien`, `kategorieId`, `schluessel` | `vertrag_kategorie` | „Kategorie“ |
+| Vertragskategorie | Die Kategorie eines Vertrags aus dem [Kategorienkatalog](#kategorien), nur für Verträge erlaubte ([Kategorien](api/vertraege.md#kategorien)) | `vertraege.kategorie.VertragKategorieService`, `VertragKategorieAntwort` | `GET /api/vertraege/kategorien` (bis #416), `kategorieId`, `kategorie` | `vertrag.kategorie_id` | „Kategorie“ |
 | Preis | Betrag je Abbuchung ab einem Tag ([Preise](api/vertraege.md#preise)) | `VertragPreis`, `berechnung.preis.Preis` | `preise[]` (`gueltigAb`, `betrag`, `automatisch`), `betrag` = aktueller Preis | `vertrag_preis` | „Preise“, `vertraege/details/vertrag-preise` |
 | Preisliste | Alle Preise eines Vertrags nach `gueltigAb` sortiert | `Preisliste` | `preise[].art` (`FRUEHER`, `AKTUELL`, `ANGEKUENDIGT`) | – | `vertraege/formular/vertrag-preisliste` |
 | Preiszeilen | Preisliste und fällige, noch nicht gespeicherte Stufen für die Anzeige, sortiert, genau eine aktuell ([Preiszeilen](api/vertraege.md#preiszeilen)) | `Preisberechnung#anzeigezeilen`, `Anzeigezeile` | `berechnet.preiszeilen[]` (`ab`, `betrag`, `art`, `automatisch`, `errechnet`) | – | `vertraege/details/vertrag-preise` |
@@ -73,6 +73,22 @@ Bedeutung und Regeln: [`api/vertraege.md`](api/vertraege.md).
 
 Die beiden letzten heißen im Code ähnlich, sind aber verschieden: Mit „Vertragsübersicht“ ist in der Doku immer die
 Komponente gemeint, die Kennzahlen heißen „Übersicht der Verträge“. Codes und Pfade bleiben, wie sie sind.
+
+## Kategorien
+
+Bedeutung und Regeln: [`api/kategorien.md`](api/kategorien.md).
+
+| Begriff | Bedeutung | Code | API | Tabelle | SPA |
+|---|---|---|---|---|---|
+| Kategorienkatalog | Alle Kategorien eines Haushalts, gemeinsam für Verträge und Buchungen ([ADR 0057](entscheidungen/0057-ein-kategorienkatalog-je-haushalt.md)) | Modul `kategorien`, `kategorien.Kategorien` | `GET /api/kategorien` | `kategorie` | – |
+| Kategorie | Eintrag im Katalog mit Art, Verwendung und Farbe ([Kategorien abrufen](api/kategorien.md#kategorien-abrufen)) | `kategorien.Kategorie`, `Kategorieangaben` | `KategorieAntwort`, `kategorieId` | `kategorie` | „Kategorie“ |
+| Standardkategorie | Mitgelieferte Kategorie mit Schlüssel, die die SPA übersetzt; jeder Haushalt hat eine eigene Kopie ([Standardkategorien](api/kategorien.md#standardkategorien)) | `kategorien.KategorieSchluessel` | `schluessel`, Schema `KategorieSchluessel` | `kategorie.schluessel` | – |
+| eigene Kategorie | Vom Haushalt angelegte Kategorie mit Namen (ab #34) | – | `name` | `kategorie.name` | – |
+| Kategorieart | Ausgabe, Einnahme oder Umbuchung: in welcher Summe die Kategorie zählt | `kategorien.Kategorieart` | `art`, Schema `Kategorieart` | `kategorie.art` | „Zwischen eigenen Konten“ für `UMBUCHUNG` |
+| Verwendung | Wofür eine Kategorie gilt: Buchungen, Verträge oder beides | `Kategorie.isFuerBuchungen`, `isFuerVertraege` | `fuerBuchungen`, `fuerVertraege` | `kategorie.fuer_buchungen`, `kategorie.fuer_vertraege` | „Verwenden für“ |
+| Kategoriefarbe | Farbe aus der festen Palette der SPA ([Farben](api/kategorien.md#farben)) | `kategorien.Kategoriefarbe` | `farbe`, Schema `Kategoriefarbe` | `kategorie.farbe` | `--app-kategorie-*` |
+| ausgeblendet | Fehlt in der Auswahl neuer Zuordnungen, vorhandene bleiben | `Kategorie.isAusgeblendet` | `ausgeblendet` | `kategorie.ausgeblendet` | „Ausgeblendete“ |
+| Oberkategorie | Vorbereitet für Unterkategorien, noch ungenutzt | `Kategorie.getOberkategorieId` | – | `kategorie.oberkategorie_id` | – |
 
 ## Finanzen
 

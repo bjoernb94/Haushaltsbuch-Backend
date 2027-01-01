@@ -31,8 +31,9 @@ public class HaushaltService {
 	}
 
 	/**
-	 * Legt einen Haushalt mit dem Nutzer als einzigem Mitglied an. Läuft in der Transaktion
-	 * des Aufrufers, falls vorhanden.
+	 * Legt einen Haushalt mit dem Nutzer als einzigem Mitglied an; die Fachmodule richten darauf ihre Daten ein
+	 * ({@link HaushaltAngelegt}, synchron in dieser Transaktion). Läuft in der Transaktion des Aufrufers, falls
+	 * vorhanden.
 	 *
 	 * @param nutzerId Benutzer-ID aus Keycloak (Claim {@code sub})
 	 * @param waehrung Vorbelegung neuer Fachobjekte und Zielwährung der Summen
@@ -49,6 +50,7 @@ public class HaushaltService {
 					.formatted(nutzerId, vorhanden.getId()));
 		});
 		UUID id = haushaltRepository.saveAndFlush(new Haushalt(nutzerId, waehrung, komponenten)).getId();
+		ereignisse.publishEvent(new HaushaltAngelegt(id));
 		haushaltStandAbfrage.vergessen();
 		return id;
 	}

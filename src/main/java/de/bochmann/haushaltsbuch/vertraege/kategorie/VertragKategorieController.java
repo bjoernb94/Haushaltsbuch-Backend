@@ -7,7 +7,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Auswahlliste „Kategorie“ im Vertragsformular. */
+/**
+ * Auswahlliste „Kategorie“ im Vertragsformular der heutigen SPA. Entfällt, sobald die SPA den Katalog
+ * ({@code GET /api/kategorien}) nutzt (#416).
+ */
 @RestController
 @Tag(name = "Verträge")
 @RequestMapping("/api/vertraege/kategorien")
@@ -19,10 +22,10 @@ class VertragKategorieController {
 		this.service = service;
 	}
 
-	/** In fester Reihenfolge, Standardkategorien und (ab #34) die eigenen des Haushalts. */
+	/** In der Reihenfolge des Katalogs, siehe {@link VertragKategorieService#auswahl()}. */
 	@GetMapping
 	List<VertragKategorieAntwort> vertragskategorienAbrufen() {
-		return service.verwendbare().stream().map(VertragKategorieAntwort::aus).toList();
+		return service.auswahl();
 	}
 
 }

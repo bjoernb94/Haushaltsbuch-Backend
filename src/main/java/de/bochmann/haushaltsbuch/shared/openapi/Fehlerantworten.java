@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.shared.openapi;
 
+import de.bochmann.haushaltsbuch.shared.GemeinsamerBereich;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.Probleme;
 import io.swagger.v3.oas.models.Components;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import static de.bochmann.haushaltsbuch.shared.openapi.Schemas.eigenschaften;
 import static de.bochmann.haushaltsbuch.shared.openapi.Schemas.objekt;
@@ -100,8 +102,9 @@ final class Fehlerantworten {
 		if (!Anmeldebeschreibung.oeffentlich(operation)) {
 			code(codes, HttpStatus.UNAUTHORIZED, Probleme.NICHT_ANGEMELDET);
 		}
-		if (Arrays.stream(Komponente.values()).anyMatch(komponente -> pfad.startsWith(komponente.apiPfad() + "/")
-				|| pfad.equals(komponente.apiPfad()))) {
+		if (Stream.concat(Arrays.stream(Komponente.values()).map(Komponente::apiPfad),
+				Arrays.stream(GemeinsamerBereich.values()).map(GemeinsamerBereich::apiPfad))
+				.anyMatch(apiPfad -> pfad.startsWith(apiPfad + "/") || pfad.equals(apiPfad))) {
 			code(codes, HttpStatus.FORBIDDEN, Probleme.KEIN_ZUGRIFF);
 		}
 		if (Anmeldebeschreibung.schreibend(methode)) {

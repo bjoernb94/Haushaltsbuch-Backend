@@ -92,6 +92,23 @@ erDiagram
         uuid haushalt_id PK, FK
         uuid nutzer_id PK, UK
     }
+    kategorie {
+        uuid id PK
+        uuid haushalt_id
+        bigint version
+        timestamptz angelegt_am
+        uuid angelegt_von "NULL"
+        timestamptz geaendert_am
+        uuid geaendert_von "NULL"
+        varchar(40) schluessel "NULL"
+        varchar(100) name "NULL"
+        varchar(40) art
+        boolean fuer_buchungen
+        boolean fuer_vertraege
+        varchar(40) farbe
+        boolean ausgeblendet
+        uuid oberkategorie_id FK "NULL"
+    }
     kontoauszug {
         uuid id PK
         uuid haushalt_id
@@ -220,7 +237,7 @@ erDiagram
         uuid geaendert_von "NULL"
         varchar(200) anbieter
         varchar(200) bezeichnung "NULL"
-        uuid kategorie_id FK
+        uuid kategorie_id
         varchar(100) vertragsnummer "NULL"
         varchar(40) zahlweise
         varchar(40) zahlungsweg "NULL"
@@ -248,13 +265,6 @@ erDiagram
         date faellig_am
         numeric betrag "(19,2)"
     }
-    vertrag_kategorie {
-        uuid id PK
-        uuid haushalt_id "NULL"
-        varchar(40) schluessel UK "NULL"
-        varchar(100) name "NULL"
-        integer reihenfolge
-    }
     vertrag_preis {
         uuid vertrag_id FK
         date gueltig_ab
@@ -278,12 +288,14 @@ erDiagram
     haushalt ||..o{ buchung : "haushalt_id"
     haushalt ||--o{ haushalt_komponente : "haushalt_id"
     haushalt ||--o{ haushalt_mitglied : "haushalt_id"
+    haushalt ||..o| kategorie : "haushalt_id"
     haushalt ||..o{ kontoauszug : "haushalt_id"
     haushalt ||..o{ kontoimport : "haushalt_id"
     haushalt ||..o{ kontoimport_datei : "haushalt_id"
     haushalt ||..o{ kontoimport_dateiinhalt : "haushalt_id"
     haushalt ||..o{ vertrag : "haushalt_id"
-    haushalt |o..o{ vertrag_kategorie : "haushalt_id"
+    kategorie |o--o{ kategorie : "oberkategorie_id"
+    kategorie ||..o{ vertrag : "kategorie_id"
     kontoauszug |o--o{ bankkonto_saldo : "kontoauszug_id"
     kontoauszug ||--o{ buchung_kontoauszug : "kontoauszug_id"
     kontoauszug ||--o{ kontoauszug_zeile : "kontoauszug_id"
@@ -301,7 +313,6 @@ erDiagram
     vertrag ||--o{ vertrag_einmalkosten : "vertrag_id"
     vertrag ||--o{ vertrag_preis : "vertrag_id"
     vertrag ||--o{ vertrag_unterbrechung : "vertrag_id"
-    vertrag_kategorie ||--o{ vertrag : "kategorie_id"
 ```
 
 ## Tabellen je Modul
@@ -311,8 +322,9 @@ erDiagram
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
 | `finanzen` | `bankkonto`, `bankkonto_saldo`, `buchung`, `buchung_kontoauszug`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiauswahl`, `kontoimport_dateiinhalt`, `kontoimport_einzelauswahl`, `kontoimport_nicht_gefunden` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
+| `kategorien` | `kategorie` |
 | `nutzer` | `nutzer`, `nutzer_datenexport` |
-| `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_kategorie`, `vertrag_preis`, `vertrag_unterbrechung` |
+| `vertraege` | `vertrag`, `vertrag_einmalkosten`, `vertrag_preis`, `vertrag_unterbrechung` |
 
 ## Regeln in der Datenbank
 
@@ -348,6 +360,10 @@ Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-vali
 | `buchung` | `buchung_von_hand_ohne_bankangaben` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR ((buchungstext IS NULL) AND (mandat IS NULL) AND (referenz IS NULL) AND (gegen_iban IS NULL))))` |
 | `buchung` | `buchung_von_hand_ohne_name_laut_bank` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name_laut_bank IS NULL)))` |
 | `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `kategorie` | `kategorie_mindestens_eine_verwendung` | `CHECK ((fuer_buchungen OR fuer_vertraege))` |
+| `kategorie` | `kategorie_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
+| `kategorie` | `kategorie_schluessel_oder_name` | `CHECK (((schluessel IS NULL) <> (name IS NULL)))` |
+| `kategorie` | `kategorie_vertraege_nur_ausgabe` | `CHECK (((NOT fuer_vertraege) OR ((art)::text = 'AUSGABE'::text)))` |
 | `kontoauszug` | `kontoauszug_einer_je_datei` | `UNIQUE (haushalt_id, kontoimport_datei_id)` |
 | `kontoauszug` | `kontoauszug_zeitraum_geordnet` | `CHECK ((bis >= von))` |
 | `kontoauszug` | `kontoauszug_zeitraum_vollstaendig` | `CHECK (((von IS NULL) = (bis IS NULL)))` |
@@ -379,8 +395,6 @@ Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-vali
 | `vertrag` | `vertrag_vertragsnummer_nicht_leer` | `CHECK ((btrim((vertragsnummer)::text) <> ''::text))` |
 | `vertrag_einmalkosten` | `vertrag_einmalkosten_betrag_positiv` | `CHECK ((betrag > (0)::numeric))` |
 | `vertrag_einmalkosten` | `vertrag_einmalkosten_bezeichnung_nicht_leer` | `CHECK ((btrim((bezeichnung)::text) <> ''::text))` |
-| `vertrag_kategorie` | `vertrag_kategorie_check` | `CHECK (((schluessel IS NULL) <> (name IS NULL)))` |
-| `vertrag_kategorie` | `vertrag_kategorie_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `vertrag_preis` | `vertrag_preis_betrag_positiv` | `CHECK ((betrag > (0)::numeric))` |
 | `vertrag_preis` | `vertrag_preis_vertrag_id_gueltig_ab_key` | `UNIQUE (vertrag_id, gueltig_ab)` |
 | `vertrag_unterbrechung` | `vertrag_unterbrechung_bis_nicht_vor_von` | `CHECK ((bis >= von))` |

@@ -4,10 +4,11 @@ Vertrag zwischen Backend und SPA: Anmeldung, Endpunkte, Fehlerantworten und Date
 Endpunkte gilt, dazu Anmeldung, Registrierung, Haushalt einrichten und ändern, Komponenten, Datenexport und Konto löschen. Die Endpunkte der Fachmodule haben je ein eigenes
 Dokument:
 
-| Fachmodul | Komponente           | Dokument                               |
-|-----------|----------------------|----------------------------------------|
-| Finanzen  | `FINANZUEBERSICHT`   | [`api/finanzen.md`](api/finanzen.md)   |
-| Verträge  | `VERTRAGSUEBERSICHT` | [`api/vertraege.md`](api/vertraege.md) |
+| Fachmodul  | Komponente                                 | Dokument                                 |
+|------------|--------------------------------------------|------------------------------------------|
+| Finanzen   | `FINANZUEBERSICHT`                         | [`api/finanzen.md`](api/finanzen.md)     |
+| Kategorien | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | [`api/kategorien.md`](api/kategorien.md) |
+| Verträge   | `VERTRAGSUEBERSICHT`                       | [`api/vertraege.md`](api/vertraege.md)   |
 
 Wie man Endpunkte im Backend baut, steht in [Entwicklung](entwicklung.md).
 
@@ -58,7 +59,8 @@ sich kein Substantiv anbietet.
 | `GET /api/finanzen/importe/{id}/vorschau/dateien/{dateiId}/dubletten` | `FINANZUEBERSICHT` | die einzelnen Dubletten einer Datei, siehe [Finanzen](api/finanzen.md#dubletten-einer-datei) |
 | `PUT /api/finanzen/importe/{id}/entscheidungen` | `FINANZUEBERSICHT` | Eingaben der Vorschau speichern, siehe [Finanzen](api/finanzen.md#entscheidungen-speichern) |
 | `POST /api/finanzen/importe/{id}/uebernahme` | `FINANZUEBERSICHT` | Import übernehmen: Buchungen und Salden speichern, siehe [Finanzen](api/finanzen.md#import-übernehmen) |
-| `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Vertragskategorien, siehe [Verträge](api/vertraege.md#kategorien) |
+| `GET /api/kategorien`             | `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` | Kategorienkatalog des Haushalts, siehe [Kategorien](api/kategorien.md#kategorien-abrufen) |
+| `GET /api/vertraege/kategorien`   | `VERTRAGSUEBERSICHT` | Auswahl der Kategorien für Verträge (bis [#416](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/416)), siehe [Verträge](api/vertraege.md#kategorien) |
 | `POST /api/vertraege`             | `VERTRAGSUEBERSICHT` | Vertrag anlegen, siehe [Verträge](api/vertraege.md#vertrag-anlegen)    |
 | `GET /api/vertraege`              | `VERTRAGSUEBERSICHT` | Verträge auflisten, siehe [Verträge](api/vertraege.md#verträge-auflisten) |
 | `GET /api/vertraege/{id}`         | `VERTRAGSUEBERSICHT` | Vertrag abrufen, siehe [Verträge](api/vertraege.md#vertrag-abrufen)    |
@@ -231,11 +233,14 @@ nutzen darf. Die Komponenten gehören seinem Haushalt und liegen in unserer Date
 | `VERSORGUNGSVERTRAEGE` | `versorgung` | `/api/versorgung/**`  |
 | `PORTFOLIO`            | `portfolio`  | `/api/portfolio/**`   |
 
+Den Kategorienkatalog (Modul `kategorien`, `/api/kategorien/**`) nutzen Verträge und Buchungen; er ist mit einer der
+beiden Komponenten `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT` erreichbar.
+
 Welcher Begriff zu welcher Komponente gehört (z.&nbsp;B. Finanzübersicht und Modul `finanzen`), steht im
 [Glossar](glossar.md).
 
 Das Backend prüft bei jeder Anfrage auf einen dieser Pfade, ob der Haushalt des Nutzers die
-Komponente gebucht hat, sonst **403** `KEIN_ZUGRIFF`, auch solange der Nutzer noch keinen Haushalt hat.
+Komponente (beim Kategorienkatalog: eine der beiden) gebucht hat, sonst **403** `KEIN_ZUGRIFF`, auch solange der Nutzer noch keinen Haushalt hat.
 
 Die SPA liest die gebuchten Komponenten mit dem [Haushalt](#haushalt) (`GET /api/haushalt`) und blendet danach
 Bereiche ein oder aus. Das ist reine Anzeige, der Schutz liegt im Backend. Ändern lassen sie sich mit
@@ -471,7 +476,7 @@ Moduls (siehe oben).
   (**204**). Kein `PATCH`. Ausnahme: Berechnungen ohne Speichern mit Formularwerten im Body (z.&nbsp;B.
   `POST /api/vertraege/vorschau`) antworten mit **200** ohne `Location`, ebenso Aktionen auf ein Verb
   (siehe [Endpunkte](#endpunkte)).
-- **IDs:** UUIDs im Standardformat als String, z.&nbsp;B. `7cb7a2b8-38a6-432d-8546-03b3d74f76ec`, im Pfad
+- **IDs:** UUIDs im Standardformat als String, z.&nbsp;B. `2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b`, im Pfad
   wie im JSON. Eine ID in anderem Format ergibt **400** `ANFRAGE_UNGUELTIG`, eine unbekannte oder fremde
   ID **404** `NICHT_GEFUNDEN`. Pfade liegen unter dem Pfad des Moduls (siehe [Komponenten](#komponenten)).
 - **Gleichzeitige Änderungen:** Jedes Objekt hat eine `version`. Die SPA schickt sie beim `PUT` im

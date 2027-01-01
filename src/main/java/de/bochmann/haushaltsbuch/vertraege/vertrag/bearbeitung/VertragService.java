@@ -4,7 +4,6 @@ import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import de.bochmann.haushaltsbuch.shared.fehler.UngueltigeEingabeException;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
-import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorie;
 import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieService;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRegelpfade;
@@ -39,22 +38,22 @@ class VertragService {
 	}
 
 	/**
-	 * @throws UngueltigeEingabeException wenn die Kategorie unbekannt ist oder einem anderen Haushalt gehört, und bei
+	 * @throws UngueltigeEingabeException wenn die Kategorie nicht passt ({@link VertragKategorieService#zuordnen}), und bei
 	 *         Verstößen gegen die {@link Vertragsregeln} (Pfade wie in der Anfrage, siehe {@link VertragRegelpfade})
 	 */
 	@Transactional
 	VertragAntwort anlegen(VertragAnfrage anfrage) {
-		var kategorie = kategorie(anfrage.kategorieId());
+		kategorieService.zuordnen(anfrage.kategorieId(), null);
 		var berechnung = ansicht.berechnung();
 		var vertrag = new Vertrag();
 		try {
-			vertrag.setzen(anfrage, kategorie, berechnung);
+			vertrag.setzen(anfrage, berechnung);
 			repository.save(vertrag);
 		}
 		catch (UngueltigeEingabeException e) {
 			throw VertragRegelpfade.inAnfrage(e, vertrag, anfrage);
 		}
-		return VertragAntwort.aus(vertrag, berechnung);
+		return ansicht.antwort(vertrag, berechnung);
 	}
 
 	/**
@@ -77,17 +76,17 @@ class VertragService {
 					aenderung.unterbrechungIds().indexOf(unbekannt.getFirst())), "Unbekannt",
 					"Interruption %s not found in contract %s.".formatted(unbekannt.getFirst(), id));
 		}
-		var kategorie = kategorie(aenderung.kategorieId());
+		kategorieService.zuordnen(aenderung.kategorieId(), vertrag.getKategorieId());
 		var berechnung = ansicht.berechnung();
 		try {
-			vertrag.setzen(aenderung, kategorie, berechnung);
+			vertrag.setzen(aenderung, berechnung);
 			// Hibernate erhöht die Version erst beim Schreiben; die Antwort braucht schon die neue.
 			repository.flush();
 		}
 		catch (UngueltigeEingabeException e) {
 			throw VertragRegelpfade.inAnfrage(e, vertrag, aenderung);
 		}
-		return VertragAntwort.aus(vertrag, berechnung);
+		return ansicht.antwort(vertrag, berechnung);
 	}
 
 	/**
@@ -119,7 +118,7 @@ class VertragService {
 		catch (UngueltigeEingabeException e) {
 			throw VertragRegelpfade.inWiederaufnahme(e, vertrag, angaben);
 		}
-		return VertragAntwort.aus(vertrag, berechnung);
+		return ansicht.antwort(vertrag, berechnung);
 	}
 
 	/**
@@ -133,11 +132,6 @@ class VertragService {
 		var vertrag = ansicht.vertrag(id);
 		vertrag.versionPruefen(version);
 		repository.delete(vertrag);
-	}
-
-	private VertragKategorie kategorie(UUID id) {
-		return kategorieService.verwendbare(id).orElseThrow(() -> new UngueltigeEingabeException("kategorieId",
-				"Unbekannt", "Contract category %s not found.".formatted(id)));
 	}
 
 }

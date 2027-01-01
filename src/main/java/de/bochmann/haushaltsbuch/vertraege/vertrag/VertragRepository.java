@@ -11,9 +11,9 @@ import java.util.UUID;
 /** Hibernate filtert alle Abfragen auf den aktuellen Haushalt ({@code FachEntity}). */
 public interface VertragRepository extends JpaRepository<Vertrag, UUID> {
 
-	/** Mit Kategorie und Preisen, damit die Liste nicht je Vertrag nachlädt. */
+	/** Mit Preisen, damit die Liste nicht je Vertrag nachlädt; die Kategorien holt die Ansicht gesammelt. */
 	@Override
-	@EntityGraph(attributePaths = {"kategorie", "preise"})
+	@EntityGraph(attributePaths = "preise")
 	List<Vertrag> findAll();
 
 	/**

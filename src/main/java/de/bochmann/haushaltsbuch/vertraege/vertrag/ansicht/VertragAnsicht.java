@@ -8,6 +8,7 @@ import de.bochmann.haushaltsbuch.shared.wechselkurse.Wechselkurse;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.Vertragsberechnung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.laufzeit.Kuendigung;
 import de.bochmann.haushaltsbuch.vertraege.berechnung.uebersicht.Vertragsuebersicht;
+import de.bochmann.haushaltsbuch.vertraege.kategorie.VertragKategorieService;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.Vertrag;
 import de.bochmann.haushaltsbuch.vertraege.vertrag.VertragRepository;
 import org.springframework.stereotype.Service;
@@ -55,9 +56,12 @@ public class VertragAnsicht {
 
 	private final TransactionTemplate lesetransaktion;
 
+	private final VertragKategorieService kategorien;
+
 	VertragAnsicht(VertragRepository repository, HaushaltKontext haushaltKontext, Wechselkurse wechselkurse,
-			Clock clock, PlatformTransactionManager transaktionen) {
+			Clock clock, PlatformTransactionManager transaktionen, VertragKategorieService kategorien) {
 		this.repository = repository;
+		this.kategorien = kategorien;
 		this.haushaltKontext = haushaltKontext;
 		this.wechselkurse = wechselkurse;
 		this.clock = clock;
@@ -75,7 +79,7 @@ public class VertragAnsicht {
 	 */
 	@Transactional(readOnly = true)
 	public VertragAntwort abrufen(UUID id) {
-		return VertragAntwort.aus(vertrag(id), berechnung());
+		return antwort(vertrag(id), berechnung());
 	}
 
 	/** Alle Verträge des Haushalts in der {@link #REIHENFOLGE} der Vertragsliste; ohne Paging (überschaubar viele). */
@@ -116,19 +120,30 @@ public class VertragAnsicht {
 				.orElseThrow(() -> new NichtGefundenException("Contract %s not found.".formatted(id)));
 	}
 
+	/** Der Vertrag als Antwort, mit seiner Kategorie aus dem Katalog; auch nach dem Speichern. */
+	public VertragAntwort antwort(Vertrag vertrag, Vertragsberechnung berechnung) {
+		return VertragAntwort.aus(vertrag, kategorien.antwort(vertrag.getKategorieId()), berechnung);
+	}
+
 	/** Mit „heute“ aus der {@link Clock}; ein Stichtag je Anfrage. */
 	public Vertragsberechnung berechnung() {
 		return new Vertragsberechnung(LocalDate.now(clock));
 	}
 
-	/** Jeder Vertrag als Antwort mit Grundlage und Werten (einmal berechnet), in der {@link #REIHENFOLGE}. */
+	/**
+	 * Jeder Vertrag als Antwort mit Grundlage und Werten (einmal berechnet), in der {@link #REIHENFOLGE}. Die
+	 * Kategorien kommen mit einer Abfrage für alle Verträge.
+	 */
 	private List<Vertragsuebersicht.Eintrag<VertragAntwort>> eintraege(Vertragsberechnung berechnung) {
 		int jahr = berechnung.heute().getYear();
-		return repository.findAll().stream()
+		List<Vertrag> vertraege = repository.findAll();
+		var kategorieJeId = kategorien.antworten(vertraege.stream().map(Vertrag::getKategorieId).toList());
+		return vertraege.stream()
 				.map(vertrag -> {
 					var grundlage = vertrag.grundlage();
 					var werte = berechnung.werte(grundlage);
-					return new Vertragsuebersicht.Eintrag<>(VertragAntwort.aus(vertrag, werte, jahr),
+					return new Vertragsuebersicht.Eintrag<>(VertragAntwort.aus(vertrag,
+							kategorieJeId.get(vertrag.getKategorieId()), werte, jahr),
 							vertrag.getWaehrung(), grundlage, werte);
 				})
 				.sorted(Comparator.comparing(Vertragsuebersicht.Eintrag::vertrag, REIHENFOLGE))

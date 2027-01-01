@@ -1,6 +1,8 @@
 package de.bochmann.haushaltsbuch.vertraege.vertrag.bearbeitung;
 
 import de.bochmann.haushaltsbuch.FachmodulTest;
+import de.bochmann.haushaltsbuch.TestKategorien;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltAbfrage;
 import de.bochmann.haushaltsbuch.shared.fachdaten.HaushaltKontext;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
@@ -26,7 +28,9 @@ import de.bochmann.haushaltsbuch.vertraege.vertrag.vorschau.VertragVorschauUnter
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -68,7 +72,16 @@ class VertragWiederaufnahmeTests {
 	@Autowired
 	private HaushaltAbfrage haushaltAbfrage;
 
+	@Autowired
+	private ApplicationEventPublisher ereignisse;
+
+	@Autowired
+	private TransactionOperations transaktion;
+
 	private final UUID haushalt = UUID.randomUUID();
+
+	/** Standardkategorie {@code VERSICHERUNG} im Katalog des Haushalts. */
+	private UUID versicherung;
 
 	private LocalDate heute;
 
@@ -88,6 +101,8 @@ class VertragWiederaufnahmeTests {
 		ende = heute.withDayOfMonth(1).minusMonths(3).minusDays(1);
 		wieder = ende.plusDays(1).plusMonths(2);
 		when(haushaltAbfrage.waehrungVon(haushalt)).thenReturn(Optional.of(Waehrung.EUR));
+		TestKategorien.katalogAnlegen(ereignisse, transaktion, haushalt);
+		versicherung = TestKategorien.id(jdbcClient, haushalt, KategorieSchluessel.VERSICHERUNG);
 	}
 
 	private <T> T imHaushalt(Supplier<T> aufruf) {
@@ -97,7 +112,7 @@ class VertragWiederaufnahmeTests {
 	/** Monatlich 10 €, jederzeit zum Ende des Zahlungsintervalls kündbar. */
 	private VertragAnfrage abo(boolean kuendbar, LocalDate gekuendigtZum, List<VertragPreisAnfrage> preise,
 			VertragPreissteigerungAnfrage steigerung) {
-		return new VertragAnfrage("Streamingdienst", null, VertragServiceTests.VERSICHERUNG, null, "EUR", preise,
+		return new VertragAnfrage("Streamingdienst", null, versicherung, null, "EUR", preise,
 				Zahlweise.MONATLICH, null, null, List.of(), steigerung, null, true, kuendbar, iso(beginn), null,
 				Verlaengerung.ZAHLUNGSINTERVALL, 0, iso(gekuendigtZum), null);
 	}

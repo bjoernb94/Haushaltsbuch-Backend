@@ -5,8 +5,8 @@ import de.bochmann.haushaltsbuch.anmeldung.KomponentenAbfrage;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import de.bochmann.haushaltsbuch.shared.fehler.KonfliktException;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
-import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +68,15 @@ class HaushaltTests {
 			assertThat(haushalt.getVersion()).isZero();
 		});
 		assertThat(komponentenAbfrage.komponentenVon(nutzerId)).containsExactly(Komponente.PORTFOLIO);
+	}
+
+	/** Darauf richten die Fachmodule ein, was jeder Haushalt hat, z.&nbsp;B. den Kategorienkatalog. */
+	@Test
+	void anlegenVeroeffentlichtHaushaltAngelegt(AssertablePublishedEvents ereignisse) {
+		UUID haushaltId = haushaltService.anlegen(UUID.randomUUID(), Waehrung.EUR, Set.of(Komponente.PORTFOLIO));
+
+		assertThat(ereignisse).contains(HaushaltAngelegt.class)
+				.matching(HaushaltAngelegt::haushaltId, haushaltId::equals);
 	}
 
 	@Test
