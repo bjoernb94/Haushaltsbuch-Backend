@@ -6,6 +6,7 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Berechnungsgrund;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsrichtung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Kategoriezeile;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.junit.jupiter.api.Test;
 
@@ -111,6 +112,53 @@ class BuchungslisteTests {
 		var leer = Buchungsliste.monat(YearMonth.of(2026, 8), List.of(), Waehrung.EUR);
 		assertThat(leer).isEqualTo(new BuchungsmonatAntwort(YearMonth.of(2026, 8), null, new BigDecimal("0.00"),
 				new BigDecimal("0.00"), List.of()));
+	}
+
+	/** AN-15: Mit Filter Liste und Summe nur aus den Treffern, Einnahmen und Ausgaben aus dem ganzen Monat. */
+	@Test
+	void monatMitFilter() {
+		LocalDate tag = LocalDate.of(2026, 11, 10);
+		var markt = gespeichert("-30", tag);
+		var baecker = gespeichert("-12.5", tag.plusDays(1));
+		List<MonatsbuchungAntwort> buchungen = List.of(markt, gespeichert("2500", tag), baecker);
+
+		var monat = Buchungsliste.monat(YearMonth.of(2026, 11), buchungen,
+				buchung -> buchung == markt || buchung == baecker, Waehrung.EUR);
+		assertThat(monat.buchungen()).containsExactly(baecker, markt);
+		assertThat(monat.summe()).isEqualTo("-42.50");
+		assertThat(monat.einnahmen()).isEqualTo("2500.00");
+		assertThat(monat.ausgaben()).isEqualTo("42.50");
+
+		var ohneTreffer = Buchungsliste.monat(YearMonth.of(2026, 11), buchungen, buchung -> false, Waehrung.EUR);
+		assertThat(ohneTreffer.buchungen()).isEmpty();
+		assertThat(ohneTreffer.summe()).isNull();
+		assertThat(ohneTreffer.einnahmen()).isEqualTo("2500.00");
+	}
+
+	/** Mit Filter nennt die Monatswahl nur die Monate mit Treffern; die Grenzen bleiben. */
+	@Test
+	void monatswahlNurMitTreffern() {
+		var wahl = Buchungsliste.monatswahl(List.of(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 9, 5)),
+				YearMonth.of(2026, 12));
+
+		var gefiltert = wahl.nurMitTreffern(List.of(LocalDate.of(2026, 9, 5), LocalDate.of(2026, 9, 1)));
+		assertThat(gefiltert.erster()).isEqualTo(YearMonth.of(2026, 3));
+		assertThat(gefiltert.letzter()).isEqualTo(YearMonth.of(2026, 12));
+		assertThat(gefiltert.mitBuchungen()).containsExactly(YearMonth.of(2026, 9));
+		assertThat(wahl.nurMitTreffern(List.of()).mitBuchungen()).isEmpty();
+	}
+
+	/** Die offenen gezählt, die Kategorien je einmal und sortiert. */
+	@Test
+	void kategorienstand() {
+		LocalDate tag = LocalDate.of(2026, 11, 10);
+		UUID a = new UUID(0, 1);
+		UUID b = new UUID(0, 2);
+
+		var stand = Buchungsliste.kategorienstand(List.of(new Kategoriezeile(tag, b), new Kategoriezeile(tag, null),
+				new Kategoriezeile(tag, a), new Kategoriezeile(tag, b), new Kategoriezeile(tag, null)));
+		assertThat(stand.anzahlOhneKategorie()).isEqualTo(2);
+		assertThat(stand.kategorienImKonto()).containsExactly(a, b);
 	}
 
 	private static MonatsbuchungAntwort gespeichert(String betrag, LocalDate datum) {

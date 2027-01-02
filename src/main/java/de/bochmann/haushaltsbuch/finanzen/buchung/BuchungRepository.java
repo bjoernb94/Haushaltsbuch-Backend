@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.finanzen.buchung;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -46,22 +47,40 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 	List<Buchung> findImZeitraum(UUID bankkontoId, LocalDate von, LocalDate bis);
 
 	/**
-	 * Die ersten {@code limit} Treffer einer {@link Buchungssuche}, sortiert wie {@link #findImZeitraum}. Betrag und
-	 * Datum werden als Text verglichen, wie PostgreSQL sie schreibt: {@code 420.00} und {@code 2026-12-18}.
+	 * Die ersten {@code limit} Treffer einer {@link Buchungssuche}, mit einem {@link Kategoriefilter} nur die, die auch
+	 * zu ihm passen; sortiert wie {@link #findImZeitraum}. Betrag und Datum werden als Text verglichen, wie PostgreSQL
+	 * sie schreibt: {@code 420.00} und {@code 2026-12-18}.
 	 */
 	@Query("select b from Buchung b where b.bankkontoId = :bankkontoId and ("
 			+ " (:mitText = true and (lower(b.name) like :text escape '!' or lower(b.nameLautBank) like :text escape '!'"
 			+ "   or lower(b.verwendungszweck) like :text escape '!'))"
 			+ " or (:mitBetrag = true and cast(abs(b.betrag) as String) like :betrag)"
 			+ " or (:mitDatum = true and cast(b.datum as String) like :datum))"
+			+ " and (:alleKategorien = true or (:ohneKategorie = true and b.kategorieId is null)"
+			+ "   or b.kategorieId = :kategorieId)"
 			+ " order by b.datum desc, b.angelegtAm desc, b.id desc")
 	List<Buchung> findTreffer(UUID bankkontoId, boolean mitText, String text, boolean mitBetrag, String betrag,
-			boolean mitDatum, String datum, Limit limit);
+			boolean mitDatum, String datum, boolean alleKategorien, boolean ohneKategorie, UUID kategorieId,
+			Limit limit);
 
-	default List<Buchung> findTreffer(UUID bankkontoId, Buchungssuche suche, Limit limit) {
+	/** @param filter {@code null} ohne Filter nach Kategorie */
+	default List<Buchung> findTreffer(UUID bankkontoId, Buchungssuche suche, @Nullable Kategoriefilter filter,
+			Limit limit) {
+		UUID kategorieId = filter == null ? null : filter.kategorieId();
 		return findTreffer(bankkontoId, suche.text() != null, suche.textmuster(), suche.betrag() != null,
-				suche.betragsmuster(), suche.datum() != null, suche.datumsmuster(), limit);
+				suche.betragsmuster(), suche.datum() != null, suche.datumsmuster(), filter == null,
+				filter != null && filter.ohneKategorie(), kategorieId == null ? Kategoriefilter.KEINE : kategorieId,
+				limit);
 	}
+
+	/** Die ersten {@code limit} offenen Buchungen eines Kontos, sortiert wie {@link #findImZeitraum}. */
+	@Query("select b from Buchung b where b.bankkontoId = :bankkontoId and b.kategorieId is null"
+			+ " order by b.datum desc, b.angelegtAm desc, b.id desc")
+	List<Buchung> findOffene(UUID bankkontoId, Limit limit);
+
+	@Query("select new de.bochmann.haushaltsbuch.finanzen.buchung.Kategoriezeile(b.datum, b.kategorieId) from Buchung b"
+			+ " where b.bankkontoId = :bankkontoId")
+	List<Kategoriezeile> findKategoriezeilen(UUID bankkontoId);
 
 	/** Die Buchungen, die in einem der Auszüge stehen, mit allen ihren Auszügen. */
 	@Query("select distinct b from Buchung b join fetch b.kontoauszuege where b.bankkontoId = :bankkontoId and b.id in"

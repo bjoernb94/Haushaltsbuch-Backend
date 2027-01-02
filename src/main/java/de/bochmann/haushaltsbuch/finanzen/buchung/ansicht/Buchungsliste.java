@@ -4,6 +4,7 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.Auszugszeitraum;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Buchungsherkunft;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontobuchung;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Monatsbilanz;
+import de.bochmann.haushaltsbuch.finanzen.buchung.Kategoriezeile;
 import de.bochmann.haushaltsbuch.shared.geld.Geld;
 import de.bochmann.haushaltsbuch.shared.geld.Waehrung;
 import org.jspecify.annotations.Nullable;
@@ -15,8 +16,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -67,6 +71,16 @@ public final class Buchungsliste {
 			return gewuenscht.isAfter(letzter) ? letzter : gewuenscht;
 		}
 
+		/**
+		 * Mit einem Filter nach Kategorie (AN-15): {@link #mitBuchungen} nur die Monate mit Treffern, die Grenzen
+		 * bleiben.
+		 *
+		 * @param tage die Tage der gespeicherten Buchungen, die zum Filter passen
+		 */
+		public Monatswahl nurMitTreffern(Collection<LocalDate> tage) {
+			return new Monatswahl(erster, letzter, laufender, monateNeuesteZuerst(tage));
+		}
+
 	}
 
 	/**
@@ -74,15 +88,34 @@ public final class Buchungsliste {
 	 * @param laufender der Monat von heute
 	 */
 	public static Monatswahl monatswahl(Collection<LocalDate> tage, YearMonth laufender) {
-		TreeSet<YearMonth> monate = tage.stream()
-				.map(YearMonth::from)
-				.collect(Collectors.toCollection(() -> new TreeSet<YearMonth>(Comparator.reverseOrder())));
+		List<YearMonth> monate = monateNeuesteZuerst(tage);
 		if (monate.isEmpty()) {
 			return new Monatswahl(null, null, laufender, List.of());
 		}
-		YearMonth neuester = monate.first();
-		return new Monatswahl(monate.last(), neuester.isAfter(laufender) ? neuester : laufender, laufender,
-				List.copyOf(monate));
+		YearMonth neuester = monate.getFirst();
+		return new Monatswahl(monate.getLast(), neuester.isAfter(laufender) ? neuester : laufender, laufender, monate);
+	}
+
+	private static List<YearMonth> monateNeuesteZuerst(Collection<LocalDate> tage) {
+		return List.copyOf(tage.stream()
+				.map(YearMonth::from)
+				.collect(Collectors.toCollection(() -> new TreeSet<YearMonth>(Comparator.reverseOrder()))));
+	}
+
+	/**
+	 * Die offenen Buchungen und die Kategorien im ganzen Konto (AN-15), die Kategorien sortiert.
+	 *
+	 * @param zeilen alle gespeicherten Buchungen des Kontos
+	 */
+	static BuchungslisteAntwort.Kategorienstand kategorienstand(Collection<Kategoriezeile> zeilen) {
+		long offene = zeilen.stream().filter(zeile -> zeile.kategorieId() == null).count();
+		List<UUID> kategorien = zeilen.stream()
+				.map(Kategoriezeile::kategorieId)
+				.filter(Objects::nonNull)
+				.distinct()
+				.sorted()
+				.toList();
+		return new BuchungslisteAntwort.Kategorienstand(offene, kategorien);
 	}
 
 	/**
@@ -125,15 +158,29 @@ public final class Buchungsliste {
 	 */
 	public static BuchungsmonatAntwort monat(YearMonth monat, List<MonatsbuchungAntwort> buchungen,
 			Waehrung waehrung) {
-		List<MonatsbuchungAntwort> sortiert = buchungen.stream().sorted(NEUESTE_ZUERST).toList();
-		List<Kontobuchung> gespeicherte = sortiert.stream()
+		return monat(monat, buchungen, buchung -> true, waehrung);
+	}
+
+	/**
+	 * Ein Monat mit einem Filter nach Kategorie (AN-15): Liste und Summe nur aus den {@code treffer}n, Einnahmen und
+	 * Ausgaben aus allen gespeicherten Buchungen des Monats, wie ohne Filter.
+	 *
+	 * @param buchungen alle des Monats wie bei {@link #monat(YearMonth, List, Waehrung)}
+	 */
+	public static BuchungsmonatAntwort monat(YearMonth monat, List<MonatsbuchungAntwort> buchungen,
+			Predicate<MonatsbuchungAntwort> treffer, Waehrung waehrung) {
+		List<MonatsbuchungAntwort> sortiert = buchungen.stream().filter(treffer).sorted(NEUESTE_ZUERST).toList();
+		Monatsbilanz bilanz = Monatsbilanz.aus(gespeicherte(buchungen), monat);
+		int stellen = waehrung.nachkommastellen();
+		return new BuchungsmonatAntwort(monat, summe(gespeicherte(sortiert), stellen),
+				Geld.fuerAusgabe(bilanz.einnahmen(), stellen), Geld.fuerAusgabe(bilanz.ausgaben(), stellen), sortiert);
+	}
+
+	private static List<Kontobuchung> gespeicherte(List<MonatsbuchungAntwort> buchungen) {
+		return buchungen.stream()
 				.filter(MonatsbuchungAntwort::gespeichert)
 				.map(buchung -> new Kontobuchung(buchung.datum(), buchung.betragMitVorzeichen(), buchung.herkunft()))
 				.toList();
-		Monatsbilanz bilanz = Monatsbilanz.aus(gespeicherte, monat);
-		int stellen = waehrung.nachkommastellen();
-		return new BuchungsmonatAntwort(monat, summe(gespeicherte, stellen),
-				Geld.fuerAusgabe(bilanz.einnahmen(), stellen), Geld.fuerAusgabe(bilanz.ausgaben(), stellen), sortiert);
 	}
 
 	private static @Nullable BigDecimal summe(List<Kontobuchung> gespeicherte, int nachkommastellen) {

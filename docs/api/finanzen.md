@@ -404,7 +404,8 @@ Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich anspre
 ### Buchungen auflisten
 
 `GET /api/finanzen/bankkonten/{id}/buchungen` liefert die Buchungen eines Kalendermonats (KO-2, KO-12) oder die
-Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
+Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen, auf Wunsch nach Kategorie gefiltert (Schema
+`BuchungslisteAntwort`):
 
 ```json
 {
@@ -446,23 +447,27 @@ Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `B
   "letzterMonat": "2026-12",
   "laufenderMonat": "2026-12",
   "monateMitBuchungen": ["2026-12", "2026-11", "2026-09", "2020-03"],
-  "weitereTreffer": false
+  "weitereTreffer": false,
+  "anzahlOhneKategorie": 7,
+  "kategorienImKonto": ["2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b"]
 }
 ```
 
 | Feld | Bedeutung |
 |---|---|
 | `waehrung` | Währung des Kontos, gilt für alle Beträge der Liste |
-| `monate` | ohne Suche genau ein Eintrag, der Monat, der kommt (siehe Monate), auch ohne Buchungen; mit Suche alle Monate mit Treffern, neueste zuerst. Ohne jeden Eintrag im Konto leer |
+| `monate` | ohne Suche genau ein Eintrag, der Monat, der kommt (siehe Monate), auch ohne Buchungen oder Treffer des [Filters](#filter-nach-kategorie); mit Suche oder `alleMonate` alle Monate mit Treffern, neueste zuerst. Ohne jeden Eintrag im Konto leer |
 | `monate[].monat` | `JJJJ-MM` |
-| `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7) |
-| `monate[].einnahmen`, `monate[].ausgaben` | für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): Summe der Buchungen des Monats über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt), ohne solche je `0` („0,00 €“, KO-9), nie `null`. Es zählen alle gespeicherten Buchungen, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt, im laufenden Monat also alles nach heute. Bei einer Suche nur die gelieferten Treffer, wie `summe` |
+| `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7). Mit Filter nur die gelieferten Treffer |
+| `monate[].einnahmen`, `monate[].ausgaben` | für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): Summe der Buchungen des Monats über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt), ohne solche je `0` („0,00 €“, KO-9), nie `null`. Es zählen alle gespeicherten Buchungen, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt, im laufenden Monat also alles nach heute. Bei einer Suche und mit `alleMonate` nur die gelieferten Treffer, wie `summe`; mit Filter im Monat dagegen alle Buchungen des Monats, wie ohne Filter |
 | `monate[].buchungen` | neueste zuerst, bei gleichem Tag die zuletzt angelegte; Anfangsbestand und Ausgleich nach den gespeicherten ihres Tages |
 | `ersterMonat` | ältester Monat mit einem Eintrag, Anfangsbestand und Ausgleich eingeschlossen; `null` ohne Eintrag |
 | `letzterMonat` | der laufende Monat oder, liegt die neueste Buchung später (Import mit Datum nach heute), deren Monat; `null` ohne Eintrag |
 | `laufenderMonat` | der Monat von heute, wie „heute“ bei den Verträgen, auch ohne Eintrag: für „Zum aktuellen Monat“, die SPA kennt „heute“ nicht ([ADR 0010](../entscheidungen/0010-berechnungen-nur-im-backend.md)) |
-| `monateMitBuchungen` | alle Monate mit mindestens einem Eintrag (auch nur Anfangsbestand oder Ausgleich), neueste zuerst, für die Punkte in der Monatswahl; unabhängig von einer Suche |
-| `weitereTreffer` | `true`, wenn eine Suche mehr als 200 Treffer hat und nur die neuesten 200 kommen (siehe Suche); ohne Suche immer `false` |
+| `monateMitBuchungen` | alle Monate mit mindestens einem Eintrag (auch nur Anfangsbestand oder Ausgleich), neueste zuerst, für die Punkte in der Monatswahl; unabhängig von einer Suche. Mit Filter nur die Monate mit gespeicherten Buchungen, die zum Filter passen (ohne die Suche): Monate mit nur Anfangsbestand oder Ausgleich fehlen dann |
+| `weitereTreffer` | `true`, wenn eine Suche oder `alleMonate` mehr als 200 Treffer hat und nur die neuesten 200 kommen (siehe Suche); sonst immer `false` |
+| `anzahlOhneKategorie` | wie viele gespeicherte Buchungen des Kontos offen sind (ohne Kategorie), im ganzen Konto, unabhängig von Monat, Filter und Suche: für „Im ganzen Konto sind es 7.“ (AN-15). Anfangsbestand und Ausgleich zählen nicht |
+| `kategorienImKonto` | die IDs aller Kategorien, die Buchungen dieses Kontos haben, auch ausgeblendete, unabhängig von Monat, Filter und Suche, sortiert: Daraus kennt der Filter die ausgeblendeten, die im Konto noch vorkommen. `nutzung.buchungen` im [Katalog](kategorien.md#kategorien-abrufen) zählt über alle Konten und taugt dafür nicht |
 
 Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
 
@@ -500,6 +505,25 @@ beziehen sich nur auf die gelieferten Treffer. Gibt es mehr, ist `weitereTreffer
 kann dann unvollständig sein, und der Anfangsbestand fehlt, weil er vor allen Buchungen liegt. Der Anfangsbestand zählt
 nicht zu den 200. Geblättert wird in Treffern nicht, die SPA bittet um eine genauere Suche. Leere Parameter
 zählen nicht; ohne jeden kommt ein Monat. Ein Wert in anderer Form, auch `monat`: **400** `ANFRAGE_UNGUELTIG`.
+
+#### Filter nach Kategorie
+
+Der Parameter `kategorie` (AN-15) nimmt die ID einer Kategorie oder `OHNE` für die offenen Buchungen, die ohne
+Kategorie; einen Zustand „bewusst ohne Kategorie“ gibt es nicht. Anfangsbestand und Ausgleich haben nie eine Kategorie
+und kommen im Filter nie vor.
+
+- **Ohne Suche** grenzt er den gewählten Monat ein; `monat` gilt weiter, der Filter ändert den Zeitraum nie. Ein Monat
+  ohne Treffer kommt mit `buchungen: []`, nicht als Fehler. `buchungen` und `summe` zeigen nur Treffer, `einnahmen` und
+  `ausgaben` bleiben die des ganzen Monats, `ersterMonat` und `letzterMonat` wie ohne Filter.
+- **Mit Suche** müssen Kategorie und Suche zutreffen; es gilt alles zur Suche: alle Monate, höchstens 200 Treffer,
+  Summen der Treffer.
+- **`alleMonate=true`**, nur mit `kategorie=OHNE` und ohne Suche: die offenen Buchungen aller Monate, nach Monaten,
+  höchstens die neuesten 200, mit `weitereTreffer` wie bei der Suche; `monat` gilt nicht. Für „Alle zuordnen“.
+- Auch nach einer ausgeblendeten Kategorie lässt sich filtern. Eine unbekannte, gelöschte oder fremde ID findet
+  nichts, ohne Fehler: Die SPA hält den Filter in der Adresse, ein altes Lesezeichen kann eine gelöschte nennen.
+
+`kategorie` in anderer Form (auch `ohne` klein), `alleMonate` mit einer Kategorie-ID, ohne `kategorie` oder mit
+`suche`, `betrag` oder `datum`: **400** `ANFRAGE_UNGUELTIG`.
 
 ### Berechnete Buchungen
 

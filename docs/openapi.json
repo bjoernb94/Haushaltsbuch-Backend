@@ -683,6 +683,22 @@
             "type" : [ "string", "null" ],
             "pattern" : "^([0-9]{4}(-([0-9]{0,2}|[0-9]{2}-[0-9]{0,2}))?)?$"
           }
+        }, {
+          "in" : "query",
+          "name" : "kategorie",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "^(OHNE|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})?$"
+          }
+        }, {
+          "in" : "query",
+          "name" : "alleMonate",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "200" : {
@@ -9554,8 +9570,19 @@
       "BuchungslisteAntwort" : {
         "type" : "object",
         "properties" : {
+          "anzahlOhneKategorie" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "ersterMonat" : {
             "type" : [ "string", "null" ]
+          },
+          "kategorienImKonto" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
           },
           "laufenderMonat" : {
             "type" : "string"
@@ -9582,7 +9609,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "ersterMonat", "laufenderMonat", "letzterMonat", "monate", "monateMitBuchungen", "waehrung", "weitereTreffer" ]
+        "required" : [ "anzahlOhneKategorie", "ersterMonat", "kategorienImKonto", "laufenderMonat", "letzterMonat", "monate", "monateMitBuchungen", "waehrung", "weitereTreffer" ]
       },
       "BuchungsmonatAntwort" : {
         "type" : "object",

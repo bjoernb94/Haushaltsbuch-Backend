@@ -3,8 +3,10 @@ package de.bochmann.haushaltsbuch.finanzen.buchung;
 import com.jayway.jsonpath.JsonPath;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
 import de.bochmann.haushaltsbuch.finanzen.Testibans;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -39,7 +42,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Buchungen eines Kontos monatsweise lesen und durchsuchen (KO-2 bis KO-5, KO-12). */
+/** Buchungen eines Kontos monatsweise lesen, durchsuchen und nach Kategorie filtern (KO-2 bis KO-5, KO-12, AN-15). */
 @IntegrationTest
 class BuchungenAuflistenTests {
 
@@ -564,6 +567,191 @@ class BuchungenAuflistenTests {
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
 		}
+	}
+
+	// --- Filter nach Kategorie ---
+
+	/**
+	 * AN-15: Der Filter grenzt den Monat ein, ohne Anfangsbestand. Liste, Summe und die Monate mit Buchungen zeigen nur
+	 * Treffer; Einnahmen, Ausgaben und die Grenzen der Monatswahl bleiben wie ohne Filter.
+	 */
+	@Test
+	void filterGrenztDenMonatEin() throws Exception {
+		String kontoId = konto();
+		UUID lebensmittel = kategorie(KategorieSchluessel.LEBENSMITTEL);
+		YearMonth voriger = DIESER_MONAT.minusMonths(1);
+		YearMonth vorvoriger = DIESER_MONAT.minusMonths(2);
+		zuordnen(vonHand(kontoId, "AUSGABE", "30", vorvoriger.atDay(5), "Markt", null, "100"), lebensmittel);
+		zuordnen(vonHand(kontoId, "AUSGABE", "12.5", voriger.atDay(3), "Bäcker", null, null), lebensmittel);
+		zuordnen(vonHand(kontoId, "AUSGABE", "7.5", voriger.atDay(9), "Rewe", null, null), lebensmittel);
+		vonHand(kontoId, "EINNAHME", "500", voriger.atDay(1), "Gehalt", null, null);
+		vonHand(kontoId, "AUSGABE", "9", DIESER_MONAT.atDay(1), "Kino", null, null);
+
+		ResultActions antwort = auflisten(kontoId, "kategorie", lebensmittel.toString(), "monat", voriger.toString())
+				.andExpect(jsonPath("$.monate", hasSize(1)))
+				.andExpect(jsonPath("$.monate[0].monat").value(voriger.toString()))
+				.andExpect(jsonPath("$.monate[0].summe").value("-20.00"))
+				.andExpect(jsonPath("$.monate[0].einnahmen").value("500.00"))
+				.andExpect(jsonPath("$.monate[0].ausgaben").value("20.00"))
+				.andExpect(jsonPath("$.ersterMonat").value(vorvoriger.toString()))
+				.andExpect(jsonPath("$.letzterMonat").value(DIESER_MONAT.toString()))
+				.andExpect(jsonPath("$.monateMitBuchungen", contains(voriger.toString(), vorvoriger.toString())))
+				.andExpect(jsonPath("$.weitereTreffer").value(false));
+		assertNamen(antwort, "Rewe", "Bäcker");
+		// Der Anfangsbestand steht im Monat, kommt im Filter aber nie vor.
+		auflisten(kontoId, "kategorie", lebensmittel.toString(), "monat", vorvoriger.toString())
+				.andExpect(jsonPath("$.monate[0].buchungen[*].herkunft", contains("VON_HAND")))
+				.andExpect(jsonPath("$.monate[0].summe").isEmpty());
+		auflisten(kontoId, "kategorie", Kategoriefilter.OHNE, "monat", voriger.toString())
+				.andExpect(jsonPath("$.monate[0].buchungen[*].name", contains("Gehalt")))
+				.andExpect(jsonPath("$.monate[0].summe").isEmpty())
+				.andExpect(jsonPath("$.monateMitBuchungen", contains(DIESER_MONAT.toString(), voriger.toString())));
+		// Ein Monat ohne Treffer ist kein Fehler; der Filter ändert den Zeitraum nicht.
+		auflisten(kontoId, "kategorie", lebensmittel.toString())
+				.andExpect(jsonPath("$.monate", hasSize(1)))
+				.andExpect(jsonPath("$.monate[0].monat").value(DIESER_MONAT.toString()))
+				.andExpect(jsonPath("$.monate[0].buchungen", hasSize(0)))
+				.andExpect(jsonPath("$.monate[0].summe").isEmpty())
+				.andExpect(jsonPath("$.monate[0].ausgaben").value("9.00"));
+		// Leer zählt nicht: Es kommt der Monat wie ohne Filter.
+		assertNamen(auflisten(kontoId, "kategorie", "", "monat", voriger.toString()), "Rewe", "Bäcker", "Gehalt");
+	}
+
+	/** Die Anzahl der offenen und die Kategorien gelten für das ganze Konto, unabhängig von Monat, Filter und Suche. */
+	@Test
+	void anzahlOhneKategorieUndKategorienImKonto() throws Exception {
+		String kontoId = konto();
+		UUID lebensmittel = kategorie(KategorieSchluessel.LEBENSMITTEL);
+		UUID freizeit = kategorie(KategorieSchluessel.FREIZEIT);
+		zuordnen(vonHand(kontoId, "AUSGABE", "30", DIESER_MONAT.minusMonths(3).atDay(5), "Markt", null, "100"),
+				lebensmittel);
+		zuordnen(vonHand(kontoId, "AUSGABE", "12", DIESER_MONAT.minusMonths(1).atDay(3), "Kino", null, null),
+				freizeit);
+		zuordnen(vonHand(kontoId, "AUSGABE", "8", DIESER_MONAT.minusMonths(1).atDay(4), "Rewe", null, null),
+				lebensmittel);
+		vonHand(kontoId, "AUSGABE", "5", DIESER_MONAT.minusMonths(2).atDay(1), "Offen", null, null);
+		importiert(kontoId, "-3", DIESER_MONAT.minusMonths(1).atDay(7), "Kiosk", null);
+		// Buchungen eines anderen Kontos zählen nicht.
+		String anderes = konto();
+		zuordnen(vonHand(anderes, "AUSGABE", "1", HEUTE, "Anderes", null, "0"), kategorie(KategorieSchluessel.GEHALT));
+		vonHand(anderes, "AUSGABE", "1", HEUTE, "Auch offen", null, null);
+
+		List<String> kategorien = Stream.of(lebensmittel, freizeit).sorted().map(UUID::toString)
+				.toList();
+		for (String[] parameter : new String[][] {{}, {"monat", DIESER_MONAT.minusMonths(3).toString()},
+				{"kategorie", lebensmittel.toString()}, {"kategorie", Kategoriefilter.OHNE}, {"suche", "Kino"},
+				{"kategorie", Kategoriefilter.OHNE, "alleMonate", "true"}}) {
+			auflisten(kontoId, parameter)
+					.andExpect(jsonPath("$.anzahlOhneKategorie").value(2))
+					.andExpect(jsonPath("$.kategorienImKonto", is(kategorien)));
+		}
+	}
+
+	/** Mit Suche müssen Kategorie und Suche zutreffen; dann gilt wie bei jeder Suche: alle Monate, Summen der Treffer. */
+	@Test
+	void filterMitSuche() throws Exception {
+		String kontoId = konto();
+		UUID freizeit = kategorie(KategorieSchluessel.FREIZEIT);
+		YearMonth voriger = DIESER_MONAT.minusMonths(1);
+		zuordnen(vonHand(kontoId, "AUSGABE", "42", voriger.minusMonths(2).atDay(2), "Kino", null, "42"), freizeit);
+		zuordnen(vonHand(kontoId, "AUSGABE", "10", voriger.atDay(2), "Kino Snacks", null, null), freizeit);
+		zuordnen(vonHand(kontoId, "AUSGABE", "30", voriger.atDay(3), "Theater", null, null), freizeit);
+		vonHand(kontoId, "AUSGABE", "12", voriger.atDay(4), "Kino ohne", null, null);
+		vonHand(kontoId, "EINNAHME", "100", voriger.atDay(5), "Gehalt", null, null);
+
+		ResultActions antwort = auflisten(kontoId, "kategorie", freizeit.toString(), "suche", "kino", "monat",
+				DIESER_MONAT.toString())
+				.andExpect(jsonPath("$.monate[*].monat", contains(voriger.toString(),
+						voriger.minusMonths(2).toString())))
+				.andExpect(jsonPath("$.monate[0].einnahmen").value("0.00"))
+				.andExpect(jsonPath("$.monate[0].ausgaben").value("10.00"))
+				.andExpect(jsonPath("$.monateMitBuchungen", contains(voriger.toString(),
+						voriger.minusMonths(2).toString())));
+		assertNamen(antwort, "Kino Snacks", "Kino");
+		// Der Anfangsbestand passt zum Betrag 42, kommt mit dem Filter aber nicht vor.
+		assertNamen(auflisten(kontoId, "kategorie", freizeit.toString(), "betrag", "42"), "Kino");
+		assertNamen(auflisten(kontoId, "kategorie", Kategoriefilter.OHNE, "suche", "kino"), "Kino ohne");
+	}
+
+	/** „Alle zuordnen“: die offenen aus allen Monaten, höchstens die neuesten 200; {@code monat} gilt nicht. */
+	@Test
+	void alleMonateLiefertDieOffenen() throws Exception {
+		String kontoId = konto();
+		UUID lebensmittel = kategorie(KategorieSchluessel.LEBENSMITTEL);
+		YearMonth aeltester = DIESER_MONAT.minusMonths(4);
+		vonHand(kontoId, "AUSGABE", "1", aeltester.atDay(1), "Erste", null, "100");
+		zuordnen(vonHand(kontoId, "AUSGABE", "2", aeltester.plusMonths(1).atDay(1), "Zugeordnet", null, null),
+				lebensmittel);
+		vonHand(kontoId, "AUSGABE", "3", aeltester.plusMonths(2).atDay(1), "Offen", null, null);
+
+		ResultActions antwort = auflisten(kontoId, "kategorie", Kategoriefilter.OHNE, "alleMonate", "true", "monat",
+				aeltester.plusMonths(1).toString())
+				.andExpect(jsonPath("$.monate[*].monat", contains(aeltester.plusMonths(2).toString(),
+						aeltester.toString())))
+				.andExpect(jsonPath("$.monateMitBuchungen", contains(aeltester.plusMonths(2).toString(),
+						aeltester.toString())))
+				.andExpect(jsonPath("$.weitereTreffer").value(false))
+				.andExpect(jsonPath("$.anzahlOhneKategorie").value(2));
+		assertNamen(antwort, "Offen", "Erste");
+
+		importiert(kontoId, aeltester.plusMonths(3), 199);
+		auflisten(kontoId, "kategorie", Kategoriefilter.OHNE, "alleMonate", "true")
+				.andExpect(jsonPath("$.monate[*].buchungen[*]", hasSize(200)))
+				.andExpect(jsonPath("$.monate[*].monat", contains(aeltester.plusMonths(3).toString(),
+						aeltester.plusMonths(2).toString())))
+				.andExpect(jsonPath("$.weitereTreffer").value(true))
+				.andExpect(jsonPath("$.anzahlOhneKategorie").value(201));
+	}
+
+	/**
+	 * Eine unbekannte, fremde oder gelöschte Kategorie findet nichts, ohne Fehler: Der Filter steht in der Adresse der
+	 * SPA. Nach einer ausgeblendeten lässt sich weiter filtern.
+	 */
+	@Test
+	void unbekannteKategorieLeerAusgeblendeteFilterbar() throws Exception {
+		String kontoId = konto();
+		UUID freizeit = kategorie(KategorieSchluessel.FREIZEIT);
+		zuordnen(vonHand(kontoId, "AUSGABE", "12", HEUTE, "Kino", null, "100"), freizeit);
+		var fremder = TestHaushalt.anlegen(haushaltService, Komponente.FINANZUEBERSICHT);
+		UUID fremde = TestKategorien.id(jdbc, fremder.haushaltId(), KategorieSchluessel.FREIZEIT);
+
+		for (UUID id : new UUID[] {UUID.randomUUID(), fremde}) {
+			auflisten(kontoId, "kategorie", id.toString())
+					.andExpect(jsonPath("$.monate[0].buchungen", hasSize(0)))
+					.andExpect(jsonPath("$.monateMitBuchungen", hasSize(0)));
+			auflisten(kontoId, "kategorie", id.toString(), "suche", "Kino")
+					.andExpect(jsonPath("$.monate", hasSize(0)));
+		}
+		jdbc.sql("UPDATE kategorie SET ausgeblendet = TRUE WHERE id = ?").param(freizeit).update();
+		assertNamen(auflisten(kontoId, "kategorie", freizeit.toString()), "Kino");
+	}
+
+	/** Die SPA schickt nur {@code OHNE} oder eine ID, und „Alle Monate“ nur für die offenen, ohne Suche. */
+	@Test
+	void ungueltigerFilter() throws Exception {
+		String kontoId = konto();
+		String id = kategorie(KategorieSchluessel.FREIZEIT).toString();
+
+		for (String[] parameter : new String[][] {{"kategorie", "ohne"}, {"kategorie", "Freizeit"},
+				{"kategorie", id + "0"}, {"alleMonate", "true"}, {"alleMonate", "ja"},
+				{"kategorie", id, "alleMonate", "true"},
+				{"kategorie", Kategoriefilter.OHNE, "alleMonate", "true", "suche", "Kino"},
+				{"kategorie", Kategoriefilter.OHNE, "alleMonate", "true", "datum", "2026"}}) {
+			auflisten(haushalt, kontoId, parameter)
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("ANFRAGE_UNGUELTIG"));
+		}
+		auflisten(kontoId, "kategorie", id, "alleMonate", "false");
+	}
+
+	private UUID kategorie(KategorieSchluessel schluessel) {
+		return TestKategorien.id(jdbc, haushalt.haushaltId(), schluessel);
+	}
+
+	/** Direkt in die Tabelle, wie es das Ändern der Buchung von Hand speichert. */
+	private void zuordnen(String buchungId, UUID kategorieId) {
+		jdbc.sql("UPDATE buchung SET kategorie_id = ?, kategorie_herkunft = 'VON_HAND' WHERE id = ?")
+				.params(kategorieId, UUID.fromString(buchungId)).update();
 	}
 
 	// --- Zugriff ---
