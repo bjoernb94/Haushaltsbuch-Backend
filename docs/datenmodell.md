@@ -76,6 +76,23 @@ erDiagram
         uuid buchung_id PK, FK
         uuid kontoauszug_id PK, FK
     }
+    buchung_sammelzuordnung {
+        uuid id PK
+        uuid haushalt_id
+        uuid bankkonto_id FK
+        uuid kategorie_id "NULL"
+        bigint version
+        timestamptz angelegt_am
+        uuid angelegt_von "NULL"
+        timestamptz geaendert_am
+        uuid geaendert_von "NULL"
+    }
+    buchung_sammelzuordnung_vorher {
+        uuid buchung_sammelzuordnung_id PK, FK
+        uuid buchung_id PK, FK
+        uuid kategorie_id "NULL"
+        varchar(40) kategorie_herkunft "NULL"
+    }
     haushalt {
         uuid id PK
         varchar(100) name "NULL"
@@ -282,12 +299,16 @@ erDiagram
     }
     bankkonto ||--o{ bankkonto_saldo : "bankkonto_id"
     bankkonto ||--o{ buchung : "bankkonto_id"
+    bankkonto ||--o{ buchung_sammelzuordnung : "bankkonto_id"
     bankkonto ||--o{ kontoimport : "bankkonto_id"
     buchung ||--o{ buchung_kontoauszug : "buchung_id"
+    buchung ||--o{ buchung_sammelzuordnung_vorher : "buchung_id"
     buchung ||..o{ kontoimport_nicht_gefunden : "buchung_id"
+    buchung_sammelzuordnung ||--o{ buchung_sammelzuordnung_vorher : "buchung_sammelzuordnung_id"
     haushalt ||..o{ bankkonto : "haushalt_id"
     haushalt ||..o{ bankkonto_saldo : "haushalt_id"
     haushalt ||..o{ buchung : "haushalt_id"
+    haushalt ||..o{ buchung_sammelzuordnung : "haushalt_id"
     haushalt ||--o{ haushalt_komponente : "haushalt_id"
     haushalt ||--o{ haushalt_mitglied : "haushalt_id"
     haushalt ||..o| kategorie : "haushalt_id"
@@ -297,6 +318,8 @@ erDiagram
     haushalt ||..o{ kontoimport_dateiinhalt : "haushalt_id"
     haushalt ||..o{ vertrag : "haushalt_id"
     kategorie |o..o{ buchung : "kategorie_id"
+    kategorie |o..o{ buchung_sammelzuordnung : "kategorie_id"
+    kategorie |o..o{ buchung_sammelzuordnung_vorher : "kategorie_id"
     kategorie |o--o{ kategorie : "oberkategorie_id"
     kategorie ||..o{ vertrag : "kategorie_id"
     kontoauszug |o--o{ bankkonto_saldo : "kontoauszug_id"
@@ -323,7 +346,7 @@ erDiagram
 | Modul | Tabellen |
 |-------|----------|
 | `anmeldung` | `spring_session`, `spring_session_attributes` |
-| `finanzen` | `bankkonto`, `bankkonto_saldo`, `buchung`, `buchung_kontoauszug`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiauswahl`, `kontoimport_dateiinhalt`, `kontoimport_einzelauswahl`, `kontoimport_nicht_gefunden` |
+| `finanzen` | `bankkonto`, `bankkonto_saldo`, `buchung`, `buchung_kontoauszug`, `buchung_sammelzuordnung`, `buchung_sammelzuordnung_vorher`, `kontoauszug`, `kontoauszug_zeile`, `kontoimport`, `kontoimport_datei`, `kontoimport_dateiauswahl`, `kontoimport_dateiinhalt`, `kontoimport_einzelauswahl`, `kontoimport_nicht_gefunden` |
 | `haushalt` | `haushalt`, `haushalt_komponente`, `haushalt_mitglied` |
 | `kategorien` | `kategorie` |
 | `nutzer` | `nutzer`, `nutzer_datenexport` |
@@ -363,6 +386,8 @@ Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-vali
 | `buchung` | `buchung_von_hand_mit_name` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name IS NOT NULL)))` |
 | `buchung` | `buchung_von_hand_ohne_bankangaben` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR ((buchungstext IS NULL) AND (mandat IS NULL) AND (referenz IS NULL) AND (gegen_iban IS NULL))))` |
 | `buchung` | `buchung_von_hand_ohne_name_laut_bank` | `CHECK ((((herkunft)::text <> 'VON_HAND'::text) OR (name_laut_bank IS NULL)))` |
+| `buchung_sammelzuordnung` | `buchung_sammelzuordnung_eine_je_konto` | `UNIQUE (haushalt_id, bankkonto_id)` |
+| `buchung_sammelzuordnung_vorher` | `buchung_sammelzuordnung_vorher_kategorie_mit_herkunft` | `CHECK (((kategorie_id IS NULL) = (kategorie_herkunft IS NULL)))` |
 | `haushalt` | `haushalt_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |
 | `kategorie` | `kategorie_mindestens_eine_verwendung` | `CHECK ((fuer_buchungen OR fuer_vertraege))` |
 | `kategorie` | `kategorie_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |

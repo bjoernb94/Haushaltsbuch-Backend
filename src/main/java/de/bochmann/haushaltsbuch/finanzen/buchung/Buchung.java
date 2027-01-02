@@ -229,6 +229,30 @@ public class Buchung extends FachEntity {
 	}
 
 	/**
+	 * Die Kategorie beim gemeinsamen Zuordnen mehrerer Buchungen (AN-16): mit Kategorie immer von Hand gesetzt, auch
+	 * wenn eine Regel dieselbe gesetzt hat; {@code null} macht die Buchung offen. Ob die Kategorie passt, prüft vorher
+	 * der Aufrufer.
+	 */
+	public void kategorieGemeinsamZuordnen(@Nullable UUID kategorieId) {
+		this.kategorieId = kategorieId;
+		this.kategorieHerkunft = kategorieId == null ? null : Kategorieherkunft.VON_HAND;
+	}
+
+	/**
+	 * Stellt Kategorie und Herkunft wieder her, wie sie vor einem gemeinsamen Zuordnen waren (ADR 0059), auch eine
+	 * Zuordnung durch eine Regel. Ob die Kategorie noch passt, prüft vorher der Aufrufer.
+	 *
+	 * @throws IllegalArgumentException wenn nur eins von beiden gesetzt ist
+	 */
+	public void kategorieWiederherstellen(@Nullable UUID kategorieId, @Nullable Kategorieherkunft herkunft) {
+		if ((kategorieId == null) != (herkunft == null)) {
+			throw new IllegalArgumentException("Category and origin of booking %s go together.".formatted(getId()));
+		}
+		this.kategorieId = kategorieId;
+		this.kategorieHerkunft = herkunft;
+	}
+
+	/**
 	 * Stellt auf eine andere Kategorie um, weil die bisherige gelöscht wird ({@code KategorieErsetzt}); die Herkunft
 	 * bleibt.
 	 */

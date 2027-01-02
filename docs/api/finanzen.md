@@ -404,7 +404,8 @@ Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich anspre
 ### Buchungen auflisten
 
 `GET /api/finanzen/bankkonten/{id}/buchungen` liefert die Buchungen eines Kalendermonats (KO-2, KO-12) oder die
-Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `BuchungslisteAntwort`):
+Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen, auf Wunsch nach Kategorie gefiltert (Schema
+`BuchungslisteAntwort`):
 
 ```json
 {
@@ -446,23 +447,27 @@ Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `B
   "letzterMonat": "2026-12",
   "laufenderMonat": "2026-12",
   "monateMitBuchungen": ["2026-12", "2026-11", "2026-09", "2020-03"],
-  "weitereTreffer": false
+  "weitereTreffer": false,
+  "anzahlOhneKategorie": 7,
+  "kategorienImKonto": ["2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b"]
 }
 ```
 
 | Feld | Bedeutung |
 |---|---|
 | `waehrung` | Währung des Kontos, gilt für alle Beträge der Liste |
-| `monate` | ohne Suche genau ein Eintrag, der Monat, der kommt (siehe Monate), auch ohne Buchungen; mit Suche alle Monate mit Treffern, neueste zuerst. Ohne jeden Eintrag im Konto leer |
+| `monate` | ohne Suche genau ein Eintrag, der Monat, der kommt (siehe Monate), auch ohne Buchungen oder Treffer des [Filters](#filter-nach-kategorie); mit Suche oder `alleMonate` alle Monate mit Treffern, neueste zuerst. Ohne jeden Eintrag im Konto leer |
 | `monate[].monat` | `JJJJ-MM` |
-| `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7) |
-| `monate[].einnahmen`, `monate[].ausgaben` | für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): Summe der Buchungen des Monats über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt), ohne solche je `0` („0,00 €“, KO-9), nie `null`. Es zählen alle gespeicherten Buchungen, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt, im laufenden Monat also alles nach heute. Bei einer Suche nur die gelieferten Treffer, wie `summe` |
+| `monate[].summe` | Summe der Ein- und Ausgaben des Monats mit Vorzeichen; `null` bei weniger als zwei. Anfangsbestand und Ausgleich zählen nicht mit, weder in der Summe noch beim Zählen (KS-7). Mit Filter nur die gelieferten Treffer |
+| `monate[].einnahmen`, `monate[].ausgaben` | für die Kennzahlen der Kontoseite (KO-8, „Ausgaben 12/2026“): Summe der Buchungen des Monats über 0 (`einnahmen`) und unter 0 (`ausgaben`, als positiver Betrag, wie „Ausgaben“ ihn zeigt), ohne solche je `0` („0,00 €“, KO-9), nie `null`. Es zählen alle gespeicherten Buchungen, aus Auszügen und von Hand, auch Umbuchungen; Anfangsbestand und Ausgleich nicht. Ob die Auszüge den Monat ganz enthalten, spielt keine Rolle: Was nach `stand` noch nicht importiert oder von Hand gebucht ist, fehlt, im laufenden Monat also alles nach heute. Bei einer Suche und mit `alleMonate` nur die gelieferten Treffer, wie `summe`; mit Filter im Monat dagegen alle Buchungen des Monats, wie ohne Filter |
 | `monate[].buchungen` | neueste zuerst, bei gleichem Tag die zuletzt angelegte; Anfangsbestand und Ausgleich nach den gespeicherten ihres Tages |
 | `ersterMonat` | ältester Monat mit einem Eintrag, Anfangsbestand und Ausgleich eingeschlossen; `null` ohne Eintrag |
 | `letzterMonat` | der laufende Monat oder, liegt die neueste Buchung später (Import mit Datum nach heute), deren Monat; `null` ohne Eintrag |
 | `laufenderMonat` | der Monat von heute, wie „heute“ bei den Verträgen, auch ohne Eintrag: für „Zum aktuellen Monat“, die SPA kennt „heute“ nicht ([ADR 0010](../entscheidungen/0010-berechnungen-nur-im-backend.md)) |
-| `monateMitBuchungen` | alle Monate mit mindestens einem Eintrag (auch nur Anfangsbestand oder Ausgleich), neueste zuerst, für die Punkte in der Monatswahl; unabhängig von einer Suche |
-| `weitereTreffer` | `true`, wenn eine Suche mehr als 200 Treffer hat und nur die neuesten 200 kommen (siehe Suche); ohne Suche immer `false` |
+| `monateMitBuchungen` | alle Monate mit mindestens einem Eintrag (auch nur Anfangsbestand oder Ausgleich), neueste zuerst, für die Punkte in der Monatswahl; unabhängig von einer Suche. Mit Filter nur die Monate mit gespeicherten Buchungen, die zum Filter passen (ohne die Suche): Monate mit nur Anfangsbestand oder Ausgleich fehlen dann |
+| `weitereTreffer` | `true`, wenn eine Suche oder `alleMonate` mehr als 200 Treffer hat und nur die neuesten 200 kommen (siehe Suche); sonst immer `false` |
+| `anzahlOhneKategorie` | wie viele gespeicherte Buchungen des Kontos offen sind (ohne Kategorie), im ganzen Konto, unabhängig von Monat, Filter und Suche: für „Im ganzen Konto sind es 7.“ (AN-15). Anfangsbestand und Ausgleich zählen nicht |
+| `kategorienImKonto` | die IDs aller Kategorien, die Buchungen dieses Kontos haben, auch ausgeblendete, unabhängig von Monat, Filter und Suche, sortiert: Daraus kennt der Filter die ausgeblendeten, die im Konto noch vorkommen. `nutzung.buchungen` im [Katalog](kategorien.md#kategorien-abrufen) zählt über alle Konten und taugt dafür nicht |
 
 Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
 
@@ -500,6 +505,25 @@ beziehen sich nur auf die gelieferten Treffer. Gibt es mehr, ist `weitereTreffer
 kann dann unvollständig sein, und der Anfangsbestand fehlt, weil er vor allen Buchungen liegt. Der Anfangsbestand zählt
 nicht zu den 200. Geblättert wird in Treffern nicht, die SPA bittet um eine genauere Suche. Leere Parameter
 zählen nicht; ohne jeden kommt ein Monat. Ein Wert in anderer Form, auch `monat`: **400** `ANFRAGE_UNGUELTIG`.
+
+#### Filter nach Kategorie
+
+Der Parameter `kategorie` (AN-15) nimmt die ID einer Kategorie oder `OHNE` für die offenen Buchungen, die ohne
+Kategorie; einen Zustand „bewusst ohne Kategorie“ gibt es nicht. Anfangsbestand und Ausgleich haben nie eine Kategorie
+und kommen im Filter nie vor.
+
+- **Ohne Suche** grenzt er den gewählten Monat ein; `monat` gilt weiter, der Filter ändert den Zeitraum nie. Ein Monat
+  ohne Treffer kommt mit `buchungen: []`, nicht als Fehler. `buchungen` und `summe` zeigen nur Treffer, `einnahmen` und
+  `ausgaben` bleiben die des ganzen Monats, `ersterMonat` und `letzterMonat` wie ohne Filter.
+- **Mit Suche** müssen Kategorie und Suche zutreffen; es gilt alles zur Suche: alle Monate, höchstens 200 Treffer,
+  Summen der Treffer.
+- **`alleMonate=true`**, nur mit `kategorie=OHNE` und ohne Suche: die offenen Buchungen aller Monate, nach Monaten,
+  höchstens die neuesten 200, mit `weitereTreffer` wie bei der Suche; `monat` gilt nicht. Für „Alle zuordnen“.
+- Auch nach einer ausgeblendeten Kategorie lässt sich filtern. Eine unbekannte, gelöschte oder fremde ID findet
+  nichts, ohne Fehler: Die SPA hält den Filter in der Adresse, ein altes Lesezeichen kann eine gelöschte nennen.
+
+`kategorie` in anderer Form (auch `ohne` klein), `alleMonate` mit einer Kategorie-ID, ohne `kategorie` oder mit
+`suche`, `betrag` oder `datum`: **400** `ANFRAGE_UNGUELTIG`.
 
 ### Berechnete Buchungen
 
@@ -642,6 +666,63 @@ Die Anfrage (Schema `BuchungAenderung`) hat die Felder wie beim [Erfassen](#buch
   [Vorschau](#import-vorschau) eines offenen Imports bleibt gültig, der Import kennt keine Kategorien.
 
 Veraltete `version`: **409** `KONFLIKT`. **403** und **404** wie beim [Erfassen](#buchung-erfassen).
+
+### Buchungen gemeinsam zuordnen
+
+`PUT /api/finanzen/bankkonten/{id}/buchungen/kategorien` (CSRF-Token nötig) ordnet mehrere Buchungen des Kontos in
+einem Schritt einer Kategorie zu oder macht sie offen (AN-16):
+
+```json
+{
+  "buchungIds": ["6c3e2a51-0f0e-4d6b-9b6e-1d2c3b4a5f60", "0b7e4c2d-9a1f-4e3b-8c5d-2f6a7b8c9d0e"],
+  "kategorieId": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b"
+}
+```
+
+→ **200**:
+
+```json
+{ "zuordnungId": "9d8c7b6a-5f4e-4d3c-2b1a-0f9e8d7c6b5a", "anzahl": 2 }
+```
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `buchungIds` | ja | 1 bis 500 gespeicherte Buchungen des Kontos, jeder `herkunft`; doppelte zählen einmal. Anfangsbestand und Ausgleich haben keine ID und lassen sich nicht wählen |
+| `kategorieId` | nein | Kategorie wie beim [Erfassen](#buchung-erfassen): für Buchungen, nicht ausgeblendet, jeder `art`. `null` macht alle offen |
+| `zuordnungId` | – | für [Zurücknehmen](#gemeinsames-zuordnen-zurücknehmen), z.&nbsp;B. mit „Rückgängig“ im Toast |
+| `anzahl` | – | wie viele Buchungen zugeordnet sind, ohne doppelte |
+
+- Mit einer Kategorie ist sie an jeder Buchung **von Hand** gesetzt (`kategorieHerkunft` `VON_HAND`), auch wenn eine
+  Regel dieselbe schon zugeordnet hatte; `null` macht die Buchungen offen, ohne Herkunft. Anders als beim
+  [Ändern](#buchung-ändern) einer einzelnen Buchung zählt also auch dieselbe Kategorie als von Hand.
+- **Alles oder nichts**, ohne `version` je Buchung: Die letzte Zuordnung gilt. Die `version` jeder geänderten Buchung
+  steigt, der `buchungsstand` des Kontos nicht.
+- Das Backend merkt sich je Buchung Kategorie und Herkunft von davor, nur für die letzte Zuordnung des Kontos: Jede
+  neue ersetzt die vorige ([ADR 0059](../entscheidungen/0059-gemeinsames-zuordnen-rueckgaengig-im-backend.md)).
+- Danach lädt die SPA die [Liste](#buchungen-auflisten) neu, für die Buchungen und `anzahlOhneKategorie`.
+
+| Regel | Fehler |
+|---|---|
+| `buchungIds` mit 1 bis 500 Einträgen | `Size` an `buchungIds` |
+| `kategorieId` ist eine Kategorie des Haushalts für Buchungen, nicht ausgeblendet | `Unbekannt` an `kategorieId` („Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.“) |
+
+Eine der Buchungen unbekannt oder in einem anderen Konto: **404** `NICHT_GEFUNDEN`, keine Buchung ändert sich. **403**
+und **404** für das Konto wie beim [Erfassen](#buchung-erfassen).
+
+### Gemeinsames Zuordnen zurücknehmen
+
+`POST /api/finanzen/bankkonten/{id}/buchungen/kategorien/{zuordnungId}/zuruecknehmen` (CSRF-Token nötig, ohne Body)
+stellt Kategorie und Herkunft jeder Buchung so wieder her, wie sie vor dem [gemeinsamen
+Zuordnen](#buchungen-gemeinsam-zuordnen) waren, auch offen und durch eine Regel zugeordnet → **204**. Den alten Stand
+kennt nur das Backend, die SPA schickt nur die `zuordnungId`.
+
+- Eine Buchung, die inzwischen eine andere Kategorie hat als die der Zuordnung, bleibt, wie sie ist; ebenso eine,
+  deren alte Kategorie es nicht mehr gibt. Eine inzwischen ausgeblendete kommt zurück. Eine gelöschte Buchung fehlt.
+- Danach ist die Zuordnung verbraucht. „Zuordnung zurücksetzen“ mit den Regeln
+  ([#421](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/421)) ist etwas anderes.
+
+Zuordnung unbekannt, verbraucht oder durch eine neuere im Konto ersetzt: **404** `NICHT_GEFUNDEN`. **403** und **404**
+für das Konto wie beim [Erfassen](#buchung-erfassen).
 
 ### Buchung löschen
 

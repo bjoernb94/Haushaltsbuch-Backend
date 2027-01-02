@@ -211,6 +211,8 @@ class DatenbankregelnMigrationTests {
 			buchung_kategorie_mit_herkunft            | UPDATE buchung SET kategorie_herkunft = 'VON_HAND' WHERE id = ?
 			bankkonto_saldo_einer_ohne_auszug_je_konto | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
 			buchung_bankkonto_id_fkey                 | UPDATE buchung SET bankkonto_id = gen_random_uuid() WHERE id = ?
+			buchung_sammelzuordnung_eine_je_konto     | INSERT INTO buchung_sammelzuordnung (id, haushalt_id, bankkonto_id, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, 0, now(), now() FROM buchung, generate_series(1, 2) WHERE id = ?
+			buchung_sammelzuordnung_vorher_kategorie_mit_herkunft | WITH b AS (SELECT * FROM buchung WHERE id = ?), z AS (INSERT INTO buchung_sammelzuordnung (id, haushalt_id, bankkonto_id, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, 0, now(), now() FROM b RETURNING id) INSERT INTO buchung_sammelzuordnung_vorher (buchung_sammelzuordnung_id, buchung_id, kategorie_herkunft) SELECT z.id, b.id, 'VON_HAND' FROM z, b
 			""")
 	void lehntVerstossInBuchungAb(String regel, String sql) {
 		UUID id = UUID.randomUUID();
