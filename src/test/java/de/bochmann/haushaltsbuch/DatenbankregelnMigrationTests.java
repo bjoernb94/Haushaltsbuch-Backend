@@ -207,6 +207,8 @@ class DatenbankregelnMigrationTests {
 			buchung_gegen_iban_nicht_leer             | UPDATE buchung SET herkunft = 'IMPORT', name_laut_bank = 'REWE', gegen_iban = '' WHERE id = ?
 			buchung_von_hand_ohne_bankangaben         | UPDATE buchung SET mandat = 'M-1' WHERE id = ?
 			buchung_von_hand_betrag_nicht_null        | UPDATE buchung SET betrag = 0 WHERE id = ?
+			buchung_kategorie_mit_herkunft            | UPDATE buchung SET kategorie_id = gen_random_uuid() WHERE id = ?
+			buchung_kategorie_mit_herkunft            | UPDATE buchung SET kategorie_herkunft = 'VON_HAND' WHERE id = ?
 			bankkonto_saldo_einer_ohne_auszug_je_konto | INSERT INTO bankkonto_saldo (id, haushalt_id, bankkonto_id, datum, betrag, quelle, version, angelegt_am, geaendert_am) SELECT gen_random_uuid(), haushalt_id, bankkonto_id, datum, 1, 'EINGABE', 0, now(), now() FROM buchung WHERE id = ?
 			buchung_bankkonto_id_fkey                 | UPDATE buchung SET bankkonto_id = gen_random_uuid() WHERE id = ?
 			""")

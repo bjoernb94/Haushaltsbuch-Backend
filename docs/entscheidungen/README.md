@@ -67,6 +67,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0055](0055-https-im-betriebspaket-mit-caddy.md)    | HTTPS im Betriebspaket mit Caddy                        | angenommen |
 | [0056](0056-buchungen-monatsweise-abrufen.md)       | Buchungen monatsweise abrufen                           | angenommen |
 | [0057](0057-ein-kategorienkatalog-je-haushalt.md)  | Ein Kategorienkatalog je Haushalt                       | angenommen |
+| [0058](0058-kategoriezuordnung-an-der-buchung-speichern.md) | Kategoriezuordnung an der Buchung speichern     | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

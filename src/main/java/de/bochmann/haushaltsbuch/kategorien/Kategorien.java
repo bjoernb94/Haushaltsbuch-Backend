@@ -84,4 +84,20 @@ public class Kategorien {
 				.map(Kategorieangaben::aus);
 	}
 
+	/**
+	 * Wie {@link #fuerVertragZuordnen}, für eine Buchung: Erlaubt sind Kategorien für Buchungen jeder Art, unabhängig
+	 * von der Richtung der Buchung (eine Erstattung steht in einer Ausgabenkategorie); eine ausgeblendete nur, wenn die
+	 * Buchung sie schon hat.
+	 *
+	 * @param bisher die Kategorie, die die Buchung schon hat; {@code null}, wenn sie offen ist
+	 * @return leer, wenn die Kategorie unbekannt ist, einem anderen Haushalt gehört oder nicht passt
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Optional<Kategorieangaben> fuerBuchungZuordnen(UUID id, @Nullable UUID bisher) {
+		return repository.findGesperrt(id)
+				.filter(kategorie -> kategorie.isFuerBuchungen()
+						&& (!kategorie.isAusgeblendet() || kategorie.getId().equals(bisher)))
+				.map(Kategorieangaben::aus);
+	}
+
 }

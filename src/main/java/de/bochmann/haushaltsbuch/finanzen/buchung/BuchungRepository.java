@@ -21,6 +21,9 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 
 	void delete(Buchung buchung);
 
+	/** Schreibt Änderungen, damit die Antwort die neue {@code version} hat, wenn der Buchungsstand nicht steigt. */
+	void flush();
+
 	Optional<Buchung> findByIdAndBankkontoId(UUID id, UUID bankkontoId);
 
 	boolean existsByBankkontoId(UUID bankkontoId);
@@ -74,5 +77,27 @@ public interface BuchungRepository extends Repository<Buchung, UUID> {
 	@Query("select b from Buchung b where b.bankkontoId in :bankkontoIds"
 			+ " order by b.bankkontoId, b.datum, b.angelegtAm, b.id")
 	List<Buchung> findFuerExport(Collection<UUID> bankkontoIds);
+
+	/**
+	 * Je Kategorie und Konto die Anzahl der Buchungen, in allen Konten des Haushalts; für {@link BuchungKategorienutzung},
+	 * die nach Sichtbarkeit trennt.
+	 */
+	@Query("select b.kategorieId as kategorieId, b.bankkontoId as bankkontoId, count(b) as anzahl from Buchung b"
+			+ " where b.kategorieId is not null group by b.kategorieId, b.bankkontoId")
+	List<Kategorieanzahl> anzahlJeKategorieUndKonto();
+
+	/** Die Buchungen mit dieser Kategorie in allen Konten des Haushalts, für {@link BuchungKategorieErsetzung}. */
+	List<Buchung> findAllByKategorieId(UUID kategorieId);
+
+	/** Eine Zeile von {@link #anzahlJeKategorieUndKonto}. */
+	interface Kategorieanzahl {
+
+		UUID getKategorieId();
+
+		UUID getBankkontoId();
+
+		long getAnzahl();
+
+	}
 
 }

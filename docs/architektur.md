@@ -81,6 +81,7 @@ flowchart LR
     anmeldung --> shared
     finanzen --> anmeldung
     finanzen -. "hört auf HaushaltGeloescht, MitgliedEntfernt" .-> haushalt
+    finanzen --> kategorien
     finanzen --> shared
     haushalt --> anmeldung
     haushalt --> shared

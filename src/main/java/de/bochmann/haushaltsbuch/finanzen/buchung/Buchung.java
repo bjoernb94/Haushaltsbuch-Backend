@@ -39,6 +39,9 @@ import java.util.UUID;
  * zusammengeführt wird ({@link #zusammenfuehren}), steht danach in einem Auszug und behält ihre ursprünglichen Angaben
  * (IL-4), bis das Löschen des Imports sie wiederherstellt ({@link #auszuegeEntfernen}).
  * <p>
+ * <b>Kategorie:</b> Jede Buchung kann eine haben, mit ihrer {@link Kategorieherkunft}; ohne ist sie offen. Zusammenführen
+ * und das Löschen des Imports lassen sie, wie sie ist.
+ * <p>
  * Konto und Auszüge stehen als ID da, weil Bankkonto und Kontoauszug in ihren Paketen bleiben; gelöscht werden die
  * Buchungen mit dem Konto, die Zuordnungen auch mit dem Auszug, in der Datenbank per Kaskade (KB-6).
  */
@@ -89,6 +92,18 @@ public class Buchung extends FachEntity {
 
 	@Column(name = "urspruenglicher_name", length = NAME)
 	private String urspruenglicherName;
+
+	/**
+	 * Kategorie aus dem Katalog des Haushalts (Modul {@code kategorien}), nur die ID ohne Fremdschlüssel (ADR 0005);
+	 * {@code null}, solange die Buchung offen ist. Gespeichert statt berechnet (ADR 0058).
+	 */
+	@Column(name = "kategorie_id")
+	private UUID kategorieId;
+
+	/** Genau dann gesetzt, wenn {@link #kategorieId} gesetzt ist. */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "kategorie_herkunft", length = 40)
+	private Kategorieherkunft kategorieHerkunft;
 
 	protected Buchung() {
 	}
@@ -200,6 +215,40 @@ public class Buchung extends FachEntity {
 		this.verwendungszweck = angaben.verwendungszweck();
 	}
 
+	/**
+	 * Die Kategorie, die der Nutzer wählt (AN-11), bei jeder Herkunft der Buchung. Nur eine andere als die gespeicherte
+	 * zählt als von Hand gesetzt; dieselbe lässt auch die Herkunft, wie sie ist. {@code null} macht die Buchung offen.
+	 * Ob die Kategorie passt, prüft vorher der Aufrufer ({@code kategorien.Kategorien#fuerBuchungZuordnen}).
+	 */
+	public void kategorieVonHandSetzen(@Nullable UUID kategorieId) {
+		if (Objects.equals(kategorieId, this.kategorieId)) {
+			return;
+		}
+		this.kategorieId = kategorieId;
+		this.kategorieHerkunft = kategorieId == null ? null : Kategorieherkunft.VON_HAND;
+	}
+
+	/**
+	 * Stellt auf eine andere Kategorie um, weil die bisherige gelöscht wird ({@code KategorieErsetzt}); die Herkunft
+	 * bleibt.
+	 */
+	void kategorieErsetzen(UUID ersatzId) {
+		this.kategorieId = Objects.requireNonNull(ersatzId, "ersatzId");
+	}
+
+	/**
+	 * Ob {@link #setzen} bzw. {@link #eigenenNamenSetzen} mit diesen Angaben nichts ändern würde; dann bleibt der
+	 * Buchungsstand des Kontos, z.&nbsp;B. wenn sich nur die Kategorie ändert.
+	 */
+	public boolean hatAngaben(Buchungsangaben angaben) {
+		if (!Objects.equals(angaben.name(), name)) {
+			return false;
+		}
+		return herkunft != Buchungsherkunft.VON_HAND || (angaben.datum().equals(datum)
+				&& angaben.betragMitVorzeichen().compareTo(betrag) == 0
+				&& Objects.equals(angaben.verwendungszweck(), verwendungszweck));
+	}
+
 	/** Der eigene Name einer Buchung aus einem Auszug (BU-4); {@code null} stellt den Namen der Bank wieder her. */
 	public void eigenenNamenSetzen(String name) {
 		if (herkunft != Buchungsherkunft.IMPORT) {
@@ -258,6 +307,16 @@ public class Buchung extends FachEntity {
 
 	public @Nullable String getUrspruenglicherName() {
 		return urspruenglicherName;
+	}
+
+	/** {@code null}, solange die Buchung offen ist. */
+	public @Nullable UUID getKategorieId() {
+		return kategorieId;
+	}
+
+	/** {@code null}, solange die Buchung offen ist. */
+	public @Nullable Kategorieherkunft getKategorieHerkunft() {
+		return kategorieHerkunft;
 	}
 
 	/** Der eigene Name, sonst der laut Bank; {@code null}, wenn die Bank keinen nennt. */

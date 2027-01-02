@@ -726,8 +726,9 @@ zuerst in der Anwendung, die Datenbank lehnt nur ab, was trotzdem durchrutscht. 
   `ON DELETE CASCADE` auf ihre Elterntabelle, damit sich das Aggregat auch per Massenlöschen oder SQL vollständig
   entfernen lässt (z.&nbsp;B. beim Löschen eines Haushalts). Verweise auf eigene Objekte im Modul
   (`kategorie.oberkategorie_id`) bekommen keine Kaskade: Was noch verwendet wird, soll sich nicht still mitlöschen.
-  Verweise in ein anderes Modul (`vertrag.kategorie_id`) sind nur eine ID; dass das Ziel nicht gleichzeitig
-  verschwindet, sichert das Modul mit einer Sperre beim Zuordnen (`kategorien.Kategorien`, `fuerVertragZuordnen`).
+  Verweise in ein anderes Modul (`vertrag.kategorie_id`, `buchung.kategorie_id`) sind nur eine ID; dass das Ziel
+  nicht gleichzeitig verschwindet, sichert das Modul mit einer Sperre beim Zuordnen (`kategorien.Kategorien`,
+  `fuerVertragZuordnen`, `fuerBuchungZuordnen`).
 - Name `<tabelle>_<regel>`, z.&nbsp;B. `vertrag_anbieter_nicht_leer`; er steht im Log, wenn die Regel greift.
 - Kein `NOT VALID`: Eine Regel gilt auch für die bestehenden Zeilen. Verletzt eine davon die neue Regel, bricht die
   Migration ab ([Update](betrieb.md#update), Schritt 7), statt sie still zu korrigieren; Bestandsdaten werden nicht
@@ -936,7 +937,7 @@ Konten nicht.
 
 | Konto | Komponenten | Verträge | Bankkonten |
 |---|---|---|---|
-| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und ISK und mit IBANs anderer Länder; im ING-Haushaltskonto gut 200 Buchungen von Hand über gut ein Jahr (alle Fälle der Liste und der Suche, siehe Kopf des Skripts), im ING-Gemeinschaftskonto eine realistische Menge (gut 1.700 über drei Jahre), im Gehaltskonto eine, in USD und ISK wenige, die übrigen ohne Buchungen |
+| `testkonto.alles@example.org` | alle vier | alle Fälle (siehe Kopf des Skripts), mehr anstehende Fristen, als die Übersicht nennt | bei ING, Deutscher Bank und anderen Banken, auch in USD und ISK und mit IBANs anderer Länder; im ING-Haushaltskonto gut 200 Buchungen von Hand über gut ein Jahr (alle Fälle der Liste und der Suche, einige mit Kategorie, siehe Kopf des Skripts), im ING-Gemeinschaftskonto eine realistische Menge (gut 1.700 über drei Jahre), im Gehaltskonto eine, in USD und ISK wenige, die übrigen ohne Buchungen |
 | `testkonto.leer@example.org` | `VERTRAGSUEBERSICHT` | keine | – |
 | `testkonto.ohne-fristen@example.org` | `VERTRAGSUEBERSICHT` | nur Verträge ohne anstehende Frist | – |
 | `testkonto.nur-euro@example.org` | `VERTRAGSUEBERSICHT` | alle Fälle außer denen in Fremdwährung, damit das Skript die Summen der Übersicht nachrechnen kann | – |

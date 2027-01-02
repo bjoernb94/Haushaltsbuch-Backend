@@ -5,8 +5,10 @@ import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.Option;
 import de.bochmann.haushaltsbuch.IntegrationTest;
 import de.bochmann.haushaltsbuch.TestHaushalt;
+import de.bochmann.haushaltsbuch.TestKategorien;
 import de.bochmann.haushaltsbuch.finanzen.kontoimport.lesen.Testlesen;
 import de.bochmann.haushaltsbuch.haushalt.HaushaltService;
+import de.bochmann.haushaltsbuch.kategorien.KategorieSchluessel;
 import de.bochmann.haushaltsbuch.shared.Komponente;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -375,6 +377,65 @@ class KontoimportLoeschenTests {
 						.content("{\"buchungsstand\": %d}".formatted(stand)))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.code").value("VORSCHAU_VERALTET"));
+	}
+
+	/**
+	 * AN-18: Die Rückfrage nennt die gelöschten Buchungen mit einer Kategorie von Hand; eine von einer Regel zählt
+	 * nicht. Eine zusammengeführte Buchung von Hand behält ihre Kategorie, auch nach dem Löschen des Imports.
+	 */
+	@Test
+	void kategorienVonHandGehenMitDemImport() throws Exception {
+		UUID lebensmittel = TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.LEBENSMITTEL);
+		UUID wohnen = TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.WOHNEN);
+		String strom = buchungVonHand("85.00", "2026-11-03", "Strom", "Abschlag", "250.00");
+		kategorieSetzen(strom, wohnen, "VON_HAND");
+		String importId = uebernommen("Umsatzanzeige.csv", datei(GIRO));
+		List<UUID> importierte = jdbc.sql("SELECT id FROM buchung WHERE haushalt_id = ? AND id <> ? ORDER BY datum, id")
+				.params(haushalt.haushaltId(), UUID.fromString(strom)).query(UUID.class).list();
+		kategorieSetzen(importierte.get(0).toString(), lebensmittel, "VON_HAND");
+		kategorieSetzen(importierte.get(1).toString(), lebensmittel, "REGEL");
+
+		loeschvorschau(haushalt, importId)
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.wiederhergestellteBuchungen").value(1))
+				.andExpect(jsonPath("$.kategorienVonHand").value(1));
+		loeschen(haushalt, importId).andExpect(status().isNoContent());
+
+		assertThat(jdbc.sql("SELECT * FROM buchung WHERE id = ?").param(UUID.fromString(strom)).query().singleRow())
+				.containsEntry("herkunft", "VON_HAND")
+				.containsEntry("kategorie_id", wohnen)
+				.containsEntry("kategorie_herkunft", "VON_HAND");
+	}
+
+	/**
+	 * Fertig, wenn: Die Kategorie ändert nicht den Buchungsstand; die Vorschau eines offenen Imports bleibt gültig, und
+	 * die Übernahme läuft ohne {@code VORSCHAU_VERALTET}.
+	 */
+	@Test
+	void kategorieAendernLaesstDieVorschauGueltig() throws Exception {
+		uebernommen("Umsatzanzeige.csv", datei(GIRO));
+		String kaffee = buchungVonHand("1.00", "2026-11-30", "Kaffee", null, null);
+		String offen = gelesen(Map.of("Umsatzanzeige_Dezember.csv", giroDezember()));
+		long stand = buchungsstand();
+		UUID freizeit = TestKategorien.id(jdbc, haushalt.haushaltId(), KategorieSchluessel.FREIZEIT);
+
+		mockMvc.perform(put("/api/finanzen/bankkonten/{id}/buchungen/{buchungId}", konto, kaffee).with(csrf())
+						.with(haushalt.anmeldung())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"version": 0, "richtung": "AUSGABE", "betrag": "1.00", "datum": "2026-11-30",
+								 "name": "Kaffee", "verwendungszweck": null, "kategorieId": "%s"}
+								""".formatted(freizeit)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.kategorieHerkunft").value("VON_HAND"));
+
+		assertThat(buchungsstand()).isEqualTo(stand);
+		uebernehmen(offen, "").andExpect(status().isOk());
+	}
+
+	private void kategorieSetzen(String buchungId, UUID kategorieId, String herkunft) {
+		jdbc.sql("UPDATE buchung SET kategorie_id = ?, kategorie_herkunft = ? WHERE id = ?")
+				.params(kategorieId, herkunft, UUID.fromString(buchungId)).update();
 	}
 
 	@Test

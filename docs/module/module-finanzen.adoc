@@ -6,7 +6,9 @@
 |* `d.b.h.s.fachdaten.HaushaltKontext` (in Shared)
 * `d.b.h.s.wechselkurse.Wechselkurse` (in Shared)
 * `d.b.h.a.Identitaetsanbieter` (in Anmeldung)
+* `d.b.h.k.Kategorien` (in Kategorien)
 |Events listened to
 |* `d.b.h.h.HaushaltGeloescht` 
 * `d.b.h.h.MitgliedEntfernt` 
+* `d.b.h.k.KategorieErsetzt` 
 |===

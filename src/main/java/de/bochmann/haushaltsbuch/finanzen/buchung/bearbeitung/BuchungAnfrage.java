@@ -8,10 +8,12 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
+import java.util.UUID;
+
 /**
  * Angaben des Dialogs „Buchung erfassen“ (BE). Bedeutung und Regeln der Felder: {@code docs/api/finanzen.md}, Abschnitt
- * „Buchung erfassen“. Ob {@code kontostandDavor} Pflicht ist und ob das Datum passt, hängt am Konto und an „heute“; das
- * prüft der {@link BuchungService}.
+ * „Buchung erfassen“. Ob {@code kontostandDavor} Pflicht ist und ob das Datum passt, hängt am Konto und an „heute“, ob
+ * die Kategorie passt, am Katalog; das prüft der {@link BuchungService}.
  */
 record BuchungAnfrage(
 		@NotNull Buchungsrichtung richtung,
@@ -19,5 +21,6 @@ record BuchungAnfrage(
 		@NotNull @PlausiblesDatum String datum,
 		@NotNull @Size(max = Buchung.NAME) String name,
 		@Size(max = Buchung.VERWENDUNGSZWECK) @Nullable String verwendungszweck,
+		@Nullable UUID kategorieId,
 		@Kontostandbetrag @Nullable String kontostandDavor) implements Buchungsformular {
 }
