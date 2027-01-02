@@ -75,8 +75,10 @@ Regeln der API, auch mit mehr als 200 Treffern.
 
 Kategorien an Buchungen (#417) im Haushaltskonto: Gehalt, Miete (die umbenannte Standardkategorie, wo es sie gibt),
 Wocheneinkauf, Streaming, Mobilfunk, Tankstelle und Restaurant haben eine Kategorie von Hand, die Erstattung der
-Nebenkosten (eine Einnahme) steht in der Ausgabenkategorie `WOHNEN`; alle anderen Buchungen sind offen. Das Skript
-prüft Kategorie und Herkunft in der Antwort des Erfassens und die Zahl der Buchungen je Kategorie in `nutzung`.
+Nebenkosten (eine Einnahme) steht in der Ausgabenkategorie `WOHNEN`, der Wintermantel in der ausgeblendeten
+(`KLEIDUNG`: zum Erfassen kurz eingeblendet, wie eine nach der Zuordnung ausgeblendete; für „(ausgeblendet)“ im Filter
+nach Kategorie, #418); alle anderen Buchungen sind offen. Das Skript prüft Kategorie und Herkunft in der Antwort des
+Erfassens und die Zahl der Buchungen je Kategorie in `nutzung`.
 
 Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo angegeben
 `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`, `berechnet.einmalkosten`,
@@ -270,7 +272,7 @@ def haushaltskonto_buchungen(heute):
         if zurueck == 2:
             buchen(am(day=12), "AUSGABE", "1.23", "N" * 200, "V" * 500)
             buchen(am(day=13), "EINNAHME", "0.01", "Zinsen")
-            buchen(am(day=14), "AUSGABE", "142.00", "Wintermantel")
+            buchen(am(day=14), "AUSGABE", "142.00", "Wintermantel", kategorie=AUSGEBLENDET)
         if zurueck == 1:
             buchen(am(day=6), "AUSGABE", "42.50", "Fahrradschloss")
             buchen(am(day=7), "AUSGABE", "420.00", "Waschmaschine", "Rabatt 10% auf_alles")
@@ -896,6 +898,12 @@ def buchungen_erfassen(sitzung, konto, heute, ids):
     """Erfasst die Buchungen von Hand der Buchungspläne, die erste mit dem Kontostand davor, und prüft Konto und Liste."""
     zeilen = []
     kategorien = katalog(sitzung, konto)
+    # Eine ausgeblendete nimmt keine neue Buchung an: fürs Erfassen einblenden, danach wieder aus.
+    genutzt = {buchung.kategorie for plan in buchungsplaene(heute) for buchung in plan.buchungen}
+    einzublenden = [kategorie for kategorie in kategorien
+                    if kategorie["ausgeblendet"] and kategorie["schluessel"] in genutzt]
+    for kategorie in einzublenden:
+        kategorie_aendern(sitzung, konto, kategorie, ausgeblendet=False)
     for plan in buchungsplaene(heute):
         name = plan.bankkonto["name"]
         was = f"{konto.email}: Bankkonto {name}"
@@ -934,6 +942,9 @@ def buchungen_erfassen(sitzung, konto, heute, ids):
         pruefe_suche(sitzung, pfad, plan, heute, was)
         monate = {buchung.tag.isoformat()[:7] for buchung in plan.buchungen}
         zeilen.append((name, len(plan.buchungen), len(monate), anzahl_monate, erwartet["kontostand"]["wert"]))
+    for kategorie in einzublenden:
+        aktuell = next(neu for neu in katalog(sitzung, konto) if neu["id"] == kategorie["id"])
+        kategorie_aendern(sitzung, konto, aktuell, ausgeblendet=True)
     mit_buchungen = {bereinigt(plan.bankkonto["iban"]) for plan in buchungsplaene(heute)}
     for bankkonto in konto.bankkonten:
         if bereinigt(bankkonto["iban"]) not in mit_buchungen:
