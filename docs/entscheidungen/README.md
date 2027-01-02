@@ -68,6 +68,7 @@ Regeln vorgibt. Ohne Zusatz ist es eine Entscheidung des Backends.
 | [0056](0056-buchungen-monatsweise-abrufen.md)       | Buchungen monatsweise abrufen                           | angenommen |
 | [0057](0057-ein-kategorienkatalog-je-haushalt.md)  | Ein Kategorienkatalog je Haushalt                       | angenommen |
 | [0058](0058-kategoriezuordnung-an-der-buchung-speichern.md) | Kategoriezuordnung an der Buchung speichern     | angenommen |
+| [0059](0059-gemeinsames-zuordnen-rueckgaengig-im-backend.md) | Gemeinsames Zuordnen im Backend rückgängig machen (Backend und Frontend) | angenommen |
 
 Vorlage für neue Einträge: Datei `NNNN-kurzname.md` mit den Abschnitten *Kontext*,
 *Entscheidung* und *Folgen*, Status mit Datum und Issue/PR.

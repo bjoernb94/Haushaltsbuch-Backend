@@ -588,7 +588,9 @@ Jedes Modul mit Haushaltsdaten liefert sie über eine `shared.export.Exportquell
   neue Spalten hinten anfügen. Werden Spalten oder Dateien umbenannt oder entfernt, steigt die Formatversion in
   `src/main/resources/export/liesmich_<sprache>.txt`.
 - Nicht in den Export gehören Audit-Spalten mit Keycloak-IDs, andere Mitglieder des Haushalts, berechnete und rein
-  technische Werte, und Zwischenstände, die nach Tagen verfallen (offene Kontoimporte mit ihren Dateien).
+  technische Werte, und Zwischenstände, die nach Tagen verfallen (offene Kontoimporte mit ihren Dateien) oder mit der
+  nächsten Aktion ersetzt werden (der alte Stand beim gemeinsamen Zuordnen,
+  [ADR 0059](entscheidungen/0059-gemeinsames-zuordnen-rueckgaengig-im-backend.md)).
 - Beträge mit `Geld.fuerAusgabe` und daneben der Währung ausgeben; Teile eines Aggregats bekommen eine eigene Datei mit
   `<objekt>_id`.
 - Datei- und Spaltennamen sind deutsch und app-weit eindeutig, die Beschreibung für `LIESMICH.txt` gibt es in allen
