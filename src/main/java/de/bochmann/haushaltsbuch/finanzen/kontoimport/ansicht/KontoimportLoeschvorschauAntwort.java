@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 record KontoimportLoeschvorschauAntwort(
 		int geloeschteBuchungen,
 		int wiederhergestellteBuchungen,
+		int kategorienVonHand,
 		Betrag kontostandVorher,
 		@Nullable Betrag kontostandNachher,
 		boolean einzigerImport) {

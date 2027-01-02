@@ -87,6 +87,7 @@ public class Buchungsruecknahme {
 		List<Buchung> betroffene = kontoauszugIds.isEmpty() ? List.of()
 				: buchungen.findInAuszuegen(bankkontoId, kontoauszugIds);
 		Set<UUID> loeschen = new HashSet<>();
+		int kategorienVonHand = 0;
 		Map<UUID, Buchungszeile> vonHand = new HashMap<>();
 		for (Buchung buchung : betroffene) {
 			if (!kontoauszugIds.containsAll(buchung.getKontoauszuege())) {
@@ -98,6 +99,9 @@ public class Buchungsruecknahme {
 			}
 			else {
 				loeschen.add(buchung.getId());
+				if (buchung.getKategorieHerkunft() == Kategorieherkunft.VON_HAND) {
+					kategorienVonHand++;
+				}
 			}
 		}
 		List<Buchungszeile> vorher = buchungen.findZeilen(List.of(bankkontoId));
@@ -121,7 +125,7 @@ public class Buchungsruecknahme {
 		}
 		BigDecimal kontostandNachher = Buchungsauswertung.werte(nachher, saldenNachher).kontostand();
 		return new Plan(betroffene, loeschen, bekanntenEntfernen, neuerBekannter, new Ruecknahme(loeschen.size(),
-				vonHand.size(), werteVorher.kontostand(), kontostandNachher));
+				vonHand.size(), kategorienVonHand, werteVorher.kontostand(), kontostandNachher));
 	}
 
 	private static LocalDate tagVorErsterBuchung(List<Buchungszeile> zeilen) {
@@ -146,12 +150,14 @@ public class Buchungsruecknahme {
 	 * Was das Löschen eines Imports an den Buchungen und am Kontostand ändert.
 	 *
 	 * @param geloeschte Buchungen, die in keinem anderen Auszug stehen
-	 * @param vonHand zusammengeführte Buchungen von Hand, die wieder mit ihren Angaben von Hand dastehen (IL-4)
+	 * @param vonHand zusammengeführte Buchungen von Hand, die wieder mit ihren Angaben von Hand dastehen (IL-4); sie
+	 *        behalten ihre Kategorie
+	 * @param kategorienVonHand davon {@code geloeschte} mit einer Kategorie von Hand, die mit ihnen verloren geht (AN-18)
 	 * @param kontostandVorher {@code null} ohne Kontostand
 	 * @param kontostandNachher {@code null}, wenn das Konto danach keinen Kontostand hat
 	 */
-	public record Ruecknahme(int geloeschte, int vonHand, @Nullable BigDecimal kontostandVorher,
-			@Nullable BigDecimal kontostandNachher) {
+	public record Ruecknahme(int geloeschte, int vonHand, int kategorienVonHand,
+			@Nullable BigDecimal kontostandVorher, @Nullable BigDecimal kontostandNachher) {
 	}
 
 	/**

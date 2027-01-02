@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
+import java.util.UUID;
+
 /**
  * Angaben des Dialogs „Buchung bearbeiten“ (BU): die Felder wie in {@link BuchungAnfrage} ohne {@code kontostandDavor},
  * dazu {@code version}. Ein eigenes Schema, damit {@code version} Pflicht ist; die gemeinsamen Felder müssen mit
@@ -20,5 +22,6 @@ record BuchungAenderung(
 		@NotNull @Buchungsbetrag String betrag,
 		@NotNull @PlausiblesDatum String datum,
 		@Size(max = Buchung.NAME) @Nullable String name,
-		@Size(max = Buchung.VERWENDUNGSZWECK) @Nullable String verwendungszweck) implements Buchungsformular {
+		@Size(max = Buchung.VERWENDUNGSZWECK) @Nullable String verwendungszweck,
+		@Nullable UUID kategorieId) implements Buchungsformular {
 }

@@ -9286,6 +9286,10 @@
               }
             } ]
           },
+          "kategorieId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "name" : {
             "type" : [ "string", "null" ],
             "maxLength" : 200,
@@ -9374,6 +9378,10 @@
               }
             } ]
           },
+          "kategorieId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
           "kontostandDavor" : {
             "type" : [ "string", "null" ],
             "pattern" : "^-?[0-9]+(\\.[0-9]+)?$",
@@ -9457,6 +9465,20 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "kategorie" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/BuchungKategorieAntwort"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kategorieHerkunft" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Kategorieherkunft"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "mandat" : {
             "type" : [ "string", "null" ]
           },
@@ -9480,7 +9502,30 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "bankkontoId", "betrag", "betragMitVorzeichen", "buchungstext", "datum", "gegenIban", "herkunft", "id", "mandat", "name", "nameLautBank", "referenz", "richtung", "version", "verwendungszweck" ]
+        "required" : [ "bankkontoId", "betrag", "betragMitVorzeichen", "buchungstext", "datum", "gegenIban", "herkunft", "id", "kategorie", "kategorieHerkunft", "mandat", "name", "nameLautBank", "referenz", "richtung", "version", "verwendungszweck" ]
+      },
+      "BuchungKategorieAntwort" : {
+        "type" : "object",
+        "properties" : {
+          "farbe" : {
+            "$ref" : "#/components/schemas/Kategoriefarbe"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : [ "string", "null" ]
+          },
+          "schluessel" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/KategorieSchluessel"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "farbe", "id", "name", "schluessel" ]
       },
       "BuchungLoeschvorschauAntwort" : {
         "type" : "object",
@@ -10188,6 +10233,10 @@
         "type" : "string",
         "enum" : [ "GRUEN", "TUERKIS", "BLAU", "VIOLETT", "PINK", "ORANGE", "GELB", "GRAU", "OLIV", "INDIGO", "PFLAUME", "BRAUN" ]
       },
+      "Kategorieherkunft" : {
+        "type" : "string",
+        "enum" : [ "VON_HAND", "REGEL" ]
+      },
       "KategorienutzungAntwort" : {
         "type" : "object",
         "properties" : {
@@ -10446,6 +10495,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "kategorienVonHand" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "kontostandNachher" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Betrag"
@@ -10461,7 +10514,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "einzigerImport", "geloeschteBuchungen", "kontostandNachher", "kontostandVorher", "wiederhergestellteBuchungen" ]
+        "required" : [ "einzigerImport", "geloeschteBuchungen", "kategorienVonHand", "kontostandNachher", "kontostandVorher", "wiederhergestellteBuchungen" ]
       },
       "KontoimportNichtGefundenEntscheidung" : {
         "type" : "object",
@@ -10810,6 +10863,20 @@
             "type" : [ "string", "null" ],
             "format" : "uuid"
           },
+          "kategorie" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/BuchungKategorieAntwort"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "kategorieHerkunft" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/Kategorieherkunft"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "kennzeichen" : {
             "oneOf" : [ {
               "$ref" : "#/components/schemas/Buchungskennzeichen"
@@ -10850,7 +10917,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "angabenAenderbar", "berechnung", "betrag", "betragMitVorzeichen", "buchungstext", "datum", "gegenIban", "herkunft", "id", "kennzeichen", "loeschbar", "mandat", "name", "nameAenderbar", "nameLautBank", "referenz", "richtung", "version", "verwendungszweck" ]
+        "required" : [ "angabenAenderbar", "berechnung", "betrag", "betragMitVorzeichen", "buchungstext", "datum", "gegenIban", "herkunft", "id", "kategorie", "kategorieHerkunft", "kennzeichen", "loeschbar", "mandat", "name", "nameAenderbar", "nameLautBank", "referenz", "richtung", "version", "verwendungszweck" ]
       },
       "NichtGefundenAuswahl" : {
         "type" : "string",

@@ -69,6 +69,8 @@ erDiagram
         varchar(100) mandat "NULL"
         varchar(200) referenz "NULL"
         varchar(34) gegen_iban "NULL"
+        uuid kategorie_id "NULL"
+        varchar(40) kategorie_herkunft "NULL"
     }
     buchung_kontoauszug {
         uuid buchung_id PK, FK
@@ -294,6 +296,7 @@ erDiagram
     haushalt ||..o{ kontoimport_datei : "haushalt_id"
     haushalt ||..o{ kontoimport_dateiinhalt : "haushalt_id"
     haushalt ||..o{ vertrag : "haushalt_id"
+    kategorie |o..o{ buchung : "kategorie_id"
     kategorie |o--o{ kategorie : "oberkategorie_id"
     kategorie ||..o{ vertrag : "kategorie_id"
     kontoauszug |o--o{ bankkonto_saldo : "kontoauszug_id"
@@ -345,6 +348,7 @@ Letzte Absicherung der Regeln der Anwendung ([ADR 0024](entscheidungen/0024-vali
 | `bankkonto_saldo` | `bankkonto_saldo_eingabe_nur_endsaldo` | `CHECK ((((quelle)::text <> 'EINGABE'::text) OR (art IS NULL) OR ((art)::text = 'ENDSALDO'::text)))` |
 | `buchung` | `buchung_buchungstext_nicht_leer` | `CHECK ((btrim((buchungstext)::text) <> ''::text))` |
 | `buchung` | `buchung_gegen_iban_nicht_leer` | `CHECK ((btrim((gegen_iban)::text) <> ''::text))` |
+| `buchung` | `buchung_kategorie_mit_herkunft` | `CHECK (((kategorie_id IS NULL) = (kategorie_herkunft IS NULL)))` |
 | `buchung` | `buchung_mandat_nicht_leer` | `CHECK ((btrim((mandat)::text) <> ''::text))` |
 | `buchung` | `buchung_name_laut_bank_nicht_leer` | `CHECK ((btrim((name_laut_bank)::text) <> ''::text))` |
 | `buchung` | `buchung_name_nicht_leer` | `CHECK ((btrim((name)::text) <> ''::text))` |

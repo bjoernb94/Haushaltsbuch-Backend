@@ -111,7 +111,7 @@ class KontoimportAnsicht {
 				kontoauszuege.idsZuImport(kontoimport.getId()));
 		BigDecimal vorher = Objects.requireNonNull(folgen.kontostandVorher(), "A statement gives a balance.");
 		BigDecimal nachher = folgen.kontostandNachher();
-		return new KontoimportLoeschvorschauAntwort(folgen.geloeschte(), folgen.vonHand(),
+		return new KontoimportLoeschvorschauAntwort(folgen.geloeschte(), folgen.vonHand(), folgen.kategorienVonHand(),
 				new Betrag(vorher, konto.waehrung()), nachher == null ? null : new Betrag(nachher, konto.waehrung()),
 				repository.findUebernommene(konto.id()).size() == 1);
 	}

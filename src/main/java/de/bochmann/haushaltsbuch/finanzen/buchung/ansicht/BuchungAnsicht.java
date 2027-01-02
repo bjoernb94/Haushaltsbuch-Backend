@@ -7,11 +7,13 @@ import de.bochmann.haushaltsbuch.finanzen.berechnung.BerechneteBuchungAntwort;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.KontostandAm;
 import de.bochmann.haushaltsbuch.finanzen.berechnung.Kontowerte;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchung;
+import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungKategorieAntwort;
 import de.bochmann.haushaltsbuch.finanzen.buchung.BuchungRepository;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungsauswertung;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungssuche;
 import de.bochmann.haushaltsbuch.finanzen.buchung.Buchungszeile;
 import de.bochmann.haushaltsbuch.finanzen.saldo.Kontosalden;
+import de.bochmann.haushaltsbuch.kategorien.Kategorien;
 import de.bochmann.haushaltsbuch.shared.fehler.NichtGefundenException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Limit;
@@ -23,6 +25,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -43,13 +46,17 @@ class BuchungAnsicht {
 
 	private final Kontosalden salden;
 
+	private final Kategorien kategorien;
+
 	/** Für den laufenden Monat (KO-12). */
 	private final Clock clock;
 
-	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, Kontosalden salden, Clock clock) {
+	BuchungAnsicht(Bankkonten bankkonten, BuchungRepository repository, Kontosalden salden, Kategorien kategorien,
+			Clock clock) {
 		this.bankkonten = bankkonten;
 		this.repository = repository;
 		this.salden = salden;
+		this.kategorien = kategorien;
 		this.clock = clock;
 	}
 
@@ -94,12 +101,16 @@ class BuchungAnsicht {
 				List.of(Buchungsliste.monat(gewaehlt, buchungen, konto.waehrung())), wahl, false);
 	}
 
-	/** Die gespeicherten in ihrer Reihenfolge, dazu Anfangsbestand und Ausgleiche, die {@code aufnehmen}. */
-	private static List<MonatsbuchungAntwort> buchungen(List<Buchung> gespeicherte, Kontowerte werte, Kontobezug konto,
+	/**
+	 * Die gespeicherten in ihrer Reihenfolge mit ihren Kategorien (eine Abfrage), dazu Anfangsbestand und Ausgleiche, die
+	 * {@code aufnehmen}.
+	 */
+	private List<MonatsbuchungAntwort> buchungen(List<Buchung> gespeicherte, Kontowerte werte, Kontobezug konto,
 			Predicate<KontostandAm> aufnehmen) {
 		List<MonatsbuchungAntwort> buchungen = new ArrayList<>();
+		Map<UUID, BuchungKategorieAntwort> zugeordnet = BuchungKategorieAntwort.zu(gespeicherte, kategorien);
 		gespeicherte.forEach(buchung -> buchungen.add(MonatsbuchungAntwort.aus(buchung, werte.abgedeckteZeitraeume(),
-				konto.waehrung(), konto.bearbeitbar())));
+				konto.waehrung(), konto.bearbeitbar(), BuchungKategorieAntwort.von(buchung, zugeordnet))));
 		KontostandAm anfangsbestand = werte.anfangsbestand();
 		if (anfangsbestand != null && aufnehmen.test(anfangsbestand)) {
 			buchungen.add(MonatsbuchungAntwort.anfangsbestand(anfangsbestand,

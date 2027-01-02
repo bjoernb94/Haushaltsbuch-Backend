@@ -34,6 +34,16 @@ public interface Kategorienutzung {
 			return new Nutzung(0, anzahl, 0, false);
 		}
 
+		/**
+		 * Buchungen, die die Kategorie nutzen.
+		 *
+		 * @param sichtbare Anzahl in Konten, die der Nutzer sieht
+		 * @param weitereNichtSichtbare ob es außerdem welche in Konten gibt, die er nicht sieht
+		 */
+		public static Nutzung buchungen(long sichtbare, boolean weitereNichtSichtbare) {
+			return new Nutzung(sichtbare, 0, 0, weitereNichtSichtbare);
+		}
+
 		Nutzung plus(Nutzung andere) {
 			return new Nutzung(buchungen + andere.buchungen, vertraege + andere.vertraege, regeln + andere.regeln,
 					weitereNichtSichtbare || andere.weitereNichtSichtbare);

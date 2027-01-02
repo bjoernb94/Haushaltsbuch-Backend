@@ -386,16 +386,17 @@ selben Tag oder später ersetzt einen eingegebenen (KS-12); ein eingegebener, de
 ## Buchungen
 
 Unter `/api/finanzen/bankkonten/{id}/buchungen` eines Kontos, das der Nutzer sieht; ändern darf er sie wie das Konto
-selbst ([Sichtbarkeit](#sichtbarkeit)), lesen jeder, der das Konto sieht. Jede Änderung erhöht den `buchungsstand`
-des Kontos, nicht seine `version`. Konto unbekannt, in einem anderen Haushalt oder privat eines anderen Mitglieds, ebenso eine Buchung eines anderen Kontos:
+selbst ([Sichtbarkeit](#sichtbarkeit), HK-2), lesen jeder, der das Konto sieht. Jede Änderung erhöht den
+`buchungsstand` des Kontos, nicht seine `version`; eine, die nur die Kategorie ändert, erhöht ihn nicht
+([Buchung ändern](#buchung-ändern)). Konto unbekannt, in einem anderen Haushalt oder privat eines anderen Mitglieds, ebenso eine Buchung eines anderen Kontos:
 **404** `NICHT_GEFUNDEN`.
 
 Was sich an einer Buchung ändern lässt (BU-1 bis BU-6):
 
-| `herkunft` | Name | Richtung, Betrag, Datum, Verwendungszweck | Löschen |
-|---|---|---|---|
-| `VON_HAND` | ja | ja | ja |
-| `IMPORT` (aus einem Kontoauszug) | ja | nein | nein |
+| `herkunft` | Name | Kategorie | Richtung, Betrag, Datum, Verwendungszweck | Löschen |
+|---|---|---|---|---|
+| `VON_HAND` | ja | ja | ja | ja |
+| `IMPORT` (aus einem Kontoauszug) | ja | ja | nein | nein |
 
 Anfangsbestand und Ausgleich sind berechnet und keine Buchungen, die sich ansprechen lassen; sie stehen nur in der
 [Liste](#buchungen-auflisten).
@@ -431,6 +432,8 @@ Treffer einer Suche, nach Monaten, mit Anfangsbestand und Ausgleichen (Schema `B
           "mandat": null,
           "referenz": null,
           "gegenIban": null,
+          "kategorie": { "id": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b", "schluessel": "FREIZEIT", "name": null, "farbe": "PFLAUME" },
+          "kategorieHerkunft": "VON_HAND",
           "nameAenderbar": true,
           "angabenAenderbar": true,
           "loeschbar": true,
@@ -470,7 +473,8 @@ Je Buchung die Felder der [Buchung](#buchung) ohne `bankkontoId`, dazu:
 | `kennzeichen` | Label an der Buchung (KO-4): `VON_HAND_ERFASST` (von Hand, an einem Tag ohne Kontoauszug, z.&nbsp;B. nach dem letzten), `NOCH_NICHT_IM_AUSZUG` (von Hand, an einem Tag, den ein Auszug abdeckt, ohne darin zu stehen), `AUTOMATISCH_BERECHNET` (Anfangsbestand und Ausgleich); `null` bei `IMPORT` |
 | `richtung` | `null` bei Anfangsbestand und Ausgleich: Sie sind keine Ein- oder Ausgabe, die SPA zeigt den Betrag ohne deren Farbe |
 | `name` | `null` bei Anfangsbestand und Ausgleich; den Namen setzt die SPA („Anfangsbestand“, „Ausgleich Februar 2023“) |
-| `nameAenderbar`, `angabenAenderbar`, `loeschbar` | was sich ändern lässt (Tabelle oben, BU-6): `angabenAenderbar` sind Richtung, Betrag, Datum und Verwendungszweck. Alle `false`, wenn das Konto nicht `bearbeitbar` ist ([Sichtbarkeit](#sichtbarkeit)) |
+| `kategorie`, `kategorieHerkunft` | `null` bei Anfangsbestand und Ausgleich: Sie haben nie eine Kategorie (AN-10) |
+| `nameAenderbar`, `angabenAenderbar`, `loeschbar` | was sich ändern lässt (Tabelle oben, BU-6): `angabenAenderbar` sind Richtung, Betrag, Datum und Verwendungszweck. Die Kategorie lässt sich ändern, wenn `nameAenderbar` ist. Alle `false`, wenn das Konto nicht `bearbeitbar` ist ([Sichtbarkeit](#sichtbarkeit)) |
 | `berechnung` | nur bei Anfangsbestand und Ausgleich: die Werte für den Info-Knopf, siehe [Berechnete Buchungen](#berechnete-buchungen); sonst `null` |
 
 **Monate** ([ADR 0056](../entscheidungen/0056-buchungen-monatsweise-abrufen.md)): Ohne Suche kommt genau ein
@@ -544,7 +548,9 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
   "buchungstext": null,
   "mandat": null,
   "referenz": null,
-  "gegenIban": null
+  "gegenIban": null,
+  "kategorie": null,
+  "kategorieHerkunft": null
 }
 ```
 
@@ -557,6 +563,8 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
 | `name` | der Name, den die SPA zeigt: bei `IMPORT` der eigene, sonst der laut Bank; `null`, wenn der Auszug keinen nennt (z.&nbsp;B. bei Zinsen) und der Nutzer keinen gesetzt hat |
 | `nameLautBank` | nur bei `IMPORT`: der Name aus dem Kontoauszug, bleibt gespeichert und steht im Dialog (BU-5); sonst `null` |
 | `verwendungszweck` | freiwillig, `null` ohne |
+| `kategorie` | die Kategorie aus dem [Katalog](kategorien.md) als `{ id, schluessel, name, farbe }` (wie bei den [Verträgen](vertraege.md#kategorien)), auch eine inzwischen ausgeblendete; `null`, solange die Buchung offen ist (AN-10, AN-21) |
+| `kategorieHerkunft` | wer die Kategorie gesetzt hat: `VON_HAND` (der Nutzer) oder `REGEL`; eine von Hand gewinnt gegen jede Regel. `null` genau dann, wenn `kategorie` `null` ist: Einen Zustand „bewusst ohne Kategorie“ gibt es nicht. Gespeichert statt berechnet ([ADR 0058](../entscheidungen/0058-kategoriezuordnung-an-der-buchung-speichern.md)) |
 | `buchungstext`, `mandat`, `referenz`, `gegenIban` | nur bei `IMPORT`, jede wenn der Auszug sie nennt, sonst `null`: die Art der Buchung laut Bank (z.&nbsp;B. „Lastschrift“, „Gehalt/Rente“), die Mandatsreferenz einer SEPA-Lastschrift, die Referenz der Buchung (z.&nbsp;B. die Ende-zu-Ende-Referenz) und die IBAN der Gegenseite ohne Leerzeichen in Großbuchstaben. Nicht änderbar (BU-4); die Suche (KO-5) und die [Dubletten](#dubletten) beachten sie nicht. Welche Bank was nennt, steht in der [Bibliothek](https://github.com/bjoernb94/Haushaltsbuch-Kontoauszug-Import); die ING nennt keine IBAN der Gegenseite, das Mandat nur im Kontoauszug als PDF |
 
 ### Buchung erfassen
@@ -571,6 +579,7 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
   "datum": "2026-12-18",
   "name": "Konzertkarten",
   "verwendungszweck": null,
+  "kategorieId": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b",
   "kontostandDavor": "1250.00"
 }
 ```
@@ -582,6 +591,7 @@ Antwort beim Erfassen und Ändern (Schema `BuchungAntwort`):
 | `datum` | ja | Schema `Datum` (`Datum`, `PlausiblesDatum`); die SPA belegt heute vor, die Grenzen prüft das Backend (siehe unten) |
 | `name` | ja | höchstens 200 Zeichen |
 | `verwendungszweck` | nein | höchstens 500 Zeichen |
+| `kategorieId` | nein | Kategorie aus dem Katalog des Haushalts mit `fuerBuchungen`, nicht ausgeblendet, jeder `art`, unabhängig von der `richtung` (eine Erstattung steht in einer Ausgabenkategorie). Mit ihr ist die Kategorie von Hand gesetzt, ohne ist die Buchung offen |
 | `kontostandDavor` | siehe unten | Kontostand vor dieser Buchung (BE-6), Dezimal-String, darf negativ sein (`Dezimalzahl`, `Digits`) |
 
 Leere Texte werden `null` (siehe [Texte](../api.md#texte)). Prüfungen gegen Konto und heute, alle als Feldfehler bei
@@ -594,6 +604,7 @@ Leere Texte werden `null` (siehe [Texte](../api.md#texte)). Prüfungen gegen Kon
 | ohne bekannten Kontostand (erste Buchung, `ersterBuchungstag` ist `null`) ist `kontostandDavor` Pflicht; er wird zum bekannten Kontostand am Tag vor `datum` ([Kontostand](#kontostand)) | `NotNull` an `kontostandDavor` |
 | mit bekanntem Kontostand gibt es kein `kontostandDavor`; korrigiert wird er unter [Bankkonto ändern](#bankkonto-ändern) | `NichtAenderbar` an `kontostandDavor` |
 | `betrag` und `kontostandDavor` mit höchstens so vielen Nachkommastellen wie die Währung des Kontos (2, bei `ISK` 0) | `Nachkommastellen`, `parameter.stellen` |
+| `kategorieId` ist eine Kategorie des Haushalts für Buchungen, nicht ausgeblendet; beim Ändern darf die gespeicherte ausgeblendet sein | `Unbekannt` an `kategorieId` („Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.“) |
 
 Ob das Datum in einem Zeitraum mit Kontoauszug liegt (Hinweis aus BE-5), prüft die SPA mit `abgedeckteZeitraeume`;
 speichern geht trotzdem. Sichtbares eigenes Konto eines anderen Mitglieds: **403** `NUR_FUER_INHABER`.
@@ -611,7 +622,8 @@ Die Anfrage (Schema `BuchungAenderung`) hat die Felder wie beim [Erfassen](#buch
   "betrag": "42.00",
   "datum": "2026-12-18",
   "name": "Konzertkarten",
-  "verwendungszweck": null
+  "verwendungszweck": null,
+  "kategorieId": null
 }
 ```
 
@@ -620,6 +632,14 @@ Die Anfrage (Schema `BuchungAenderung`) hat die Felder wie beim [Erfassen](#buch
 - **`IMPORT`** (BU-4): Nur der Name ändert sich. Die SPA schickt die übrigen Angaben wie geliefert; weicht eine ab,
   Feldfehler `NichtAenderbar` an `richtung`, `betrag`, `datum` bzw. `verwendungszweck`. Ein leerer `name` stellt den
   Namen der Bank wieder her (`name` ist dann wieder `nameLautBank`).
+- **Kategorie** bei beiden (AN-11): Die SPA schickt `kategorieId` immer mit, wie geliefert, wenn der Nutzer sie nicht
+  ändert. Nur eine andere Kategorie als die gespeicherte ist danach von Hand gesetzt (`kategorieHerkunft`
+  `VON_HAND`); dieselbe lässt auch die Herkunft, wie sie ist. Wer nur den Namen ändert, macht aus einer Zuordnung durch
+  eine Regel also keine von Hand. `null` macht die Buchung offen; eine Regel darf sie dann wieder zuordnen. Regeln
+  gegen `kategorieId` wie beim [Erfassen](#buchung-erfassen); die gespeicherte Kategorie bleibt erlaubt, auch wenn sie
+  inzwischen ausgeblendet ist (AN-19).
+- Ändert sich nur die Kategorie, steigt die `version` der Buchung, der `buchungsstand` des Kontos nicht: Die
+  [Vorschau](#import-vorschau) eines offenen Imports bleibt gültig, der Import kennt keine Kategorien.
 
 Veraltete `version`: **409** `KONFLIKT`. **403** und **404** wie beim [Erfassen](#buchung-erfassen).
 
@@ -1011,7 +1031,9 @@ Transaktion, ein Fehler mittendrin lässt Konto und Import unverändert:
 - Eine Buchung von Hand, mit der eine Dublette zusammengeführt wird, ist danach eine aus dem Auszug: Sie behält Name
   und Betrag, Tag, Name laut Bank, Verwendungszweck und die Angaben der [Buchung](#buchung) wie `buchungstext` kommen
   aus dem Auszug. Tag, Name und Verwendungszweck von Hand
-  bleiben gespeichert, damit das [Löschen des Imports](#import-löschen) sie wiederherstellt (IL-4).
+  bleiben gespeichert, damit das [Löschen des Imports](#import-löschen) sie wiederherstellt (IL-4). Ihre
+  Kategorie bleibt, auch nach dem Löschen des Imports; neue Buchungen aus dem Auszug sind offen. Die
+  [Vorschau](#import-vorschau) zeigt keine Kategorien.
 - Schon importierte Buchungen bleiben, wie sie sind; nur [vervollständigte](#dubletten) bekommen ihre leeren Angaben
   der Bank gefüllt.
 - [Nicht gefundene Buchungen](#nicht-gefundene-buchungen) auf `LOESCHEN` sind gelöscht.
@@ -1093,7 +1115,7 @@ nur die SPA ein; es sind wenige im Jahr. Offene Importe fehlen, ohne Importe ist
 Ganzes, sofort (IL-3). In einer Transaktion, wie bei der [Übernahme](#import-übernehmen) mit gesperrtem Konto
 ([ADR 0053](../entscheidungen/0053-import-als-ganzes-loeschen.md)):
 
-- Buchungen, die in keinem anderen Import stehen, sind gelöscht, mit ihren eigenen Namen (IL-7). Steht eine auch in
+- Buchungen, die in keinem anderen Import stehen, sind gelöscht, mit ihren eigenen Namen und Kategorien (IL-7). Steht eine auch in
   einem anderen Import, bleibt sie (IL-5).
 - Eine Buchung von Hand, die bei der Übernahme zusammengeführt wurde, ist wieder eine von Hand, mit Tag, Name und
   Verwendungszweck von Hand und ohne Buchungstext, Mandat, Referenz und IBAN der Gegenseite (IL-4), sobald sie in
@@ -1119,6 +1141,7 @@ Kontostand ändert sich dadurch von 2.480,50&nbsp;€ auf 3.780,65&nbsp;€.“)
 {
   "geloeschteBuchungen": 5,
   "wiederhergestellteBuchungen": 2,
+  "kategorienVonHand": 1,
   "kontostandVorher": { "wert": "2480.50", "waehrung": "EUR" },
   "kontostandNachher": { "wert": "3780.65", "waehrung": "EUR" },
   "einzigerImport": false
@@ -1128,7 +1151,8 @@ Kontostand ändert sich dadurch von 2.480,50&nbsp;€ auf 3.780,65&nbsp;€.“)
 | Feld | Bedeutung |
 |---|---|
 | `geloeschteBuchungen` | Buchungen, die gelöscht werden |
-| `wiederhergestellteBuchungen` | zusammengeführte Buchungen von Hand, die bleiben und wieder von Hand sind |
+| `wiederhergestellteBuchungen` | zusammengeführte Buchungen von Hand, die bleiben und wieder von Hand sind; sie behalten ihre Kategorie |
+| `kategorienVonHand` | davon `geloeschteBuchungen` mit einer Kategorie von Hand (`kategorieHerkunft` `VON_HAND`): Die Rückfrage warnt, dass sie verloren gehen (AN-18). Kategorien von Regeln zählen nicht |
 | `kontostandVorher`, `kontostandNachher` | Kontostand jetzt und danach; sind sie gleich, zeigt die SPA „Dein Kontostand bleibt gleich.“ `kontostandNachher` ist `null`, wenn das Konto danach keinen Kontostand hat |
 | `einzigerImport` | es ist der einzige übernommene Import des Kontos: „Danach gibt es für dieses Konto keinen Auszug mehr.“ |
 

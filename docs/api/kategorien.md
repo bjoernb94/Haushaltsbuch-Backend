@@ -3,7 +3,7 @@
 Endpunkte des Moduls Kategorien für die SPA. Was für alle Endpunkte gilt (Anmeldung, Fehlerantworten, Feldregeln,
 Datenformate, Methoden und `version`), steht in der [API](../api.md).
 
-Der Kategorienkatalog gehört dem Haushalt; Verträge und später Buchungen nutzen denselben
+Der Kategorienkatalog gehört dem Haushalt; Verträge und Buchungen nutzen denselben
 ([ADR 0057](../entscheidungen/0057-ein-kategorienkatalog-je-haushalt.md)). Erreichbar ist er mit einer der Komponenten
 `VERTRAGSUEBERSICHT` oder `FINANZUEBERSICHT`, sonst **403** `KEIN_ZUGRIFF` ([Komponenten](../api.md#komponenten)). Die
 Fachbegriffe und ihre Namen in Code, API und Datenbank stehen im [Glossar](../glossar.md#kategorien). Die
@@ -50,7 +50,7 @@ Die Regeln in `felder` bei `VALIDIERUNG` stehen beim jeweiligen Endpunkt.
 | `fuerBuchungen`, `fuerVertraege` | wofür die Kategorie verwendet wird, mindestens eins; für Verträge nur bei `AUSGABE` |
 | `farbe` | aus der festen Palette, siehe [Farben](#farben) |
 | `ausgeblendet` | `true`: fehlt in der Auswahl neuer Zuordnungen; vorhandene bleiben (KT-6) |
-| `nutzung` | wie oft die Kategorie genutzt wird, für die Anzahlen in der Liste (AN-2), die Rückfrage beim Ändern der Art (KT-4) und den Hinweis auf Regeln beim Ausblenden (KT-7). Gezählt wird nur, was der Nutzer sieht (HK-4): `buchungen` in Konten, die er sieht, `vertraege` (alle, die sieht jedes Mitglied), `regeln`, die er sieht. `weitereNichtSichtbare`: es gibt außerdem Buchungen oder Regeln, die er nicht sieht, ohne Anzahl. Buchungen und Regeln zählen erst mit [#417](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/417) und [#419](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/419), bis dahin `0` |
+| `nutzung` | wie oft die Kategorie genutzt wird, für die Anzahlen in der Liste (AN-2), die Rückfrage beim Ändern der Art (KT-4) und den Hinweis auf Regeln beim Ausblenden (KT-7). Gezählt wird nur, was der Nutzer sieht (HK-4): `buchungen` in Konten, die er sieht, `vertraege` (alle, die sieht jedes Mitglied), `regeln`, die er sieht. `weitereNichtSichtbare`: es gibt außerdem Buchungen oder Regeln, die er nicht sieht, ohne Anzahl. Regeln zählen erst mit [#419](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/419), bis dahin `0` |
 
 Reihenfolge: nach `art` (`AUSGABE`, `EINNAHME`, `UMBUCHUNG`), darin die Standardkategorien in der Reihenfolge der
 Tabelle unten, dann die eigenen nach `name` (ohne Groß- und Kleinschreibung und Akzente). Die SPA sortiert die
@@ -172,9 +172,9 @@ Regeln sie, auch solche, die der Nutzer nicht sieht (`weitereNichtSichtbare`), i
 **409** `WIRD_VERWENDET` („Bitte wähle eine Ersatzkategorie, oder blende die Kategorie stattdessen aus.“). Mit Ersatz
 wechselt alles in einem Schritt dorthin, auch in Konten, die der Nutzer nicht sieht (KT-9, HK-5); scheitert dabei
 etwas, bleibt alles, wie es war. Jedes umgestellte Objekt bekommt eine neue `version`: Ein Formular, das noch die
-gelöschte Kategorie zeigt, speichert dann nicht mehr (**409** `KONFLIKT`). Bisher wechseln nur Verträge; Buchungen
-und Regeln kommen mit [#417](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/417) und
-[#419](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/419).
+gelöschte Kategorie zeigt, speichert dann nicht mehr (**409** `KONFLIKT`). Buchungen behalten dabei die Herkunft ihrer
+Kategorie, und der `buchungsstand` ihrer Konten bleibt ([Buchung ändern](finanzen.md#buchung-ändern)). Bisher wechseln
+Verträge und Buchungen; Regeln kommen mit [#419](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/419).
 
 Ein mitgeschickter Ersatz wird immer geprüft, auch wenn die Kategorie inzwischen unbenutzt ist. Verstöße als
 Feldfehler bei `VALIDIERUNG`:

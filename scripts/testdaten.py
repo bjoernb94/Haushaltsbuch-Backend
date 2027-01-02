@@ -73,6 +73,11 @@ Monat einzeln (Summen, Einnahmen und Ausgaben, Reihenfolge, Felder, Anfangsbesta
 Konten ohne Buchungen und im Haushalts- und im Gemeinschaftskonto die Suche nach Text, Betrag und Datum gegen die
 Regeln der API, auch mit mehr als 200 Treffern.
 
+Kategorien an Buchungen (#417) im Haushaltskonto: Gehalt, Miete (die umbenannte Standardkategorie, wo es sie gibt),
+Wocheneinkauf, Streaming, Mobilfunk, Tankstelle und Restaurant haben eine Kategorie von Hand, die Erstattung der
+Nebenkosten (eine Einnahme) steht in der Ausgabenkategorie `WOHNEN`; alle anderen Buchungen sind offen. Das Skript
+prüft Kategorie und Herkunft in der Antwort des Erfassens und die Zahl der Buchungen je Kategorie in `nutzung`.
+
 Für jeden Fall prüft das Skript `art`, `status`, `dringend`, `vertragsende`, die `art` der Preiszeilen, wo angegeben
 `kuendigung.zum`, `kuendigung.kuendigenBis`, den aktuellen `betrag` und `kostenImJahr`, `berechnet.einmalkosten`,
 die Prognosepreise (drei, am Vertragsende weniger) samt nächster Preisänderung (wo angegeben mit Terminen und
@@ -190,6 +195,8 @@ class Buchung:
     betrag: str
     name: str
     verwendungszweck: str | None = None
+    # Schlüssel einer Standardkategorie, die die Buchung von Hand bekommt; None: offen.
+    kategorie: str | None = None
 
     @property
     def mit_vorzeichen(self):
@@ -224,9 +231,9 @@ def haushaltskonto_buchungen(heute):
     """
     buchungen = []
 
-    def buchen(tag, richtung, betrag, name, verwendungszweck=None):
+    def buchen(tag, richtung, betrag, name, verwendungszweck=None, kategorie=None):
         if tag <= heute:
-            buchungen.append(Buchung(tag, richtung, betrag, name, verwendungszweck))
+            buchungen.append(Buchung(tag, richtung, betrag, name, verwendungszweck, kategorie))
 
     for zurueck in range(14, -1, -1):
         anfang = monatsanfang(heute, zurueck)
@@ -236,18 +243,18 @@ def haushaltskonto_buchungen(heute):
         if zurueck == 8:
             buchen(am(day=12), "AUSGABE", "389.40", "Kfz-Versicherung", "Jahresbeitrag")
             continue
-        buchen(am(day=1), "EINNAHME", "3250.00", "Gehalt", f"Lohn/Gehalt {anfang:%m/%Y}")
-        buchen(am(day=1), "AUSGABE", "1180.00", "Miete", "Miete Wohnung Lindenstraße 12")
+        buchen(am(day=1), "EINNAHME", "3250.00", "Gehalt", f"Lohn/Gehalt {anfang:%m/%Y}", "GEHALT")
+        buchen(am(day=1), "AUSGABE", "1180.00", "Miete", "Miete Wohnung Lindenstraße 12", "WOHNEN")
         buchen(am(day=3), "AUSGABE", "85.00", "Stadtwerke", "Abschlag Strom und Gas")
-        buchen(am(day=5), "AUSGABE", "19.99", "Mobilfunk")
-        buchen(am(day=8), "AUSGABE", "13.99", "Streaming")
+        buchen(am(day=5), "AUSGABE", "19.99", "Mobilfunk", kategorie="MOBILFUNK_INTERNET")
+        buchen(am(day=8), "AUSGABE", "13.99", "Streaming", kategorie="STREAMING_ABOS")
         for woche, tag_im_monat in enumerate((4, 11, 18, 25)):
             cent = (zurueck * 7 + woche * 13) % 60 * 100 + (zurueck * 37 + woche * 11) % 100
             buchen(am(day=tag_im_monat), "AUSGABE", f"{Decimal(4000 + cent) / 100:.2f}", "REWE Markt",
-                   "Wocheneinkauf")
-        buchen(am(day=15), "AUSGABE", f"{55 + zurueck % 4 * 3}.30", "Tankstelle")
+                   "Wocheneinkauf", "LEBENSMITTEL")
+        buchen(am(day=15), "AUSGABE", f"{55 + zurueck % 4 * 3}.30", "Tankstelle", kategorie="MOBILITAET")
         buchen(am(day=20), "AUSGABE", "6.80", "Bäckerei Müller")
-        buchen(am(day=27), "AUSGABE", f"{38 + zurueck % 5 * 4}.50", "Restaurant")
+        buchen(am(day=27), "AUSGABE", f"{38 + zurueck % 5 * 4}.50", "Restaurant", kategorie="FREIZEIT")
         if zurueck == 10:
             buchen(am(day=16), "AUSGABE", "2480.00", "Autowerkstatt", "Reparatur Kupplung")
             buchen(am(day=17), "AUSGABE", "1650.00", "Zahnarzt", "Eigenanteil Krone")
@@ -269,7 +276,7 @@ def haushaltskonto_buchungen(heute):
             buchen(am(day=7), "AUSGABE", "420.00", "Waschmaschine", "Rabatt 10% auf_alles")
         if zurueck == 0:
             buchen(heute - timedelta(days=10), "AUSGABE", "42.00", "Konzertkarten", "Reihe 3, Platz 12")
-            buchen(heute - timedelta(days=5), "EINNAHME", "100.50", "Erstattung Nebenkosten")
+            buchen(heute - timedelta(days=5), "EINNAHME", "100.50", "Erstattung Nebenkosten", kategorie="WOHNEN")
             for name, betrag in (("Kiosk", "3.50"), ("Apotheke", "12.95"), ("Wocheneinkauf", "23.45")):
                 buchen(heute, "AUSGABE", betrag, name)
     return sorted(buchungen, key=lambda buchung: buchung.tag)
@@ -864,9 +871,31 @@ def pruefe_suche(sitzung, pfad, plan, heute, was):
         vergleiche_monate(f"{was}: Suche {anfrage}", gelieferte_monate(antwort), erwartet)
 
 
+def kategorie_id(kategorien, schluessel):
+    """Die ID der Standardkategorie im Katalog; die umbenannte (UMBENANNT) hat keinen Schlüssel mehr."""
+    return next(kategorie["id"] for kategorie in kategorien if kategorie["schluessel"] == schluessel
+                or (schluessel, kategorie["name"]) == UMBENANNT)
+
+
+def pruefe_kategorienutzung(sitzung, konto, heute):
+    """Je Kategorie so viele Buchungen in nutzung, wie die Buchungspläne zuordnen."""
+    kategorien = katalog(sitzung, konto)
+    erwartet = {}
+    for plan in buchungsplaene(heute):
+        for buchung in plan.buchungen:
+            if buchung.kategorie:
+                kategorie = kategorie_id(kategorien, buchung.kategorie)
+                erwartet[kategorie] = erwartet.get(kategorie, 0) + 1
+    abweichend = {kategorie["schluessel"] or kategorie["name"]: kategorie["nutzung"]["buchungen"]
+                  for kategorie in kategorien if kategorie["nutzung"]["buchungen"] != erwartet.get(kategorie["id"], 0)}
+    if abweichend:
+        raise Abbruch(f"{konto.email}: Buchungen je Kategorie {abweichend}")
+
+
 def buchungen_erfassen(sitzung, konto, heute, ids):
     """Erfasst die Buchungen von Hand der Buchungspläne, die erste mit dem Kontostand davor, und prüft Konto und Liste."""
     zeilen = []
+    kategorien = katalog(sitzung, konto)
     for plan in buchungsplaene(heute):
         name = plan.bankkonto["name"]
         was = f"{konto.email}: Bankkonto {name}"
@@ -874,9 +903,13 @@ def buchungen_erfassen(sitzung, konto, heute, ids):
         for nummer, buchung in enumerate(plan.buchungen):
             anfrage = {"richtung": buchung.richtung, "betrag": buchung.betrag, "datum": buchung.tag.isoformat(),
                        "name": buchung.name, "verwendungszweck": buchung.verwendungszweck,
-                       "kontostandDavor": plan.kontostand_davor if nummer == 0 else None}
+                       "kontostandDavor": plan.kontostand_davor if nummer == 0 else None,
+                       "kategorieId": kategorie_id(kategorien, buchung.kategorie) if buchung.kategorie else None}
             status, antwort = sitzung.anfrage("POST", f"{pfad}/buchungen", anfrage)
             erwarte(status, 201, f"{was}: Buchung {buchung.name[:40]} am {buchung.tag} erfassen", antwort)
+            kategorie = (antwort["kategorie"] or {}).get("id"), antwort["kategorieHerkunft"]
+            if kategorie != ((anfrage["kategorieId"], "VON_HAND") if buchung.kategorie else (None, None)):
+                raise Abbruch(f"{was}: Buchung {buchung.name[:40]} am {buchung.tag} hat Kategorie {kategorie}")
         status, details = sitzung.anfrage("GET", pfad)
         erwarte(status, 200, f"{was} abrufen", details)
         stellen = nachkommastellen(plan.bankkonto)
@@ -906,6 +939,7 @@ def buchungen_erfassen(sitzung, konto, heute, ids):
         if bereinigt(bankkonto["iban"]) not in mit_buchungen:
             pruefe_ohne_buchungen(sitzung, f"/api/finanzen/bankkonten/{ids[bereinigt(bankkonto['iban'])]}", heute,
                                   f"{konto.email}: Bankkonto {bankkonto['name']}")
+    pruefe_kategorienutzung(sitzung, konto, heute)
     return zeilen
 
 

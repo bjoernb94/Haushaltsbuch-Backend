@@ -21,10 +21,6 @@ include::module-anmeldung.adoc[]
 plantuml::module-haushalt.puml[,,format=svg]
 include::module-haushalt.adoc[]
 
-== Finanzen
-plantuml::module-finanzen.puml[,,format=svg]
-include::module-finanzen.adoc[]
-
 == Kategorien
 plantuml::module-kategorien.puml[,,format=svg]
 include::module-kategorien.adoc[]
@@ -32,6 +28,10 @@ include::module-kategorien.adoc[]
 == Nutzer
 plantuml::module-nutzer.puml[,,format=svg]
 include::module-nutzer.adoc[]
+
+== Finanzen
+plantuml::module-finanzen.puml[,,format=svg]
+include::module-finanzen.adoc[]
 
 == Verträge
 plantuml::module-vertraege.puml[,,format=svg]
