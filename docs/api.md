@@ -42,11 +42,13 @@ sich kein Substantiv anbietet.
 | `GET /api/finanzen/uebersicht`    | `FINANZUEBERSICHT` | Kennzahlen für Finanzübersicht und Startseite, siehe [Finanzen](api/finanzen.md#kennzahlen) |
 | `PUT /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto ändern, siehe [Finanzen](api/finanzen.md#bankkonto-ändern) |
 | `DELETE /api/finanzen/bankkonten/{id}` | `FINANZUEBERSICHT` | Bankkonto löschen, siehe [Finanzen](api/finanzen.md#bankkonto-löschen) |
-| `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchungen nach Monaten, mit Suche, siehe [Finanzen](api/finanzen.md#buchungen-auflisten) |
+| `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchungen nach Monaten, mit Suche und Filter nach Kategorie, siehe [Finanzen](api/finanzen.md#buchungen-auflisten) |
 | `POST /api/finanzen/bankkonten/{bankkontoId}/buchungen` | `FINANZUEBERSICHT` | Buchung erfassen, siehe [Finanzen](api/finanzen.md#buchung-erfassen) |
 | `PUT /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung ändern, siehe [Finanzen](api/finanzen.md#buchung-ändern) |
 | `DELETE /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}` | `FINANZUEBERSICHT` | Buchung löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
 | `GET /api/finanzen/bankkonten/{bankkontoId}/buchungen/{id}/loeschvorschau` | `FINANZUEBERSICHT` | Kontostand vor und nach dem Löschen, siehe [Finanzen](api/finanzen.md#buchung-löschen) |
+| `PUT /api/finanzen/bankkonten/{bankkontoId}/buchungen/kategorien` | `FINANZUEBERSICHT` | mehrere Buchungen gemeinsam zuordnen, siehe [Finanzen](api/finanzen.md#buchungen-gemeinsam-zuordnen) |
+| `POST /api/finanzen/bankkonten/{bankkontoId}/buchungen/kategorien/{zuordnungId}/zuruecknehmen` | `FINANZUEBERSICHT` | gemeinsames Zuordnen rückgängig machen, siehe [Finanzen](api/finanzen.md#gemeinsames-zuordnen-zurücknehmen) |
 | `POST /api/finanzen/bankkonten/{bankkontoId}/importe` | `FINANZUEBERSICHT` | Kontoimport anlegen, siehe [Finanzen](api/finanzen.md#import-anlegen) |
 | `GET /api/finanzen/bankkonten/{bankkontoId}/importe` | `FINANZUEBERSICHT` | übernommene Importe eines Kontos, siehe [Finanzen](api/finanzen.md#importe-auflisten) |
 | `GET /api/finanzen/importe/{id}` | `FINANZUEBERSICHT` | Kontoimport mit Fortschritt abrufen, siehe [Finanzen](api/finanzen.md#import-abrufen) |

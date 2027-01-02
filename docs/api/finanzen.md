@@ -667,6 +667,63 @@ Die Anfrage (Schema `BuchungAenderung`) hat die Felder wie beim [Erfassen](#buch
 
 Veraltete `version`: **409** `KONFLIKT`. **403** und **404** wie beim [Erfassen](#buchung-erfassen).
 
+### Buchungen gemeinsam zuordnen
+
+`PUT /api/finanzen/bankkonten/{id}/buchungen/kategorien` (CSRF-Token nötig) ordnet mehrere Buchungen des Kontos in
+einem Schritt einer Kategorie zu oder macht sie offen (AN-16):
+
+```json
+{
+  "buchungIds": ["6c3e2a51-0f0e-4d6b-9b6e-1d2c3b4a5f60", "0b7e4c2d-9a1f-4e3b-8c5d-2f6a7b8c9d0e"],
+  "kategorieId": "2b1f5c1e-8a4d-4f0e-9a51-3c6d7e8f9a0b"
+}
+```
+
+→ **200**:
+
+```json
+{ "zuordnungId": "9d8c7b6a-5f4e-4d3c-2b1a-0f9e8d7c6b5a", "anzahl": 2 }
+```
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `buchungIds` | ja | 1 bis 500 gespeicherte Buchungen des Kontos, jeder `herkunft`; doppelte zählen einmal. Anfangsbestand und Ausgleich haben keine ID und lassen sich nicht wählen |
+| `kategorieId` | nein | Kategorie wie beim [Erfassen](#buchung-erfassen): für Buchungen, nicht ausgeblendet, jeder `art`. `null` macht alle offen |
+| `zuordnungId` | – | für [Zurücknehmen](#gemeinsames-zuordnen-zurücknehmen), z.&nbsp;B. mit „Rückgängig“ im Toast |
+| `anzahl` | – | wie viele Buchungen zugeordnet sind, ohne doppelte |
+
+- Mit einer Kategorie ist sie an jeder Buchung **von Hand** gesetzt (`kategorieHerkunft` `VON_HAND`), auch wenn eine
+  Regel dieselbe schon zugeordnet hatte; `null` macht die Buchungen offen, ohne Herkunft. Anders als beim
+  [Ändern](#buchung-ändern) einer einzelnen Buchung zählt also auch dieselbe Kategorie als von Hand.
+- **Alles oder nichts**, ohne `version` je Buchung: Die letzte Zuordnung gilt. Die `version` jeder geänderten Buchung
+  steigt, der `buchungsstand` des Kontos nicht.
+- Das Backend merkt sich je Buchung Kategorie und Herkunft von davor, nur für die letzte Zuordnung des Kontos: Jede
+  neue ersetzt die vorige ([ADR 0059](../entscheidungen/0059-gemeinsames-zuordnen-rueckgaengig-im-backend.md)).
+- Danach lädt die SPA die [Liste](#buchungen-auflisten) neu, für die Buchungen und `anzahlOhneKategorie`.
+
+| Regel | Fehler |
+|---|---|
+| `buchungIds` mit 1 bis 500 Einträgen | `Size` an `buchungIds` |
+| `kategorieId` ist eine Kategorie des Haushalts für Buchungen, nicht ausgeblendet | `Unbekannt` an `kategorieId` („Diese Kategorie gibt es nicht mehr. Bitte wähle eine andere.“) |
+
+Eine der Buchungen unbekannt oder in einem anderen Konto: **404** `NICHT_GEFUNDEN`, keine Buchung ändert sich. **403**
+und **404** für das Konto wie beim [Erfassen](#buchung-erfassen).
+
+### Gemeinsames Zuordnen zurücknehmen
+
+`POST /api/finanzen/bankkonten/{id}/buchungen/kategorien/{zuordnungId}/zuruecknehmen` (CSRF-Token nötig, ohne Body)
+stellt Kategorie und Herkunft jeder Buchung so wieder her, wie sie vor dem [gemeinsamen
+Zuordnen](#buchungen-gemeinsam-zuordnen) waren, auch offen und durch eine Regel zugeordnet → **204**. Den alten Stand
+kennt nur das Backend, die SPA schickt nur die `zuordnungId`.
+
+- Eine Buchung, die inzwischen eine andere Kategorie hat als die der Zuordnung, bleibt, wie sie ist; ebenso eine,
+  deren alte Kategorie es nicht mehr gibt. Eine inzwischen ausgeblendete kommt zurück. Eine gelöschte Buchung fehlt.
+- Danach ist die Zuordnung verbraucht. „Zuordnung zurücksetzen“ mit den Regeln
+  ([#421](https://github.com/bjoernb94/Haushaltsbuch-Backend/issues/421)) ist etwas anderes.
+
+Zuordnung unbekannt, verbraucht oder durch eine neuere im Konto ersetzt: **404** `NICHT_GEFUNDEN`. **403** und **404**
+für das Konto wie beim [Erfassen](#buchung-erfassen).
+
 ### Buchung löschen
 
 `DELETE /api/finanzen/bankkonten/{id}/buchungen/{buchungId}?version=<version>` (CSRF-Token nötig) → **204**. Nur
